@@ -32,10 +32,11 @@ describe('BoothMap', () => {
     await g[1].trigger('click')
     expect(w.emitted('update:selected')?.[0]).toEqual([['A101']])
     await w.setProps({ selected: ['A101'] })
-    await g[4].trigger('click') // over the limit: ignored
-    expect(w.emitted('update:selected')).toHaveLength(1)
+    await g[4].trigger('click') // one-booth package: the pick swaps to D120
+    expect(w.emitted('update:selected')?.[1]).toEqual([['D120']])
+    await w.setProps({ selected: ['A101'] })
     await g[1].trigger('click') // unpick
-    expect(w.emitted('update:selected')?.[1]).toEqual([[]])
+    expect(w.emitted('update:selected')?.[2]).toEqual([[]])
   })
 
   it('keeps the picked booths within the package price', async () => {
@@ -53,6 +54,22 @@ describe('BoothMap', () => {
     await w.setProps({ selected: ['01'] })
     await g[4].trigger('click')
     expect(w.emitted('update:selected')).toHaveLength(1)
+  })
+
+  it('always lets a selected booth be unpicked, swaps on one-booth packages, and allows own held booths', async () => {
+    // A101 is premium and no longer allowed, yet it is selected: unpicking must work.
+    const w = mountMap({ selectable: true, maxSelect: 1, selected: ['A101'], allowedTypes: ['STANDARD', 'CORNER'], own: ['A102'] })
+    const g = w.findAll('g.booth')
+    await g[1].trigger('click')
+    expect(w.emitted('update:selected')?.[0]).toEqual([[]])
+    // With 01 picked, picking D120 on a one-booth package swaps instead of refusing.
+    await w.setProps({ selected: ['01'] })
+    await g[4].trigger('click')
+    expect(w.emitted('update:selected')?.[1]).toEqual([['D120']])
+    // A102 is held by this very reservation: pickable and not shown as someone else's hold.
+    await w.setProps({ selected: [], allowedTypes: null })
+    await g[2].trigger('click')
+    expect(w.emitted('update:selected')?.[2]).toEqual([['A102']])
   })
 
   it('in admin mode any booth emits pick', async () => {
