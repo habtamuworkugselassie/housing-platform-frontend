@@ -1880,22 +1880,22 @@
     "whyVisit": {
       "title": "Explore the future of living at the region's largest real estate event",
       "body": "Immerse yourself in groundbreaking urban innovations and connect with global real estate leaders.",
-      "bullet1": "300+ exhibitors · 500+ speakers · 6 stages",
-      "bullet2": "180+ hours of conference content",
+      "bullet1": "120 booth spaces · 9 sectors · 5 days",
+      "bullet2": "Panel discussions, networking and investor sessions through the week",
       "bullet3": "Interactive show features and networking",
       "registerToVisit": "Register to visit",
       "visitorExperience": "Visitor experience"
     },
     "stories": {
       "toggleLabel": "Choose a story",
-      "statExhibitors": "300+",
-      "statExhibitorsLabel": "Exhibitors",
-      "statSpeakers": "500+",
-      "statSpeakersLabel": "Speakers",
-      "statStages": "6",
-      "statStagesLabel": "Stages",
-      "statHours": "180+",
-      "statHoursLabel": "Hours of content"
+      "statExhibitors": "120",
+      "statExhibitorsLabel": "Booth spaces",
+      "statSpeakers": "9",
+      "statSpeakersLabel": "Sectors",
+      "statStages": "5",
+      "statStagesLabel": "Expo days",
+      "statHours": "AICC",
+      "statHoursLabel": "9–13 Jan 2027"
     },
     "brochureStrip": {
       "eyebrow": "Download",
@@ -2105,7 +2105,7 @@
     },
     "footer": {
       "tagline": "Ethiopia's real-estate and construction marketplace, and the home of the Ethio Build Connect Expo.",
-      "copyright": "© 2026 Dream Teams Trading PLC. All rights reserved.",
+      "copyright": "© 2026 Dream Team Trading PLC. All rights reserved.",
       "columns": {
         "business": "Business",
         "media": "Media services",
@@ -2203,7 +2203,7 @@
     "navTerms": "Terms of use",
     "navCookies": "Cookie policy",
     "lastUpdated": "Last updated: May 11, 2026",
-    "operator": "Ethio Build Connect is operated by Dream Teams Trading PLC, Addis Ababa, Ethiopia.",
+    "operator": "Ethio Build Connect is operated by Dream Team Trading PLC, Addis Ababa, Ethiopia.",
     "hub": {
       "title": "Legal information",
       "body": "Use the links below for policies that apply to our website and mobile applications. For store listings, use the privacy policy URL shown on this page.",
@@ -2219,7 +2219,7 @@
       "sections": [
         {
           "heading": "Who we are",
-          "body": "The data controller for Ethio Build Connect is Dream Teams Trading PLC. Contact details appear at the end of this policy."
+          "body": "The data controller for Ethio Build Connect is Dream Team Trading PLC. Contact details appear at the end of this policy."
         },
         {
           "heading": "Information we collect",
@@ -2290,11 +2290,11 @@
         },
         {
           "heading": "Limitation of liability",
-          "body": "To the fullest extent permitted by applicable law, Dream Teams Trading PLC and its affiliates are not liable for indirect, incidental, special, consequential, or punitive damages, or for loss of profits, data, or goodwill, arising from your use of the service. Our aggregate liability for any claim relating to the service is limited to the greater of amounts you paid us for the service in the twelve months before the claim or fifty United States dollars, except where law does not permit such limitations."
+          "body": "To the fullest extent permitted by applicable law, Dream Team Trading PLC and its affiliates are not liable for indirect, incidental, special, consequential, or punitive damages, or for loss of profits, data, or goodwill, arising from your use of the service. Our aggregate liability for any claim relating to the service is limited to the greater of amounts you paid us for the service in the twelve months before the claim or fifty United States dollars, except where law does not permit such limitations."
         },
         {
           "heading": "Indemnity",
-          "body": "You agree to indemnify and hold harmless Dream Teams Trading PLC and its team from claims arising out of your content, your use of the service, or your violation of these terms, to the extent permitted by law."
+          "body": "You agree to indemnify and hold harmless Dream Team Trading PLC and its team from claims arising out of your content, your use of the service, or your violation of these terms, to the extent permitted by law."
         },
         {
           "heading": "Termination",
@@ -2543,7 +2543,7 @@
       "markup": "Service fee ({percent} %)",
       "vat": "VAT ({rate} % on price + fee)",
       "total": "Total fee",
-      "whenDue": "Paid to Dream Teams Trading PLC once the seller accepts, separately from the price. Stated in the Promise to Purchase.",
+      "whenDue": "Paid to Dream Team Trading PLC once the seller accepts, separately from the price. Stated in the Promise to Purchase.",
       "reviewLine": "Service fee and VAT {amount}, due when the seller accepts",
       "reviewDetail": "{percent} % service fee plus {rate} % VAT on the price and fee",
       "whatToPay": "What to pay",
@@ -2555,7 +2555,7 @@
     "balance": {
       "onlineLimit": "Online payments are limited to {max} each. Pay the rest in more parts or by bank transfer.",
       "title": "Balance",
-      "subtitle": "The rest of the price, paid to Dream Teams Trading PLC after the seller accepts.",
+      "subtitle": "The rest of the price, paid to Dream Team Trading PLC after the seller accepts.",
       "open": "Open",
       "paidInFull": "Paid in full",
       "price": "Price",

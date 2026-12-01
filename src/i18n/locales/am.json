@@ -1880,22 +1880,22 @@
     "whyVisit": {
       "title": "በክልሉ ትልቁ የንብረት ዝግጅት የመኖሪያ የወደፊት እድገትን ያስሱ",
       "body": "በፈጠራ የከተማ ጥበቃዎች ውስጥ ይግቡ እና ከአለም አቀፍ የንብረት መሪዎች ጋር ይግኙ።",
-      "bullet1": "300+ ተሳተፊዎች · 500+ ተናጋሪዎች · 6 ደረጃዎች",
-      "bullet2": "180+ ሰዓት የስብሰባ ይዘት",
+      "bullet1": "120 የዳስ ቦታዎች · 9 ዘርፎች · 5 ቀናት",
+      "bullet2": "በሳምንቱ ውስጥ የፓናል ውይይቶች፣ ኔትዎርኪንግ እና የባለሀብት ክፍለ ጊዜዎች",
       "bullet3": "በተሳተፊ የማሳያ ባህሪያት እና ኔትወርኪንግ",
       "registerToVisit": "ለመጎብኘት ይመዝግቡ",
       "visitorExperience": "የጎብኚ ልምድ"
     },
     "stories": {
       "toggleLabel": "ታሪክ ይምረጡ",
-      "statExhibitors": "300+",
-      "statExhibitorsLabel": "ተሳታፊዎች",
-      "statSpeakers": "500+",
-      "statSpeakersLabel": "ተናጋሪዎች",
-      "statStages": "6",
-      "statStagesLabel": "ደረጃዎች",
-      "statHours": "180+",
-      "statHoursLabel": "የይዘት ሰዓታት"
+      "statExhibitors": "120",
+      "statExhibitorsLabel": "የዳስ ቦታዎች",
+      "statSpeakers": "9",
+      "statSpeakersLabel": "ዘርፎች",
+      "statStages": "5",
+      "statStagesLabel": "የኤክስፖ ቀናት",
+      "statHours": "AICC",
+      "statHoursLabel": "ጥር 1–5 2019"
     },
     "brochureStrip": {
       "eyebrow": "አውርድ",
@@ -2203,7 +2203,7 @@
     "navTerms": "የአጠቃቀም ውሎች",
     "navCookies": "የኩኪ ፖሊሲ",
     "lastUpdated": "የመጨረሻ ዝመና፦ ሜይ 11፣ 2026",
-    "operator": "Ethio Build Connect በ Dream Teams Trading PLC፣ አዲስ አበባ፣ ኢትዮጵያ ይተዳደራል።",
+    "operator": "Ethio Build Connect በ Dream Team Trading PLC፣ አዲስ አበባ፣ ኢትዮጵያ ይተዳደራል።",
     "hub": {
       "title": "ህጋዊ መረጃ",
       "body": "ድህረ ገጻችንን እና ሞባይል መተግበሪያዎቻችንን ለመጠቀም የሚሆኑ ፖሊሲዎች ከታች ያሉ አገናኞችን ይጠቀሙ። ለመደብር ዝርዝሮች የግላዊነት ፖሊሲ URL በዚህ ገጽ ይጠቀሙ።",
@@ -2219,7 +2219,7 @@
       "sections": [
         {
           "heading": "Who we are",
-          "body": "The data controller for Ethio Build Connect is Dream Teams Trading PLC. Contact details appear at the end of this policy."
+          "body": "The data controller for Ethio Build Connect is Dream Team Trading PLC. Contact details appear at the end of this policy."
         },
         {
           "heading": "Information we collect",
@@ -2290,11 +2290,11 @@
         },
         {
           "heading": "Limitation of liability",
-          "body": "To the fullest extent permitted by applicable law, Dream Teams Trading PLC and its affiliates are not liable for indirect, incidental, special, consequential, or punitive damages, or for loss of profits, data, or goodwill, arising from your use of the service. Our aggregate liability for any claim relating to the service is limited to the greater of amounts you paid us for the service in the twelve months before the claim or fifty United States dollars, except where law does not permit such limitations."
+          "body": "To the fullest extent permitted by applicable law, Dream Team Trading PLC and its affiliates are not liable for indirect, incidental, special, consequential, or punitive damages, or for loss of profits, data, or goodwill, arising from your use of the service. Our aggregate liability for any claim relating to the service is limited to the greater of amounts you paid us for the service in the twelve months before the claim or fifty United States dollars, except where law does not permit such limitations."
         },
         {
           "heading": "Indemnity",
-          "body": "You agree to indemnify and hold harmless Dream Teams Trading PLC and its team from claims arising out of your content, your use of the service, or your violation of these terms, to the extent permitted by law."
+          "body": "You agree to indemnify and hold harmless Dream Team Trading PLC and its team from claims arising out of your content, your use of the service, or your violation of these terms, to the extent permitted by law."
         },
         {
           "heading": "Termination",
