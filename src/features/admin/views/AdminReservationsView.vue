@@ -134,7 +134,9 @@
             <p v-if="createCodes.length" class="text-xs text-gray-600">{{ $t('booth.worth', { sum: money(boothsWorth(booths, createCodes)), budget: money(createForm.amount || selectedPackage.basePrice) }) }}</p>
           </div>
           <label class="flex items-center gap-2 text-sm text-gray-700"><input v-model="createForm.sendEmail" type="checkbox" data-testid="create-send-email" /> {{ $t('admin.reservations.sendEmailNow') }}</label>
-          <p v-if="createError" class="text-sm text-red-600" role="alert">{{ createError }}</p>
+          <p v-if="createError" class="text-sm text-red-600" role="alert">{{ createError }}
+            <button v-if="createExisting" type="button" class="ml-2 rounded-lg bg-admin-nav px-2 py-1 text-xs font-semibold text-white" data-testid="open-existing" @click="openExisting(createExisting)">{{ $t('admin.reservations.openExisting', { ref: createExisting.existingReference }) }}</button>
+          </p>
           <div class="flex justify-end gap-2">
             <button type="button" class="rounded-lg border border-gray-300 px-3 py-2 text-sm" @click="creating = false">{{ $t('reservation.close') }}</button>
             <button type="submit" :disabled="createBusy" class="rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50" data-testid="create-save">{{ createBusy ? $t('reservation.submitting') : $t('admin.reservations.createSave') }}</button>
@@ -300,7 +302,7 @@ import AdminFilterBar from '../components/AdminFilterBar.vue'
 import BoothMap from '@/features/reservation/components/BoothMap.vue'
 import AdminDataTable from '../components/AdminDataTable.vue'
 import ExpoWorkspaceBar from '../components/ExpoWorkspaceBar.vue'
-import { reservationApi, RESERVATION_STATUSES, boothTypesForPackage, boothsForPackage, boothsWorth } from '@/features/reservation/api/reservation.api'
+import { reservationApi, RESERVATION_STATUSES, boothTypesForPackage, boothsForPackage, boothsWorth, existingReservationOf } from '@/features/reservation/api/reservation.api'
 import { getActiveSponsorshipPackages } from '@/features/exhibition/api/exhibition.api'
 import { exhibitorApi } from '@/features/exhibitor/api/exhibitor.api'
 import { adminApi } from '@/features/admin/api/admin.api'
@@ -445,6 +447,22 @@ async function saveAssignment() {
 const creating = ref(false)
 const createBusy = ref(false)
 const createError = ref('')
+const createExisting = ref(null)
+/** The organization already has a reservation: close the create dialog and edit that one. */
+async function openExisting(x) {
+  let row = rows.value.find((r) => r.reference === x.existingReference)
+  if (!row) {
+    try {
+      const res = await reservationApi.list({ q: x.existingReference, page: 0, size: 5 })
+      row = (res.content || []).find((r) => r.reference === x.existingReference) || null
+    } catch (e) {
+      fail(e)
+    }
+  }
+  creating.value = false
+  createExisting.value = null
+  if (row) openEdit(row)
+}
 const packages = ref([])
 const createCodes = ref([])
 const emptyCreate = () => ({ sponsorshipId: '', organizationId: '', organizationName: '', company: '', contactName: '', email: '', phone: '', tin: '', status: 'REQUESTED', amountPaid: 0, amount: null, locale: 'en', adminNotes: '', sendEmail: true })
@@ -505,6 +523,7 @@ const createBoothsIncluded = computed(() => boothsForPackage(selectedPackage.val
 watch(() => createForm.value.sponsorshipId, () => { createCodes.value = [] })
 
 async function openCreate() {
+  createExisting.value = null
   createForm.value = emptyCreate()
   orgQuery.value = ''
   orgResults.value = []
@@ -543,6 +562,7 @@ async function submitCreate() {
     notice.value = t('admin.reservations.created', { ref: created.reference })
     await Promise.all([load(0), loadPipeline()])
   } catch (e) {
+    createExisting.value = existingReservationOf(e)
     createError.value = e?.response?.data?.message || e?.message || t('admin.reservations.loadError')
   } finally {
     createBusy.value = false

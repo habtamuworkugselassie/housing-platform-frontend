@@ -76,7 +76,15 @@
         </div>
       </div>
       <div class="hidden" aria-hidden="true"><label>Website <input v-model="form.website" type="text" tabindex="-1" autocomplete="off" /></label></div>
-      <p v-if="submitError" class="text-sm text-red-600" role="alert">{{ submitError }}</p>
+      <div v-if="existing" class="rounded-xl border border-gold-300 bg-gold-50 p-4 text-sm" role="alert" data-testid="existing-reservation">
+        <p class="font-bold text-gray-900">{{ $t('reservation.existing.title', { ref: existing.existingReference }) }}</p>
+        <p class="mt-1 text-gray-700">{{ $t('reservation.existing.body', { pkg: existing.existingPackageName || '', booths: existing.existingBoothCodes && existing.existingBoothCodes.length ? existing.existingBoothCodes.join(', ') : $t('reservation.existing.noBooths') }) }}</p>
+        <div class="mt-3 flex flex-wrap gap-2">
+          <button type="button" :disabled="submitting" class="rounded-full bg-primary-700 px-4 py-2 text-xs font-bold text-white hover:bg-primary-800 disabled:opacity-50" data-testid="update-existing" @click="updateExisting">{{ submitting ? $t('reservation.submitting') : $t('reservation.existing.update', { pkg: pkg ? pkg.name : '' }) }}</button>
+          <a :href="statusHref(existing)" class="rounded-full border border-primary-600 bg-white px-4 py-2 text-xs font-bold text-primary-800 hover:bg-violet-50" data-testid="open-existing">{{ $t('reservation.existing.open') }}</a>
+        </div>
+      </div>
+      <p v-else-if="submitError" class="text-sm text-red-600" role="alert">{{ submitError }}</p>
       <button type="submit" :disabled="submitting || !pkg" class="w-full rounded-full bg-gold-400 px-6 py-3.5 text-sm font-bold text-primary-950 shadow-sm transition-colors hover:bg-gold-500 disabled:opacity-50" data-testid="reservation-submit">
         {{ submitting ? $t('reservation.submitting') : $t('reservation.submit') }}
       </button>
@@ -90,7 +98,7 @@ import OrganizationLookup from '@/shared/components/OrganizationLookup.vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BoothMap from './BoothMap.vue'
-import { reservationApi, boothsForPackage, boothTypesForPackage, boothsWorth } from '@/features/reservation/api/reservation.api'
+import { reservationApi, boothsForPackage, boothTypesForPackage, boothsWorth, existingReservationOf } from '@/features/reservation/api/reservation.api'
 import { trackEvent } from '@/utils/analytics'
 
 const props = defineProps({
@@ -160,17 +168,14 @@ function validate() {
   errors.email = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email) ? '' : t('reservation.errors.email')
   return !errors.company && !errors.contactName && !errors.email
 }
-async function submit() {
-  submitError.value = ''
-  if (!props.pkg?.id) {
-    submitError.value = t('reservation.errors.package')
-    return
-  }
-  if (!validate()) return
-  submitting.value = true
-  try {
-    confirmation.value = await reservationApi.reserve({
-      sponsorshipId: props.pkg.id,
+const existing = ref(null)
+function statusHref(x) {
+  const prefix = String(locale.value || 'en').toLowerCase().startsWith('am') ? '/am' : ''
+  return `${prefix}/reserve/${encodeURIComponent(x.existingReference)}?email=${encodeURIComponent(x.existingEmail || form.email)}`
+}
+function payload() {
+  return {
+    sponsorshipId: props.pkg.id,
       organizationId: form.organizationId || undefined,
       company: form.company,
       contactName: form.contactName,
@@ -183,12 +188,48 @@ async function submit() {
       locale: String(locale.value || 'en').toLowerCase().startsWith('am') ? 'am' : 'en',
       source: props.source,
       website: form.website || undefined
-    })
+  }
+}
+async function submit() {
+  submitError.value = ''
+  existing.value = null
+  if (!props.pkg?.id) {
+    submitError.value = t('reservation.errors.package')
+    return
+  }
+  if (!validate()) return
+  submitting.value = true
+  try {
+    confirmation.value = await reservationApi.reserve(payload())
     trackEvent('package_reservation', { package_type: props.pkg.type || '' })
     emit('reserved', confirmation.value)
   } catch (e) {
-    const status = e?.response?.status
-    submitError.value = status === 429 ? t('reservation.errors.tooMany') : e?.response?.data?.message || t('reservation.errors.generic')
+    const dup = existingReservationOf(e)
+    if (dup) {
+      // One organization, one reservation: offer to update the one on file instead.
+      existing.value = dup
+    } else {
+      const status = e?.response?.status
+      submitError.value = status === 429 ? t('reservation.errors.tooMany') : e?.response?.data?.message || t('reservation.errors.generic')
+    }
+  } finally {
+    submitting.value = false
+  }
+}
+/** Applies this form to the reservation the organization already holds. */
+async function updateExisting() {
+  const x = existing.value
+  if (!x || !props.pkg?.id) return
+  submitting.value = true
+  submitError.value = ''
+  try {
+    confirmation.value = await reservationApi.updateOwn(x.existingReference, x.existingEmail || form.email, payload())
+    existing.value = null
+    trackEvent('package_reservation_update', { package_type: props.pkg.type || '' })
+    emit('reserved', confirmation.value)
+  } catch (e) {
+    submitError.value = e?.response?.data?.message || t('reservation.errors.generic')
+    existing.value = null
   } finally {
     submitting.value = false
   }
