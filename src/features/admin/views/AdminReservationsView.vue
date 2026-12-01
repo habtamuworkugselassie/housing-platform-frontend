@@ -271,6 +271,8 @@
           <div class="flex flex-wrap gap-2 text-xs">
             <button v-if="editing.boothsIncluded > 0 && editing.status !== 'CANCELLED'" type="button" class="rounded-lg border border-gray-300 px-3 py-1.5 font-semibold text-gray-700 hover:bg-gray-50" :data-testid="`assign-${editing.reference}`" @click="openAssign(editing)">{{ $t('admin.reservations.assign') }}</button>
             <button type="button" class="rounded-lg border border-gray-300 px-3 py-1.5 font-semibold text-gray-700 hover:bg-gray-50" :disabled="busyId === editing.id" @click="sendAgreement(editing)">{{ $t('admin.reservations.sendAgreement') }}</button>
+            <button type="button" class="rounded-lg border border-gray-300 px-3 py-1.5 font-semibold text-gray-700 hover:bg-gray-50" :disabled="busyId === editing.id" :data-testid="`agreement-en-${editing.reference}`" @click="downloadAgreement(editing, 'en')">{{ $t('admin.reservations.agreementEn') }}</button>
+            <button type="button" class="rounded-lg border border-gray-300 px-3 py-1.5 font-semibold text-gray-700 hover:bg-gray-50" :disabled="busyId === editing.id" @click="downloadAgreement(editing, 'am')">{{ $t('admin.reservations.agreementAm') }}</button>
             <button type="button" class="rounded-lg border border-gray-300 px-3 py-1.5 font-semibold text-gray-700 hover:bg-gray-50" :disabled="busyId === editing.id || editing.status === 'PAID' || editing.status === 'CANCELLED'" @click="remind(editing)">{{ $t('admin.reservations.remind') }}</button>
             <button v-if="editing.status === 'PAID' || editing.status === 'DEPOSIT_PAID'" type="button" class="rounded-lg bg-emerald-600 px-3 py-1.5 font-semibold text-white hover:bg-emerald-700" :disabled="busyId === editing.id" :data-testid="`exhibitor-${editing.reference}`" @click="exhibitorAccount(editing)">{{ editing.organizationId && editing.exhibitorInvitedAt ? $t('admin.reservations.reinviteExhibitor') : $t('admin.reservations.createExhibitor') }}</button>
           </div>
@@ -624,6 +626,18 @@ async function saveEdit() {
     editError.value = e?.response?.data?.message || e?.message || ''
   }
 }
+async function downloadAgreement(row, lang) {
+  busyId.value = row.id
+  editError.value = ''
+  try {
+    await reservationApi.downloadAgreement(row.id, row.reference, lang)
+  } catch (e) {
+    editError.value = e?.response?.data?.message || t('admin.reservations.errors.generic')
+  } finally {
+    busyId.value = ''
+  }
+}
+
 async function sendAgreement(row) {
   busyId.value = row.id
   try {

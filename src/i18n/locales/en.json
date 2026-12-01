@@ -1346,7 +1346,9 @@
       "paymentReminders": "{n} payment reminder(s) sent",
       "relink": "Relink organizations & leads",
       "relinking": "Relinking…",
-      "relinkHint": "Attach an organization and a lead to every reservation that lacks one (safe to run any time)."
+      "relinkHint": "Attach an organization and a lead to every reservation that lacks one (safe to run any time).",
+      "agreementEn": "Agreement PDF (EN)",
+      "agreementAm": "Agreement PDF (AM)"
     },
     "navGroups": {
       "overview": "Overview",
@@ -3130,7 +3132,11 @@
     "onlineCapNote": "Online payments are limited to {max} ETB per transaction. Pay in instalments here, or transfer the rest to a bank account below.",
     "payDepositBodyShort": "Pay the deposit with telebirr, CBE Birr, M-Pesa, Awash Birr or a card. Your booth hold then no longer expires.",
     "dueOn": "Payment due by {d}.",
-    "overdueSince": "Payment was due on {d}. Your place is confirmed as soon as it reaches us."
+    "overdueSince": "Payment was due on {d}. Your place is confirmed as soon as it reaches us.",
+    "agreementTitle": "Participation agreement",
+    "agreementHelp": "Filled in with your details and booths. Download, sign and reply to the confirmation email with the signed copy.",
+    "agreementEn": "Download agreement (English)",
+    "agreementAm": "Download agreement (Amharic)"
   },
   "booth": {
     "mapAria": "Exhibition hall floor plan with booth availability",
