@@ -76,6 +76,14 @@
         </div>
       </div>
       <div class="hidden" aria-hidden="true"><label>Website <input v-model="form.website" type="text" tabindex="-1" autocomplete="off" /></label></div>
+      <div v-if="updating" class="rounded-xl border border-primary-200 bg-violet-50 p-4 text-sm" data-testid="editing-existing">
+        <p class="font-bold text-gray-900">{{ $t('reservation.existing.loaded', { ref: props.existing.reference }) }}</p>
+        <p class="mt-1 text-gray-700">{{ $t('reservation.existing.loadedBody') }} <a :href="refHref(props.existing)" class="font-semibold text-primary-700 underline">{{ $t('reservation.existing.open') }}</a></p>
+      </div>
+      <div v-else-if="locked" class="rounded-xl border border-gold-300 bg-gold-50 p-4 text-sm" role="alert" data-testid="locked-existing">
+        <p class="font-bold text-gray-900">{{ $t('reservation.existing.locked', { ref: props.existing.reference, status: $t(`reservation.status.${props.existing.status}`) }) }}</p>
+        <a :href="refHref(props.existing)" class="mt-2 inline-block rounded-full border border-primary-600 bg-white px-4 py-2 text-xs font-bold text-primary-800 hover:bg-violet-50">{{ $t('reservation.existing.open') }}</a>
+      </div>
       <div v-if="existing" class="rounded-xl border border-gold-300 bg-gold-50 p-4 text-sm" role="alert" data-testid="existing-reservation">
         <p class="font-bold text-gray-900">{{ $t('reservation.existing.title', { ref: existing.existingReference }) }}</p>
         <p class="mt-1 text-gray-700">{{ $t('reservation.existing.body', { pkg: existing.existingPackageName || '', booths: existing.existingBoothCodes && existing.existingBoothCodes.length ? existing.existingBoothCodes.join(', ') : $t('reservation.existing.noBooths') }) }}</p>
@@ -85,8 +93,8 @@
         </div>
       </div>
       <p v-else-if="submitError" class="text-sm text-red-600" role="alert">{{ submitError }}</p>
-      <button type="submit" :disabled="submitting || !pkg" class="w-full rounded-full bg-gold-400 px-6 py-3.5 text-sm font-bold text-primary-950 shadow-sm transition-colors hover:bg-gold-500 disabled:opacity-50" data-testid="reservation-submit">
-        {{ submitting ? $t('reservation.submitting') : $t('reservation.submit') }}
+      <button type="submit" :disabled="submitting || !pkg || locked" class="w-full rounded-full bg-gold-400 px-6 py-3.5 text-sm font-bold text-primary-950 shadow-sm transition-colors hover:bg-gold-500 disabled:opacity-50" data-testid="reservation-submit">
+        {{ submitting ? $t('reservation.submitting') : updating ? $t('reservation.existing.submitUpdate') : $t('reservation.submit') }}
       </button>
       <p class="text-center text-xs text-gray-500">{{ $t('reservation.fineprint') }}</p>
     </form>
@@ -106,9 +114,11 @@ const props = defineProps({
   pkg: { type: Object, default: null },
   source: { type: String, default: 'web' },
   /** Values to start with, e.g. from an invitation link: { organizationId, organizationName, company, contactName, email, phone }. */
-  prefill: { type: Object, default: null }
+  prefill: { type: Object, default: null },
+  /** The reservation this organization already holds (OpenReservation): the form edits it instead of creating a second one. */
+  existing: { type: Object, default: null }
 })
-const emit = defineEmits(['done', 'reserved'])
+const emit = defineEmits(['done', 'reserved', 'existing-found'])
 
 const { t, locale } = useI18n()
 const uid = `rsv-${Math.random().toString(36).slice(2, 8)}`
@@ -119,11 +129,33 @@ const form = reactive({
   contactName: props.prefill?.contactName || '',
   email: props.prefill?.email || '',
   phone: props.prefill?.phone || '',
-  tin: '',
-  boothPreference: '',
-  message: '',
+  tin: props.prefill?.tin || '',
+  boothPreference: props.prefill?.boothPreference || '',
+  message: props.prefill?.message || '',
   website: ''
 })
+/** Editing the reservation on file: submit updates it rather than creating another. */
+const updating = computed(() => !!props.existing && props.existing.editable !== false)
+const locked = computed(() => !!props.existing && props.existing.editable === false)
+function refHref(x) {
+  const prefix = String(locale.value || 'en').toLowerCase().startsWith('am') ? '/am' : ''
+  return `${prefix}/reserve/${encodeURIComponent(x.reference || x.existingReference)}?email=${encodeURIComponent(x.email || x.existingEmail || form.email)}`
+}
+// As soon as the contact email is known, look for the reservation it already has.
+let lookupTimer = null
+let lastLookup = ''
+watch(() => form.email, (email) => {
+  const e = String(email || '').trim().toLowerCase()
+  if (lookupTimer) clearTimeout(lookupTimer)
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) || e === lastLookup) return
+  lookupTimer = setTimeout(async () => {
+    lastLookup = e
+    try {
+      const found = await reservationApi.openReservation(e)
+      if (found && found.reference !== props.existing?.reference) emit('existing-found', found)
+    } catch { /* lookup is a convenience; the 409 on submit still catches it */ }
+  }, 400)
+}, { immediate: true })
 function onOrgPicked(o) {
   form.organizationName = o.name
   if (!form.company) form.company = o.name
@@ -155,6 +187,7 @@ const holdDays = computed(() => map.value?.holdBusinessDays || 10)
 
 watch(() => props.pkg?.id, () => { selectedBooths.value = [] })
 onMounted(async () => {
+  if (props.existing?.boothCodes?.length) selectedBooths.value = [...props.existing.boothCodes]
   try {
     map.value = await reservationApi.boothMap()
   } catch {
@@ -210,8 +243,13 @@ async function submit() {
   if (!validate()) return
   submitting.value = true
   try {
-    confirmation.value = await reservationApi.reserve(payload())
-    trackEvent('package_reservation', { package_type: props.pkg.type || '' })
+    if (updating.value) {
+      confirmation.value = await reservationApi.updateOwn(props.existing.reference, props.existing.email || form.email, payload())
+      trackEvent('package_reservation_update', { package_type: props.pkg.type || '' })
+    } else {
+      confirmation.value = await reservationApi.reserve(payload())
+      trackEvent('package_reservation', { package_type: props.pkg.type || '' })
+    }
     emit('reserved', confirmation.value)
   } catch (e) {
     const dup = existingReservationOf(e)
