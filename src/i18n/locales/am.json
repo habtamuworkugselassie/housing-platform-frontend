@@ -3198,7 +3198,8 @@
     "zoomIn": "አጉላ",
     "zoomOut": "አሳንስ",
     "worth": "የተመረጡት ቡዞች ዋጋ {sum} ብር፤ የጥቅሉ ዋጋ {budget} ብር።",
-    "overBudget": "ከጥቅሉ ዋጋ ይበልጣል"
+    "overBudget": "ከጥቅሉ ዋጋ ይበልጣል",
+    "dropped": "{codes} ከ{pkg} ጥቅል ጋር ስለማይስማሙ ተነስተዋል፤ በፕላኑ ላይ እንደገና ይምረጡ።"
   },
   "exhibitor": {
     "eyebrow": "የአሳታፊ መግቢያ",

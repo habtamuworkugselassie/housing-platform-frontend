@@ -3198,7 +3198,8 @@
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out",
     "worth": "Booths worth {sum} ETB of the {budget} ETB package.",
-    "overBudget": "Would exceed the package price"
+    "overBudget": "Would exceed the package price",
+    "dropped": "{codes} no longer fit the {pkg} package and were unpicked; choose again on the plan."
   },
   "exhibitor": {
     "eyebrow": "Exhibitor portal",

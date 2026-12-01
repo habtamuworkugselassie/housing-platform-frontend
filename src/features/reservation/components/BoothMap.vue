@@ -71,7 +71,9 @@ const props = defineProps({
   /** Package price: the picked booths may not be worth more than this (0 = no cap). */
   budget: { type: Number, default: 0 },
   /** Admin multi-select: clicks toggle booths in `selected` with no package rules. */
-  multi: { type: Boolean, default: false }
+  multi: { type: Boolean, default: false },
+  /** Booth codes the viewer's own reservation holds: pickable even though the plan shows them held. */
+  own: { type: Array, default: () => [] }
 })
 const zoom = ref(1)
 const svgStyle = computed(() => (zoom.value > 1 ? { width: `${zoom.value * 100}%`, minWidth: `${600 * zoom.value}px` } : {}))
@@ -154,11 +156,16 @@ function overBudget(b) {
   if (props.budget <= 0 || isSelected(b.code)) return false
   return worth([...props.selected, b.code]) > props.budget
 }
+function isOwn(b) {
+  return props.own.includes(b.code)
+}
 function canPick(b) {
   if (props.adminPick) return true
   if (!props.selectable) return false
+  // A picked booth can always be unpicked, even when the package changed underneath it.
+  if (isSelected(b.code)) return true
   if (!eligible(b)) return false
-  return b.status === 'AVAILABLE' || isSelected(b.code)
+  return b.status === 'AVAILABLE' || isOwn(b)
 }
 function toggle(b) {
   if (props.adminPick) {
@@ -169,9 +176,13 @@ function toggle(b) {
     return
   }
   if (!canPick(b)) return
-  const next = isSelected(b.code) ? props.selected.filter((c) => c !== b.code) : [...props.selected, b.code]
-  if (!isSelected(b.code) && props.maxSelect > 0 && next.length > props.maxSelect) return
-  if (overBudget(b)) return
+  let next = isSelected(b.code) ? props.selected.filter((c) => c !== b.code) : [...props.selected, b.code]
+  if (!isSelected(b.code) && props.maxSelect > 0 && next.length > props.maxSelect) {
+    // One-booth packages swap the pick instead of refusing it.
+    if (props.maxSelect !== 1) return
+    next = [b.code]
+  }
+  if (!isSelected(b.code) && props.budget > 0 && worth(next) > props.budget) return
   emit('update:selected', next)
   emit('pick', b)
 }
@@ -188,7 +199,7 @@ function fill(b) {
   if (isSelected(b.code)) return '#6d28d9'
   if (props.selectable && !eligible(b) && b.status === 'AVAILABLE') return 'url(#booth-ineligible)'
   if (b.status === 'SOLD') return '#9ca3af'
-  if (b.status === 'HELD') return '#fcd34d'
+  if (b.status === 'HELD' && !isOwn(b)) return '#fcd34d'
   if (b.status === 'BLOCKED') return '#e5e7eb'
   return typeStyle(b).fill
 }

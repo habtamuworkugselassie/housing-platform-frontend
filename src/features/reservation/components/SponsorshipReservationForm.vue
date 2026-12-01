@@ -61,7 +61,8 @@
           <p class="mb-1 text-sm font-medium text-gray-700">{{ $t('booth.pick', { n: boothsIncluded }) }} <span class="font-normal text-gray-500">{{ $t('booth.pickOptional') }}</span></p>
           <p v-if="map" class="mb-2 text-xs text-gray-500">{{ $t('booth.availableCount', { n: map.counts.AVAILABLE || 0, total: map.counts.TOTAL || 0 }) }}</p>
           <p class="mb-2 text-xs text-gray-500">{{ $t('booth.eligibleTypes', { types: affordableTypes.map((t) => $t(`booth.type.${t}`)).join(', ') }) }}</p>
-          <BoothMap v-if="map" v-model:selected="selectedBooths" :booths="map.booths" selectable :max-select="boothsIncluded" :allowed-types="allowedTypes" :budget="Number(pkg.basePrice || 0)" />
+          <BoothMap v-if="map" v-model:selected="selectedBooths" :booths="map.booths" selectable :max-select="boothsIncluded" :allowed-types="allowedTypes" :budget="Number(pkg.basePrice || 0)" :own="existing ? existing.boothCodes || [] : []" />
+          <p v-if="droppedBooths.length" class="mt-1 text-xs text-amber-800" data-testid="dropped-booths">{{ $t('booth.dropped', { codes: droppedBooths.join(', '), pkg: pkg.name }) }}</p>
           <p v-else class="text-xs text-gray-500">{{ $t('booth.loading') }}</p>
           <p v-if="selectedBooths.length" class="mt-2 text-sm font-semibold text-primary-800" data-testid="picked-booths">{{ $t('booth.picked', { codes: selectedBooths.join(', ') }) }}</p>
           <p v-if="selectedBooths.length && map" class="text-xs text-gray-600" data-testid="booth-worth">{{ $t('booth.worth', { sum: money(boothsWorth(map.booths, selectedBooths)), budget: money(pkg.basePrice) }) }}</p>
@@ -186,10 +187,35 @@ const affordableTypes = computed(() => {
 const holdDays = computed(() => map.value?.holdBusinessDays || 10)
 
 watch(() => props.pkg?.id, () => { selectedBooths.value = [] })
+/** Booths of the reservation on file that the chosen package can no longer carry. */
+const droppedBooths = ref([])
+function fitsPackage(code, list) {
+  const b = list.find((x) => x.code === code)
+  if (!b) return false
+  if (!allowedTypes.value.includes(b.boothType)) return false
+  const budget = Number(props.pkg?.basePrice || 0)
+  return !(budget > 0 && Number(b.priceEtb || 0) > budget)
+}
 onMounted(async () => {
-  if (props.existing?.boothCodes?.length) selectedBooths.value = [...props.existing.boothCodes]
   try {
     map.value = await reservationApi.boothMap()
+    const own = props.existing?.boothCodes || []
+    if (own.length && map.value) {
+      const keep = []
+      const dropped = []
+      let worth = 0
+      for (const code of own) {
+        const b = map.value.booths.find((x) => x.code === code)
+        const price = Number(b?.priceEtb || 0)
+        const budget = Number(props.pkg?.basePrice || 0)
+        if (fitsPackage(code, map.value.booths) && keep.length < boothsIncluded.value && !(budget > 0 && worth + price > budget)) {
+          keep.push(code)
+          worth += price
+        } else dropped.push(code)
+      }
+      selectedBooths.value = keep
+      droppedBooths.value = dropped
+    }
   } catch {
     map.value = null
   }
