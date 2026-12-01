@@ -7,7 +7,7 @@ import { reservationApi } from '@/features/reservation/api/reservation.api'
 
 vi.mock('@/features/reservation/api/reservation.api', async (orig) => {
   const actual = await orig<typeof import('@/features/reservation/api/reservation.api')>()
-  return { ...actual, reservationApi: { status: vi.fn(), checkout: vi.fn() } }
+  return { ...actual, reservationApi: { status: vi.fn(), checkout: vi.fn(), agreementUrl: actual.reservationApi.agreementUrl } }
 })
 const query: Record<string, string> = { email: 'sara@noah.et' }
 vi.mock('vue-router', () => ({ useRoute: () => ({ params: { reference: 'RSV-K7M2PX' }, query }), useRouter: () => ({ push: vi.fn() }) }))
@@ -35,6 +35,9 @@ describe('ReservationStatusView', () => {
     const w = mountView()
     await flushPromises()
     expect(reservationApi.status).toHaveBeenCalledWith('RSV-K7M2PX', 'sara@noah.et', false)
+    // The filled agreement is one click away in either language.
+    expect(w.find('[data-testid="agreement-en"]').attributes('href')).toContain('/sponsorship-reservations/RSV-K7M2PX/agreement.pdf?email=sara%40noah.et&lang=en')
+    expect(w.find('[data-testid="agreement-am"]').attributes('href')).toContain('lang=am')
     expect(w.find('[data-testid="pay-box"]').exists()).toBe(true)
     expect(w.find('[data-testid="online-cap-note"]').exists()).toBe(true)
     await w.find('[data-testid="pay-deposit"]').trigger('click')

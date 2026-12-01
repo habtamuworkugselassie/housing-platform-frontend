@@ -71,6 +71,15 @@
             </ul>
             <p class="mt-2 text-xs text-gray-500">{{ $t('reservation.payNote') }}</p>
           </div>
+
+          <div class="rounded-xl border border-gray-200 p-4" data-testid="agreement-downloads">
+            <p class="text-xs font-semibold uppercase tracking-wide text-primary-700">{{ $t('reservation.agreementTitle') }}</p>
+            <p class="mt-1 text-xs text-gray-600">{{ $t('reservation.agreementHelp') }}</p>
+            <div class="mt-2 flex flex-wrap gap-2">
+              <a :href="agreementUrl('en')" class="rounded-full border border-primary-600 bg-white px-4 py-2 text-xs font-bold text-primary-800 hover:bg-violet-50" data-testid="agreement-en">{{ $t('reservation.agreementEn') }}</a>
+              <a :href="agreementUrl('am')" class="rounded-full border border-primary-600 bg-white px-4 py-2 text-xs font-bold text-primary-800 hover:bg-violet-50" data-testid="agreement-am">{{ $t('reservation.agreementAm') }}</a>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -132,6 +141,10 @@ async function load(refresh) {
     loading.value = false
   }
 }
+function agreementUrl(lang) {
+  return reservationApi.agreementUrl(String(route.params.reference || ''), String(route.query.email || ''), lang)
+}
+
 async function pay(purpose) {
   payError.value = ''
   paying.value = true

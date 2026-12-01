@@ -255,6 +255,23 @@ export const reservationApi = {
   async sendAgreement(id: string): Promise<void> {
     await api.post(`/admin/sponsorship-reservations/${id}/send-agreement`)
   },
+  /** The sponsor's filled agreement (status page): a plain link, the email identifies them. */
+  agreementUrl(reference: string, email: string, lang: 'en' | 'am'): string {
+    const base = String(api.defaults.baseURL || '/api/v1').replace(/\/$/, '')
+    return `${base}/sponsorship-reservations/${encodeURIComponent(reference)}/agreement.pdf?email=${encodeURIComponent(email)}&lang=${lang}`
+  },
+  /** Admin download of the filled agreement; fetched with the session token and saved as a file. */
+  async downloadAgreement(id: string, reference: string, lang: 'en' | 'am'): Promise<void> {
+    const res = await api.get<Blob>(`/admin/sponsorship-reservations/${id}/agreement.pdf`, { params: { lang }, responseType: 'blob' })
+    const url = URL.createObjectURL(res.data)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `exhibitor-agreement-${lang}-${reference}.pdf`
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    URL.revokeObjectURL(url)
+  },
   async remind(id: string): Promise<AdminReservation> {
     return (await api.post<AdminReservation>(`/admin/sponsorship-reservations/${id}/remind`)).data
   },
