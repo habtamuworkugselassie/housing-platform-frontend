@@ -6,6 +6,7 @@ import api from '@/shared/api/client'
 export interface SponsoredOrganizationResponse {
   id: string
   name: string
+  sample?: boolean
   logoUrl?: string
   videoUrl?: string
   /** First IMAGE from organization media (splash / hero). */
@@ -71,6 +72,7 @@ export async function getSponsoredOrganizations(): Promise<SponsoredOrganization
 export interface ExhibitorCard {
   organizationId: string
   name: string
+  sample?: boolean
   logoUrl: string | null
   organizationType: string | null
   city: string | null

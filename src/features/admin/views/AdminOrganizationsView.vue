@@ -384,6 +384,13 @@
                   <label class="block text-sm font-medium text-admin-subtle">Name</label>
                   <p class="mt-1 text-sm text-admin-fg break-words">{{ viewingOrg.name }}</p>
                 </div>
+                <div class="sm:col-span-2">
+                  <label class="flex items-center gap-2 text-sm font-medium text-admin-fg">
+                    <input type="checkbox" :checked="!!viewingOrg.sample" :disabled="sampleSaving" data-testid="org-sample-toggle" @change="toggleSample(viewingOrg, $event.target.checked)" />
+                    {{ $t('admin.orgSample') }}
+                  </label>
+                  <p class="mt-1 text-xs text-admin-subtle">{{ $t('admin.orgSampleHint') }}</p>
+                </div>
                 <div>
                   <label class="block text-sm font-medium text-admin-subtle">Registration Number</label>
                   <p class="mt-1 text-sm text-admin-fg break-words">{{ viewingOrg.registrationNumber || 'N/A' }}</p>
@@ -1957,6 +1964,22 @@ const viewingOrgMediaUrlsForWarmup = computed(() => {
 })
 
 useMediaWarmup(viewingOrgMediaUrlsForWarmup)
+
+const sampleSaving = ref(false)
+/** Sample data is a public badge, not a status: toggled on its own, outside the edit form. */
+async function toggleSample(org, sample) {
+  sampleSaving.value = true
+  try {
+    const updated = await adminApi.setOrganizationSample(org.id, sample)
+    org.sample = updated?.sample ?? sample
+    const i = organizations.value.findIndex((o) => o.id === org.id)
+    if (i >= 0) organizations.value[i] = { ...organizations.value[i], sample: org.sample }
+  } catch (e) {
+    console.error('Failed to update sample flag', e)
+  } finally {
+    sampleSaving.value = false
+  }
+}
 
 const viewOrg = async (org) => {
   viewingOrg.value = org

@@ -139,12 +139,14 @@
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
         </svg>
         <span class="truncate font-medium">{{ item.realEstateCompanyName }}</span>
+        <SampleBadge v-if="item.realEstateCompanySample" size="sm" />
       </p>
     </div>
   </div>
 </template>
 
 <script setup>
+import SampleBadge from '@/shared/components/SampleBadge.vue'
 import { mediaUrl } from '@/shared/api/client'
 import { formatPrice as formatCurrencyPrice, getVerificationLevel } from '@/shared/utils'
 import { VerifiedBadge } from '@/shared/components'
