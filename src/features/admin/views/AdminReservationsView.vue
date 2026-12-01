@@ -42,7 +42,12 @@
       <div v-if="tab === 'map'" class="grid gap-4 lg:grid-cols-3" data-testid="map-panel">
         <div class="rounded-lg border border-admin-line/10 bg-admin-surface p-4 lg:col-span-2">
           <p class="mb-2 text-xs text-admin-subtle">{{ $t('admin.reservations.mapHint') }}</p>
-          <BoothMap v-if="booths.length" :booths="booths" admin-pick @pick="selectBooth" />
+          <div v-if="booths.length" class="mb-2 flex flex-wrap items-center gap-1 text-[11px]" data-testid="quick-select">
+            <span class="text-admin-subtle">{{ $t('admin.reservations.quickSelect') }}</span>
+            <button v-for="q in quickSelectors" :key="q.key" type="button" class="rounded-full border border-admin-line/20 px-2 py-0.5 font-semibold text-admin-fg hover:bg-admin-sunken/40" :data-testid="`quick-${q.key}`" @click="quickSelect(q)">{{ q.label }}</button>
+            <button v-if="adminSel.length" type="button" class="rounded-full bg-admin-sunken/60 px-2 py-0.5 font-semibold text-admin-fg" data-testid="quick-clear" @click="adminSel = []">{{ $t('admin.reservations.clearSelection', { n: adminSel.length }) }}</button>
+          </div>
+          <BoothMap v-if="booths.length" v-model:selected="adminSel" :booths="booths" admin-pick multi />
           <p v-else class="py-8 text-center text-sm text-admin-subtle">{{ $t('booth.loading') }}</p>
         </div>
         <div class="space-y-3 rounded-lg border border-admin-line/10 bg-admin-surface p-4">
@@ -64,7 +69,30 @@
               <span class="text-[11px] text-admin-subtle">{{ $t('admin.reservations.pricesHint') }}</span>
             </div>
           </form>
-          <div v-if="activeBooth" data-testid="booth-editor">
+          <form v-if="adminSel.length > 1" class="rounded-lg border border-admin-line/10 p-3" data-testid="bulk-editor" @submit.prevent="applyBulk">
+            <p class="text-sm font-bold text-admin-fg">{{ $t('admin.reservations.bulkTitle', { n: adminSel.length }) }}</p>
+            <p class="mt-0.5 text-[11px] text-admin-subtle">{{ adminSel.join(', ') }}</p>
+            <label class="mt-2 block text-xs text-admin-subtle">{{ $t('admin.reservations.boothStatus') }}
+              <select v-model="bulkForm.status" class="mt-1 w-full rounded-lg border border-admin-line/20 px-2 py-1.5 text-sm text-admin-fg" data-testid="bulk-status">
+                <option value="">{{ $t('admin.reservations.keep') }}</option>
+                <option v-for="st in ['AVAILABLE', 'BLOCKED', 'SOLD']" :key="st" :value="st">{{ $t(`booth.status.${st}`) }}</option>
+              </select>
+            </label>
+            <label class="mt-2 block text-xs text-admin-subtle">{{ $t('admin.reservations.boothType') }}
+              <select v-model="bulkForm.boothType" class="mt-1 w-full rounded-lg border border-admin-line/20 px-2 py-1.5 text-sm text-admin-fg" data-testid="bulk-type">
+                <option value="">{{ $t('admin.reservations.keep') }}</option>
+                <option v-for="ty in ['STANDARD', 'CORNER', 'PREMIUM']" :key="ty" :value="ty">{{ $t(`booth.type.${ty}`) }}</option>
+              </select>
+            </label>
+            <label class="mt-2 block text-xs text-admin-subtle">{{ $t('admin.reservations.boothPrice') }}
+              <input v-model="bulkForm.priceEtb" type="number" min="0" step="1000" :placeholder="$t('admin.reservations.keep')" class="mt-1 w-full rounded-lg border border-admin-line/20 px-2 py-1.5 text-sm text-admin-fg" data-testid="bulk-price" />
+            </label>
+            <div class="mt-2 flex gap-2">
+              <button type="submit" :disabled="busyId === 'bulk'" class="rounded-lg bg-admin-nav px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50" data-testid="bulk-apply">{{ $t('admin.reservations.bulkApply') }}</button>
+              <button type="button" class="rounded-lg border border-admin-line/20 px-3 py-1.5 text-xs font-semibold text-admin-fg" @click="adminSel = []">{{ $t('reservation.close') }}</button>
+            </div>
+          </form>
+          <div v-else-if="activeBooth" data-testid="booth-editor">
             <p class="text-lg font-bold text-admin-fg">{{ activeBooth.code }} <span class="text-xs font-normal text-admin-subtle">{{ $t('booth.block') }} {{ activeBooth.block }} · {{ activeBooth.sizeSqm }} m²</span></p>
             <p v-if="activeBooth.reservationId" class="text-xs text-admin-muted">{{ $t('admin.reservations.heldBy', { ref: reservationRef(activeBooth.reservationId) }) }}<span v-if="activeBooth.holdExpiresAt"> · {{ $t('admin.reservations.holdUntil', { d: formatDate(activeBooth.holdExpiresAt) }) }}</span></p>
             <label class="mt-2 block text-xs text-admin-subtle">{{ $t('admin.reservations.boothStatus') }}
@@ -397,7 +425,6 @@ async function exhibitorAccount(row) {
   }
 }
 const booths = ref([])
-const activeBooth = ref(null)
 const assigning = ref(null)
 const assignCodes = ref([])
 const assignBooths = computed(() => {
@@ -409,7 +436,6 @@ const assignBooths = computed(() => {
 async function loadBooths() {
   try {
     booths.value = await reservationApi.adminBooths()
-    if (activeBooth.value) activeBooth.value = booths.value.find((b) => b.code === activeBooth.value.code) || null
   } catch (e) {
     fail(e)
   }
@@ -444,8 +470,38 @@ async function savePrices() {
     busyId.value = ''
   }
 }
-function selectBooth(b) {
-  activeBooth.value = booths.value.find((x) => x.code === b.code) || b
+/** Admin selection on the plan: one booth opens the editor, several open the bulk editor. */
+const adminSel = ref([])
+const activeBooth = computed(() => (adminSel.value.length === 1 ? booths.value.find((x) => x.code === adminSel.value[0]) || null : null))
+const bulkForm = ref({ status: '', boothType: '', priceEtb: '' })
+const quickSelectors = computed(() => {
+  const out = []
+  for (const ty of ['STANDARD', 'CORNER', 'PREMIUM']) out.push({ key: ty, label: t(`booth.type.${ty}`), match: (b) => b.boothType === ty })
+  for (const st of ['AVAILABLE', 'HELD', 'SOLD', 'BLOCKED']) out.push({ key: st, label: t(`booth.status.${st}`), match: (b) => b.status === st })
+  for (const bl of [...new Set(booths.value.map((b) => b.block))].sort()) out.push({ key: `block-${bl}`, label: `${t('booth.block')} ${bl}`, match: (b) => b.block === bl })
+  return out
+})
+function quickSelect(q) {
+  adminSel.value = booths.value.filter(q.match).map((b) => b.code)
+}
+async function applyBulk() {
+  const f = bulkForm.value
+  const body = { codes: [...adminSel.value] }
+  if (f.status) body.status = f.status
+  if (f.boothType) body.boothType = f.boothType
+  if (f.priceEtb !== '' && f.priceEtb !== null && !Number.isNaN(Number(f.priceEtb))) body.priceEtb = Number(f.priceEtb)
+  if (!body.status && !body.boothType && body.priceEtb === undefined) return
+  busyId.value = 'bulk'
+  try {
+    const updated = await reservationApi.updateBooths(body)
+    notice.value = t('admin.reservations.bulkDone', { n: updated.length })
+    bulkForm.value = { status: '', boothType: '', priceEtb: '' }
+    await Promise.all([loadBooths(), loadPipeline()])
+  } catch (e) {
+    fail(e)
+  } finally {
+    busyId.value = ''
+  }
 }
 async function saveBooth(body) {
   if (!activeBooth.value) return
@@ -453,7 +509,6 @@ async function saveBooth(body) {
     const updated = await reservationApi.updateBooth(activeBooth.value.code, body)
     const i = booths.value.findIndex((b) => b.code === updated.code)
     if (i >= 0) booths.value.splice(i, 1, updated)
-    activeBooth.value = updated
     loadPipeline()
   } catch (e) {
     fail(e)

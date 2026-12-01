@@ -28,7 +28,7 @@
               <p class="text-sm text-gray-700">{{ money(p.basePrice) }} ETB</p>
             </button>
           </div>
-          <SponsorshipReservationForm :key="selected ? selected.id : 'none'" :pkg="selected" :source="source" :prefill="prefill" @done="goHome" />
+          <SponsorshipReservationForm :key="(selected ? selected.id : 'none') + ':' + (existing ? existing.reference : '')" :pkg="selected" :source="source" :prefill="formPrefill" :existing="existing" @done="goHome" @existing-found="loadExisting" />
         </template>
       </div>
       <p class="text-center text-xs text-white/60">{{ $t('reservation.pageFoot') }} <a :href="localized('/#sponsorship-packages')" class="underline">{{ $t('reservation.seePackages') }}</a></p>
@@ -37,7 +37,7 @@
 </template>
 
 <script setup>
-import { onMounted, ref } from 'vue'
+import { onMounted, ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import LocaleSwitcher from '@/shared/components/LocaleSwitcher.vue'
@@ -63,6 +63,28 @@ const prefill = {
   phone: qs('phone', 50)
 }
 
+/** The organization already holds a reservation: switch to its package and edit it in place. */
+const existing = ref(null)
+function loadExisting(found) {
+  existing.value = found
+  const pkg = packages.value.find((p) => p.id === found.sponsorshipId)
+  if (pkg) selected.value = pkg
+}
+const formPrefill = computed(() => {
+  const x = existing.value
+  if (!x) return prefill
+  return {
+    organizationId: x.organizationId || prefill.organizationId,
+    organizationName: x.organizationName || x.company || prefill.organizationName,
+    company: x.company || prefill.company,
+    contactName: x.contactName || prefill.contactName,
+    email: x.email || prefill.email,
+    phone: x.phone || prefill.phone,
+    tin: x.tin || '',
+    boothPreference: x.boothPreference || '',
+    message: x.message || ''
+  }
+})
 function localized(path) {
   return `${localePrefix(String(locale.value || 'en').toLowerCase().startsWith('am') ? 'am' : 'en')}${path}`
 }

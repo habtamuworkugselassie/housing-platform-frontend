@@ -28,6 +28,24 @@ export interface BoothMapData {
   holdBusinessDays: number
 }
 
+export interface OpenReservation {
+  reference: string
+  email: string
+  sponsorshipId?: string | null
+  packageName?: string | null
+  status: ReservationStatus
+  editable: boolean
+  boothCodes: string[]
+  organizationId?: string | null
+  organizationName?: string | null
+  company?: string | null
+  contactName?: string | null
+  phone?: string | null
+  tin?: string | null
+  boothPreference?: string | null
+  message?: string | null
+}
+
 /** The 409 payload when the organization already holds an open reservation. */
 export interface ExistingReservation {
   existingReference: string
@@ -257,6 +275,11 @@ export const reservationApi = {
   async reserve(body: ReserveRequest): Promise<ReservationConfirmation> {
     return (await api.post<ReservationConfirmation>('/sponsorship-reservations', body)).data
   },
+  /** The open reservation behind a contact email, or null; the form loads it to update. */
+  async openReservation(email: string): Promise<OpenReservation | null> {
+    const res = await api.get<OpenReservation | ''>('/sponsorship-reservations/open', { params: { email } })
+    return res.status === 204 || !res.data ? null : (res.data as OpenReservation)
+  },
   /** The sponsor changes their own open reservation instead of creating a second one. */
   async updateOwn(reference: string, email: string, body: ReserveRequest): Promise<ReservationConfirmation> {
     return (await api.put<ReservationConfirmation>(`/sponsorship-reservations/${encodeURIComponent(reference)}`, body, { params: { email } })).data
@@ -325,6 +348,10 @@ export const reservationApi = {
   },
   async updateBooth(code: string, body: { status?: BoothStatus; boothType?: BoothType; notes?: string }): Promise<Booth> {
     return (await api.patch<Booth>(`/admin/sponsorship-reservations/booths/${encodeURIComponent(code)}`, body)).data
+  },
+  /** One change (status, type, price, notes) applied to several booths. */
+  async updateBooths(body: { codes: string[]; status?: BoothStatus; boothType?: BoothType; priceEtb?: number; notes?: string }): Promise<Booth[]> {
+    return (await api.patch<Booth[]>('/admin/sponsorship-reservations/booths', body)).data
   },
   /** Sets the price of every booth of each listed type; omitted types keep theirs. */
   async setBoothPrices(prices: Partial<Record<BoothType, number>>): Promise<Record<string, number>> {

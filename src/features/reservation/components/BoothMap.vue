@@ -34,19 +34,20 @@
         </pattern>
       </defs>
       <g v-for="b in placed" :key="b.code" :class="['booth', b.status.toLowerCase(), { selected: isSelected(b.code), pickable: canPick(b), ineligible: !eligible(b) }]" :tabindex="canPick(b) ? 0 : -1" role="button" :aria-pressed="isSelected(b.code)" :aria-disabled="selectable && !canPick(b)" :aria-label="`${b.code} ${$t('booth.status.' + b.status)}${eligible(b) ? '' : ' · ' + $t('booth.notForPackage')}`" @click="toggle(b)" @keydown.enter.prevent="toggle(b)" @keydown.space.prevent="toggle(b)">
-        <title>{{ b.code }}{{ price(b) ? ' · ' + price(b).toLocaleString() + ' ETB' : '' }}{{ selectable && !eligible(b) ? ' · ' + $t('booth.notForPackage') : selectable && overBudget(b) ? ' · ' + $t('booth.overBudget') : '' }}</title>
-        <rect :x="b.x" :y="b.y" :width="b.w" :height="b.h" rx="2" :fill="fill(b)" :stroke="stroke(b)" :stroke-width="isSelected(b.code) ? 2 : 1" />
+        <title>{{ b.code }} · {{ $t('booth.type.' + b.boothType) }} · {{ $t('booth.status.' + b.status) }}{{ price(b) ? ' · ' + price(b).toLocaleString() + ' ETB' : '' }}{{ selectable && !eligible(b) ? ' · ' + $t('booth.notForPackage') : selectable && overBudget(b) ? ' · ' + $t('booth.overBudget') : '' }}</title>
+        <rect :x="b.x" :y="b.y" :width="b.w" :height="b.h" rx="2" :fill="fill(b)" :stroke="stroke(b)" :stroke-width="strokeWidth(b)" />
         <text :x="b.x + b.w / 2" :y="b.y + b.h / 2 + 3" font-size="7.5" font-family="Roboto, Helvetica, Arial, sans-serif" font-weight="600" text-anchor="middle" :fill="textFill(b)">{{ b.code }}</text>
       </g>
     </svg>
     </div>
     <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-gray-600">
-      <span class="inline-flex items-center gap-1"><i class="inline-block h-3 w-3 rounded-sm border border-violet-300 bg-white"></i>{{ $t('booth.status.AVAILABLE') }}</span>
       <span class="inline-flex items-center gap-1"><i class="inline-block h-3 w-3 rounded-sm bg-amber-300"></i>{{ $t('booth.status.HELD') }}</span>
       <span class="inline-flex items-center gap-1"><i class="inline-block h-3 w-3 rounded-sm bg-gray-400"></i>{{ $t('booth.status.SOLD') }}</span>
       <span v-if="selectable" class="inline-flex items-center gap-1"><i class="inline-block h-3 w-3 rounded-sm bg-primary-600"></i>{{ $t('booth.selectedLegend') }}</span>
       <span v-if="selectable && allowedTypes" class="inline-flex items-center gap-1"><i class="inline-block h-3 w-3 rounded-sm" style="background: repeating-linear-gradient(45deg,#f3f4f6,#f3f4f6 2px,#d1d5db 2px,#d1d5db 4px)"></i>{{ $t('booth.notForPackage') }}</span>
-      <span class="inline-flex items-center gap-1"><i class="inline-block h-3 w-3 rounded-sm border-2 border-amber-500 bg-white"></i>{{ $t('booth.type.PREMIUM') }}</span>
+      <span class="inline-flex items-center gap-1"><i class="inline-block h-3 w-3 rounded-sm border border-violet-300 bg-white"></i>{{ $t('booth.type.STANDARD') }}</span>
+      <span class="inline-flex items-center gap-1"><i class="inline-block h-3 w-3 rounded-sm border-2 border-sky-600 bg-sky-100"></i>{{ $t('booth.type.CORNER') }}</span>
+      <span class="inline-flex items-center gap-1"><i class="inline-block h-3 w-3 rounded-sm border-2 border-amber-600 bg-orange-50"></i>{{ $t('booth.type.PREMIUM') }}</span>
     </div>
     <div v-if="priceLegend.length" class="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-gray-600" data-testid="price-legend">
       <span v-for="p in priceLegend" :key="p.type" class="inline-flex items-center gap-1 rounded-full bg-violet-50 px-2 py-0.5 font-semibold text-primary-800">{{ $t(`booth.type.${p.type}`) }} · {{ p.price.toLocaleString() }} ETB</span>
@@ -68,7 +69,9 @@ const props = defineProps({
   /** Booth types the current package may take; null = no restriction. */
   allowedTypes: { type: Array, default: null },
   /** Package price: the picked booths may not be worth more than this (0 = no cap). */
-  budget: { type: Number, default: 0 }
+  budget: { type: Number, default: 0 },
+  /** Admin multi-select: clicks toggle booths in `selected` with no package rules. */
+  multi: { type: Boolean, default: false }
 })
 const zoom = ref(1)
 const svgStyle = computed(() => (zoom.value > 1 ? { width: `${zoom.value * 100}%`, minWidth: `${600 * zoom.value}px` } : {}))
@@ -159,6 +162,9 @@ function canPick(b) {
 }
 function toggle(b) {
   if (props.adminPick) {
+    if (props.multi) {
+      emit('update:selected', isSelected(b.code) ? props.selected.filter((c) => c !== b.code) : [...props.selected, b.code])
+    }
     emit('pick', b)
     return
   }
@@ -169,18 +175,30 @@ function toggle(b) {
   emit('update:selected', next)
   emit('pick', b)
 }
+/** Booth type is carried by the tint and outline; status by the stronger fills (held, sold, pick). */
+const TYPE_STYLE = {
+  STANDARD: { fill: '#ffffff', stroke: '#c4b5fd' },
+  CORNER: { fill: '#e0f2fe', stroke: '#0284c7' },
+  PREMIUM: { fill: '#fff7ed', stroke: '#d97706' }
+}
+function typeStyle(b) {
+  return TYPE_STYLE[b.boothType] || TYPE_STYLE.STANDARD
+}
 function fill(b) {
   if (isSelected(b.code)) return '#6d28d9'
   if (props.selectable && !eligible(b) && b.status === 'AVAILABLE') return 'url(#booth-ineligible)'
   if (b.status === 'SOLD') return '#9ca3af'
   if (b.status === 'HELD') return '#fcd34d'
   if (b.status === 'BLOCKED') return '#e5e7eb'
-  return '#ffffff'
+  return typeStyle(b).fill
 }
 function stroke(b) {
   if (isSelected(b.code)) return '#4c1d95'
-  if (b.boothType === 'PREMIUM') return '#d97706'
-  return '#c4b5fd'
+  return typeStyle(b).stroke
+}
+function strokeWidth(b) {
+  if (isSelected(b.code)) return 2
+  return b.boothType === 'STANDARD' ? 1 : 1.5
 }
 function textFill(b) {
   if (isSelected(b.code)) return '#ffffff'

@@ -1354,7 +1354,13 @@
       "pricesByType": "Booth prices by type",
       "pricesApply": "Apply to all booths of each type",
       "pricesHint": "Changes every standard, corner or premium booth at once.",
-      "pricesSaved": "Prices updated on {n} booths."
+      "pricesSaved": "Prices updated on {n} booths.",
+      "quickSelect": "Select:",
+      "clearSelection": "Clear ({n})",
+      "bulkTitle": "{n} booths selected",
+      "bulkApply": "Apply to selected",
+      "bulkDone": "{n} booths updated.",
+      "keep": "Keep as is"
     },
     "navGroups": {
       "overview": "Overview",
@@ -3148,7 +3154,11 @@
       "body": "Package: {pkg} · Booths: {booths}. One organization holds one reservation; update it with the details above instead of creating a second one.",
       "noBooths": "none yet",
       "update": "Update it to {pkg}",
-      "open": "Open my reservation"
+      "open": "Open my reservation",
+      "loaded": "We loaded your reservation {ref}.",
+      "loadedBody": "Change the package, booths or details below and press Update; the agreement is re-sent with the new details.",
+      "submitUpdate": "Update my reservation",
+      "locked": "Reservation {ref} is already {status}; changes now go through the team."
     }
   },
   "booth": {

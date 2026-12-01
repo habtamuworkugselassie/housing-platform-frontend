@@ -7,7 +7,7 @@ import { reservationApi } from '@/features/reservation/api/reservation.api'
 
 vi.mock('@/features/reservation/api/reservation.api', async (orig) => {
   const actual = await orig<typeof import('@/features/reservation/api/reservation.api')>()
-  return { ...actual, reservationApi: { reserve: vi.fn(), updateOwn: vi.fn(), boothMap: vi.fn().mockResolvedValue({ booths: [{ code: 'B104', block: 'B', col: 3, row: 2, boothType: 'CORNER', sizeSqm: 9, status: 'AVAILABLE' }], counts: { AVAILABLE: 119, TOTAL: 120 }, holdBusinessDays: 10 }) } }
+  return { ...actual, reservationApi: { reserve: vi.fn(), updateOwn: vi.fn(), openReservation: vi.fn().mockResolvedValue(null), boothMap: vi.fn().mockResolvedValue({ booths: [{ code: 'B104', block: 'B', col: 3, row: 2, boothType: 'CORNER', sizeSqm: 9, status: 'AVAILABLE' }], counts: { AVAILABLE: 119, TOTAL: 120 }, holdBusinessDays: 10 }) } }
 })
 vi.mock('@/utils/analytics', () => ({ trackEvent: vi.fn() }))
 
@@ -72,6 +72,37 @@ describe('SponsorshipReservationForm', () => {
     await flushPromises()
     expect(reservationApi.updateOwn).toHaveBeenCalledWith('RSV-OLD001', 'sara@noah.et', expect.objectContaining({ sponsorshipId: 'p-gold' }))
     expect(w.find('[data-testid="reservation-reference"]').text()).toBe('RSV-OLD001')
+  })
+
+  it('edits the reservation on file: booths preselected, submit updates it', async () => {
+    vi.mocked(reservationApi.updateOwn).mockResolvedValue({
+      reference: 'RSV-OLD001', packageName: 'Tier 2 · Gold', amount: 900000, currency: 'ETB', status: 'REQUESTED', email: 'sara@noah.et',
+      bankAccounts: [], payee: 'Dream Team Trading PLC', boothCodes: ['B104'], boothsIncluded: 2, depositAmount: 0, checkoutAvailable: false
+    } as any)
+    const existing = { reference: 'RSV-OLD001', email: 'sara@noah.et', sponsorshipId: 'p-gold', status: 'REQUESTED', editable: true, boothCodes: ['B104'], company: 'Noah Real Estate', contactName: 'Sara', phone: '0911' }
+    const w = mount(SponsorshipReservationForm, { props: { pkg: gold, source: 'test', existing, prefill: { company: 'Noah Real Estate', contactName: 'Sara', email: 'sara@noah.et' } }, global: { plugins: [createPinia(), i18n] } })
+    await flushPromises()
+    expect(w.find('[data-testid="editing-existing"]').exists()).toBe(true)
+    expect(w.find('g.booth').attributes('aria-pressed')).toBe('true')
+    expect(w.find('[data-testid="reservation-submit"]').text()).toBe('reservation.existing.submitUpdate')
+    await w.find('[data-testid="reservation-form"]').trigger('submit')
+    await flushPromises()
+    expect(reservationApi.reserve).not.toHaveBeenCalled()
+    expect(reservationApi.updateOwn).toHaveBeenCalledWith('RSV-OLD001', 'sara@noah.et', expect.objectContaining({ sponsorshipId: 'p-gold', boothCodes: ['B104'] }))
+    expect(w.find('[data-testid="reservation-reference"]').text()).toBe('RSV-OLD001')
+  })
+
+  it('finds the reservation behind the email and asks the page to load it', async () => {
+    vi.useFakeTimers()
+    vi.mocked(reservationApi.openReservation).mockResolvedValue({ reference: 'RSV-OLD001', email: 'sara@noah.et', sponsorshipId: 'p-gold', status: 'REQUESTED', editable: true, boothCodes: [] } as any)
+    const w = mountForm()
+    await w.find('input[type="email"]').setValue('sara@noah.et')
+    await vi.advanceTimersByTimeAsync(500)
+    vi.useRealTimers()
+    await flushPromises()
+    expect(reservationApi.openReservation).toHaveBeenCalledWith('sara@noah.et')
+    expect(w.emitted('existing-found')?.[0]?.[0]).toMatchObject({ reference: 'RSV-OLD001' })
+    vi.mocked(reservationApi.openReservation).mockResolvedValue(null)
   })
 
   it('refuses to send without a package', async () => {
