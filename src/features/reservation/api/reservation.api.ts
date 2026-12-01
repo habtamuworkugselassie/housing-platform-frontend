@@ -14,6 +14,8 @@ export interface Booth {
   row: number
   boothType: BoothType
   sizeSqm: number
+  /** What the booth is worth; the booths of a reservation may not exceed the package price. */
+  priceEtb?: number | null
   status: BoothStatus
   reservationId?: string | null
   holdExpiresAt?: string | null
@@ -24,6 +26,12 @@ export interface BoothMapData {
   booths: Booth[]
   counts: Record<string, number>
   holdBusinessDays: number
+}
+
+/** Sum of the booths' prices (what the picker checks against the package price). */
+export function boothsWorth(booths: Pick<Booth, 'code' | 'priceEtb'>[], codes: string[]): number {
+  const set = new Set(codes)
+  return booths.filter((b) => set.has(b.code)).reduce((sum, b) => sum + Number(b.priceEtb || 0), 0)
 }
 
 /** Booths a package carries (mirrors the backend). */

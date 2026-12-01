@@ -34,7 +34,7 @@
         </pattern>
       </defs>
       <g v-for="b in placed" :key="b.code" :class="['booth', b.status.toLowerCase(), { selected: isSelected(b.code), pickable: canPick(b), ineligible: !eligible(b) }]" :tabindex="canPick(b) ? 0 : -1" role="button" :aria-pressed="isSelected(b.code)" :aria-disabled="selectable && !canPick(b)" :aria-label="`${b.code} ${$t('booth.status.' + b.status)}${eligible(b) ? '' : ' · ' + $t('booth.notForPackage')}`" @click="toggle(b)" @keydown.enter.prevent="toggle(b)" @keydown.space.prevent="toggle(b)">
-        <title v-if="selectable && !eligible(b)">{{ $t('booth.notForPackage') }}</title>
+        <title>{{ b.code }}{{ price(b) ? ' · ' + price(b).toLocaleString() + ' ETB' : '' }}{{ selectable && !eligible(b) ? ' · ' + $t('booth.notForPackage') : selectable && overBudget(b) ? ' · ' + $t('booth.overBudget') : '' }}</title>
         <rect :x="b.x" :y="b.y" :width="b.w" :height="b.h" rx="2" :fill="fill(b)" :stroke="stroke(b)" :stroke-width="isSelected(b.code) ? 2 : 1" />
         <text :x="b.x + b.w / 2" :y="b.y + b.h / 2 + 3" font-size="7.5" font-family="Roboto, Helvetica, Arial, sans-serif" font-weight="600" text-anchor="middle" :fill="textFill(b)">{{ b.code }}</text>
       </g>
@@ -63,7 +63,9 @@ const props = defineProps({
   /** Admin mode: any booth is clickable, selection rules do not apply. */
   adminPick: { type: Boolean, default: false },
   /** Booth types the current package may take; null = no restriction. */
-  allowedTypes: { type: Array, default: null }
+  allowedTypes: { type: Array, default: null },
+  /** Package price: the picked booths may not be worth more than this (0 = no cap). */
+  budget: { type: Number, default: 0 }
 })
 const zoom = ref(1)
 const svgStyle = computed(() => (zoom.value > 1 ? { width: `${zoom.value * 100}%`, minWidth: `${600 * zoom.value}px` } : {}))
@@ -118,9 +120,23 @@ const placed = computed(() =>
 function isSelected(code) {
   return props.selected.includes(code)
 }
+function price(b) {
+  return Number(b.priceEtb || 0)
+}
+function worth(codes) {
+  const set = new Set(codes)
+  return props.booths.filter((x) => set.has(x.code)).reduce((sum, x) => sum + price(x), 0)
+}
 function eligible(b) {
-  if (!props.allowedTypes) return true
-  return props.allowedTypes.includes(b.boothType)
+  if (props.allowedTypes && !props.allowedTypes.includes(b.boothType)) return false
+  // A booth that alone costs more than the package is out of reach for it.
+  if (props.budget > 0 && price(b) > props.budget) return false
+  return true
+}
+/** Adding this booth would push the picked booths past the package price. */
+function overBudget(b) {
+  if (props.budget <= 0 || isSelected(b.code)) return false
+  return worth([...props.selected, b.code]) > props.budget
 }
 function canPick(b) {
   if (props.adminPick) return true
@@ -136,6 +152,7 @@ function toggle(b) {
   if (!canPick(b)) return
   const next = isSelected(b.code) ? props.selected.filter((c) => c !== b.code) : [...props.selected, b.code]
   if (!isSelected(b.code) && props.maxSelect > 0 && next.length > props.maxSelect) return
+  if (overBudget(b)) return
   emit('update:selected', next)
   emit('pick', b)
 }
