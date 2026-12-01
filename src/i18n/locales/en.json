@@ -1349,7 +1349,8 @@
       "relinkHint": "Attach an organization and a lead to every reservation that lacks one (safe to run any time).",
       "agreementEn": "Agreement PDF (EN)",
       "agreementAm": "Agreement PDF (AM)",
-      "boothPrice": "Booth price (ETB)"
+      "boothPrice": "Booth price (ETB)",
+      "openExisting": "Open {ref}"
     },
     "navGroups": {
       "overview": "Overview",
@@ -3137,7 +3138,14 @@
     "agreementTitle": "Participation agreement",
     "agreementHelp": "Filled in with your details and booths. Download, sign and reply to the confirmation email with the signed copy.",
     "agreementEn": "Download agreement (English)",
-    "agreementAm": "Download agreement (Amharic)"
+    "agreementAm": "Download agreement (Amharic)",
+    "existing": {
+      "title": "Your organization already has reservation {ref}.",
+      "body": "Package: {pkg} · Booths: {booths}. One organization holds one reservation; update it with the details above instead of creating a second one.",
+      "noBooths": "none yet",
+      "update": "Update it to {pkg}",
+      "open": "Open my reservation"
+    }
   },
   "booth": {
     "mapAria": "Exhibition hall floor plan with booth availability",

@@ -7,7 +7,7 @@ import { reservationApi } from '@/features/reservation/api/reservation.api'
 
 vi.mock('@/features/reservation/api/reservation.api', async (orig) => {
   const actual = await orig<typeof import('@/features/reservation/api/reservation.api')>()
-  return { ...actual, reservationApi: { reserve: vi.fn(), boothMap: vi.fn().mockResolvedValue({ booths: [{ code: 'B104', block: 'B', col: 3, row: 2, boothType: 'CORNER', sizeSqm: 9, status: 'AVAILABLE' }], counts: { AVAILABLE: 119, TOTAL: 120 }, holdBusinessDays: 10 }) } }
+  return { ...actual, reservationApi: { reserve: vi.fn(), updateOwn: vi.fn(), boothMap: vi.fn().mockResolvedValue({ booths: [{ code: 'B104', block: 'B', col: 3, row: 2, boothType: 'CORNER', sizeSqm: 9, status: 'AVAILABLE' }], counts: { AVAILABLE: 119, TOTAL: 120 }, holdBusinessDays: 10 }) } }
 })
 vi.mock('@/utils/analytics', () => ({ trackEvent: vi.fn() }))
 
@@ -50,6 +50,28 @@ describe('SponsorshipReservationForm', () => {
     expect(w.find('[data-testid="reservation-reference"]').text()).toBe('RSV-K7M2PX')
     expect(w.text()).toContain('1000314847467')
     expect(w.emitted('reserved')).toBeTruthy()
+  })
+
+  it('offers to update the reservation the organization already holds', async () => {
+    vi.mocked(reservationApi.reserve).mockRejectedValueOnce({ response: { status: 409, data: { message: 'exists', details: { existingReference: 'RSV-OLD001', existingEmail: 'sara@noah.et', existingPackageName: 'Silver', existingStatus: 'REQUESTED', existingBoothCodes: ['B104'] } } } })
+    vi.mocked(reservationApi.updateOwn).mockResolvedValue({
+      reference: 'RSV-OLD001', packageName: 'Tier 2 · Gold', amount: 900000, currency: 'ETB', status: 'REQUESTED', email: 'sara@noah.et',
+      bankAccounts: [], payee: 'Dream Team Trading PLC', boothCodes: [], boothsIncluded: 2, depositAmount: 0, checkoutAvailable: false
+    } as any)
+    const w = mountForm()
+    await flushPromises()
+    await w.find('input[autocomplete="organization"]').setValue('Noah Real Estate')
+    await w.find('input[autocomplete="name"]').setValue('Sara')
+    await w.find('input[type="email"]').setValue('sara@noah.et')
+    await w.find('[data-testid="reservation-form"]').trigger('submit')
+    await flushPromises()
+    const box = w.find('[data-testid="existing-reservation"]')
+    expect(box.exists()).toBe(true)
+    expect(w.find('[data-testid="open-existing"]').attributes('href')).toContain('/reserve/RSV-OLD001?email=sara%40noah.et')
+    await w.find('[data-testid="update-existing"]').trigger('click')
+    await flushPromises()
+    expect(reservationApi.updateOwn).toHaveBeenCalledWith('RSV-OLD001', 'sara@noah.et', expect.objectContaining({ sponsorshipId: 'p-gold' }))
+    expect(w.find('[data-testid="reservation-reference"]').text()).toBe('RSV-OLD001')
   })
 
   it('refuses to send without a package', async () => {

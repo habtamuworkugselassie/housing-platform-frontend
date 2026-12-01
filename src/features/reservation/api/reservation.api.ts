@@ -28,6 +28,21 @@ export interface BoothMapData {
   holdBusinessDays: number
 }
 
+/** The 409 payload when the organization already holds an open reservation. */
+export interface ExistingReservation {
+  existingReference: string
+  existingEmail?: string | null
+  existingPackageName?: string | null
+  existingStatus?: string | null
+  existingBoothCodes?: string[] | null
+}
+
+export function existingReservationOf(e: unknown): ExistingReservation | null {
+  const err = e as { response?: { status?: number; data?: { details?: ExistingReservation } } }
+  const d = err?.response?.status === 409 ? err.response?.data?.details : null
+  return d && d.existingReference ? d : null
+}
+
 /** Sum of the booths' prices (what the picker checks against the package price). */
 export function boothsWorth(booths: Pick<Booth, 'code' | 'priceEtb'>[], codes: string[]): number {
   const set = new Set(codes)
@@ -241,6 +256,10 @@ export const reservationApi = {
   },
   async reserve(body: ReserveRequest): Promise<ReservationConfirmation> {
     return (await api.post<ReservationConfirmation>('/sponsorship-reservations', body)).data
+  },
+  /** The sponsor changes their own open reservation instead of creating a second one. */
+  async updateOwn(reference: string, email: string, body: ReserveRequest): Promise<ReservationConfirmation> {
+    return (await api.put<ReservationConfirmation>(`/sponsorship-reservations/${encodeURIComponent(reference)}`, body, { params: { email } })).data
   },
   async status(reference: string, email: string, refresh = false): Promise<ReservationStatusView> {
     return (await api.get<ReservationStatusView>(`/sponsorship-reservations/${encodeURIComponent(reference)}`, { params: { email, refresh } })).data
