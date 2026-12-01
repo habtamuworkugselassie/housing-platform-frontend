@@ -326,6 +326,10 @@ export const reservationApi = {
   async updateBooth(code: string, body: { status?: BoothStatus; boothType?: BoothType; notes?: string }): Promise<Booth> {
     return (await api.patch<Booth>(`/admin/sponsorship-reservations/booths/${encodeURIComponent(code)}`, body)).data
   },
+  /** Sets the price of every booth of each listed type; omitted types keep theirs. */
+  async setBoothPrices(prices: Partial<Record<BoothType, number>>): Promise<Record<string, number>> {
+    return (await api.put<Record<string, number>>('/admin/sponsorship-reservations/booths/prices', prices)).data
+  },
   async assignBooths(id: string, codes: string[]): Promise<AdminReservation> {
     return (await api.put<AdminReservation>(`/admin/sponsorship-reservations/${id}/booths`, { codes })).data
   }

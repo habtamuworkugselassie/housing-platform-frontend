@@ -1350,7 +1350,11 @@
       "agreementEn": "የውል PDF (እንግ)",
       "agreementAm": "የውል PDF (አማ)",
       "boothPrice": "የቡዝ ዋጋ (ብር)",
-      "openExisting": "{ref} ክፈት"
+      "openExisting": "{ref} ክፈት",
+      "pricesByType": "የቡዝ ዋጋ በዓይነት",
+      "pricesApply": "ለሁሉም ቡዞች በዓይነት ተግብር",
+      "pricesHint": "ሁሉንም መደበኛ፣ የማዕዘን ወይም ፕሪሚየም ቡዞች በአንድ ጊዜ ይቀይራል።",
+      "pricesSaved": "ዋጋ በ{n} ቡዞች ላይ ተዘምኗል።"
     },
     "navGroups": {
       "overview": "አጠቃላይ",

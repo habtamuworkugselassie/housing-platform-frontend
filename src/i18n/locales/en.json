@@ -1350,7 +1350,11 @@
       "agreementEn": "Agreement PDF (EN)",
       "agreementAm": "Agreement PDF (AM)",
       "boothPrice": "Booth price (ETB)",
-      "openExisting": "Open {ref}"
+      "openExisting": "Open {ref}",
+      "pricesByType": "Booth prices by type",
+      "pricesApply": "Apply to all booths of each type",
+      "pricesHint": "Changes every standard, corner or premium booth at once.",
+      "pricesSaved": "Prices updated on {n} booths."
     },
     "navGroups": {
       "overview": "Overview",
