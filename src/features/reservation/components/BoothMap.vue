@@ -48,6 +48,9 @@
       <span v-if="selectable && allowedTypes" class="inline-flex items-center gap-1"><i class="inline-block h-3 w-3 rounded-sm" style="background: repeating-linear-gradient(45deg,#f3f4f6,#f3f4f6 2px,#d1d5db 2px,#d1d5db 4px)"></i>{{ $t('booth.notForPackage') }}</span>
       <span class="inline-flex items-center gap-1"><i class="inline-block h-3 w-3 rounded-sm border-2 border-amber-500 bg-white"></i>{{ $t('booth.type.PREMIUM') }}</span>
     </div>
+    <div v-if="priceLegend.length" class="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-gray-600" data-testid="price-legend">
+      <span v-for="p in priceLegend" :key="p.type" class="inline-flex items-center gap-1 rounded-full bg-violet-50 px-2 py-0.5 font-semibold text-primary-800">{{ $t(`booth.type.${p.type}`) }} · {{ p.price.toLocaleString() }} ETB</span>
+    </div>
   </div>
 </template>
 
@@ -123,6 +126,16 @@ function isSelected(code) {
 function price(b) {
   return Number(b.priceEtb || 0)
 }
+/** Lowest price per booth type, so the map says what each kind costs without hovering. */
+const priceLegend = computed(() => {
+  const byType = new Map()
+  for (const b of props.booths) {
+    const v = price(b)
+    if (!v) continue
+    if (!byType.has(b.boothType) || v < byType.get(b.boothType)) byType.set(b.boothType, v)
+  }
+  return ['STANDARD', 'CORNER', 'PREMIUM'].filter((t) => byType.has(t)).map((t) => ({ type: t, price: byType.get(t) }))
+})
 function worth(codes) {
   const set = new Set(codes)
   return props.booths.filter((x) => set.has(x.code)).reduce((sum, x) => sum + price(x), 0)

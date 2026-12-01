@@ -44,6 +44,7 @@ describe('BoothMap', () => {
     const w = mount(BoothMap, { props: { booths: priced, selectable: true, maxSelect: 2, selected: [], budget: 250000 }, global: { plugins: [i18n] } })
     const g = w.findAll('g.booth')
     expect(g[1].classes()).toContain('ineligible')
+    expect(w.find('[data-testid="price-legend"]').text()).toContain('450,000')
     await g[1].trigger('click')
     expect(w.emitted('update:selected')).toBeUndefined()
     await g[0].trigger('click')
