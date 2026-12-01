@@ -119,6 +119,11 @@ export const adminApi = {
   /**
    * Approve organization
    */
+  setOrganizationSample: async (id: string, sample: boolean): Promise<any> => {
+    const response = await api.patch(`/organizations/${id}/sample`, { sample })
+    return response.data
+  },
+
   approveOrganization: async (id: string): Promise<any> => {
     const response = await api.put(`/organizations/${id}/approve`)
     return response.data

@@ -117,6 +117,7 @@
                       <span class="hidden sm:inline-flex shrink-0 md:translate-y-px">
                         <VerifiedBadge :level="slide.realEstateCompanyVerificationLevel || (slide.realEstateCompanyVerified ? 'FULL' : null)" size="md" />
                       </span>
+                      <SampleBadge v-if="slide.realEstateCompanySample" />
                     </h3>
                     <p v-if="slide.address" class="hidden sm:block mt-1 sm:mt-2 md:mt-2.5 text-xs sm:text-base md:text-[15px] text-white/85 md:text-white/85 leading-relaxed line-clamp-2 sm:line-clamp-none md:line-clamp-2 lg:line-clamp-none">
                       {{ slide.address }}{{ slide.city ? `, ${slide.city}` : '' }}
@@ -195,6 +196,7 @@
 </template>
 
 <script setup>
+import SampleBadge from '@/shared/components/SampleBadge.vue'
 import { ref, computed, onUnmounted, watch } from 'vue'
 import { ChevronLeftIcon, ChevronRightIcon } from '@heroicons/vue/24/solid'
 import { mediaUrl } from '@/shared/api/client'

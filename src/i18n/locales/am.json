@@ -103,7 +103,9 @@
       "typing": "በማሰብ ላይ…",
       "resizeHandle": "የውይይት ፓነል መጠን ለውጥ"
     },
-    "currency": "ምንዛሪ"
+    "currency": "ምንዛሪ",
+    "sampleData": "የናሙና መረጃ",
+    "sampleDataHint": "እውነተኛ አጋሮችና ዝርዝሮች እስኪጨመሩ የሚታይ የማሳያ ይዘት ነው። እውነተኛ ድርጅት ወይም ቅናሽ አይደለም።"
   },
   "profile": {
     "deleteTitle": "መለያ ሰርዝ",
@@ -1426,7 +1428,9 @@
       "allStatuses": "ሁሉም ሁኔታዎች",
       "allTypes": "ሁሉም ዓይነቶች",
       "allStages": "ሁሉም ደረጃዎች"
-    }
+    },
+    "orgSample": "የናሙና መረጃ (የሕዝብ ባጅ)",
+    "orgSampleHint": "በዚህ ድርጅት፣ በስፖንሰርሺፑና በዝርዝሮቹ ላይ በሕዝብ ድረ ገጹ ሁሉ \"የናሙና መረጃ\" ባጅ ያሳያል።"
   },
   "validation": {
     "required": "ይህ መስክ ያስፈልጋል",

@@ -36,6 +36,7 @@ export interface BuildingResponse {
   sponsorshipType?: string
   realEstateCompanyId?: string
   realEstateCompanyName?: string
+  realEstateCompanySample?: boolean
   realEstateCompanyVerified?: boolean
   realEstateCompanyVerificationLevel?: string
 }
@@ -218,6 +219,7 @@ export function useAds() {
         }
         ad.realEstateCompanyVerificationLevel = org?.verificationLevel ?? ad.realEstateCompanyVerificationLevel
         ad.realEstateCompanyVerified = org?.verified ?? ad.realEstateCompanyVerified
+        ad.realEstateCompanySample = org?.sample ?? ad.realEstateCompanySample
 
         nonLogoMedia.forEach((item: any) => {
           appendUniqueMedia(mediaItems, item?.url, item?.mediaKind)
@@ -340,6 +342,7 @@ export function useAds() {
             visibilityScope: normalizeType(org.visibilityScope) || 'BOTH',
             contributionMode: normalizeType(org.contributionMode) || 'CASH',
             realEstateCompanyName: org.name,
+            realEstateCompanySample: !!org.sample,
             realEstateCompanyId: org.id
           }
         })

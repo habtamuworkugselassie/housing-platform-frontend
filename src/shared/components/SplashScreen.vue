@@ -52,6 +52,7 @@
             </div>
             <p class="min-w-0 text-sm font-medium leading-snug text-white/90 sm:text-base">
               {{ org.name }}
+              <SampleBadge v-if="org.sample" size="sm" class="ml-1 align-middle" />
             </p>
           </div>
         </div>
@@ -73,6 +74,7 @@
 </template>
 
 <script setup>
+import SampleBadge from '@/shared/components/SampleBadge.vue'
 import { ref, onMounted, onUnmounted } from 'vue'
 import { mediaUrl } from '@/shared/api/client'
 import { getExclusiveOrganizations } from '@/features/exhibition/api/exhibition.api'

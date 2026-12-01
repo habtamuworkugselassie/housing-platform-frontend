@@ -21,6 +21,7 @@
               </button>
               <VerifiedBadge :level="getVerificationLevel(org)" size="sm" />
               <span v-if="org.isSponsored" class="rounded-full bg-admin-warn/15 px-2 py-0.5 text-[11px] font-semibold text-admin-warn">{{ $t('admin.orgList.sponsored') }}</span>
+              <SampleBadge v-if="org.sample" size="sm" />
             </div>
             <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-admin-subtle">
               <span class="rounded-md bg-admin-raised px-2 py-0.5 font-medium text-admin-muted">{{ typeLabel }}</span>
@@ -66,6 +67,7 @@
 </template>
 
 <script setup lang="ts">
+import SampleBadge from '@/shared/components/SampleBadge.vue'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { mediaUrl } from '@/shared/api/client'

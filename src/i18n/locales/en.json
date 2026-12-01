@@ -103,7 +103,9 @@
       "typing": "Thinking…",
       "resizeHandle": "Resize chat panel"
     },
-    "currency": "Currency"
+    "currency": "Currency",
+    "sampleData": "Sample data",
+    "sampleDataHint": "Demonstration content shown while real partners and listings are added. Not a real company or offer."
   },
   "profile": {
     "deleteTitle": "Delete account",
@@ -1426,7 +1428,9 @@
       "allStatuses": "All statuses",
       "allTypes": "All types",
       "allStages": "All stages"
-    }
+    },
+    "orgSample": "Sample data (public badge)",
+    "orgSampleHint": "Shows a \"Sample data\" badge on this organization, its sponsorship and its listings everywhere on the public site."
   },
   "validation": {
     "required": "This field is required",
