@@ -61,9 +61,10 @@
           <p class="mb-1 text-sm font-medium text-gray-700">{{ $t('booth.pick', { n: boothsIncluded }) }} <span class="font-normal text-gray-500">{{ $t('booth.pickOptional') }}</span></p>
           <p v-if="map" class="mb-2 text-xs text-gray-500">{{ $t('booth.availableCount', { n: map.counts.AVAILABLE || 0, total: map.counts.TOTAL || 0 }) }}</p>
           <p class="mb-2 text-xs text-gray-500">{{ $t('booth.eligibleTypes', { types: allowedTypes.map((t) => $t(`booth.type.${t}`)).join(', ') }) }}</p>
-          <BoothMap v-if="map" v-model:selected="selectedBooths" :booths="map.booths" selectable :max-select="boothsIncluded" :allowed-types="allowedTypes" />
+          <BoothMap v-if="map" v-model:selected="selectedBooths" :booths="map.booths" selectable :max-select="boothsIncluded" :allowed-types="allowedTypes" :budget="Number(pkg.basePrice || 0)" />
           <p v-else class="text-xs text-gray-500">{{ $t('booth.loading') }}</p>
           <p v-if="selectedBooths.length" class="mt-2 text-sm font-semibold text-primary-800" data-testid="picked-booths">{{ $t('booth.picked', { codes: selectedBooths.join(', ') }) }}</p>
+          <p v-if="selectedBooths.length && map" class="text-xs text-gray-600" data-testid="booth-worth">{{ $t('booth.worth', { sum: money(boothsWorth(map.booths, selectedBooths)), budget: money(pkg.basePrice) }) }}</p>
         </div>
         <div class="sm:col-span-2">
           <label :for="`${uid}-booth`" class="mb-1 block text-sm font-medium text-gray-700">{{ $t('reservation.booth') }}</label>
@@ -89,7 +90,7 @@ import OrganizationLookup from '@/shared/components/OrganizationLookup.vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BoothMap from './BoothMap.vue'
-import { reservationApi, boothsForPackage, boothTypesForPackage } from '@/features/reservation/api/reservation.api'
+import { reservationApi, boothsForPackage, boothTypesForPackage, boothsWorth } from '@/features/reservation/api/reservation.api'
 import { trackEvent } from '@/utils/analytics'
 
 const props = defineProps({

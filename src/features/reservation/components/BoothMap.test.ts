@@ -38,6 +38,22 @@ describe('BoothMap', () => {
     expect(w.emitted('update:selected')?.[1]).toEqual([[]])
   })
 
+  it('keeps the picked booths within the package price', async () => {
+    const priced = booths.map((b) => ({ ...b, priceEtb: b.boothType === 'PREMIUM' ? 450000 : b.boothType === 'CORNER' ? 300000 : 250000 }))
+    // A 250,000 package: the 450,000 front-row booth is out of reach, the 250,000 one is fine.
+    const w = mount(BoothMap, { props: { booths: priced, selectable: true, maxSelect: 2, selected: [], budget: 250000 }, global: { plugins: [i18n] } })
+    const g = w.findAll('g.booth')
+    expect(g[1].classes()).toContain('ineligible')
+    await g[1].trigger('click')
+    expect(w.emitted('update:selected')).toBeUndefined()
+    await g[0].trigger('click')
+    expect(w.emitted('update:selected')?.[0]).toEqual([['01']])
+    // With 01 picked, adding the 300,000 corner booth would pass the package price.
+    await w.setProps({ selected: ['01'] })
+    await g[4].trigger('click')
+    expect(w.emitted('update:selected')).toHaveLength(1)
+  })
+
   it('in admin mode any booth emits pick', async () => {
     const w = mountMap({ adminPick: true })
     await w.findAll('g.booth')[3].trigger('click')

@@ -1348,7 +1348,8 @@
       "relinking": "እየተገናኘ…",
       "relinkHint": "የሌላቸውን ቦታ ማስያዣዎች ሁሉ ከድርጅትና ከፍላጎት ጋር ያያይዛል (በማንኛውም ጊዜ መሮጥ ይቻላል)።",
       "agreementEn": "የውል PDF (እንግ)",
-      "agreementAm": "የውል PDF (አማ)"
+      "agreementAm": "የውል PDF (አማ)",
+      "boothPrice": "የቡዝ ዋጋ (ብር)"
     },
     "navGroups": {
       "overview": "አጠቃላይ",
@@ -3173,7 +3174,9 @@
     "eligibleTypes": "ይህ ፓኬጅ የሚወስዳቸው፦ {types}።",
     "scrollHint": "ሙሉ አዳራሹን ለማየት ወደ ጎን ይጎትቱ",
     "zoomIn": "አጉላ",
-    "zoomOut": "አሳንስ"
+    "zoomOut": "አሳንስ",
+    "worth": "የተመረጡት ቡዞች ዋጋ {sum} ብር፤ የጥቅሉ ዋጋ {budget} ብር።",
+    "overBudget": "ከጥቅሉ ዋጋ ይበልጣል"
   },
   "exhibitor": {
     "eyebrow": "የአሳታፊ መግቢያ",

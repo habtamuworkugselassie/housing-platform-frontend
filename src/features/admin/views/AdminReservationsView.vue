@@ -65,6 +65,9 @@
                 <option v-for="s in ['STANDARD', 'CORNER', 'PREMIUM']" :key="s" :value="s">{{ $t(`booth.type.${s}`) }}</option>
               </select>
             </label>
+            <label class="mt-2 block text-xs text-admin-subtle">{{ $t('admin.reservations.boothPrice') }}
+              <input :value="activeBooth.priceEtb ?? ''" type="number" min="0" step="1000" class="mt-1 w-full rounded-lg border border-admin-line/20 px-2 py-1.5 text-sm text-admin-fg" data-testid="booth-price" @change="saveBooth({ priceEtb: Number($event.target.value) })" />
+            </label>
             <label class="mt-2 block text-xs text-admin-subtle">{{ $t('admin.reservations.notes') }}
               <input :value="activeBooth.notes || ''" type="text" class="mt-1 w-full rounded-lg border border-admin-line/20 px-2 py-1.5 text-sm text-admin-fg" @change="saveBooth({ notes: $event.target.value })" />
             </label>
@@ -126,8 +129,9 @@
           </div>
           <div v-if="selectedPackage && createBoothsIncluded > 0" class="min-w-0 overflow-hidden">
             <p class="text-sm font-medium text-gray-700">{{ $t('booth.pick', { n: createBoothsIncluded }) }}</p>
-            <BoothMap v-model:selected="createCodes" :booths="booths" selectable :max-select="createBoothsIncluded" :allowed-types="boothTypesForPackage(selectedPackage.type)" />
+            <BoothMap v-model:selected="createCodes" :booths="booths" selectable :max-select="createBoothsIncluded" :allowed-types="boothTypesForPackage(selectedPackage.type)" :budget="Number(createForm.amount || selectedPackage.basePrice || 0)" />
             <p v-if="createCodes.length" class="mt-1 text-sm font-semibold text-primary-800">{{ $t('booth.picked', { codes: createCodes.join(', ') }) }}</p>
+            <p v-if="createCodes.length" class="text-xs text-gray-600">{{ $t('booth.worth', { sum: money(boothsWorth(booths, createCodes)), budget: money(createForm.amount || selectedPackage.basePrice) }) }}</p>
           </div>
           <label class="flex items-center gap-2 text-sm text-gray-700"><input v-model="createForm.sendEmail" type="checkbox" data-testid="create-send-email" /> {{ $t('admin.reservations.sendEmailNow') }}</label>
           <p v-if="createError" class="text-sm text-red-600" role="alert">{{ createError }}</p>
@@ -143,8 +147,9 @@
         <div class="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-xl bg-white p-5 text-gray-900">
           <p class="text-lg font-bold">{{ $t('admin.reservations.assignTitle', { ref: assigning.reference, company: assigning.company }) }}</p>
           <p class="text-sm text-gray-600">{{ $t('booth.pick', { n: assigning.boothsIncluded }) }}</p>
-          <div class="my-3 min-w-0 overflow-hidden"><BoothMap v-model:selected="assignCodes" :booths="assignBooths" selectable :max-select="assigning.boothsIncluded" :allowed-types="boothTypesForPackage(assigning.packageType)" /></div>
+          <div class="my-3 min-w-0 overflow-hidden"><BoothMap v-model:selected="assignCodes" :booths="assignBooths" selectable :max-select="assigning.boothsIncluded" :allowed-types="boothTypesForPackage(assigning.packageType)" :budget="Number(assigning.amount || 0)" /></div>
           <p class="text-sm font-semibold text-primary-800">{{ assignCodes.length ? $t('booth.picked', { codes: assignCodes.join(', ') }) : $t('admin.reservations.noBooths') }}</p>
+          <p v-if="assignCodes.length" class="text-xs text-gray-600">{{ $t('booth.worth', { sum: money(boothsWorth(assignBooths, assignCodes)), budget: money(assigning.amount) }) }}</p>
           <div class="mt-4 flex justify-end gap-2">
             <button type="button" class="rounded-lg border border-gray-300 px-3 py-2 text-sm" @click="assigning = null">{{ $t('reservation.close') }}</button>
             <button type="button" class="rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white" data-testid="assign-save" @click="saveAssignment">{{ $t('admin.reservations.assignSave') }}</button>
@@ -295,7 +300,7 @@ import AdminFilterBar from '../components/AdminFilterBar.vue'
 import BoothMap from '@/features/reservation/components/BoothMap.vue'
 import AdminDataTable from '../components/AdminDataTable.vue'
 import ExpoWorkspaceBar from '../components/ExpoWorkspaceBar.vue'
-import { reservationApi, RESERVATION_STATUSES, boothTypesForPackage, boothsForPackage } from '@/features/reservation/api/reservation.api'
+import { reservationApi, RESERVATION_STATUSES, boothTypesForPackage, boothsForPackage, boothsWorth } from '@/features/reservation/api/reservation.api'
 import { getActiveSponsorshipPackages } from '@/features/exhibition/api/exhibition.api'
 import { exhibitorApi } from '@/features/exhibitor/api/exhibitor.api'
 import { adminApi } from '@/features/admin/api/admin.api'

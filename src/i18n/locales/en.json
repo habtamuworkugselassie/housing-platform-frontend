@@ -1348,7 +1348,8 @@
       "relinking": "Relinking…",
       "relinkHint": "Attach an organization and a lead to every reservation that lacks one (safe to run any time).",
       "agreementEn": "Agreement PDF (EN)",
-      "agreementAm": "Agreement PDF (AM)"
+      "agreementAm": "Agreement PDF (AM)",
+      "boothPrice": "Booth price (ETB)"
     },
     "navGroups": {
       "overview": "Overview",
@@ -3173,7 +3174,9 @@
     "eligibleTypes": "This package can take: {types}.",
     "scrollHint": "Drag sideways to see the whole hall",
     "zoomIn": "Zoom in",
-    "zoomOut": "Zoom out"
+    "zoomOut": "Zoom out",
+    "worth": "Booths worth {sum} ETB of the {budget} ETB package.",
+    "overBudget": "Would exceed the package price"
   },
   "exhibitor": {
     "eyebrow": "Exhibitor portal",
