@@ -36,7 +36,7 @@
             </div>
             <div class="min-w-0">
               <span class="inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide" :class="tierCls(e.packageType)">{{ tierLabel(e) }}</span>
-              <h2 class="mt-1 flex items-center gap-2 text-base font-bold group-hover:text-primary-700"><span class="truncate">{{ e.name }}</span><SampleBadge v-if="e.sample" size="sm" /></h2>
+              <h2 class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-base font-bold leading-snug group-hover:text-primary-700"><span class="break-words">{{ e.name }}</span><SampleBadge v-if="e.sample" size="sm" /></h2>
               <p class="text-xs text-gray-600">{{ typeLabel(e.organizationType) }}<span v-if="e.city"> · {{ e.city }}</span></p>
               <p v-if="e.boothCodes && e.boothCodes.length" class="mt-1 text-xs font-semibold text-primary-800">{{ $t('exhibition.directory.booth', { codes: e.boothCodes.join(', ') }) }}</p>
             </div>
