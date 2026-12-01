@@ -632,7 +632,7 @@ async function downloadAgreement(row, lang) {
   try {
     await reservationApi.downloadAgreement(row.id, row.reference, lang)
   } catch (e) {
-    editError.value = e?.response?.data?.message || t('admin.reservations.errors.generic')
+    editError.value = e?.response?.data?.message || e?.message || ''
   } finally {
     busyId.value = ''
   }
