@@ -60,7 +60,7 @@
         <div v-if="pkg && boothsIncluded > 0" class="min-w-0 overflow-hidden sm:col-span-2">
           <p class="mb-1 text-sm font-medium text-gray-700">{{ $t('booth.pick', { n: boothsIncluded }) }} <span class="font-normal text-gray-500">{{ $t('booth.pickOptional') }}</span></p>
           <p v-if="map" class="mb-2 text-xs text-gray-500">{{ $t('booth.availableCount', { n: map.counts.AVAILABLE || 0, total: map.counts.TOTAL || 0 }) }}</p>
-          <p class="mb-2 text-xs text-gray-500">{{ $t('booth.eligibleTypes', { types: allowedTypes.map((t) => $t(`booth.type.${t}`)).join(', ') }) }}</p>
+          <p class="mb-2 text-xs text-gray-500">{{ $t('booth.eligibleTypes', { types: affordableTypes.map((t) => $t(`booth.type.${t}`)).join(', ') }) }}</p>
           <BoothMap v-if="map" v-model:selected="selectedBooths" :booths="map.booths" selectable :max-select="boothsIncluded" :allowed-types="allowedTypes" :budget="Number(pkg.basePrice || 0)" />
           <p v-else class="text-xs text-gray-500">{{ $t('booth.loading') }}</p>
           <p v-if="selectedBooths.length" class="mt-2 text-sm font-semibold text-primary-800" data-testid="picked-booths">{{ $t('booth.picked', { codes: selectedBooths.join(', ') }) }}</p>
@@ -141,6 +141,16 @@ const map = ref(null)
 const selectedBooths = ref([])
 const boothsIncluded = computed(() => boothsForPackage(props.pkg?.type))
 const allowedTypes = computed(() => boothTypesForPackage(props.pkg?.type))
+/** Types the package can actually afford: the type rule, narrowed by the booth prices on the plan. */
+const affordableTypes = computed(() => {
+  const budget = Number(props.pkg?.basePrice || 0)
+  const list = map.value?.booths || []
+  if (!budget || !list.some((b) => b.priceEtb)) return allowedTypes.value
+  return allowedTypes.value.filter((ty) => {
+    const prices = list.filter((b) => b.boothType === ty && b.priceEtb != null).map((b) => Number(b.priceEtb))
+    return prices.length === 0 || Math.min(...prices) <= budget
+  })
+})
 const holdDays = computed(() => map.value?.holdBusinessDays || 10)
 
 watch(() => props.pkg?.id, () => { selectedBooths.value = [] })
