@@ -1521,6 +1521,7 @@
 </template>
 
 <script setup>
+import { useRoute } from 'vue-router'
 import { reservationApi } from '@/features/reservation/api/reservation.api'
 import { ref, computed, onMounted, watch, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -1539,6 +1540,7 @@ import { STATUS_TABS, matchesStatus, sortOrganizations, statusMeta } from '../ut
 import ProvisionPrimaryUserModal from '../components/ProvisionPrimaryUserModal.vue'
 import { useAdminOrganizations } from '../composables/useAdmin'
 import { adminApi } from '../api/admin.api'
+const route = useRoute()
 
 const { t } = useI18n()
 const adminOrgs = useAdminOrganizations()
@@ -2712,5 +2714,15 @@ watch(
 
 onMounted(async () => {
   await loadOrgs()
+  // Deep link from a reservation: /admin/organizations?view=<id> opens that organization.
+  const wanted = typeof route.query.view === 'string' ? route.query.view : ''
+  if (wanted) {
+    try {
+      const org = await getOrganizationById(wanted)
+      if (org) await viewOrg(org)
+    } catch (e) {
+      console.error('Could not open organization from link', e)
+    }
+  }
 })
 </script>
