@@ -294,6 +294,25 @@
             </div>
             <button type="button" class="text-sm text-gray-500 hover:text-gray-900" @click="editing = null">{{ $t('reservation.close') }}</button>
           </div>
+
+          <!-- What was submitted: read-only, so nothing here is edited by accident -->
+          <dl class="grid grid-cols-1 gap-x-4 gap-y-2 rounded-lg bg-gray-50 p-3 text-sm sm:grid-cols-2" data-testid="edit-summary">
+            <div><dt class="text-[11px] font-semibold uppercase tracking-wide text-gray-500">{{ $t('admin.reservations.detail.contact') }}</dt><dd class="font-medium text-gray-900">{{ editing.contactName || '—' }}</dd></div>
+            <div><dt class="text-[11px] font-semibold uppercase tracking-wide text-gray-500">{{ $t('admin.reservations.detail.email') }}</dt><dd class="break-all"><a :href="`mailto:${editing.email}`" class="text-primary-700 underline">{{ editing.email }}</a></dd></div>
+            <div><dt class="text-[11px] font-semibold uppercase tracking-wide text-gray-500">{{ $t('admin.reservations.detail.phone') }}</dt><dd>{{ editing.phone || '—' }}</dd></div>
+            <div><dt class="text-[11px] font-semibold uppercase tracking-wide text-gray-500">{{ $t('admin.reservations.detail.tin') }}</dt><dd>{{ editing.tin || '—' }}</dd></div>
+            <div><dt class="text-[11px] font-semibold uppercase tracking-wide text-gray-500">{{ $t('admin.reservations.detail.organization') }}</dt><dd><router-link v-if="editing.organizationId" :to="`/admin/organizations?view=${editing.organizationId}`" class="text-primary-700 underline">{{ editing.organizationName || editing.company }}</router-link><span v-else>—</span></dd></div>
+            <div><dt class="text-[11px] font-semibold uppercase tracking-wide text-gray-500">{{ $t('admin.reservations.detail.booths') }}</dt><dd>{{ editing.boothCodes && editing.boothCodes.length ? editing.boothCodes.join(', ') : $t('admin.reservations.noBooths') }} <span class="text-gray-500">· {{ $t('admin.reservations.detail.included', { n: editing.boothsIncluded }) }}</span></dd></div>
+            <div><dt class="text-[11px] font-semibold uppercase tracking-wide text-gray-500">{{ $t('admin.reservations.detail.created') }}</dt><dd>{{ formatDate(editing.createdAt) }} <span class="text-gray-500">· {{ editing.source || 'web' }} · {{ (editing.locale || 'en').toUpperCase() }}</span></dd></div>
+            <div><dt class="text-[11px] font-semibold uppercase tracking-wide text-gray-500">{{ $t('admin.reservations.detail.milestones') }}</dt><dd class="text-gray-700">
+              <span v-if="editing.agreementSentAt">{{ $t('admin.reservations.status.AGREEMENT_SENT') }} {{ formatDate(editing.agreementSentAt) }}</span>
+              <span v-if="editing.signedAt"> · {{ $t('admin.reservations.status.SIGNED') }} {{ formatDate(editing.signedAt) }}</span>
+              <span v-if="editing.paidAt"> · {{ $t('admin.reservations.status.PAID') }} {{ formatDate(editing.paidAt) }}</span>
+              <span v-if="!editing.agreementSentAt && !editing.signedAt && !editing.paidAt">—</span>
+            </dd></div>
+            <div v-if="editing.message" class="sm:col-span-2"><dt class="text-[11px] font-semibold uppercase tracking-wide text-gray-500">{{ $t('admin.reservations.detail.message') }}</dt><dd class="whitespace-pre-line text-gray-700">{{ editing.message }}</dd></div>
+          </dl>
+
           <div class="grid gap-3 sm:grid-cols-2">
             <label class="block text-xs font-medium text-gray-700">{{ $t('admin.reservations.stage') }}
               <select v-model="editForm.status" class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" :data-testid="`status-${editing.reference}`">

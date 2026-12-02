@@ -1362,7 +1362,19 @@
       "bulkTitle": "{n} ቡዞች ተመርጠዋል",
       "bulkApply": "ለተመረጡት ተግብር",
       "bulkDone": "{n} ቡዞች ተዘምነዋል።",
-      "keep": "እንዳለ አቆይ"
+      "keep": "እንዳለ አቆይ",
+      "detail": {
+        "contact": "የተወካይ ስም",
+        "email": "ኢሜይል",
+        "phone": "ስልክ",
+        "tin": "TIN",
+        "organization": "ድርጅት",
+        "booths": "የተያዙ ቡዞች",
+        "included": "በጥቅሉ {n}",
+        "created": "የተጠየቀበት",
+        "milestones": "ደረጃዎች",
+        "message": "ከስፖንሰሩ መልእክት"
+      }
     },
     "navGroups": {
       "overview": "አጠቃላይ",

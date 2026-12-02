@@ -1362,7 +1362,19 @@
       "bulkTitle": "{n} booths selected",
       "bulkApply": "Apply to selected",
       "bulkDone": "{n} booths updated.",
-      "keep": "Keep as is"
+      "keep": "Keep as is",
+      "detail": {
+        "contact": "Contact person",
+        "email": "Email",
+        "phone": "Phone",
+        "tin": "TIN",
+        "organization": "Organization",
+        "booths": "Booths held",
+        "included": "{n} in package",
+        "created": "Requested",
+        "milestones": "Milestones",
+        "message": "Message from the sponsor"
+      }
     },
     "navGroups": {
       "overview": "Overview",
