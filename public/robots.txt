@@ -1,14 +1,13 @@
 User-agent: *
 Allow: /
 
-# Not content. Google had crawled /api/v1/public/download/info and
-# /downloads/ethio-build-connect.apk and filed both under "Crawled - currently not
-# indexed", which is wasted crawl budget on this site's behalf and noise in the
-# coverage report. Uploaded media stays crawlable: listing photos belong in Google
-# Images.
+# API and tooling are not content. The app download is the exception: the APK under
+# /downloads/ and the download info endpoint stay crawlable so the Android app can be
+# found and linked from search. Uploaded media stays crawlable too: listing photos
+# belong in Google Images.
+Allow: /api/v1/public/download/
 Disallow: /api/v1/public/
 Disallow: /api/v1/auth/
-Disallow: /downloads/
 Disallow: /swagger-ui/
 Disallow: /v3/api-docs
 
