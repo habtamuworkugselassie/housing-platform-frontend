@@ -102,7 +102,17 @@ export interface SendNowRequest {
   attachBrochure: boolean
   attachSponsorship: boolean
   attachAgreement: boolean
+  /** Also attach the PDFs uploaded for this contact (a pre-filled proposal, for example). */
+  attachUploads: boolean
   scheduleFollowUp: boolean
+}
+
+/** A PDF uploaded for one contact; it rides along on every email sent to them. */
+export interface OutreachAttachment {
+  id: string
+  fileName: string
+  size: number
+  createdAt: string
 }
 
 export interface ImportResult {
@@ -155,6 +165,17 @@ export const outreachApi = {
   },
   async sendNow(id: string, body: SendNowRequest): Promise<OutreachContact> {
     return (await api.post<OutreachContact>(`/admin/outreach/contacts/${id}/send`, body)).data
+  },
+  async attachments(id: string): Promise<OutreachAttachment[]> {
+    return (await api.get<OutreachAttachment[]>(`/admin/outreach/contacts/${id}/attachments`)).data
+  },
+  async uploadAttachment(id: string, file: File): Promise<OutreachAttachment> {
+    const form = new FormData()
+    form.append('file', file)
+    return (await api.post<OutreachAttachment>(`/admin/outreach/contacts/${id}/attachments`, form)).data
+  },
+  async deleteAttachment(id: string, attachmentId: string): Promise<void> {
+    await api.delete(`/admin/outreach/contacts/${id}/attachments/${attachmentId}`)
   },
   async templates(): Promise<OutreachTemplate[]> {
     return (await api.get<OutreachTemplate[]>('/admin/outreach/templates')).data
