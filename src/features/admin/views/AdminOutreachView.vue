@@ -231,6 +231,22 @@
             <span class="text-xs font-medium text-admin-subtle">{{ $t('admin.outreach.fieldNotes') }}</span>
             <textarea v-model="edit.notes" rows="2" class="mt-1 w-full rounded-lg border border-admin-line/20 bg-admin-sunken/40 px-3 py-2 text-admin-fg" />
           </label>
+          <div class="rounded-lg border border-admin-line/10 p-3" data-testid="uploads">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <p class="text-xs font-medium uppercase tracking-wide text-admin-subtle">{{ $t('admin.outreach.uploadsTitle') }}</p>
+              <label class="cursor-pointer rounded-lg border border-admin-line/20 px-3 py-1.5 text-xs font-semibold text-admin-muted hover:bg-admin-sunken/60">
+                {{ uploading ? $t('admin.outreach.uploading') : $t('admin.outreach.uploadPdf') }}
+                <input type="file" accept="application/pdf" class="hidden" data-testid="upload-input" :disabled="uploading" @change="uploadAttachment" />
+              </label>
+            </div>
+            <p class="mt-1 text-[11px] text-admin-subtle">{{ $t('admin.outreach.uploadsHint') }}</p>
+            <ul v-if="uploads.length" class="mt-2 space-y-1">
+              <li v-for="u in uploads" :key="u.id" class="flex items-center justify-between gap-2 rounded-md bg-admin-sunken/40 px-2 py-1 text-xs text-admin-fg" data-testid="upload-row">
+                <span class="truncate">📎 {{ u.fileName }} <span class="text-admin-subtle">· {{ formatSize(u.size) }}</span></span>
+                <button type="button" class="text-admin-subtle hover:text-red-600" :aria-label="$t('common.delete')" @click="removeAttachment(u)">✕</button>
+              </li>
+            </ul>
+          </div>
           <div class="flex flex-wrap gap-2">
             <button type="button" class="rounded-lg bg-admin-nav px-3 py-2 text-xs font-semibold text-white disabled:opacity-50" :disabled="saving" data-testid="save-contact" @click="saveContact">{{ saving ? $t('admin.outreach.saving') : $t('admin.outreach.save') }}</button>
             <button type="button" class="rounded-lg border border-admin-line/20 px-3 py-2 text-xs font-semibold text-admin-muted" @click="loadPreview(1)">{{ $t('admin.outreach.previewFirst') }}</button>
@@ -262,6 +278,7 @@
               <label class="inline-flex items-center gap-1"><input v-model="compose.attachBrochure" type="checkbox" /> {{ $t('admin.outreach.optBrochure') }}</label>
               <label class="inline-flex items-center gap-1"><input v-model="compose.attachSponsorship" type="checkbox" /> {{ $t('admin.outreach.optSponsorship') }}</label>
               <label class="inline-flex items-center gap-1"><input v-model="compose.attachAgreement" type="checkbox" /> {{ $t('admin.outreach.optAgreement') }}</label>
+              <label v-if="uploads.length" class="inline-flex items-center gap-1"><input v-model="compose.attachUploads" type="checkbox" data-testid="opt-uploads" /> {{ $t('admin.outreach.optUploads', { n: uploads.length }) }}</label>
               <label v-if="drawer.step === 0" class="inline-flex items-center gap-1"><input v-model="compose.scheduleFollowUp" type="checkbox" /> {{ $t('admin.outreach.optFollowUp') }}</label>
             </div>
             <p v-if="attachmentNames.length" class="mt-2 text-[11px] text-admin-subtle">{{ $t('admin.outreach.attachmentsLine', { list: attachmentNames.join(' · ') }) }}</p>
@@ -351,7 +368,9 @@ const drawer = ref(null)
 const edit = reactive({ contactName: '', locale: 'en', templateKey: '', owner: '', hook: '', notes: '', status: 'NEW' })
 const saving = ref(false)
 const preview = ref(null)
-const compose = reactive({ subject: '', body: '', includePackages: true, attachBrochure: true, attachSponsorship: true, attachAgreement: true, scheduleFollowUp: true })
+const compose = reactive({ subject: '', body: '', includePackages: true, attachBrochure: true, attachSponsorship: true, attachAgreement: true, attachUploads: true, scheduleFollowUp: true })
+const uploads = ref([])
+const uploading = ref(false)
 const sending = ref(false)
 const composeMode = ref('preview')
 const previewHtml = ref('')
@@ -520,11 +539,50 @@ async function openDrawer(row) {
     notes: row.notes || '',
     status: row.status
   })
+  uploads.value = []
   try {
     history.value = await outreachApi.messages(row.id)
   } catch {
     history.value = []
   }
+  try {
+    uploads.value = await outreachApi.attachments(row.id)
+  } catch {
+    uploads.value = []
+  }
+}
+
+async function uploadAttachment(event) {
+  const file = event.target.files?.[0]
+  event.target.value = ''
+  if (!file || !drawer.value) return
+  uploading.value = true
+  try {
+    const added = await outreachApi.uploadAttachment(drawer.value.id, file)
+    uploads.value = [...uploads.value, added]
+    compose.attachUploads = true
+    notice.value = t('admin.outreach.uploaded', { name: added.fileName })
+  } catch (e) {
+    fail(e)
+  } finally {
+    uploading.value = false
+  }
+}
+
+async function removeAttachment(u) {
+  if (!drawer.value) return
+  if (!window.confirm(t('admin.outreach.confirmRemoveUpload', { name: u.fileName }))) return
+  try {
+    await outreachApi.deleteAttachment(drawer.value.id, u.id)
+    uploads.value = uploads.value.filter((x) => x.id !== u.id)
+  } catch (e) {
+    fail(e)
+  }
+}
+
+function formatSize(bytes) {
+  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+  return `${Math.max(1, Math.round(bytes / 1024))} KB`
 }
 
 async function saveContact() {
@@ -550,6 +608,7 @@ const attachmentNames = computed(() => {
   if (compose.attachBrochure) names.push(`Brochure (${lang})`)
   if (compose.attachSponsorship) names.push(`Sponsorship packages (${lang})`)
   if (compose.attachAgreement) names.push(`Exhibitor agreement (${lang})`)
+  if (compose.attachUploads) names.push(...uploads.value.map((u) => u.fileName))
   return names
 })
 

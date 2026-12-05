@@ -7,6 +7,7 @@ import { outreachApi } from '@/features/outreach/api/outreach.api'
 
 vi.mock('@/features/outreach/api/outreach.api', () => ({
   outreachApi: {
+    attachments: vi.fn(), uploadAttachment: vi.fn(), deleteAttachment: vi.fn(),
     stats: vi.fn(), updateSettings: vi.fn(), queueAll: vi.fn(), list: vi.fn(), templates: vi.fn(), queue: vi.fn(), pause: vi.fn(),
     update: vi.fn(), preview: vi.fn(), messages: vi.fn(), sendTest: vi.fn(), sendNow: vi.fn(), render: vi.fn(), importCsv: vi.fn(), sync: vi.fn(), updateTemplate: vi.fn()
   }
@@ -57,6 +58,7 @@ describe('AdminOutreachView', () => {
 
   it('opens a contact, edits the opening line and previews the email', async () => {
     vi.mocked(outreachApi.messages).mockResolvedValue([])
+    vi.mocked(outreachApi.attachments).mockResolvedValue([])
     vi.mocked(outreachApi.update).mockResolvedValue(contact({ hook: 'Saw your Atlas launch' }) as any)
     vi.mocked(outreachApi.preview).mockResolvedValue({ to: 'info@noah.et', subject: 'Noah at the expo', body: 'Dear Noah team,', html: '<html><body><h1>Noah at the expo</h1></body></html>', templateKey: 'REAL_ESTATE', locale: 'en', attachments: ['Brochure (English)'] })
     const w = mountView()
@@ -119,5 +121,28 @@ describe('AdminOutreachView', () => {
     await w.find('[data-testid="queue-all"]').trigger('click')
     await flushPromises()
     expect(outreachApi.queueAll).toHaveBeenCalled()
+  })
+})
+
+describe('AdminOutreachView uploads', () => {
+  it('lists uploaded files for the contact and attaches them on send', async () => {
+    vi.mocked(outreachApi.messages).mockResolvedValue([])
+    vi.mocked(outreachApi.attachments).mockResolvedValue([{ id: 'a1', fileName: 'Proposal for CBE.pdf', size: 4_300_000, createdAt: '2026-12-05T10:00:00' }])
+    vi.mocked(outreachApi.preview).mockResolvedValue({ to: 'info@noah.et', subject: 'Follow-up', body: 'Hi', html: '<html></html>', templateKey: 'FOLLOW_UP', locale: 'en', attachments: ['Proposal for CBE.pdf'] })
+    vi.mocked(outreachApi.sendNow).mockResolvedValue(contact({ status: 'FOLLOWED_UP', step: 3 }) as any)
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    const w = mountView()
+    await flushPromises()
+    await w.find('[data-testid="contact-c1"] button').trigger('click')
+    await flushPromises()
+    expect(w.findAll('[data-testid="upload-row"]')).toHaveLength(1)
+    expect(w.text()).toContain('Proposal for CBE.pdf')
+    const drawer = w.find('[data-testid="contact-drawer"]')
+    await drawer.findAll('button').filter((b) => b.text() === 'admin.outreach.previewFollowUp')[0].trigger('click')
+    await flushPromises()
+    expect(w.find('[data-testid="opt-uploads"]').exists()).toBe(true)
+    await w.find('[data-testid="send-now"]').trigger('click')
+    await flushPromises()
+    expect(outreachApi.sendNow).toHaveBeenCalledWith('c1', expect.objectContaining({ attachUploads: true }))
   })
 })
