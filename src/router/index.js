@@ -156,6 +156,52 @@ const routes = [
     meta: { requiresAuth: true, noindex: true }
   },
   {
+    path: '/marketplace/tenders',
+    name: 'TenderBoard',
+    component: () => import('@/features/market/views/TenderBoardView.vue')
+  },
+  {
+    path: '/marketplace/tenders/:reference',
+    name: 'TenderDetail',
+    component: () => import('@/features/market/views/TenderDetailView.vue')
+  },
+  {
+    path: '/developer/tenders',
+    name: 'DeveloperTenders',
+    component: () => import('@/features/market/views/DeveloperTendersView.vue'),
+    meta: { requiresAuth: true, noindex: true }
+  },
+  {
+    path: '/developer/tenders/new',
+    name: 'DeveloperTenderNew',
+    component: () => import('@/features/market/views/DeveloperTenderFormView.vue'),
+    meta: { requiresAuth: true, noindex: true }
+  },
+  {
+    path: '/developer/tenders/:id/edit',
+    name: 'DeveloperTenderEdit',
+    component: () => import('@/features/market/views/DeveloperTenderFormView.vue'),
+    meta: { requiresAuth: true, noindex: true }
+  },
+  {
+    path: '/developer/tenders/:id',
+    name: 'DeveloperTenderDetail',
+    component: () => import('@/features/market/views/DeveloperTenderDetailView.vue'),
+    meta: { requiresAuth: true, noindex: true }
+  },
+  {
+    path: '/bids',
+    name: 'BidderConsole',
+    component: () => import('@/features/market/views/BidderConsoleView.vue'),
+    meta: { requiresAuth: true, noindex: true }
+  },
+  {
+    path: '/bids/:tenderId',
+    name: 'BidForm',
+    component: () => import('@/features/market/views/BidFormView.vue'),
+    meta: { requiresAuth: true, noindex: true }
+  },
+  {
     path: '/admin/market/orders/:id',
     name: 'AdminMarketOrder',
     component: () => import('@/features/market/views/ProductOrderDetailView.vue'),
