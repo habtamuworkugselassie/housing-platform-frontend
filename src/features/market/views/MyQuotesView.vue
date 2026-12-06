@@ -1,0 +1,149 @@
+<template>
+  <div class="min-h-screen bg-violet-50 py-8 px-4 text-gray-900 sm:px-6">
+    <div class="mx-auto max-w-5xl space-y-5">
+      <PageHeader :eyebrow="$t('marketplace.eyebrow')" :title="$t('quotes.myQuotes')" :subtitle="$t('quotes.myQuotesSubtitle')">
+        <template #aside>
+          <router-link :to="localized('/my/orders')" class="rounded-full border border-gray-300 bg-white px-4 py-2 text-sm font-semibold hover:bg-gray-50">{{ $t('orders.myOrders') }}</router-link>
+        </template>
+      </PageHeader>
+      <div v-if="loading" class="h-48 animate-pulse rounded-2xl bg-white" />
+      <p v-else-if="error" class="rounded-2xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700">{{ error }}</p>
+      <div v-else-if="!rows.length" class="rounded-2xl border border-dashed border-gray-300 bg-white p-10 text-center">
+        <span class="material-icons !text-5xl text-gray-300" aria-hidden="true">request_quote</span>
+        <p class="mt-3 font-semibold">{{ $t('quotes.emptyTitle') }}</p>
+        <p class="mt-1 text-sm text-gray-500">{{ $t('quotes.emptyText') }}</p>
+      </div>
+      <div v-else class="grid gap-5 lg:grid-cols-5">
+        <ul class="space-y-2 lg:col-span-2" data-testid="quote-list">
+          <li v-for="q in rows" :key="q.id">
+            <router-link :to="localized(`/my/quotes/${q.id}`)" class="block rounded-2xl border bg-white p-4" :class="q.id === selectedId ? 'border-primary-400' : 'border-gray-200 hover:border-primary-300'">
+              <div class="flex items-center justify-between gap-2">
+                <p class="truncate font-semibold">{{ q.listing.title }}</p>
+                <span class="rounded-full px-2 py-0.5 text-[11px] font-bold" :class="statusCls(q.status)">{{ $t(`quotes.status.${q.status}`) }}</span>
+              </div>
+              <p class="text-xs text-gray-500">{{ q.seller.name }} · {{ q.quantity ? `${q.quantity} ${q.unit || ''}` : '' }} · {{ new Date(q.createdAt).toLocaleDateString() }}</p>
+            </router-link>
+          </li>
+        </ul>
+
+        <section v-if="selected" class="space-y-4 rounded-2xl border border-gray-200 bg-white p-5 lg:col-span-3" data-testid="quote-detail">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">{{ $t('quotes.request') }}</p>
+            <h2 class="text-xl font-extrabold tracking-tight">{{ selected.listing.title }}</h2>
+            <p class="text-sm text-gray-600">{{ selected.seller.name }}</p>
+            <dl class="mt-3 grid gap-2 text-sm sm:grid-cols-2">
+              <div><dt class="text-xs text-gray-500">{{ $t('quotes.quantity') }}</dt><dd class="font-semibold">{{ selected.quantity ? `${selected.quantity} ${selected.unit || ''}` : '—' }}</dd></div>
+              <div><dt class="text-xs text-gray-500">{{ $t('quotes.neededBy') }}</dt><dd class="font-semibold">{{ selected.neededBy || '—' }}</dd></div>
+              <div><dt class="text-xs text-gray-500">{{ $t('quotes.deliveryRegion') }}</dt><dd class="font-semibold">{{ selected.deliveryRegion || '—' }}</dd></div>
+              <div><dt class="text-xs text-gray-500">{{ $t('quotes.statusLabel') }}</dt><dd class="font-semibold">{{ $t(`quotes.status.${selected.status}`) }}</dd></div>
+              <div v-if="selected.message" class="sm:col-span-2"><dt class="text-xs text-gray-500">{{ $t('quotes.message') }}</dt><dd class="whitespace-pre-line">{{ selected.message }}</dd></div>
+            </dl>
+            <p v-if="selected.declineReason" class="mt-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{{ selected.declineReason }}</p>
+          </div>
+
+          <div v-for="q in selected.quotes" :key="q.id" class="rounded-xl border p-4" :class="q.status === 'SENT' ? 'border-primary-300 bg-primary-50' : 'border-gray-200 opacity-80'" :data-testid="`quote-${q.id}`">
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <p class="text-2xl font-extrabold text-primary-800">{{ money(q.total, q.currency) }}</p>
+                <p class="text-xs text-gray-600">{{ q.quantity }} × {{ money(q.unitPrice, q.currency) }} · {{ q.vatInclusive ? $t('market.vatIncl') : $t('market.vatExcl') }}</p>
+                <p v-if="q.leadTimeDays != null" class="text-xs text-gray-600">{{ $t('market.leadTime') }}: {{ $t('market.leadDays', { n: q.leadTimeDays }) }}</p>
+                <p v-if="q.validUntil" class="text-xs" :class="q.expired ? 'text-red-600' : 'text-gray-600'">{{ $t('quotes.validUntil', { date: q.validUntil }) }}</p>
+                <p v-if="q.notes" class="mt-1 text-sm">{{ q.notes }}</p>
+              </div>
+              <span class="rounded-full bg-white px-2 py-0.5 text-[11px] font-bold">{{ $t(`quotes.quoteStatus.${q.expired ? 'EXPIRED' : q.status}`) }}</span>
+            </div>
+            <router-link v-if="q.orderId" :to="localized(`/my/orders/${q.orderId}`)" class="mt-2 inline-block text-sm font-semibold text-primary-700 hover:underline">{{ $t('quotes.viewOrder') }}</router-link>
+            <button v-else-if="q.status === 'SENT' && !q.expired" type="button" class="mt-3 rounded-full bg-primary-600 px-5 py-2 text-sm font-bold text-white hover:bg-primary-700" data-testid="accept-quote" @click="accepting = q">{{ $t('quotes.acceptAndOrder') }}</button>
+          </div>
+
+          <form v-if="accepting" class="space-y-3 rounded-xl border border-gray-200 p-4" data-testid="accept-form" @submit.prevent="accept">
+            <p class="font-semibold">{{ $t('quotes.orderDetails') }}</p>
+            <label class="block text-sm"><span class="font-semibold text-gray-700">{{ $t('orders.deliveryAddress') }}</span><input v-model="form.deliveryAddress" type="text" required class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" data-testid="accept-address" /></label>
+            <div class="grid gap-3 sm:grid-cols-2">
+              <label class="block text-sm"><span class="font-semibold text-gray-700">{{ $t('orders.contactPhone') }}</span><input v-model="form.contactPhone" type="tel" required class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" /></label>
+              <label class="block text-sm"><span class="font-semibold text-gray-700">{{ $t('orders.paymentMethod') }}</span>
+                <select v-model="form.paymentMethod" class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"><option v-for="m in ['ONLINE', 'BANK_TRANSFER', 'ON_DELIVERY']" :key="m" :value="m">{{ $t(`orders.method.${m}`) }}</option></select>
+              </label>
+            </div>
+            <p v-if="actionError" class="text-sm font-medium text-red-700" role="alert">{{ actionError }}</p>
+            <div class="flex justify-end gap-2">
+              <button type="button" class="rounded-full border border-gray-300 px-4 py-2 text-sm font-semibold" @click="accepting = null">{{ $t('common.cancel') }}</button>
+              <button type="submit" class="rounded-full bg-primary-600 px-5 py-2 text-sm font-bold text-white disabled:opacity-50" :disabled="busy" data-testid="accept-submit">{{ $t('orders.placeOrder') }}</button>
+            </div>
+          </form>
+
+          <div v-if="selected.status === 'OPEN' || selected.status === 'QUOTED'" class="text-right">
+            <button type="button" class="text-xs font-semibold text-gray-500 hover:text-red-600" :disabled="busy" @click="cancel">{{ $t('quotes.cancelRequest') }}</button>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
+import PageHeader from '@/shared/components/PageHeader.vue'
+import { useAuthStore } from '@/features/auth'
+import { orderApi, money } from '../api/market.api'
+
+const route = useRoute()
+const router = useRouter()
+const { t, locale } = useI18n()
+const auth = useAuthStore()
+const rows = ref([])
+const loading = ref(true)
+const error = ref('')
+const actionError = ref('')
+const busy = ref(false)
+const accepting = ref(null)
+const form = reactive({ deliveryAddress: '', contactPhone: auth.user?.phoneNumber || '', paymentMethod: 'ONLINE' })
+const selectedId = computed(() => (route.params.id ? String(route.params.id) : rows.value[0]?.id))
+const selected = computed(() => rows.value.find((r) => r.id === selectedId.value))
+
+function localized(p) {
+  return `${locale.value === 'am' ? '/am' : ''}${p}`
+}
+function statusCls(s) {
+  return { OPEN: 'bg-amber-100 text-amber-800', QUOTED: 'bg-primary-100 text-primary-800', ACCEPTED: 'bg-green-100 text-green-800', DECLINED: 'bg-red-100 text-red-800', CANCELLED: 'bg-gray-200 text-gray-700', EXPIRED: 'bg-gray-200 text-gray-700' }[s] || ''
+}
+function replace(q) {
+  const i = rows.value.findIndex((r) => r.id === q.id)
+  if (i >= 0) rows.value[i] = q
+}
+async function accept() {
+  busy.value = true
+  actionError.value = ''
+  try {
+    const o = await orderApi.acceptQuote(selected.value.id, accepting.value.id, { paymentMethod: form.paymentMethod, deliveryAddress: form.deliveryAddress, contactPhone: form.contactPhone, deliveryRegion: selected.value.deliveryRegion || undefined })
+    router.push({ path: localized(`/my/orders/${o.id}`), query: { created: '1' } })
+  } catch (e) {
+    actionError.value = e?.response?.data?.message || t('market.loadError')
+  } finally {
+    busy.value = false
+  }
+}
+async function cancel() {
+  if (!window.confirm(t('quotes.confirmCancel'))) return
+  busy.value = true
+  try {
+    replace(await orderApi.cancelQuote(selected.value.id))
+  } catch (e) {
+    error.value = e?.response?.data?.message || t('market.loadError')
+  } finally {
+    busy.value = false
+  }
+}
+watch(selectedId, () => (accepting.value = null))
+onMounted(async () => {
+  try {
+    rows.value = await orderApi.myQuotes()
+  } catch (e) {
+    error.value = e?.response?.data?.message || t('market.loadError')
+  } finally {
+    loading.value = false
+  }
+})
+</script>

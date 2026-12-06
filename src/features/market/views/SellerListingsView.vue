@@ -1,12 +1,8 @@
 <template>
   <div class="min-h-screen bg-violet-50 py-8 px-4 text-gray-900 sm:px-6">
     <div class="mx-auto max-w-6xl space-y-6">
-      <div class="flex flex-col gap-4 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <p class="text-xs font-semibold uppercase tracking-[0.2em] text-primary-700">{{ $t('seller.eyebrow') }}</p>
-          <h1 class="text-2xl font-extrabold tracking-tight sm:text-3xl">{{ $t('seller.title') }}</h1>
-          <p class="mt-1 text-sm text-gray-600">{{ $t('seller.subtitle') }}</p>
-        </div>
+      <SellerNav active="listings" />
+      <div class="flex justify-end">
         <router-link :to="localized('/seller/listings/new')" class="rounded-full bg-primary-600 px-5 py-2.5 text-center text-sm font-bold text-white hover:bg-primary-700" data-testid="new-listing">{{ $t('seller.newListing') }}</router-link>
       </div>
 
@@ -93,6 +89,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { mediaUrl } from '@/shared/api/client'
 import { sellerApi, priceLabel } from '../api/market.api'
+import SellerNav from '../components/SellerNav.vue'
 
 const { t, locale } = useI18n()
 const rows = ref([])

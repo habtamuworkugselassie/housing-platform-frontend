@@ -7,7 +7,7 @@
           <p class="mt-2 text-sm text-admin-subtle">{{ $t('admin.market.subtitle') }}</p>
         </div>
         <div class="flex gap-2" role="tablist">
-          <button v-for="tab in ['listings', 'categories']" :key="tab" type="button" role="tab" :aria-selected="activeTab === tab" class="rounded-full px-4 py-2 text-sm font-semibold" :class="activeTab === tab ? 'bg-admin-nav text-white' : 'border border-admin-line/20 text-admin-muted'" :data-testid="`tab-${tab}`" @click="activeTab = tab">{{ $t(`admin.market.tab.${tab}`) }}</button>
+          <button v-for="tab in ['listings', 'orders', 'categories']" :key="tab" type="button" role="tab" :aria-selected="activeTab === tab" class="rounded-full px-4 py-2 text-sm font-semibold" :class="activeTab === tab ? 'bg-admin-nav text-white' : 'border border-admin-line/20 text-admin-muted'" :data-testid="`tab-${tab}`" @click="activeTab = tab">{{ $t(`admin.market.tab.${tab}`) }}</button>
         </div>
       </div>
 
@@ -54,6 +54,37 @@
               <button v-if="row.status === 'PENDING_REVIEW'" type="button" class="rounded-lg border border-admin-line/20 px-2.5 py-1 text-xs font-semibold text-admin-muted" @click="reject(row)">{{ $t('admin.market.reject') }}</button>
               <button type="button" class="rounded-lg border border-admin-line/20 px-2.5 py-1 text-xs font-semibold text-admin-muted" @click="feature(row)">{{ row.featured ? $t('admin.market.unfeature') : $t('admin.market.feature') }}</button>
               <a v-if="row.status === 'PUBLISHED'" :href="`/marketplace/listings/${row.slug}`" target="_blank" rel="noopener" class="rounded-lg border border-admin-line/20 px-2.5 py-1 text-xs font-semibold text-admin-muted">{{ $t('seller.view') }}</a>
+            </div>
+          </template>
+        </AdminDataTable>
+      </section>
+
+      <!-- Orders -->
+      <section v-show="activeTab === 'orders'" class="space-y-4" data-testid="orders-tab">
+        <div class="flex flex-wrap items-center gap-2">
+          <select v-model="orderStatus" class="rounded-lg border border-admin-line/20 bg-admin-sunken/40 px-3 py-2 text-sm text-admin-fg" data-testid="order-status-filter" @change="loadOrders(0)">
+            <option value="">{{ $t('filters.all') }}</option>
+            <option v-for="st in orderStatuses" :key="st" :value="st">{{ $t(`orders.status.${st}`) }}</option>
+          </select>
+          <input v-model.trim="orderQ" type="search" :placeholder="$t('common.search')" class="rounded-lg border border-admin-line/20 bg-admin-sunken/40 px-3 py-2 text-sm text-admin-fg" @keyup.enter="loadOrders(0)" />
+          <button type="button" class="rounded-lg bg-admin-nav px-3 py-2 text-xs font-semibold text-white" @click="loadOrders(0)">{{ $t('common.search') }}</button>
+        </div>
+        <AdminDataTable :columns="orderColumns" :rows="orderRows" :loading="ordersLoading" :empty-text="$t('orders.boardEmpty')" :row-test-id="(r) => `order-${r.id}`" :page="orderPage" :total-pages="orderTotalPages" min-width="64rem" @page="loadOrders">
+          <template #cell-order="{ row }">
+            <router-link :to="`/admin/market/orders/${row.id}`" class="font-medium text-admin-fg hover:underline">{{ row.orderNumber }}</router-link>
+            <p class="text-xs text-admin-subtle">{{ new Date(row.createdAt).toLocaleDateString() }} · {{ row.items[0]?.quantity }} {{ row.items[0]?.unit || '' }} {{ row.items[0]?.title }}</p>
+          </template>
+          <template #cell-parties="{ row }">
+            <p class="text-admin-fg">{{ row.seller.name }}</p>
+            <p class="text-xs text-admin-subtle">{{ row.buyer?.name || row.buyer?.email }}</p>
+          </template>
+          <template #cell-total="{ row }">{{ money(row.total, row.currency) }}</template>
+          <template #cell-payment="{ row }">{{ $t(`orders.method.${row.paymentMethod}`) }}<p class="text-xs text-admin-subtle">{{ $t(`orders.payment.${row.paymentStatus}`) }}</p></template>
+          <template #cell-status="{ row }"><span class="rounded-full bg-admin-sunken/60 px-2 py-0.5 text-[11px] font-bold text-admin-fg">{{ $t(`orders.status.${row.status}`) }}</span></template>
+          <template #cell-actions="{ row }">
+            <div class="flex flex-wrap gap-1">
+              <button v-if="row.actions.includes('confirmPayment')" type="button" class="rounded-lg bg-gold-400 px-2.5 py-1 text-xs font-semibold text-primary-950" @click="confirmOrderPayment(row)">{{ $t('orders.confirmPayment') }}</button>
+              <button v-if="row.actions.includes('adminCancel')" type="button" class="rounded-lg border border-admin-line/20 px-2.5 py-1 text-xs font-semibold text-admin-muted" @click="cancelOrder(row)">{{ $t('orders.cancel') }}</button>
             </div>
           </template>
         </AdminDataTable>
@@ -113,7 +144,7 @@ import { useI18n } from 'vue-i18n'
 import AdminLayout from '../components/AdminLayout.vue'
 import AdminDataTable from '../components/AdminDataTable.vue'
 import { mediaUrl } from '@/shared/api/client'
-import { adminMarketApi, priceLabel } from '@/features/market/api/market.api'
+import { adminMarketApi, adminOrderApi, priceLabel, money } from '@/features/market/api/market.api'
 
 const { t } = useI18n()
 const activeTab = ref('listings')
@@ -127,6 +158,59 @@ const error = ref('')
 const notice = ref('')
 const cats = ref([])
 const editing = ref(null)
+const orderStatuses = ['PLACED', 'ACCEPTED', 'PAID', 'DISPATCHED', 'DELIVERED', 'COMPLETED', 'REJECTED', 'CANCELLED']
+const orderStatus = ref('')
+const orderQ = ref('')
+const orderRows = ref([])
+const ordersLoading = ref(false)
+const orderPage = ref(0)
+const orderTotalPages = ref(0)
+const orderColumns = computed(() => [
+  { key: 'order', label: t('orders.order') },
+  { key: 'parties', label: t('orders.sellerBuyer') },
+  { key: 'total', label: t('orders.total') },
+  { key: 'payment', label: t('orders.paymentLabel') },
+  { key: 'status', label: t('seller.colStatus') },
+  { key: 'actions', label: '' }
+])
+async function loadOrders(p = 0) {
+  ordersLoading.value = true
+  error.value = ''
+  try {
+    const res = await adminOrderApi.list({ status: orderStatus.value || undefined, q: orderQ.value || undefined, page: p, size: 25 })
+    orderRows.value = res.content
+    orderPage.value = res.number
+    orderTotalPages.value = res.totalPages
+  } catch (e) {
+    error.value = e?.response?.data?.message || t('market.loadError')
+  } finally {
+    ordersLoading.value = false
+  }
+}
+function replaceOrder(o) {
+  const i = orderRows.value.findIndex((r) => r.id === o.id)
+  if (i >= 0) orderRows.value[i] = o
+}
+async function confirmOrderPayment(row) {
+  const ref = window.prompt(t('orders.transferRefHint'))
+  if (ref === null) return
+  try {
+    replaceOrder(await adminOrderApi.confirmPayment(row.id, ref || undefined))
+    notice.value = t('orders.updated')
+  } catch (e) {
+    error.value = e?.response?.data?.message || t('market.loadError')
+  }
+}
+async function cancelOrder(row) {
+  const reason = window.prompt(t('orders.confirmCancel'))
+  if (reason === null) return
+  try {
+    replaceOrder(await adminOrderApi.cancel(row.id, reason || undefined))
+    notice.value = t('orders.updated')
+  } catch (e) {
+    error.value = e?.response?.data?.message || t('market.loadError')
+  }
+}
 const catForm = reactive({ parentId: '', nameEn: '', nameAm: '', kind: 'PRODUCT', baseUnit: '', allowedOrgTypesText: 'SUPPLIER', tenderable: false, active: true, attributesJson: '[]' })
 
 const columns = computed(() => [
@@ -255,6 +339,7 @@ async function deleteCategory(c) {
 
 onMounted(() => {
   loadListings(0)
+  loadOrders(0)
   loadCategories()
 })
 </script>

@@ -295,3 +295,293 @@ export function writeCompare(ids: string[]) {
     /* private mode: the tray still works for the page session */
   }
 }
+
+// ------------------------------------------------------------------ quotes & orders (phase 2)
+
+export type QuoteRequestStatus = 'OPEN' | 'QUOTED' | 'ACCEPTED' | 'DECLINED' | 'CANCELLED' | 'EXPIRED'
+export type QuoteStatus = 'SENT' | 'ACCEPTED' | 'REJECTED' | 'WITHDRAWN' | 'EXPIRED'
+export type OrderStatus = 'PLACED' | 'ACCEPTED' | 'PAID' | 'DISPATCHED' | 'DELIVERED' | 'COMPLETED' | 'REJECTED' | 'CANCELLED'
+export type PaymentMethod = 'ONLINE' | 'BANK_TRANSFER' | 'ON_DELIVERY'
+export type PaymentStatus = 'NONE' | 'PENDING' | 'SUBMITTED' | 'PAID' | 'FAILED'
+
+export interface ListingRef {
+  id: string
+  slug: string
+  title: string
+  unit: string | null
+  imageUrl: string | null
+  unitPrice: number | null
+  currency: string
+  vatInclusive: boolean
+}
+
+export interface BuyerSummary {
+  userId: string
+  name: string | null
+  email: string | null
+  phone: string | null
+  organizationId: string | null
+  organizationName: string | null
+}
+
+export interface Quote {
+  id: string
+  requestId: string
+  unitPrice: number
+  quantity: number
+  total: number
+  currency: string
+  vatInclusive: boolean
+  leadTimeDays: number | null
+  validUntil: string | null
+  notes: string | null
+  status: QuoteStatus
+  expired: boolean
+  orderId: string | null
+  createdAt: string
+}
+
+export interface QuoteRequest {
+  id: string
+  listing: ListingRef
+  seller: SellerSummary
+  buyer: BuyerSummary | null
+  quantity: number | null
+  unit: string | null
+  message: string | null
+  deliveryRegion: string | null
+  neededBy: string | null
+  status: QuoteRequestStatus
+  declineReason: string | null
+  expiresAt: string | null
+  quotes: Quote[]
+  createdAt: string
+  updatedAt: string
+}
+
+export interface QuoteRequestCreate {
+  listingId: string
+  quantity?: number | null
+  unit?: string
+  message?: string
+  deliveryRegion?: string
+  neededBy?: string | null
+}
+
+export interface QuoteCreate {
+  unitPrice: number
+  quantity: number
+  vatInclusive?: boolean
+  leadTimeDays?: number | null
+  validUntil?: string | null
+  notes?: string
+}
+
+export interface OrderItem {
+  id: string
+  listingId: string | null
+  listingSlug: string | null
+  title: string
+  unit: string | null
+  quantity: number
+  unitPrice: number
+  vatInclusive: boolean
+  lineTotal: number
+  imageUrl: string | null
+}
+
+export interface OrderHistory {
+  status: OrderStatus
+  note: string | null
+  actorUserId: string | null
+  at: string
+}
+
+export interface BankAccount {
+  bankName: string
+  accountName: string | null
+  accountNumber: string
+  branch: string | null
+}
+
+export interface ProductOrder {
+  id: string
+  orderNumber: string
+  seller: SellerSummary
+  buyer: BuyerSummary | null
+  quoteId: string | null
+  status: OrderStatus
+  paymentMethod: PaymentMethod
+  paymentStatus: PaymentStatus
+  currency: string
+  subtotal: number
+  vatAmount: number
+  feeMarkupPercent: number | null
+  feeMarkupAmount: number
+  feeVatRate: number | null
+  feeVatAmount: number
+  feeTotal: number
+  total: number
+  deliveryAddress: string | null
+  deliveryRegion: string | null
+  contactPhone: string | null
+  contactEmail: string | null
+  notes: string | null
+  sellerNote: string | null
+  rejectReason: string | null
+  cancelReason: string | null
+  checkoutUrl: string | null
+  checkoutAvailable: boolean
+  onlineMaxPerPayment: number | null
+  onlineMethods: string[]
+  bankAccount: BankAccount | null
+  transferReference: string
+  paymentReference: string | null
+  paidAt: string | null
+  hasSlip: boolean
+  slipFileName: string | null
+  acceptedAt: string | null
+  dispatchedAt: string | null
+  deliveredAt: string | null
+  completedAt: string | null
+  items: OrderItem[]
+  history: OrderHistory[]
+  actions: string[]
+  createdAt: string
+  updatedAt: string
+}
+
+export interface ProductOrderCreate {
+  listingId?: string
+  quoteId?: string
+  quantity?: number | null
+  paymentMethod: PaymentMethod
+  preferredMethod?: string | null
+  deliveryAddress?: string
+  deliveryRegion?: string
+  contactPhone?: string
+  contactEmail?: string
+  notes?: string
+}
+
+export interface OrderPage {
+  content: ProductOrder[]
+  totalElements: number
+  totalPages: number
+  number: number
+  size: number
+}
+
+export interface SellerOrderStats {
+  placed: number
+  accepted: number
+  paid: number
+  dispatched: number
+  openQuotes: number
+}
+
+export const orderApi = {
+  async requestQuote(body: QuoteRequestCreate): Promise<QuoteRequest> {
+    return (await api.post<QuoteRequest>('/market/quotes', body)).data
+  },
+  async myQuotes(): Promise<QuoteRequest[]> {
+    return (await api.get<QuoteRequest[]>('/market/quotes')).data
+  },
+  async quote(id: string): Promise<QuoteRequest> {
+    return (await api.get<QuoteRequest>(`/market/quotes/${id}`)).data
+  },
+  async cancelQuote(id: string): Promise<QuoteRequest> {
+    return (await api.post<QuoteRequest>(`/market/quotes/${id}/cancel`)).data
+  },
+  async acceptQuote(id: string, quoteId: string, body: ProductOrderCreate): Promise<ProductOrder> {
+    return (await api.post<ProductOrder>(`/market/quotes/${id}/accept/${quoteId}`, body)).data
+  },
+  async place(body: ProductOrderCreate): Promise<ProductOrder> {
+    return (await api.post<ProductOrder>('/market/orders', body)).data
+  },
+  async mine(): Promise<ProductOrder[]> {
+    return (await api.get<ProductOrder[]>('/market/orders')).data
+  },
+  async one(id: string): Promise<ProductOrder> {
+    return (await api.get<ProductOrder>(`/market/orders/${id}`)).data
+  },
+  async cancel(id: string, reason?: string): Promise<ProductOrder> {
+    return (await api.post<ProductOrder>(`/market/orders/${id}/cancel`, { reason })).data
+  },
+  async checkout(id: string, method?: string | null): Promise<{ orderId: string; checkoutUrl: string | null; paymentStatus: PaymentStatus }> {
+    return (await api.post(`/market/orders/${id}/checkout`, null, { params: method ? { method } : {} })).data
+  },
+  async confirmPayment(id: string): Promise<ProductOrder> {
+    return (await api.post<ProductOrder>(`/market/orders/${id}/confirm-payment`)).data
+  },
+  async uploadSlip(id: string, file: File, reference?: string): Promise<ProductOrder> {
+    const fd = new FormData()
+    fd.append('file', file)
+    if (reference) fd.append('reference', reference)
+    return (await api.post<ProductOrder>(`/market/orders/${id}/slip`, fd, { headers: { 'Content-Type': 'multipart/form-data' } })).data
+  },
+  async confirmDelivery(id: string, note?: string): Promise<ProductOrder> {
+    return (await api.post<ProductOrder>(`/market/orders/${id}/confirm-delivery`, { note })).data
+  },
+  slipUrl(id: string): string {
+    return `/api/v1/market/orders/${id}/slip`
+  }
+}
+
+export const sellerOrderApi = {
+  async quotes(): Promise<QuoteRequest[]> {
+    return (await api.get<QuoteRequest[]>('/seller/quotes')).data
+  },
+  async sendQuote(id: string, body: QuoteCreate): Promise<QuoteRequest> {
+    return (await api.post<QuoteRequest>(`/seller/quotes/${id}/quote`, body)).data
+  },
+  async declineQuote(id: string, reason?: string): Promise<QuoteRequest> {
+    return (await api.post<QuoteRequest>(`/seller/quotes/${id}/decline`, { reason })).data
+  },
+  async orders(status?: OrderStatus | null): Promise<ProductOrder[]> {
+    return (await api.get<ProductOrder[]>('/seller/orders', { params: status ? { status } : {} })).data
+  },
+  async stats(): Promise<SellerOrderStats> {
+    return (await api.get<SellerOrderStats>('/seller/orders/stats')).data
+  },
+  async one(id: string): Promise<ProductOrder> {
+    return (await api.get<ProductOrder>(`/seller/orders/${id}`)).data
+  },
+  async accept(id: string, note?: string): Promise<ProductOrder> {
+    return (await api.post<ProductOrder>(`/seller/orders/${id}/accept`, { note })).data
+  },
+  async reject(id: string, reason?: string): Promise<ProductOrder> {
+    return (await api.post<ProductOrder>(`/seller/orders/${id}/reject`, { reason })).data
+  },
+  async confirmPayment(id: string, reference?: string): Promise<ProductOrder> {
+    return (await api.post<ProductOrder>(`/seller/orders/${id}/confirm-payment`, { reference })).data
+  },
+  async dispatch(id: string, note?: string): Promise<ProductOrder> {
+    return (await api.post<ProductOrder>(`/seller/orders/${id}/dispatch`, { note })).data
+  },
+  slipUrl(id: string): string {
+    return `/api/v1/seller/orders/${id}/slip`
+  }
+}
+
+export const adminOrderApi = {
+  async list(params: { status?: OrderStatus | null; q?: string; page?: number; size?: number }): Promise<OrderPage> {
+    return (await api.get<OrderPage>('/admin/market/orders', { params })).data
+  },
+  async confirmPayment(id: string, reference?: string): Promise<ProductOrder> {
+    return (await api.post<ProductOrder>(`/admin/market/orders/${id}/confirm-payment`, { reference })).data
+  },
+  async cancel(id: string, reason?: string): Promise<ProductOrder> {
+    return (await api.post<ProductOrder>(`/admin/market/orders/${id}/cancel`, { reason })).data
+  }
+}
+
+/** Fixed-price products can be ordered directly; everything else goes through a quote. */
+export function canOrderNow(l: Pick<MarketListing, 'kind' | 'priceModel' | 'unitPrice' | 'stockQty'>): boolean {
+  return l.kind === 'PRODUCT' && (l.priceModel === 'FIXED' || l.priceModel === 'PER_UNIT') && l.unitPrice != null && (l.stockQty == null || l.stockQty > 0)
+}
+
+export function money(amount: number | null | undefined, currency = 'ETB'): string {
+  if (amount == null) return '—'
+  return `${currency} ${Number(amount).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`
+}
