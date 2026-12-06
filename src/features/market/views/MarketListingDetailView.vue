@@ -50,15 +50,6 @@
               <p class="mt-3 text-xs text-gray-500">{{ $t('market.sellerStats', { views: listing.viewCount, enquiries: listing.enquiryCount }) }}</p>
             </div>
 
-            <!-- Enquiry -->
-            <div id="enquire" class="rounded-2xl border border-gray-200 bg-white p-5">
-              <p class="text-xs font-semibold uppercase tracking-wide text-primary-600">{{ $t('enquiry.eyebrow') }}</p>
-              <h2 class="mt-1 text-lg font-extrabold tracking-tight">{{ listing.kind === 'SERVICE' || listing.priceModel === 'ON_REQUEST' ? $t('market.requestQuoteTitle') : $t('market.enquireTitle') }}</h2>
-              <p class="mt-1 text-sm text-gray-500">{{ $t('market.enquireSubtitle', { seller: listing.seller.name }) }}</p>
-              <div class="mt-4">
-                <ListingEnquiryForm :listing-id="listing.id" :subject-title="listing.title" :company-name="listing.seller.name" source="listing-page" />
-              </div>
-            </div>
           </aside>
           <div class="min-w-0 space-y-6 lg:col-span-2">
             <!-- Gallery -->
@@ -114,9 +105,15 @@
                 <MarketListingCard v-for="l in more" :key="l.id" :listing="l" :compare="false" />
               </div>
             </section>
+            <div id="enquire" class="rounded-2xl border border-gray-200 bg-white p-5">
+              <p class="text-xs font-semibold uppercase tracking-wide text-primary-600">{{ $t('enquiry.eyebrow') }}</p>
+              <h2 class="mt-1 text-lg font-extrabold tracking-tight">{{ listing.kind === 'SERVICE' || listing.priceModel === 'ON_REQUEST' ? $t('market.requestQuoteTitle') : $t('market.enquireTitle') }}</h2>
+              <p class="mt-1 text-sm text-gray-500">{{ $t('market.enquireSubtitle', { seller: listing.seller.name }) }}</p>
+              <div class="mt-4">
+                <ListingEnquiryForm :listing-id="listing.id" :subject-title="listing.title" :company-name="listing.seller.name" source="listing-page" />
+              </div>
+            </div>
           </div>
-
-          <!-- Sidebar -->
         </div>
       </template>
     </div>
