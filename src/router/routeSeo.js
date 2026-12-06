@@ -46,6 +46,11 @@ export const seoByRouteName = {
     description:
       'Compare cement, steel, tiles, paint, plumbing and electrical products from verified suppliers in Addis Ababa and across Ethiopia. Prices, specifications and delivery areas.'
   },
+  TenderBoard: {
+    title: 'Construction Tenders in Ethiopia - Ethio Build Connect',
+    description:
+      'Open tenders from Ethiopian real-estate developers for structural, finishing, MEP and design works. Verified contractors and architects are invited automatically and bid online.'
+  },
   MarketServices: {
     title: 'Construction and Design Services in Ethiopia - Ethio Build Connect',
     description:

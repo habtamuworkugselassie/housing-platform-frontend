@@ -3,7 +3,7 @@
     <div class="mx-auto max-w-7xl px-3 py-6 sm:px-4 sm:py-8 lg:px-8">
       <PageHeader :eyebrow="$t('marketplace.eyebrow')" :title="$t('market.hubTitle')" :subtitle="$t('market.hubSubtitle')" />
 
-      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" data-testid="hub-tiles">
+      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-5" data-testid="hub-tiles">
         <router-link v-for="tile in tiles" :key="tile.key" :to="tile.to" class="hover-lift group flex flex-col rounded-2xl border border-gray-200 bg-white p-5 hover:border-primary-300">
           <span class="material-icons !text-4xl text-primary-600" aria-hidden="true">{{ tile.icon }}</span>
           <h2 class="mt-3 text-lg font-bold">{{ tile.title }}</h2>
@@ -40,6 +40,7 @@ import PageHeader from '@/shared/components/PageHeader.vue'
 import { useAuthStore } from '@/features/auth'
 import { useDynamicSeo } from '@/shared/composables/useDynamicSeo'
 import { marketApi } from '../api/market.api'
+import { tenderApi } from '../api/tender.api'
 import MarketListingCard from '../components/MarketListingCard.vue'
 
 const { t, locale } = useI18n()
@@ -47,6 +48,7 @@ const route = useRoute()
 const authStore = useAuthStore()
 const summary = ref({ products: 0, services: 0, sellers: 0, categories: 0 })
 const featured = ref([])
+const tenders = ref({ open: 0, awarded: 0, developers: 0 })
 
 useDynamicSeo(computed(() => ({ title: `${t('market.hubTitle')} - Ethio Build Connect`, description: t('market.hubSubtitle'), pagePath: route.path })))
 
@@ -57,12 +59,18 @@ const tiles = computed(() => [
   { key: 'realEstate', to: localized('/real-estate'), icon: 'apartment', title: t('nav.marketplaceRealEstate'), text: t('market.tileRealEstate'), count: '' },
   { key: 'products', to: localized('/marketplace/products'), icon: 'inventory_2', title: t('market.products'), text: t('market.tileProducts'), count: summary.value.products },
   { key: 'services', to: localized('/marketplace/services'), icon: 'engineering', title: t('market.services'), text: t('market.tileServices'), count: summary.value.services },
+  { key: 'tenders', to: localized('/marketplace/tenders'), icon: 'gavel', title: t('tender.boardTitle'), text: t('market.tileTenders'), count: tenders.value.open },
   { key: 'sellers', to: localized('/marketplace/suppliers'), icon: 'storefront', title: t('market.sellers'), text: t('market.tileSellers'), count: summary.value.sellers }
 ])
 
 onMounted(async () => {
   try {
     summary.value = await marketApi.summary()
+  } catch {
+    /* counts stay at zero */
+  }
+  try {
+    tenders.value = await tenderApi.summary()
   } catch {
     /* counts stay at zero */
   }

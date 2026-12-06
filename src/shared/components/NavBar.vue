@@ -396,6 +396,7 @@ const marketplaceCategories = [
   { to: '/real-estate', labelKey: 'nav.marketplaceRealEstate', icon: 'home_work' },
   { to: '/marketplace/products', labelKey: 'nav.marketplaceProducts', icon: 'inventory_2' },
   { to: '/marketplace/services', labelKey: 'nav.marketplaceServices', icon: 'handyman' },
+  { to: '/marketplace/tenders', labelKey: 'nav.marketplaceTenders', icon: 'gavel' },
   { to: '/marketplace/banks', labelKey: 'nav.marketplaceBanks', icon: 'account_balance' },
   { to: '/marketplace/insurance', labelKey: 'nav.marketplaceInsurance', icon: 'shield' },
   { to: '/marketplace/contractors', labelKey: 'nav.marketplaceContractors', icon: 'engineering' },
@@ -459,6 +460,8 @@ const accountItems = computed(() => {
     { key: 'seller', to: '/seller/listings', icon: 'sell', label: t('nav.myListings'), show: authStore.hasRole('SUPPLIER') || authStore.hasRole('REALTOR') },
     { key: 'sellerOrders', to: '/seller/orders', icon: 'local_mall', label: t('nav.sellerOrders'), show: authStore.hasRole('SUPPLIER') || authStore.hasRole('REALTOR') },
     { key: 'myOrders', to: '/my/orders', icon: 'shopping_bag', label: t('nav.myOrders'), show: !authStore.isAdmin },
+    { key: 'developerTenders', to: '/developer/tenders', icon: 'gavel', label: t('nav.myTenders'), show: authStore.hasRole('REALTOR') },
+    { key: 'bids', to: '/bids', icon: 'assignment_turned_in', label: t('nav.myBids'), show: Boolean(authStore.user?.organizationId) && !authStore.isAdmin && !authStore.hasRole('BANKER') },
     { key: 'dashboard', to: '/dashboard', icon: 'dashboard', label: t('nav.dashboard'), show: !authStore.isAdmin },
     { key: 'profile', to: '/profile', icon: 'person', label: t('common.profile') || 'Profile', show: true }
   ].filter((e) => e.show)
