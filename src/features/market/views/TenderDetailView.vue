@@ -10,7 +10,7 @@
       <template v-else-if="tender">
         <Breadcrumbs :crumbs="crumbs" class="mb-4" />
         <div class="grid gap-6 lg:grid-cols-3">
-          <div class="min-w-0 space-y-5 lg:col-span-2">
+          <div class="min-w-0 lg:col-span-2">
             <section class="rounded-2xl border border-gray-200 bg-white p-5 sm:p-6">
               <div class="flex flex-wrap items-start justify-between gap-3">
                 <div>
@@ -34,6 +34,34 @@
                 </li>
               </ol>
             </section>
+          </div>
+          <aside class="min-w-0 space-y-4 lg:row-span-2 lg:sticky lg:top-24 lg:self-start">
+            <div class="rounded-2xl border border-gray-200 bg-white p-5" data-testid="bid-box">
+              <p class="text-xs text-gray-500">{{ $t('tender.deadline') }}</p>
+              <p class="text-xl font-extrabold">{{ tender.submissionDeadline ? new Date(tender.submissionDeadline).toLocaleString() : '—' }}</p>
+              <p v-if="days != null && days > 0 && tender.status === 'OPEN'" class="text-sm font-semibold" :class="days <= 3 ? 'text-amber-700' : 'text-gray-600'">{{ days < 1 ? $t('tender.closesHours', { n: Math.max(1, Math.round(days * 24)) }) : $t('tender.closesDays', { n: Math.ceil(days) }) }}</p>
+              <p v-if="tender.openedAt" class="mt-1 text-xs text-gray-500">{{ $t('tender.bidCount', { n: tender.bidCount }) }}</p>
+              <p v-if="tender.status === 'AWARDED'" class="mt-2 rounded-lg bg-primary-50 px-3 py-2 text-sm font-semibold text-primary-800">{{ $t('tender.awardedTo', { name: tender.awardedTo || '—' }) }}</p>
+
+              <!-- Eligibility checklist -->
+              <ul v-if="tender.eligibility" class="mt-4 space-y-1 text-sm" data-testid="eligibility">
+                <li v-for="c in checklist" :key="c.key" class="flex items-center gap-2"><span class="material-icons !text-[18px]" :class="c.ok ? 'text-green-600' : 'text-gray-300'" aria-hidden="true">{{ c.ok ? 'check_circle' : 'radio_button_unchecked' }}</span>{{ c.label }}</li>
+              </ul>
+
+              <div class="mt-4 space-y-2">
+                <router-link v-if="tender.eligibility?.canBid" :to="localized(`/bids/${tender.id}`)" class="block rounded-full bg-primary-600 px-5 py-2.5 text-center text-sm font-bold text-white hover:bg-primary-700" data-testid="submit-bid">{{ tender.myBid?.status === 'SUBMITTED' || tender.myBid?.status === 'SHORTLISTED' ? $t('tender.updateBid') : $t('tender.submitBid') }}</router-link>
+                <router-link v-else-if="tender.myBid" :to="localized(`/bids/${tender.id}`)" class="block rounded-full border border-primary-600 px-5 py-2.5 text-center text-sm font-bold text-primary-700">{{ $t('tender.viewMyBid') }}</router-link>
+                <template v-else>
+                  <button type="button" class="block w-full cursor-not-allowed rounded-full bg-gray-200 px-5 py-2.5 text-center text-sm font-bold text-gray-500" disabled data-testid="submit-bid-disabled">{{ $t('tender.submitBid') }}</button>
+                  <p class="text-xs text-gray-600" data-testid="bid-reason">{{ tender.eligibility?.reason || '' }}</p>
+                  <router-link v-if="!tender.eligibility?.signedIn" :to="{ name: 'Login', query: { redirect: route.fullPath } }" class="block text-center text-xs font-semibold text-primary-700 hover:underline">{{ $t('nav.login') }}</router-link>
+                </template>
+                <router-link v-if="tender.eligibility?.owner" :to="localized(`/developer/tenders/${tender.id}`)" class="block rounded-full border border-gray-300 px-5 py-2.5 text-center text-sm font-semibold">{{ $t('tender.manage') }}</router-link>
+                <button type="button" class="block w-full rounded-full border border-gray-300 px-5 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50" @click="share">{{ $t('market.share') }}</button>
+              </div>
+            </div>
+          </aside>
+          <div class="min-w-0 space-y-5 lg:col-span-2">
 
             <section class="rounded-2xl border border-gray-200 bg-white p-5 sm:p-6">
               <h2 class="text-lg font-bold">{{ $t('tender.scope') }}</h2>
@@ -75,33 +103,6 @@
               </form>
             </section>
           </div>
-
-          <aside class="min-w-0 space-y-4 lg:sticky lg:top-24 lg:self-start">
-            <div class="rounded-2xl border border-gray-200 bg-white p-5" data-testid="bid-box">
-              <p class="text-xs text-gray-500">{{ $t('tender.deadline') }}</p>
-              <p class="text-xl font-extrabold">{{ tender.submissionDeadline ? new Date(tender.submissionDeadline).toLocaleString() : '—' }}</p>
-              <p v-if="days != null && days > 0 && tender.status === 'OPEN'" class="text-sm font-semibold" :class="days <= 3 ? 'text-amber-700' : 'text-gray-600'">{{ days < 1 ? $t('tender.closesHours', { n: Math.max(1, Math.round(days * 24)) }) : $t('tender.closesDays', { n: Math.ceil(days) }) }}</p>
-              <p v-if="tender.openedAt" class="mt-1 text-xs text-gray-500">{{ $t('tender.bidCount', { n: tender.bidCount }) }}</p>
-              <p v-if="tender.status === 'AWARDED'" class="mt-2 rounded-lg bg-primary-50 px-3 py-2 text-sm font-semibold text-primary-800">{{ $t('tender.awardedTo', { name: tender.awardedTo || '—' }) }}</p>
-
-              <!-- Eligibility checklist -->
-              <ul v-if="tender.eligibility" class="mt-4 space-y-1 text-sm" data-testid="eligibility">
-                <li v-for="c in checklist" :key="c.key" class="flex items-center gap-2"><span class="material-icons !text-[18px]" :class="c.ok ? 'text-green-600' : 'text-gray-300'" aria-hidden="true">{{ c.ok ? 'check_circle' : 'radio_button_unchecked' }}</span>{{ c.label }}</li>
-              </ul>
-
-              <div class="mt-4 space-y-2">
-                <router-link v-if="tender.eligibility?.canBid" :to="localized(`/bids/${tender.id}`)" class="block rounded-full bg-primary-600 px-5 py-2.5 text-center text-sm font-bold text-white hover:bg-primary-700" data-testid="submit-bid">{{ tender.myBid?.status === 'SUBMITTED' || tender.myBid?.status === 'SHORTLISTED' ? $t('tender.updateBid') : $t('tender.submitBid') }}</router-link>
-                <router-link v-else-if="tender.myBid" :to="localized(`/bids/${tender.id}`)" class="block rounded-full border border-primary-600 px-5 py-2.5 text-center text-sm font-bold text-primary-700">{{ $t('tender.viewMyBid') }}</router-link>
-                <template v-else>
-                  <button type="button" class="block w-full cursor-not-allowed rounded-full bg-gray-200 px-5 py-2.5 text-center text-sm font-bold text-gray-500" disabled data-testid="submit-bid-disabled">{{ $t('tender.submitBid') }}</button>
-                  <p class="text-xs text-gray-600" data-testid="bid-reason">{{ tender.eligibility?.reason || '' }}</p>
-                  <router-link v-if="!tender.eligibility?.signedIn" :to="{ name: 'Login', query: { redirect: route.fullPath } }" class="block text-center text-xs font-semibold text-primary-700 hover:underline">{{ $t('nav.login') }}</router-link>
-                </template>
-                <router-link v-if="tender.eligibility?.owner" :to="localized(`/developer/tenders/${tender.id}`)" class="block rounded-full border border-gray-300 px-5 py-2.5 text-center text-sm font-semibold">{{ $t('tender.manage') }}</router-link>
-                <button type="button" class="block w-full rounded-full border border-gray-300 px-5 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50" @click="share">{{ $t('market.share') }}</button>
-              </div>
-            </div>
-          </aside>
         </div>
       </template>
     </div>
