@@ -50,8 +50,6 @@
               <p class="mt-3 text-xs text-gray-500">{{ $t('market.sellerStats', { views: listing.viewCount, enquiries: listing.enquiryCount }) }}</p>
             </div>
 
-            <!-- Enquiry -->
-            </div>
           </aside>
           <div class="min-w-0 space-y-6 lg:col-span-2">
             <!-- Gallery -->
@@ -114,9 +112,8 @@
               <div class="mt-4">
                 <ListingEnquiryForm :listing-id="listing.id" :subject-title="listing.title" :company-name="listing.seller.name" source="listing-page" />
               </div>
+            </div>
           </div>
-
-          <!-- Sidebar -->
         </div>
       </template>
     </div>
