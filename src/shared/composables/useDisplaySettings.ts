@@ -37,6 +37,8 @@ export interface DisplaySettings {
   exhibitionSponsorshipPackagePricesVisible?: boolean
   /** Live broadcast: master on/off for the exhibition "Live now" zone (default off). */
   exhibitionLiveVisible?: boolean
+  marketplaceListingsVisible?: boolean
+  marketplaceTendersVisible?: boolean
   /** Live broadcast source: 'EXTERNAL_EMBED' (YouTube/Facebook) or 'HLS' (self-hosted). */
   liveSourceType?: 'EXTERNAL_EMBED' | 'HLS'
   /** External live watch/embed URL (YouTube or Facebook Live). */
@@ -68,7 +70,9 @@ const defaults: DisplaySettings = {
   liveSourceType: 'EXTERNAL_EMBED',
   exhibitionFeedbackVisible: false,
   exhibitionFeedbackAutoPublish: false,
-  exhibitionLiveAutoSimulcast: false
+  exhibitionLiveAutoSimulcast: false,
+  marketplaceListingsVisible: true,
+  marketplaceTendersVisible: false
 }
 
 export const displaySettings = reactive<DisplaySettings>({ ...defaults })
@@ -100,6 +104,12 @@ export function mergeDisplaySettings(data: DisplaySettings) {
   }
   if (Object.prototype.hasOwnProperty.call(data, 'exhibitionFeedbackAutoPublish')) {
     next.exhibitionFeedbackAutoPublish = coerceDisplayBool(data.exhibitionFeedbackAutoPublish, false)
+  }
+  if (Object.prototype.hasOwnProperty.call(data, 'marketplaceListingsVisible')) {
+    next.marketplaceListingsVisible = coerceDisplayBool(data.marketplaceListingsVisible, true)
+  }
+  if (Object.prototype.hasOwnProperty.call(data, 'marketplaceTendersVisible')) {
+    next.marketplaceTendersVisible = coerceDisplayBool(data.marketplaceTendersVisible, false)
   }
   Object.assign(displaySettings, next)
 }

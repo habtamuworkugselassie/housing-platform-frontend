@@ -6,6 +6,7 @@ import api from '@/shared/api/client'
 
 export interface ListingEnquiryRequest {
   propertyId?: string
+  listingId?: string
   organizationId?: string
   name: string
   email: string

@@ -73,6 +73,46 @@ const routes = [
     component: () => import('@/features/marketplace/views/MarketplaceOrganizationsView.vue')
   },
   {
+    path: '/marketplace',
+    name: 'MarketHub',
+    component: () => import('@/features/market/views/MarketHubView.vue')
+  },
+  {
+    path: '/marketplace/products',
+    name: 'MarketProducts',
+    component: () => import('@/features/market/views/MarketBrowseView.vue'),
+    props: { kind: 'PRODUCT' }
+  },
+  {
+    path: '/marketplace/services',
+    name: 'MarketServices',
+    component: () => import('@/features/market/views/MarketBrowseView.vue'),
+    props: { kind: 'SERVICE' }
+  },
+  {
+    path: '/marketplace/listings/:slug',
+    name: 'MarketListing',
+    component: () => import('@/features/market/views/MarketListingDetailView.vue')
+  },
+  {
+    path: '/marketplace/compare',
+    name: 'MarketCompare',
+    component: () => import('@/features/market/views/MarketCompareView.vue'),
+    meta: { noindex: true }
+  },
+  {
+    path: '/seller/listings',
+    name: 'SellerListings',
+    component: () => import('@/features/market/views/SellerListingsView.vue'),
+    meta: { requiresAuth: true, noindex: true }
+  },
+  {
+    path: '/seller/listings/:id',
+    name: 'SellerListingForm',
+    component: () => import('@/features/market/views/SellerListingFormView.vue'),
+    meta: { requiresAuth: true, noindex: true }
+  },
+  {
     path: '/organizations/:id',
     name: 'OrganizationDetail',
     component: () => import('@/features/marketplace/views/OrganizationDetailView.vue')
@@ -313,6 +353,12 @@ const routes = [
     path: '/admin/visitors',
     name: 'AdminVisitors',
     component: () => import('@/features/admin/views/AdminVisitorsView.vue'),
+    meta: { requiresAuth: true, requiresAdmin: true, noindex: true, hideLayout: true }
+  },
+  {
+    path: '/admin/market',
+    name: 'AdminMarket',
+    component: () => import('@/features/admin/views/AdminMarketView.vue'),
     meta: { requiresAuth: true, requiresAdmin: true, noindex: true, hideLayout: true }
   },
   {

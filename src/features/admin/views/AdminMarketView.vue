@@ -1,0 +1,260 @@
+<template>
+  <AdminLayout>
+    <div class="space-y-6">
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 class="text-2xl sm:text-3xl font-bold text-admin-fg">{{ $t('admin.market.title') }}</h1>
+          <p class="mt-2 text-sm text-admin-subtle">{{ $t('admin.market.subtitle') }}</p>
+        </div>
+        <div class="flex gap-2" role="tablist">
+          <button v-for="tab in ['listings', 'categories']" :key="tab" type="button" role="tab" :aria-selected="activeTab === tab" class="rounded-full px-4 py-2 text-sm font-semibold" :class="activeTab === tab ? 'bg-admin-nav text-white' : 'border border-admin-line/20 text-admin-muted'" :data-testid="`tab-${tab}`" @click="activeTab = tab">{{ $t(`admin.market.tab.${tab}`) }}</button>
+        </div>
+      </div>
+
+      <p v-if="error" class="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">{{ error }}</p>
+      <p v-if="notice" class="rounded-lg bg-green-50 px-4 py-3 text-sm text-green-800" role="status">{{ notice }}</p>
+
+      <!-- Listings moderation -->
+      <section v-show="activeTab === 'listings'" class="space-y-4">
+        <div class="flex flex-wrap items-center gap-2">
+          <select v-model="status" class="rounded-lg border border-admin-line/20 bg-admin-sunken/40 px-3 py-2 text-sm text-admin-fg" data-testid="status-filter" @change="loadListings(0)">
+            <option value="PENDING_REVIEW">{{ $t('seller.status.PENDING_REVIEW') }}</option>
+            <option value="PUBLISHED">{{ $t('seller.status.PUBLISHED') }}</option>
+            <option value="PAUSED">{{ $t('seller.status.PAUSED') }}</option>
+            <option value="DRAFT">{{ $t('seller.status.DRAFT') }}</option>
+            <option value="ARCHIVED">{{ $t('seller.status.ARCHIVED') }}</option>
+            <option value="">{{ $t('filters.all') }}</option>
+          </select>
+          <input v-model.trim="q" type="search" :placeholder="$t('common.search')" class="rounded-lg border border-admin-line/20 bg-admin-sunken/40 px-3 py-2 text-sm text-admin-fg" @keyup.enter="loadListings(0)" />
+          <button type="button" class="rounded-lg bg-admin-nav px-3 py-2 text-xs font-semibold text-white" @click="loadListings(0)">{{ $t('common.search') }}</button>
+        </div>
+
+        <AdminDataTable :columns="columns" :rows="rows" :loading="loading" :empty-text="$t('admin.market.empty')" :row-test-id="(r) => `listing-${r.id}`" :page="page" :total-pages="totalPages" min-width="64rem" @page="loadListings">
+          <template #cell-title="{ row }">
+            <div class="flex items-center gap-3">
+              <div class="h-10 w-12 shrink-0 overflow-hidden rounded bg-admin-sunken/60"><img v-if="row.images?.[0]" :src="mediaUrl(row.images[0].imageUrl)" :alt="row.title" class="h-full w-full object-cover" /></div>
+              <div class="min-w-0">
+                <p class="truncate font-medium text-admin-fg">{{ row.title }}</p>
+                <p class="text-xs text-admin-subtle">{{ row.categoryNameEn }} · {{ row.kind }}</p>
+              </div>
+            </div>
+          </template>
+          <template #cell-seller="{ row }">
+            <router-link :to="`/admin/organizations?view=${row.seller.id}`" class="text-admin-fg hover:underline">{{ row.seller.name }}</router-link>
+            <p class="text-xs text-admin-subtle">{{ row.seller.type }} · {{ row.seller.verificationLevel }}</p>
+          </template>
+          <template #cell-price="{ row }">{{ priceLabel(row, $t) }}</template>
+          <template #cell-status="{ row }">
+            <span class="rounded-full px-2 py-0.5 text-[11px] font-bold" :class="statusCls(row.status)">{{ $t(`seller.status.${row.status}`) }}</span>
+            <span v-if="row.featured" class="ms-1 rounded-full bg-gold-400/30 px-2 py-0.5 text-[11px] font-bold text-admin-fg">★</span>
+          </template>
+          <template #cell-actions="{ row }">
+            <div class="flex flex-wrap gap-1">
+              <button v-if="row.status !== 'PUBLISHED'" type="button" class="rounded-lg bg-gold-400 px-2.5 py-1 text-xs font-semibold text-primary-950" :data-testid="`approve-${row.id}`" @click="approve(row)">{{ $t('admin.market.approve') }}</button>
+              <button v-if="row.status === 'PENDING_REVIEW'" type="button" class="rounded-lg border border-admin-line/20 px-2.5 py-1 text-xs font-semibold text-admin-muted" @click="reject(row)">{{ $t('admin.market.reject') }}</button>
+              <button type="button" class="rounded-lg border border-admin-line/20 px-2.5 py-1 text-xs font-semibold text-admin-muted" @click="feature(row)">{{ row.featured ? $t('admin.market.unfeature') : $t('admin.market.feature') }}</button>
+              <a v-if="row.status === 'PUBLISHED'" :href="`/marketplace/listings/${row.slug}`" target="_blank" rel="noopener" class="rounded-lg border border-admin-line/20 px-2.5 py-1 text-xs font-semibold text-admin-muted">{{ $t('seller.view') }}</a>
+            </div>
+          </template>
+        </AdminDataTable>
+      </section>
+
+      <!-- Categories -->
+      <section v-show="activeTab === 'categories'" class="space-y-4">
+        <div class="rounded-xl border border-admin-line/10 bg-admin-surface p-4">
+          <h2 class="text-sm font-bold text-admin-fg">{{ editing ? $t('admin.market.editCategory') : $t('admin.market.newCategory') }}</h2>
+          <div class="mt-3 grid gap-3 sm:grid-cols-3">
+            <select v-model="catForm.parentId" class="rounded-lg border border-admin-line/20 bg-admin-sunken/40 px-3 py-2 text-sm text-admin-fg">
+              <option value="">{{ $t('admin.market.topLevel') }}</option>
+              <option v-for="g in cats" :key="g.id" :value="g.id">{{ g.nameEn }}</option>
+            </select>
+            <input v-model.trim="catForm.nameEn" :placeholder="$t('admin.market.nameEn')" class="rounded-lg border border-admin-line/20 bg-admin-sunken/40 px-3 py-2 text-sm text-admin-fg" data-testid="cat-name" />
+            <input v-model.trim="catForm.nameAm" :placeholder="$t('admin.market.nameAm')" class="rounded-lg border border-admin-line/20 bg-admin-sunken/40 px-3 py-2 text-sm text-admin-fg" />
+            <select v-model="catForm.kind" class="rounded-lg border border-admin-line/20 bg-admin-sunken/40 px-3 py-2 text-sm text-admin-fg">
+              <option value="PRODUCT">{{ $t('market.product') }}</option>
+              <option value="SERVICE">{{ $t('market.service') }}</option>
+            </select>
+            <input v-model.trim="catForm.baseUnit" :placeholder="$t('admin.market.baseUnit')" class="rounded-lg border border-admin-line/20 bg-admin-sunken/40 px-3 py-2 text-sm text-admin-fg" />
+            <input v-model.trim="catForm.allowedOrgTypesText" :placeholder="$t('admin.market.allowedTypes')" class="rounded-lg border border-admin-line/20 bg-admin-sunken/40 px-3 py-2 text-sm text-admin-fg" />
+            <label class="inline-flex items-center gap-2 text-sm text-admin-muted"><input v-model="catForm.tenderable" type="checkbox" /> {{ $t('admin.market.tenderable') }}</label>
+            <label class="inline-flex items-center gap-2 text-sm text-admin-muted"><input v-model="catForm.active" type="checkbox" /> {{ $t('admin.market.active') }}</label>
+          </div>
+          <label class="mt-3 block">
+            <span class="text-xs text-admin-subtle">{{ $t('admin.market.schemaHint') }}</span>
+            <textarea v-model="catForm.attributesJson" rows="5" class="mt-1 w-full rounded-lg border border-admin-line/20 bg-admin-sunken/40 px-3 py-2 font-mono text-xs text-admin-fg" spellcheck="false" />
+          </label>
+          <div class="mt-3 flex gap-2">
+            <button type="button" class="rounded-lg bg-admin-nav px-3 py-2 text-xs font-semibold text-white" data-testid="cat-save" @click="saveCategory">{{ $t('admin.outreach.save') }}</button>
+            <button v-if="editing" type="button" class="rounded-lg border border-admin-line/20 px-3 py-2 text-xs font-semibold text-admin-muted" @click="resetCat">{{ $t('common.cancel') }}</button>
+          </div>
+        </div>
+
+        <div v-for="g in cats" :key="g.id" class="rounded-xl border border-admin-line/10 bg-admin-surface">
+          <div class="flex items-center justify-between px-4 py-3">
+            <p class="font-bold text-admin-fg">{{ g.nameEn }} <span class="text-xs font-normal text-admin-subtle">{{ g.nameAm }} · {{ g.kind }} · {{ g.publishedCount }}</span></p>
+            <button type="button" class="text-xs font-semibold text-admin-muted hover:underline" @click="editCategory(g)">{{ $t('common.edit') }}</button>
+          </div>
+          <div v-for="c in g.children" :key="c.id" class="flex items-center justify-between border-t border-admin-line/10 px-4 py-2 text-sm">
+            <p class="text-admin-fg" :class="{ 'line-through opacity-60': !c.active }">{{ c.nameEn }} <span class="text-xs text-admin-subtle">{{ c.nameAm }} · {{ c.baseUnit || '—' }} · {{ c.allowedOrgTypes.join(', ') }} · {{ c.attributes.length }} attrs · {{ c.publishedCount }}</span></p>
+            <div class="flex gap-2">
+              <button type="button" class="text-xs font-semibold text-admin-muted hover:underline" @click="editCategory(c)">{{ $t('common.edit') }}</button>
+              <button v-if="!c.publishedCount" type="button" class="text-xs font-semibold text-red-500 hover:underline" @click="deleteCategory(c)">{{ $t('common.delete') }}</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </AdminLayout>
+</template>
+
+<script setup>
+import { computed, onMounted, reactive, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import AdminLayout from '../components/AdminLayout.vue'
+import AdminDataTable from '../components/AdminDataTable.vue'
+import { mediaUrl } from '@/shared/api/client'
+import { adminMarketApi, priceLabel } from '@/features/market/api/market.api'
+
+const { t } = useI18n()
+const activeTab = ref('listings')
+const status = ref('PENDING_REVIEW')
+const q = ref('')
+const rows = ref([])
+const loading = ref(false)
+const page = ref(0)
+const totalPages = ref(0)
+const error = ref('')
+const notice = ref('')
+const cats = ref([])
+const editing = ref(null)
+const catForm = reactive({ parentId: '', nameEn: '', nameAm: '', kind: 'PRODUCT', baseUnit: '', allowedOrgTypesText: 'SUPPLIER', tenderable: false, active: true, attributesJson: '[]' })
+
+const columns = computed(() => [
+  { key: 'title', label: t('seller.colListing') },
+  { key: 'seller', label: t('admin.market.colSeller') },
+  { key: 'price', label: t('seller.colPrice') },
+  { key: 'status', label: t('seller.colStatus') },
+  { key: 'actions', label: '' }
+])
+
+function statusCls(s) {
+  return { PUBLISHED: 'bg-green-100 text-green-800', PENDING_REVIEW: 'bg-amber-100 text-amber-800', PAUSED: 'bg-gray-200 text-gray-700', DRAFT: 'bg-gray-100 text-gray-600', ARCHIVED: 'bg-red-50 text-red-700' }[s] || ''
+}
+function fail(e) {
+  error.value = e?.response?.data?.message || t('market.loadError')
+}
+function replace(u) {
+  const i = rows.value.findIndex((r) => r.id === u.id)
+  if (i >= 0) rows.value[i] = u
+}
+
+async function loadListings(p = 0) {
+  loading.value = true
+  error.value = ''
+  try {
+    const res = await adminMarketApi.listings({ status: status.value || undefined, q: q.value || undefined, page: p, size: 25 })
+    rows.value = res.content
+    page.value = res.number
+    totalPages.value = res.totalPages
+  } catch (e) {
+    fail(e)
+  } finally {
+    loading.value = false
+  }
+}
+async function approve(row) {
+  try {
+    replace(await adminMarketApi.approve(row.id))
+    notice.value = t('admin.market.approved', { title: row.title })
+  } catch (e) {
+    fail(e)
+  }
+}
+async function reject(row) {
+  const reason = window.prompt(t('admin.market.rejectReason'))
+  if (reason === null) return
+  try {
+    replace(await adminMarketApi.reject(row.id, reason))
+  } catch (e) {
+    fail(e)
+  }
+}
+async function feature(row) {
+  try {
+    replace(await adminMarketApi.feature(row.id, !row.featured))
+  } catch (e) {
+    fail(e)
+  }
+}
+
+async function loadCategories() {
+  try {
+    cats.value = await adminMarketApi.categories()
+  } catch (e) {
+    fail(e)
+  }
+}
+function resetCat() {
+  editing.value = null
+  Object.assign(catForm, { parentId: '', nameEn: '', nameAm: '', kind: 'PRODUCT', baseUnit: '', allowedOrgTypesText: 'SUPPLIER', tenderable: false, active: true, attributesJson: '[]' })
+}
+function editCategory(c) {
+  editing.value = c
+  Object.assign(catForm, {
+    parentId: c.parentId || '',
+    nameEn: c.nameEn,
+    nameAm: c.nameAm || '',
+    kind: c.kind,
+    baseUnit: c.baseUnit || '',
+    allowedOrgTypesText: c.allowedOrgTypes.join(','),
+    tenderable: c.tenderable,
+    active: c.active,
+    attributesJson: JSON.stringify(c.attributes || [], null, 2)
+  })
+  window.scrollTo({ top: 0, behavior: 'smooth' })
+}
+async function saveCategory() {
+  error.value = ''
+  let attributes
+  try {
+    attributes = JSON.parse(catForm.attributesJson || '[]')
+  } catch {
+    error.value = t('admin.market.badSchema')
+    return
+  }
+  const body = {
+    parentId: catForm.parentId || null,
+    nameEn: catForm.nameEn,
+    nameAm: catForm.nameAm,
+    kind: catForm.kind,
+    baseUnit: catForm.baseUnit,
+    allowedOrgTypes: catForm.allowedOrgTypesText.split(',').map((s) => s.trim().toUpperCase()).filter(Boolean),
+    tenderable: catForm.tenderable,
+    active: catForm.active,
+    attributes
+  }
+  try {
+    if (editing.value) await adminMarketApi.updateCategory(editing.value.id, body)
+    else await adminMarketApi.createCategory(body)
+    notice.value = t('admin.market.categorySaved')
+    resetCat()
+    await loadCategories()
+  } catch (e) {
+    fail(e)
+  }
+}
+async function deleteCategory(c) {
+  if (!window.confirm(t('admin.market.confirmDelete', { name: c.nameEn }))) return
+  try {
+    await adminMarketApi.deleteCategory(c.id)
+    await loadCategories()
+  } catch (e) {
+    fail(e)
+  }
+}
+
+onMounted(() => {
+  loadListings(0)
+  loadCategories()
+})
+</script>
