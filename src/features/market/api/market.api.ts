@@ -564,6 +564,18 @@ export const sellerOrderApi = {
   }
 }
 
+export const adminSampleApi = {
+  async present(): Promise<boolean> {
+    return (await api.get<{ present: boolean }>('/admin/market/sample-data')).data.present
+  },
+  async seed(): Promise<Record<string, number>> {
+    return (await api.post<Record<string, number>>('/admin/market/sample-data')).data
+  },
+  async remove(): Promise<Record<string, number>> {
+    return (await api.delete<Record<string, number>>('/admin/market/sample-data')).data
+  }
+}
+
 export const adminOrderApi = {
   async list(params: { status?: OrderStatus | null; q?: string; page?: number; size?: number }): Promise<OrderPage> {
     return (await api.get<OrderPage>('/admin/market/orders', { params })).data

@@ -6,8 +6,12 @@
           <h1 class="text-2xl sm:text-3xl font-bold text-admin-fg">{{ $t('admin.market.title') }}</h1>
           <p class="mt-2 text-sm text-admin-subtle">{{ $t('admin.market.subtitle') }}</p>
         </div>
-        <div class="flex gap-2" role="tablist">
+        <div class="flex flex-wrap items-center gap-2">
+          <button v-if="samplePresent === false" type="button" class="rounded-full border border-admin-line/20 px-4 py-2 text-sm font-semibold text-admin-muted disabled:opacity-50" :disabled="sampleBusy" data-testid="sample-add" @click="sampleSeed">{{ $t('admin.market.sampleAdd') }}</button>
+          <button v-else-if="samplePresent === true" type="button" class="rounded-full border border-red-300/40 px-4 py-2 text-sm font-semibold text-red-300 disabled:opacity-50" :disabled="sampleBusy" data-testid="sample-remove" @click="sampleRemove">{{ $t('admin.market.sampleRemove') }}</button>
+          <div class="flex gap-2" role="tablist">
           <button v-for="tab in ['listings', 'orders', 'tenders', 'categories']" :key="tab" type="button" role="tab" :aria-selected="activeTab === tab" class="rounded-full px-4 py-2 text-sm font-semibold" :class="activeTab === tab ? 'bg-admin-nav text-white' : 'border border-admin-line/20 text-admin-muted'" :data-testid="`tab-${tab}`" @click="activeTab = tab">{{ $t(`admin.market.tab.${tab}`) }}</button>
+          </div>
         </div>
       </div>
 
@@ -174,7 +178,7 @@ import { useI18n } from 'vue-i18n'
 import AdminLayout from '../components/AdminLayout.vue'
 import AdminDataTable from '../components/AdminDataTable.vue'
 import { mediaUrl } from '@/shared/api/client'
-import { adminMarketApi, adminOrderApi, priceLabel, money } from '@/features/market/api/market.api'
+import { adminMarketApi, adminOrderApi, adminSampleApi, priceLabel, money } from '@/features/market/api/market.api'
 import { adminTenderApi } from '@/features/market/api/tender.api'
 
 const { t } = useI18n()
@@ -196,6 +200,49 @@ const orderRows = ref([])
 const ordersLoading = ref(false)
 const orderPage = ref(0)
 const orderTotalPages = ref(0)
+const samplePresent = ref(null)
+const sampleBusy = ref(false)
+async function sampleStatus() {
+  try {
+    samplePresent.value = await adminSampleApi.present()
+  } catch {
+    samplePresent.value = null
+  }
+}
+async function sampleSeed() {
+  if (!window.confirm(t('admin.market.sampleConfirmAdd'))) return
+  sampleBusy.value = true
+  error.value = ''
+  try {
+    const r = await adminSampleApi.seed()
+    notice.value = t('admin.market.sampleAdded', { orgs: r.organizations, listings: r.listings, tenders: r.tenders })
+    samplePresent.value = true
+    loadListings(0)
+    loadOrders(0)
+    loadTenders(0)
+  } catch (e) {
+    error.value = e?.response?.data?.message || t('market.loadError')
+  } finally {
+    sampleBusy.value = false
+  }
+}
+async function sampleRemove() {
+  if (!window.confirm(t('admin.market.sampleConfirmRemove'))) return
+  sampleBusy.value = true
+  error.value = ''
+  try {
+    await adminSampleApi.remove()
+    notice.value = t('admin.market.sampleRemoved')
+    samplePresent.value = false
+    loadListings(0)
+    loadOrders(0)
+    loadTenders(0)
+  } catch (e) {
+    error.value = e?.response?.data?.message || t('market.loadError')
+  } finally {
+    sampleBusy.value = false
+  }
+}
 const tenderStatuses = ['DRAFT', 'OPEN', 'CLOSED', 'UNDER_EVALUATION', 'AWARDED', 'CANCELLED']
 const tenderStatus = ref('')
 const tenderQ = ref('')
@@ -414,5 +461,6 @@ onMounted(() => {
   loadOrders(0)
   loadTenders(0)
   loadCategories()
+  sampleStatus()
 })
 </script>

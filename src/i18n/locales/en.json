@@ -1491,7 +1491,13 @@
       "schemaHint": "Attribute schema (JSON array of objects with key, labelEn, labelAm, type, unit, options, required, comparable, filterable)",
       "badSchema": "The attribute schema is not valid JSON.",
       "categorySaved": "Category saved.",
-      "confirmDelete": "Delete category \"{name}\"?"
+      "confirmDelete": "Delete category \"{name}\"?",
+      "sampleAdd": "Add sample data",
+      "sampleRemove": "Remove sample data",
+      "sampleConfirmAdd": "Add demonstration sellers, products, services, orders and tenders? They are badged as samples and can be removed again here.",
+      "sampleConfirmRemove": "Remove all sample marketplace data (sellers, listings, orders, tenders)?",
+      "sampleAdded": "Sample data added: {orgs} companies, {listings} listings, {tenders} tenders.",
+      "sampleRemoved": "Sample data removed."
     }
   },
   "validation": {
