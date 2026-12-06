@@ -1491,7 +1491,13 @@
       "schemaHint": "የባህሪ ስኪማ (JSON ዝርዝር፦ key, labelEn, labelAm, type, unit, options, required, comparable, filterable)",
       "badSchema": "የባህሪ ስኪማው ትክክለኛ JSON አይደለም።",
       "categorySaved": "ምድብ ተቀምጧል።",
-      "confirmDelete": "ምድብ \"{name}\" ይሰረዝ?"
+      "confirmDelete": "ምድብ \"{name}\" ይሰረዝ?",
+      "sampleAdd": "ናሙና ውሂብ ጨምር",
+      "sampleRemove": "ናሙና ውሂብ አስወግድ",
+      "sampleConfirmAdd": "የማሳያ ሻጮች፣ ምርቶች፣ አገልግሎቶች፣ ትዕዛዞችና ጨረታዎች ይጨመሩ? እንደ ናሙና ምልክት ይደረግባቸዋል፤ እዚሁ እንደገና ማስወገድ ይቻላል።",
+      "sampleConfirmRemove": "ሁሉም የናሙና የገበያ ውሂብ (ሻጮች፣ ዝርዝሮች፣ ትዕዛዞች፣ ጨረታዎች) ይወገድ?",
+      "sampleAdded": "ናሙና ውሂብ ታክሏል፦ {orgs} ኩባንያዎች፣ {listings} ዝርዝሮች፣ {tenders} ጨረታዎች።",
+      "sampleRemoved": "ናሙና ውሂብ ተወግዷል።"
     }
   },
   "validation": {
