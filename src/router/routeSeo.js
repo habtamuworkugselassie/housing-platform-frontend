@@ -36,6 +36,21 @@ export const seoByRouteName = {
     description:
       'Browse Ethiopia property listings including houses, apartments, and betoch in Addis Ababa.'
   },
+  MarketHub: {
+    title: 'Ethiopia Construction Marketplace: Products, Services, Real Estate - Ethio Build Connect',
+    description:
+      'Browse construction materials, equipment and professional services from verified Ethiopian suppliers, contractors and architects, beside the real estate marketplace.'
+  },
+  MarketProducts: {
+    title: 'Construction Materials and Products in Ethiopia - Ethio Build Connect',
+    description:
+      'Compare cement, steel, tiles, paint, plumbing and electrical products from verified suppliers in Addis Ababa and across Ethiopia. Prices, specifications and delivery areas.'
+  },
+  MarketServices: {
+    title: 'Construction and Design Services in Ethiopia - Ethio Build Connect',
+    description:
+      'Find contractors, architects, engineers, quantity surveyors and finishing specialists in Ethiopia. Request quotes and compare providers.'
+  },
   MarketplaceRealEstate: {
     title: 'Ethiopia Real Estate Marketplace - Ethio Build Connect',
     description:

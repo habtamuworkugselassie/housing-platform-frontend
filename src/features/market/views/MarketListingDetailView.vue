@@ -1,0 +1,259 @@
+<template>
+  <div class="min-h-screen bg-violet-50 pb-24 text-gray-900">
+    <div class="mx-auto max-w-7xl px-3 py-6 sm:px-4 sm:py-8 lg:px-8">
+      <div v-if="loading" class="grid gap-6 lg:grid-cols-3"><div class="h-96 animate-pulse rounded-2xl bg-white lg:col-span-2" /><div class="h-96 animate-pulse rounded-2xl bg-white" /></div>
+      <div v-else-if="error" class="rounded-2xl border border-gray-200 bg-white p-10 text-center">
+        <p class="font-semibold">{{ error }}</p>
+        <router-link :to="localized('/marketplace/products')" class="mt-4 inline-block text-sm font-semibold text-primary-700 hover:underline">{{ $t('market.backToMarket') }}</router-link>
+      </div>
+
+      <template v-else-if="listing">
+        <Breadcrumbs :crumbs="crumbs" />
+        <div class="grid gap-6 lg:grid-cols-3">
+          <div class="space-y-6 lg:col-span-2">
+            <!-- Gallery -->
+            <section class="overflow-hidden rounded-2xl border border-gray-200 bg-white">
+              <div class="relative aspect-[16/10] bg-gray-100">
+                <img v-if="images.length" :src="mediaUrl(images[activeImage].imageUrl)" :alt="listing.title" class="h-full w-full object-cover" />
+                <div v-else class="flex h-full items-center justify-center"><span class="material-icons !text-7xl text-gray-300" aria-hidden="true">{{ listing.kind === 'SERVICE' ? 'engineering' : 'inventory_2' }}</span></div>
+                <span class="absolute left-4 top-4 rounded-full bg-white/90 px-3 py-1 text-xs font-bold uppercase tracking-wide text-primary-900">{{ listing.kind === 'SERVICE' ? $t('market.service') : $t('market.product') }}</span>
+                <SampleBadge v-if="listing.sample" class="absolute right-4 top-4" />
+              </div>
+              <div v-if="images.length > 1" class="flex gap-2 overflow-x-auto p-3">
+                <button v-for="(img, i) in images" :key="img.id" type="button" class="h-16 w-20 shrink-0 overflow-hidden rounded-lg border-2" :class="i === activeImage ? 'border-primary-500' : 'border-transparent'" @click="activeImage = i">
+                  <img :src="mediaUrl(img.imageUrl)" :alt="img.caption || ''" class="h-full w-full object-cover" />
+                </button>
+              </div>
+            </section>
+
+            <!-- Tabs -->
+            <section class="rounded-2xl border border-gray-200 bg-white">
+              <div class="flex gap-1 overflow-x-auto border-b border-gray-200 px-2" role="tablist">
+                <button v-for="tab in tabs" :key="tab.key" type="button" role="tab" :aria-selected="activeTab === tab.key" class="whitespace-nowrap px-4 py-3 text-sm font-semibold" :class="activeTab === tab.key ? 'border-b-2 border-primary-600 text-primary-800' : 'text-gray-500 hover:text-gray-800'" @click="activeTab = tab.key">{{ tab.label }}</button>
+              </div>
+              <div class="p-5">
+                <div v-show="activeTab === 'specs'">
+                  <table v-if="specRows.length" class="w-full text-sm" data-testid="spec-table">
+                    <tbody>
+                      <tr v-for="row in specRows" :key="row.key" class="border-b border-gray-100 last:border-0">
+                        <th class="w-1/3 py-2 pe-3 text-left font-medium text-gray-500">{{ row.label }}</th>
+                        <td class="py-2 font-semibold text-gray-900">{{ row.value }}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                  <p v-else class="text-sm text-gray-500">{{ $t('market.noSpecs') }}</p>
+                </div>
+                <div v-show="activeTab === 'description'" class="prose prose-sm max-w-none whitespace-pre-line text-gray-700">{{ description || $t('market.noDescription') }}</div>
+                <div v-show="activeTab === 'delivery'" class="space-y-2 text-sm text-gray-700">
+                  <p v-if="listing.kind === 'PRODUCT'"><strong>{{ $t('market.deliveryAreas') }}:</strong> {{ listing.deliveryAreas.length ? listing.deliveryAreas.join(', ') : $t('market.deliveryAsk') }}</p>
+                  <p v-else><strong>{{ $t('market.serviceArea') }}:</strong> {{ listing.serviceArea || $t('market.deliveryAsk') }}</p>
+                  <p v-if="listing.leadTimeDays != null"><strong>{{ $t('market.leadTime') }}:</strong> {{ $t('market.leadDays', { n: listing.leadTimeDays }) }}</p>
+                  <p v-if="listing.minOrderQty"><strong>{{ $t('market.minOrder') }}:</strong> {{ listing.minOrderQty }} {{ listing.unit }}</p>
+                  <p><strong>{{ $t('market.vat') }}:</strong> {{ listing.vatInclusive ? $t('market.vatIncl') : $t('market.vatExcl') }}</p>
+                </div>
+                <div v-show="activeTab === 'history'">
+                  <PriceHistoryChart :points="history" :currency="listing.currency" />
+                </div>
+              </div>
+            </section>
+
+            <!-- More from seller -->
+            <section v-if="more.length" class="rounded-2xl border border-gray-200 bg-white p-5">
+              <h2 class="text-lg font-bold">{{ $t('market.moreFrom', { seller: listing.seller.name }) }}</h2>
+              <div class="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                <MarketListingCard v-for="l in more" :key="l.id" :listing="l" :compare="false" />
+              </div>
+            </section>
+          </div>
+
+          <!-- Sidebar -->
+          <aside class="space-y-4 lg:sticky lg:top-24 lg:self-start">
+            <div class="rounded-2xl border border-gray-200 bg-white p-5">
+              <h1 class="text-2xl font-extrabold tracking-tight">{{ listing.title }}</h1>
+              <p class="mt-1 text-sm text-gray-500">{{ categoryName }}<span v-if="listing.brand"> · {{ listing.brand }}</span></p>
+              <p class="mt-4 text-3xl font-extrabold text-primary-700" data-testid="price">{{ price }}</p>
+              <p v-if="listing.priceModel === 'RANGE' && listing.priceTo" class="text-sm text-gray-500">{{ $t('market.upTo', { price: `${listing.currency} ${Math.round(listing.priceTo).toLocaleString()}` }) }}</p>
+              <p v-if="listing.priceModel !== 'ON_REQUEST'" class="text-xs text-gray-500">{{ listing.vatInclusive ? $t('market.vatIncl') : $t('market.vatExcl') }}</p>
+              <p v-if="listing.kind === 'PRODUCT' && listing.stockQty != null" class="mt-2 text-sm font-semibold" :class="listing.stockQty > 0 ? 'text-green-700' : 'text-red-600'">{{ listing.stockQty > 0 ? $t('market.inStockQty', { n: Math.round(listing.stockQty), unit: listing.unit || '' }) : $t('market.outOfStock') }}</p>
+
+              <div class="mt-5 flex flex-col gap-2">
+                <a href="#enquire" class="rounded-full bg-primary-600 px-5 py-2.5 text-center text-sm font-bold text-white hover:bg-primary-700">{{ listing.priceModel === 'ON_REQUEST' || listing.kind === 'SERVICE' ? $t('market.requestQuote') : $t('market.enquire') }}</a>
+                <button type="button" class="rounded-full border border-gray-300 px-5 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50" :class="{ 'border-primary-500 text-primary-700': tray.has(listing.id) }" data-testid="compare-toggle" @click="onCompare">
+                  {{ tray.has(listing.id) ? $t('market.compareRemove') : $t('market.compareAdd') }}
+                </button>
+                <button type="button" class="rounded-full border border-gray-300 px-5 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50" @click="share">{{ $t('market.share') }}</button>
+              </div>
+              <p v-if="notice" class="mt-2 text-xs text-amber-700" role="status">{{ notice }}</p>
+            </div>
+
+            <!-- Seller -->
+            <div class="rounded-2xl border border-gray-200 bg-white p-5">
+              <div class="flex items-center gap-3">
+                <div class="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-gray-200 bg-gray-50">
+                  <img v-if="listing.seller.logoUrl" :src="mediaUrl(listing.seller.logoUrl)" :alt="listing.seller.name" class="h-full w-full object-contain" />
+                  <span v-else class="material-icons text-2xl text-gray-300" aria-hidden="true">storefront</span>
+                </div>
+                <div class="min-w-0">
+                  <router-link :to="localized(`/organizations/${listing.seller.id}`)" class="block truncate font-bold hover:underline">{{ listing.seller.name }}</router-link>
+                  <p class="flex flex-wrap items-center gap-1.5 text-xs text-gray-500">
+                    <VerifiedBadge :level="listing.seller.verificationLevel" size="sm" />
+                    <span v-if="listing.seller.city">{{ listing.seller.city }}</span>
+                    <span v-if="listing.seller.averageRating">· ★ {{ listing.seller.averageRating.toFixed(1) }} ({{ listing.seller.reviewCount }})</span>
+                  </p>
+                </div>
+              </div>
+              <p class="mt-3 text-xs text-gray-500">{{ $t('market.sellerStats', { views: listing.viewCount, enquiries: listing.enquiryCount }) }}</p>
+            </div>
+
+            <!-- Enquiry -->
+            <div id="enquire" class="rounded-2xl border border-gray-200 bg-white p-5">
+              <p class="text-xs font-semibold uppercase tracking-wide text-primary-600">{{ $t('enquiry.eyebrow') }}</p>
+              <h2 class="mt-1 text-lg font-extrabold tracking-tight">{{ listing.kind === 'SERVICE' || listing.priceModel === 'ON_REQUEST' ? $t('market.requestQuoteTitle') : $t('market.enquireTitle') }}</h2>
+              <p class="mt-1 text-sm text-gray-500">{{ $t('market.enquireSubtitle', { seller: listing.seller.name }) }}</p>
+              <div class="mt-4">
+                <ListingEnquiryForm :listing-id="listing.id" :subject-title="listing.title" :company-name="listing.seller.name" source="listing-page" />
+              </div>
+            </div>
+          </aside>
+        </div>
+      </template>
+    </div>
+    <CompareTray />
+  </div>
+</template>
+
+<script setup>
+import { computed, onMounted, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
+import { useI18n } from 'vue-i18n'
+import { useHead } from '@unhead/vue'
+import { mediaUrl } from '@/shared/api/client'
+import { VerifiedBadge } from '@/shared/components'
+import Breadcrumbs from '@/shared/components/Breadcrumbs.vue'
+import SampleBadge from '@/shared/components/SampleBadge.vue'
+import ListingEnquiryForm from '@/features/enquiry/components/ListingEnquiryForm.vue'
+import { useDynamicSeo } from '@/shared/composables/useDynamicSeo'
+import { getPublicSiteUrl } from '@/utils/seo'
+import { marketApi, priceLabel } from '../api/market.api'
+import { useCompareTray } from '../composables/useCompareTray'
+import MarketListingCard from '../components/MarketListingCard.vue'
+import CompareTray from '../components/CompareTray.vue'
+import PriceHistoryChart from '../components/PriceHistoryChart.vue'
+
+const route = useRoute()
+const { t, locale } = useI18n()
+const tray = useCompareTray()
+
+const listing = ref(null)
+const categories = ref([])
+const history = ref([])
+const more = ref([])
+const loading = ref(true)
+const error = ref('')
+const activeImage = ref(0)
+const activeTab = ref('specs')
+const notice = ref('')
+
+const images = computed(() => listing.value?.images || [])
+const price = computed(() => (listing.value ? priceLabel(listing.value, t) : ''))
+const categoryName = computed(() => (locale.value === 'am' && listing.value?.categoryNameAm) || listing.value?.categoryNameEn || '')
+const description = computed(() => (locale.value === 'am' && listing.value?.descriptionAm) || listing.value?.descriptionEn || '')
+const category = computed(() => categories.value.flatMap((g) => g.children).find((c) => c.id === listing.value?.categoryId))
+const specRows = computed(() => {
+  if (!listing.value) return []
+  const defs = category.value?.attributes || []
+  const rows = []
+  for (const d of defs) {
+    const v = listing.value.attributes?.[d.key]
+    if (v === undefined || v === null || v === '') continue
+    rows.push({ key: d.key, label: (locale.value === 'am' && d.labelAm) || d.labelEn, value: d.type === 'BOOLEAN' ? (String(v) === 'true' ? t('common.yes') : t('common.no')) : `${v}${d.unit ? ' ' + d.unit : ''}` })
+  }
+  for (const [k, v] of Object.entries(listing.value.attributes || {})) if (!defs.some((d) => d.key === k)) rows.push({ key: k, label: k, value: String(v) })
+  if (listing.value.unit) rows.push({ key: '_unit', label: t('market.unit'), value: listing.value.unit })
+  return rows
+})
+const tabs = computed(() => [
+  { key: 'specs', label: t('market.tabs.specs') },
+  { key: 'description', label: t('market.tabs.description') },
+  { key: 'delivery', label: listing.value?.kind === 'SERVICE' ? t('market.tabs.coverage') : t('market.tabs.delivery') },
+  { key: 'history', label: t('market.tabs.priceHistory') }
+])
+const crumbs = computed(() => [
+  { name: t('nav.marketplace'), path: localized('/marketplace') },
+  { name: listing.value?.kind === 'SERVICE' ? t('market.services') : t('market.products'), path: localized(listing.value?.kind === 'SERVICE' ? '/marketplace/services' : '/marketplace/products') },
+  { name: categoryName.value, path: localized(`${listing.value?.kind === 'SERVICE' ? '/marketplace/services' : '/marketplace/products'}?category=${listing.value?.categorySlug}`) },
+  { name: listing.value?.title || '' }
+])
+
+function localized(p) {
+  return `${locale.value === 'am' ? '/am' : ''}${p}`
+}
+
+useDynamicSeo(computed(() => ({
+  title: listing.value ? `${listing.value.title} - ${listing.value.seller.name} | Ethio Build Connect` : 'Ethio Build Connect',
+  description: listing.value ? `${price.value}. ${description.value || categoryName.value}` : '',
+  imageUrl: images.value[0]?.imageUrl,
+  pagePath: route.path
+})))
+
+useHead(computed(() => ({
+  script: listing.value
+    ? [{
+        type: 'application/ld+json',
+        children: JSON.stringify({
+          '@context': 'https://schema.org',
+          '@type': listing.value.kind === 'SERVICE' ? 'Service' : 'Product',
+          name: listing.value.title,
+          description: description.value || undefined,
+          image: images.value.map((i) => `${getPublicSiteUrl()}${i.imageUrl}`),
+          brand: listing.value.brand ? { '@type': 'Brand', name: listing.value.brand } : undefined,
+          [listing.value.kind === 'SERVICE' ? 'provider' : 'manufacturer']: { '@type': 'Organization', name: listing.value.seller.name },
+          offers: listing.value.unitPrice || listing.value.priceFrom
+            ? { '@type': 'Offer', priceCurrency: listing.value.currency, price: listing.value.unitPrice ?? listing.value.priceFrom, availability: listing.value.stockQty === 0 ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock', url: `${getPublicSiteUrl()}${route.path}` }
+            : undefined
+        })
+      }]
+    : []
+})))
+
+async function load() {
+  loading.value = true
+  error.value = ''
+  try {
+    const [l, cats] = await Promise.all([marketApi.detail(String(route.params.slug)), marketApi.categories().catch(() => [])])
+    listing.value = l
+    categories.value = cats
+    activeImage.value = 0
+    tray.remember([l])
+    marketApi.priceHistory(l.id).then((h) => (history.value = h)).catch(() => (history.value = []))
+    marketApi.byOrganization(l.seller.id).then((rows) => (more.value = rows.filter((r) => r.id !== l.id).slice(0, 3))).catch(() => (more.value = []))
+  } catch (e) {
+    error.value = e?.response?.status === 404 ? t('market.notFound') : e?.response?.data?.message || t('market.loadError')
+  } finally {
+    loading.value = false
+  }
+}
+
+function onCompare() {
+  const r = tray.toggle(listing.value)
+  notice.value = r === 'full' ? t('market.compareFull') : r === 'otherCategory' ? t('market.compareOtherCategory') : ''
+  if (notice.value) setTimeout(() => (notice.value = ''), 3500)
+}
+
+async function share() {
+  const url = `${getPublicSiteUrl()}${route.path}`
+  try {
+    if (navigator.share) await navigator.share({ title: listing.value.title, url })
+    else {
+      await navigator.clipboard.writeText(url)
+      notice.value = t('market.linkCopied')
+      setTimeout(() => (notice.value = ''), 2500)
+    }
+  } catch {
+    /* user dismissed */
+  }
+}
+
+watch(() => route.params.slug, load)
+onMounted(load)
+</script>

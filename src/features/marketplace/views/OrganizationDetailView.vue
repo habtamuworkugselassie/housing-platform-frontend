@@ -511,6 +511,15 @@
       </section>
 
       <!-- Reviews Section -->
+      <section v-if="orgListings.length" id="listings-section" class="mt-8" data-testid="org-listings">
+        <div class="mb-4 flex items-center justify-between gap-3">
+          <h2 class="text-2xl font-bold text-gray-900">{{ t('market.orgListingsTitle') }}</h2>
+          <router-link :to="`/marketplace/products?organizationId=${organization.id}`" class="text-sm font-semibold text-primary-700 hover:underline">{{ t('market.viewAll') }}</router-link>
+        </div>
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <MarketListingCard v-for="l in orgListings" :key="l.id" :listing="l" :compare="false" />
+        </div>
+      </section>
       <section class="mt-8">
         <ReviewSection 
           v-if="organization"
@@ -633,6 +642,8 @@ import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/features/auth'
 import api, { mediaUrl } from '@/shared/api/client'
 import ListingEnquiryForm from '@/features/enquiry/components/ListingEnquiryForm.vue'
+import MarketListingCard from '@/features/market/components/MarketListingCard.vue'
+import { marketApi } from '@/features/market/api/market.api'
 import {
   truncateMetaDescription,
   getPublicSiteUrl,
@@ -664,6 +675,7 @@ const ORG_JSON_LD_ID = 'dynamic-organization-jsonld'
 const breadcrumbs = ref([])
 
 const organization = ref(null)
+const orgListings = ref([])
 const loading = ref(true)
 const error = ref(null)
 const currentMediaIndex = ref(0)
@@ -1090,6 +1102,7 @@ async function loadOrganization() {
   try {
     const res = await api.get(`/organizations/${id}`)
     organization.value = res.data
+    marketApi.byOrganization(res.data.id).then((rows) => (orgListings.value = rows.slice(0, 6))).catch(() => (orgListings.value = []))
 
     await loadSponsorshipApplications(organization.value?.id)
 

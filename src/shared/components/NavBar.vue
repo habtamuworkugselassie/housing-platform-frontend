@@ -394,6 +394,8 @@ const marketplaceCategories = [
   // `/real-estate`, not `/marketplace/real-estate`: the two render the same view and
   // the marketplace path canonicalises to this one, so internal links point here.
   { to: '/real-estate', labelKey: 'nav.marketplaceRealEstate', icon: 'home_work' },
+  { to: '/marketplace/products', labelKey: 'nav.marketplaceProducts', icon: 'inventory_2' },
+  { to: '/marketplace/services', labelKey: 'nav.marketplaceServices', icon: 'handyman' },
   { to: '/marketplace/banks', labelKey: 'nav.marketplaceBanks', icon: 'account_balance' },
   { to: '/marketplace/insurance', labelKey: 'nav.marketplaceInsurance', icon: 'shield' },
   { to: '/marketplace/contractors', labelKey: 'nav.marketplaceContractors', icon: 'engineering' },
@@ -454,6 +456,7 @@ const accountItems = computed(() => {
     { key: 'construction', to: '/construction/dashboard', icon: 'construction', label: t('nav.construction'), show: isRealtor },
     { key: 'supplier', to: '/supplier/dashboard', icon: 'local_shipping', label: t('nav.supplier'), show: authStore.hasRole('SUPPLIER') },
     { key: 'exhibitor', to: '/exhibitor', icon: 'storefront', label: t('nav.exhibitorPortal'), show: authStore.isExhibitor },
+    { key: 'seller', to: '/seller/listings', icon: 'sell', label: t('nav.myListings'), show: authStore.hasRole('SUPPLIER') || authStore.hasRole('REALTOR') },
     { key: 'dashboard', to: '/dashboard', icon: 'dashboard', label: t('nav.dashboard'), show: !authStore.isAdmin },
     { key: 'profile', to: '/profile', icon: 'person', label: t('common.profile') || 'Profile', show: true }
   ].filter((e) => e.show)

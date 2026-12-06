@@ -114,8 +114,9 @@ import { enquiryApi } from '../api/enquiry.api'
 import { trackEvent } from '@/utils/analytics'
 
 const props = defineProps({
-  /** Exactly one of propertyId / organizationId. */
+  /** Exactly one of propertyId / listingId / organizationId. */
   propertyId: { type: String, default: '' },
+  listingId: { type: String, default: '' },
   organizationId: { type: String, default: '' },
   /** Shown in the thank-you line and used in the default message placeholder. */
   subjectTitle: { type: String, default: '' },
@@ -192,7 +193,8 @@ async function submit() {
       : undefined
     const body = {
       propertyId: props.propertyId || undefined,
-      organizationId: props.propertyId ? undefined : props.organizationId || undefined,
+      listingId: props.listingId || undefined,
+      organizationId: props.propertyId || props.listingId ? undefined : props.organizationId || undefined,
       name: form.name,
       email: form.email,
       phoneNumber: phone,
@@ -204,7 +206,7 @@ async function submit() {
     const result = await enquiryApi.submit(body)
     sent.value = true
     trackEvent('listing_enquiry', {
-      subject_type: props.propertyId ? 'property' : 'organization',
+      subject_type: props.propertyId ? 'property' : props.listingId ? 'listing' : 'organization',
       form_source: props.source || undefined
     })
     emit('sent', result)
