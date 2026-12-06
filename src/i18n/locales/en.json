@@ -1468,7 +1468,8 @@
       "tab": {
         "listings": "Listings",
         "categories": "Categories",
-        "orders": "Orders"
+        "orders": "Orders",
+        "tenders": "Tenders"
       },
       "empty": "No listings in this state.",
       "colSeller": "Seller",
@@ -1487,7 +1488,7 @@
       "allowedTypes": "Allowed org types, comma separated",
       "tenderable": "Developers can post tenders here",
       "active": "Active",
-      "schemaHint": "Attribute schema (JSON array of {key, labelEn, labelAm, type, unit, options, required, comparable, filterable})",
+      "schemaHint": "Attribute schema (JSON array of objects with key, labelEn, labelAm, type, unit, options, required, comparable, filterable)",
       "badSchema": "The attribute schema is not valid JSON.",
       "categorySaved": "Category saved.",
       "confirmDelete": "Delete category \"{name}\"?"

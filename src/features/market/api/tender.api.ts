@@ -327,3 +327,18 @@ export function budgetLabel(t: Pick<Tender, 'budgetMin' | 'budgetMax' | 'currenc
   if (t.budgetMin != null && t.budgetMax != null) return `${f(t.budgetMin)} – ${f(t.budgetMax)}`
   return f((t.budgetMin ?? t.budgetMax) as number)
 }
+
+export const adminTenderApi = {
+  async list(params: { status?: TenderStatus | null; q?: string; page?: number; size?: number }): Promise<TenderPage> {
+    return (await api.get<TenderPage>('/admin/market/tenders', { params })).data
+  },
+  async one(id: string): Promise<Tender> {
+    return (await api.get<Tender>(`/admin/market/tenders/${id}`)).data
+  },
+  async bids(id: string): Promise<Bid[]> {
+    return (await api.get<Bid[]>(`/admin/market/tenders/${id}/bids`)).data
+  },
+  async cancel(id: string, reason?: string): Promise<Tender> {
+    return (await api.post<Tender>(`/admin/market/tenders/${id}/cancel`, { reason })).data
+  }
+}

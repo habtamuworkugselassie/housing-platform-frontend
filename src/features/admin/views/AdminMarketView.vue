@@ -7,7 +7,7 @@
           <p class="mt-2 text-sm text-admin-subtle">{{ $t('admin.market.subtitle') }}</p>
         </div>
         <div class="flex gap-2" role="tablist">
-          <button v-for="tab in ['listings', 'orders', 'categories']" :key="tab" type="button" role="tab" :aria-selected="activeTab === tab" class="rounded-full px-4 py-2 text-sm font-semibold" :class="activeTab === tab ? 'bg-admin-nav text-white' : 'border border-admin-line/20 text-admin-muted'" :data-testid="`tab-${tab}`" @click="activeTab = tab">{{ $t(`admin.market.tab.${tab}`) }}</button>
+          <button v-for="tab in ['listings', 'orders', 'tenders', 'categories']" :key="tab" type="button" role="tab" :aria-selected="activeTab === tab" class="rounded-full px-4 py-2 text-sm font-semibold" :class="activeTab === tab ? 'bg-admin-nav text-white' : 'border border-admin-line/20 text-admin-muted'" :data-testid="`tab-${tab}`" @click="activeTab = tab">{{ $t(`admin.market.tab.${tab}`) }}</button>
         </div>
       </div>
 
@@ -90,6 +90,36 @@
         </AdminDataTable>
       </section>
 
+      <!-- Tenders -->
+      <section v-show="activeTab === 'tenders'" class="space-y-4" data-testid="tenders-tab">
+        <div class="flex flex-wrap items-center gap-2">
+          <select v-model="tenderStatus" class="rounded-lg border border-admin-line/20 bg-admin-sunken/40 px-3 py-2 text-sm text-admin-fg" data-testid="tender-status-filter" @change="loadTenders(0)">
+            <option value="">{{ $t('filters.all') }}</option>
+            <option v-for="st in tenderStatuses" :key="st" :value="st">{{ $t(`tender.status.${st}`) }}</option>
+          </select>
+          <input v-model.trim="tenderQ" type="search" :placeholder="$t('common.search')" class="rounded-lg border border-admin-line/20 bg-admin-sunken/40 px-3 py-2 text-sm text-admin-fg" @keyup.enter="loadTenders(0)" />
+          <button type="button" class="rounded-lg bg-admin-nav px-3 py-2 text-xs font-semibold text-white" @click="loadTenders(0)">{{ $t('common.search') }}</button>
+        </div>
+        <AdminDataTable :columns="tenderColumns" :rows="tenderRows" :loading="tendersLoading" :empty-text="$t('tender.boardEmpty')" :row-test-id="(r) => `tender-${r.id}`" :page="tenderPage" :total-pages="tenderTotalPages" min-width="64rem" @page="loadTenders">
+          <template #cell-tender="{ row }">
+            <p class="font-medium text-admin-fg">{{ row.reference }} · {{ row.title }}</p>
+            <p class="text-xs text-admin-subtle">{{ row.categoryNameEn }} · {{ $t(`tender.visibility${row.visibility === 'PUBLIC' ? 'Public' : 'Invited'}`) }}</p>
+          </template>
+          <template #cell-developer="{ row }">
+            <router-link :to="`/admin/organizations?view=${row.developer.id}`" class="text-admin-fg hover:underline">{{ row.developer.name }}</router-link>
+          </template>
+          <template #cell-deadline="{ row }">{{ row.submissionDeadline ? new Date(row.submissionDeadline).toLocaleString() : '—' }}</template>
+          <template #cell-counts="{ row }">{{ row.invitationCount }} / {{ row.bidCount }}</template>
+          <template #cell-status="{ row }"><span class="rounded-full bg-admin-sunken/60 px-2 py-0.5 text-[11px] font-bold text-admin-fg">{{ $t(`tender.status.${row.status}`) }}</span></template>
+          <template #cell-actions="{ row }">
+            <div class="flex flex-wrap gap-1">
+              <a v-if="row.status !== 'DRAFT'" :href="`/marketplace/tenders/${row.reference}`" target="_blank" rel="noopener" class="rounded-lg border border-admin-line/20 px-2.5 py-1 text-xs font-semibold text-admin-muted">{{ $t('seller.view') }}</a>
+              <button v-if="row.status !== 'AWARDED' && row.status !== 'CANCELLED'" type="button" class="rounded-lg border border-admin-line/20 px-2.5 py-1 text-xs font-semibold text-admin-muted" @click="cancelTender(row)">{{ $t('tender.cancelTender') }}</button>
+            </div>
+          </template>
+        </AdminDataTable>
+      </section>
+
       <!-- Categories -->
       <section v-show="activeTab === 'categories'" class="space-y-4">
         <div class="rounded-xl border border-admin-line/10 bg-admin-surface p-4">
@@ -145,6 +175,7 @@ import AdminLayout from '../components/AdminLayout.vue'
 import AdminDataTable from '../components/AdminDataTable.vue'
 import { mediaUrl } from '@/shared/api/client'
 import { adminMarketApi, adminOrderApi, priceLabel, money } from '@/features/market/api/market.api'
+import { adminTenderApi } from '@/features/market/api/tender.api'
 
 const { t } = useI18n()
 const activeTab = ref('listings')
@@ -165,6 +196,47 @@ const orderRows = ref([])
 const ordersLoading = ref(false)
 const orderPage = ref(0)
 const orderTotalPages = ref(0)
+const tenderStatuses = ['DRAFT', 'OPEN', 'CLOSED', 'UNDER_EVALUATION', 'AWARDED', 'CANCELLED']
+const tenderStatus = ref('')
+const tenderQ = ref('')
+const tenderRows = ref([])
+const tendersLoading = ref(false)
+const tenderPage = ref(0)
+const tenderTotalPages = ref(0)
+const tenderColumns = computed(() => [
+  { key: 'tender', label: t('tender.boardTitle') },
+  { key: 'developer', label: t('tender.summaryDevelopers') },
+  { key: 'deadline', label: t('tender.deadline') },
+  { key: 'counts', label: `${t('tender.invitedCount')} / ${t('tender.bids')}` },
+  { key: 'status', label: t('seller.colStatus') },
+  { key: 'actions', label: '' }
+])
+async function loadTenders(p = 0) {
+  tendersLoading.value = true
+  error.value = ''
+  try {
+    const res = await adminTenderApi.list({ status: tenderStatus.value || undefined, q: tenderQ.value || undefined, page: p, size: 25 })
+    tenderRows.value = res.content
+    tenderPage.value = res.number
+    tenderTotalPages.value = res.totalPages
+  } catch (e) {
+    error.value = e?.response?.data?.message || t('market.loadError')
+  } finally {
+    tendersLoading.value = false
+  }
+}
+async function cancelTender(row) {
+  const reason = window.prompt(t('tender.cancelReason'))
+  if (reason === null) return
+  try {
+    const u = await adminTenderApi.cancel(row.id, reason || undefined)
+    const i = tenderRows.value.findIndex((r) => r.id === u.id)
+    if (i >= 0) tenderRows.value[i] = u
+    notice.value = t('tender.updated')
+  } catch (e) {
+    error.value = e?.response?.data?.message || t('market.loadError')
+  }
+}
 const orderColumns = computed(() => [
   { key: 'order', label: t('orders.order') },
   { key: 'parties', label: t('orders.sellerBuyer') },
@@ -340,6 +412,7 @@ async function deleteCategory(c) {
 onMounted(() => {
   loadListings(0)
   loadOrders(0)
+  loadTenders(0)
   loadCategories()
 })
 </script>

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
+import { baseCompile } from '@intlify/message-compiler'
 import en from './locales/en.json'
 import am from './locales/am.json'
 
@@ -42,5 +43,25 @@ describe('i18n locales', () => {
     }
     const missing = [...used].filter(([k]) => !enKeys.has(k)).map(([k, f]) => `${k} (${f.split('/src/')[1]})`)
     expect(missing).toEqual([])
+  })
+
+  it('every message compiles (a broken placeholder throws at render time and blanks the whole view)', () => {
+    const broken: string[] = []
+    const walk = (o: Record<string, unknown>, prefix: string) => {
+      for (const [k, v] of Object.entries(o)) {
+        const key = prefix ? `${prefix}.${k}` : k
+        if (v && typeof v === 'object') walk(v as Record<string, unknown>, key)
+        else if (typeof v === 'string') {
+          try {
+            baseCompile(v, { onError: (e) => { throw e } })
+          } catch (e) {
+            broken.push(`${key}: ${(e as Error).message}`)
+          }
+        }
+      }
+    }
+    walk(en as Record<string, unknown>, 'en')
+    walk(am as Record<string, unknown>, 'am')
+    expect(broken).toEqual([])
   })
 })
