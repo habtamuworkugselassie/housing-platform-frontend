@@ -16,7 +16,25 @@
         <p class="mt-3 font-semibold">{{ $t('tender.noneYet') }}</p>
         <p class="mt-1 text-sm text-gray-500">{{ $t('tender.noneYetText') }}</p>
       </div>
-      <div v-else class="overflow-x-auto rounded-2xl border border-gray-200 bg-white">
+      <template v-else>
+      <ul class="space-y-3 md:hidden">
+        <li v-for="x in rows" :key="x.id" class="rounded-2xl border border-gray-200 bg-white p-4">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <p class="font-mono text-xs text-gray-500">{{ x.reference }}</p>
+              <router-link :to="localized(`/developer/tenders/${x.id}`)" class="block font-semibold leading-snug hover:underline">{{ x.title }}</router-link>
+              <p class="text-xs text-gray-500">{{ (locale === 'am' && x.categoryNameAm) || x.categoryNameEn }}</p>
+            </div>
+            <TenderStatusBadge :status="x.status" :deadline="x.submissionDeadline" />
+          </div>
+          <dl class="mt-3 grid grid-cols-3 gap-2 text-xs">
+            <div><dt class="text-gray-500">{{ $t('tender.deadline') }}</dt><dd class="font-semibold">{{ x.submissionDeadline ? new Date(x.submissionDeadline).toLocaleDateString() : '—' }}</dd></div>
+            <div><dt class="text-gray-500">{{ $t('tender.invitedCount') }}</dt><dd class="font-semibold">{{ x.invitationCount }}</dd></div>
+            <div><dt class="text-gray-500">{{ $t('tender.bids') }}</dt><dd class="font-semibold">{{ x.bidCount }}</dd></div>
+          </dl>
+        </li>
+      </ul>
+      <div class="hidden overflow-x-auto rounded-2xl border border-gray-200 bg-white md:block">
         <table class="w-full min-w-[720px] text-sm" data-testid="tender-table">
           <thead class="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
             <tr><th class="p-3 text-left">{{ $t('tender.reference') }}</th><th class="p-3 text-left">{{ $t('tender.title') }}</th><th class="p-3 text-left">{{ $t('tender.deadline') }}</th><th class="p-3 text-right">{{ $t('tender.invitedCount') }}</th><th class="p-3 text-right">{{ $t('tender.bids') }}</th><th class="p-3 text-left">{{ $t('quotes.statusLabel') }}</th></tr>
@@ -33,6 +51,7 @@
           </tbody>
         </table>
       </div>
+      </template>
     </div>
   </div>
 </template>

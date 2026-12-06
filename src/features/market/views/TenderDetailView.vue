@@ -10,7 +10,7 @@
       <template v-else-if="tender">
         <Breadcrumbs :crumbs="crumbs" class="mb-4" />
         <div class="grid gap-6 lg:grid-cols-3">
-          <div class="space-y-5 lg:col-span-2">
+          <div class="min-w-0 space-y-5 lg:col-span-2">
             <section class="rounded-2xl border border-gray-200 bg-white p-5 sm:p-6">
               <div class="flex flex-wrap items-start justify-between gap-3">
                 <div>
@@ -27,7 +27,7 @@
               <p v-if="tender.eligibility?.invited" class="mt-3 inline-flex items-center gap-1 rounded-full bg-primary-50 px-3 py-1 text-xs font-bold text-primary-700"><span class="material-icons !text-[14px]" aria-hidden="true">mail</span>{{ $t('tender.invitedRibbon') }}</p>
 
               <!-- Timeline strip -->
-              <ol class="mt-5 grid gap-2 sm:grid-cols-5" data-testid="timeline">
+              <ol class="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-5" data-testid="timeline">
                 <li v-for="s in timeline" :key="s.key" class="rounded-xl border p-3 text-xs" :class="s.done ? 'border-primary-200 bg-primary-50' : 'border-gray-200'">
                   <p class="font-semibold">{{ s.label }}</p>
                   <p class="text-gray-600">{{ s.date ? new Date(s.date).toLocaleString() : '—' }}</p>
@@ -76,7 +76,7 @@
             </section>
           </div>
 
-          <aside class="space-y-4 lg:sticky lg:top-24 lg:self-start">
+          <aside class="min-w-0 space-y-4 lg:sticky lg:top-24 lg:self-start">
             <div class="rounded-2xl border border-gray-200 bg-white p-5" data-testid="bid-box">
               <p class="text-xs text-gray-500">{{ $t('tender.deadline') }}</p>
               <p class="text-xl font-extrabold">{{ tender.submissionDeadline ? new Date(tender.submissionDeadline).toLocaleString() : '—' }}</p>

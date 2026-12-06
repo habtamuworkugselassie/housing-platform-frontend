@@ -10,64 +10,7 @@
       <template v-else-if="listing">
         <Breadcrumbs :crumbs="crumbs" />
         <div class="grid gap-6 lg:grid-cols-3">
-          <div class="space-y-6 lg:col-span-2">
-            <!-- Gallery -->
-            <section class="overflow-hidden rounded-2xl border border-gray-200 bg-white">
-              <div class="relative aspect-[16/10] bg-gray-100">
-                <img v-if="images.length" :src="mediaUrl(images[activeImage].imageUrl)" :alt="listing.title" class="h-full w-full object-cover" />
-                <div v-else class="flex h-full items-center justify-center"><span class="material-icons !text-7xl text-gray-300" aria-hidden="true">{{ listing.kind === 'SERVICE' ? 'engineering' : 'inventory_2' }}</span></div>
-                <span class="absolute left-4 top-4 rounded-full bg-white/90 px-3 py-1 text-xs font-bold uppercase tracking-wide text-primary-900">{{ listing.kind === 'SERVICE' ? $t('market.service') : $t('market.product') }}</span>
-                <SampleBadge v-if="listing.sample" class="absolute right-4 top-4" />
-              </div>
-              <div v-if="images.length > 1" class="flex gap-2 overflow-x-auto p-3">
-                <button v-for="(img, i) in images" :key="img.id" type="button" class="h-16 w-20 shrink-0 overflow-hidden rounded-lg border-2" :class="i === activeImage ? 'border-primary-500' : 'border-transparent'" @click="activeImage = i">
-                  <img :src="mediaUrl(img.imageUrl)" :alt="img.caption || ''" class="h-full w-full object-cover" />
-                </button>
-              </div>
-            </section>
-
-            <!-- Tabs -->
-            <section class="rounded-2xl border border-gray-200 bg-white">
-              <div class="flex gap-1 overflow-x-auto border-b border-gray-200 px-2" role="tablist">
-                <button v-for="tab in tabs" :key="tab.key" type="button" role="tab" :aria-selected="activeTab === tab.key" class="whitespace-nowrap px-4 py-3 text-sm font-semibold" :class="activeTab === tab.key ? 'border-b-2 border-primary-600 text-primary-800' : 'text-gray-500 hover:text-gray-800'" @click="activeTab = tab.key">{{ tab.label }}</button>
-              </div>
-              <div class="p-5">
-                <div v-show="activeTab === 'specs'">
-                  <table v-if="specRows.length" class="w-full text-sm" data-testid="spec-table">
-                    <tbody>
-                      <tr v-for="row in specRows" :key="row.key" class="border-b border-gray-100 last:border-0">
-                        <th class="w-1/3 py-2 pe-3 text-left font-medium text-gray-500">{{ row.label }}</th>
-                        <td class="py-2 font-semibold text-gray-900">{{ row.value }}</td>
-                      </tr>
-                    </tbody>
-                  </table>
-                  <p v-else class="text-sm text-gray-500">{{ $t('market.noSpecs') }}</p>
-                </div>
-                <div v-show="activeTab === 'description'" class="prose prose-sm max-w-none whitespace-pre-line text-gray-700">{{ description || $t('market.noDescription') }}</div>
-                <div v-show="activeTab === 'delivery'" class="space-y-2 text-sm text-gray-700">
-                  <p v-if="listing.kind === 'PRODUCT'"><strong>{{ $t('market.deliveryAreas') }}:</strong> {{ listing.deliveryAreas.length ? listing.deliveryAreas.join(', ') : $t('market.deliveryAsk') }}</p>
-                  <p v-else><strong>{{ $t('market.serviceArea') }}:</strong> {{ listing.serviceArea || $t('market.deliveryAsk') }}</p>
-                  <p v-if="listing.leadTimeDays != null"><strong>{{ $t('market.leadTime') }}:</strong> {{ $t('market.leadDays', { n: listing.leadTimeDays }) }}</p>
-                  <p v-if="listing.minOrderQty"><strong>{{ $t('market.minOrder') }}:</strong> {{ listing.minOrderQty }} {{ listing.unit }}</p>
-                  <p><strong>{{ $t('market.vat') }}:</strong> {{ listing.vatInclusive ? $t('market.vatIncl') : $t('market.vatExcl') }}</p>
-                </div>
-                <div v-show="activeTab === 'history'">
-                  <PriceHistoryChart :points="history" :currency="listing.currency" />
-                </div>
-              </div>
-            </section>
-
-            <!-- More from seller -->
-            <section v-if="more.length" class="rounded-2xl border border-gray-200 bg-white p-5">
-              <h2 class="text-lg font-bold">{{ $t('market.moreFrom', { seller: listing.seller.name }) }}</h2>
-              <div class="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                <MarketListingCard v-for="l in more" :key="l.id" :listing="l" :compare="false" />
-              </div>
-            </section>
-          </div>
-
-          <!-- Sidebar -->
-          <aside class="space-y-4 lg:sticky lg:top-24 lg:self-start">
+          <aside class="min-w-0 space-y-4 lg:order-last lg:sticky lg:top-24 lg:self-start">
             <div class="rounded-2xl border border-gray-200 bg-white p-5">
               <h1 class="text-2xl font-extrabold tracking-tight">{{ listing.title }}</h1>
               <p class="mt-1 text-sm text-gray-500">{{ categoryName }}<span v-if="listing.brand"> · {{ listing.brand }}</span></p>
@@ -117,6 +60,63 @@
               </div>
             </div>
           </aside>
+          <div class="min-w-0 space-y-6 lg:col-span-2">
+            <!-- Gallery -->
+            <section class="overflow-hidden rounded-2xl border border-gray-200 bg-white">
+              <div class="relative aspect-[16/10] bg-gray-100">
+                <img v-if="images.length" :src="mediaUrl(images[activeImage].imageUrl)" :alt="listing.title" class="h-full w-full object-cover" />
+                <div v-else class="flex h-full items-center justify-center"><span class="material-icons !text-7xl text-gray-300" aria-hidden="true">{{ listing.kind === 'SERVICE' ? 'engineering' : 'inventory_2' }}</span></div>
+                <span class="absolute left-4 top-4 rounded-full bg-white/90 px-3 py-1 text-xs font-bold uppercase tracking-wide text-primary-900">{{ listing.kind === 'SERVICE' ? $t('market.service') : $t('market.product') }}</span>
+                <SampleBadge v-if="listing.sample" class="absolute right-4 top-4" />
+              </div>
+              <div v-if="images.length > 1" class="flex gap-2 overflow-x-auto p-3">
+                <button v-for="(img, i) in images" :key="img.id" type="button" class="h-16 w-20 shrink-0 overflow-hidden rounded-lg border-2" :class="i === activeImage ? 'border-primary-500' : 'border-transparent'" @click="activeImage = i">
+                  <img :src="mediaUrl(img.imageUrl)" :alt="img.caption || ''" class="h-full w-full object-cover" />
+                </button>
+              </div>
+            </section>
+
+            <!-- Tabs -->
+            <section class="rounded-2xl border border-gray-200 bg-white">
+              <div class="flex gap-1 overflow-x-auto border-b border-gray-200 px-2" role="tablist">
+                <button v-for="tab in tabs" :key="tab.key" type="button" role="tab" :aria-selected="activeTab === tab.key" class="whitespace-nowrap px-4 py-3 text-sm font-semibold" :class="activeTab === tab.key ? 'border-b-2 border-primary-600 text-primary-800' : 'text-gray-500 hover:text-gray-800'" @click="activeTab = tab.key">{{ tab.label }}</button>
+              </div>
+              <div class="p-5">
+                <div v-show="activeTab === 'specs'">
+                  <table v-if="specRows.length" class="w-full table-fixed break-words text-sm" data-testid="spec-table">
+                    <tbody>
+                      <tr v-for="row in specRows" :key="row.key" class="border-b border-gray-100 last:border-0">
+                        <th class="w-1/3 py-2 pe-3 text-left font-medium text-gray-500">{{ row.label }}</th>
+                        <td class="py-2 font-semibold text-gray-900">{{ row.value }}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                  <p v-else class="text-sm text-gray-500">{{ $t('market.noSpecs') }}</p>
+                </div>
+                <div v-show="activeTab === 'description'" class="prose prose-sm max-w-none whitespace-pre-line text-gray-700">{{ description || $t('market.noDescription') }}</div>
+                <div v-show="activeTab === 'delivery'" class="space-y-2 text-sm text-gray-700">
+                  <p v-if="listing.kind === 'PRODUCT'"><strong>{{ $t('market.deliveryAreas') }}:</strong> {{ listing.deliveryAreas.length ? listing.deliveryAreas.join(', ') : $t('market.deliveryAsk') }}</p>
+                  <p v-else><strong>{{ $t('market.serviceArea') }}:</strong> {{ listing.serviceArea || $t('market.deliveryAsk') }}</p>
+                  <p v-if="listing.leadTimeDays != null"><strong>{{ $t('market.leadTime') }}:</strong> {{ $t('market.leadDays', { n: listing.leadTimeDays }) }}</p>
+                  <p v-if="listing.minOrderQty"><strong>{{ $t('market.minOrder') }}:</strong> {{ listing.minOrderQty }} {{ listing.unit }}</p>
+                  <p><strong>{{ $t('market.vat') }}:</strong> {{ listing.vatInclusive ? $t('market.vatIncl') : $t('market.vatExcl') }}</p>
+                </div>
+                <div v-show="activeTab === 'history'" class="overflow-x-auto">
+                  <PriceHistoryChart :points="history" :currency="listing.currency" />
+                </div>
+              </div>
+            </section>
+
+            <!-- More from seller -->
+            <section v-if="more.length" class="rounded-2xl border border-gray-200 bg-white p-5">
+              <h2 class="text-lg font-bold">{{ $t('market.moreFrom', { seller: listing.seller.name }) }}</h2>
+              <div class="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                <MarketListingCard v-for="l in more" :key="l.id" :listing="l" :compare="false" />
+              </div>
+            </section>
+          </div>
+
+          <!-- Sidebar -->
         </div>
       </template>
     </div>

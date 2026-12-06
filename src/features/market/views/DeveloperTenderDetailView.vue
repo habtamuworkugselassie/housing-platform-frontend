@@ -46,7 +46,37 @@
           </div>
           <template v-else>
             <div v-if="!bids.length" class="rounded-2xl border border-dashed border-gray-300 bg-white p-8 text-center text-sm text-gray-500">{{ $t('tender.noBids') }}</div>
-            <div v-else class="overflow-x-auto rounded-2xl border border-gray-200 bg-white">
+            <ul v-else class="space-y-3 md:hidden">
+              <li v-for="b in bids" :key="b.id" class="rounded-2xl border border-gray-200 bg-white p-4" :class="{ 'border-primary-300 bg-primary-50': b.status === 'AWARDED' }">
+                <div class="flex items-start justify-between gap-2">
+                  <div><p class="font-semibold">{{ b.bidder.name }}</p><p class="text-xs text-gray-500">v{{ b.versionNo }} · {{ b.submittedAt ? new Date(b.submittedAt).toLocaleDateString() : '' }}</p></div>
+                  <span class="rounded-full px-2 py-0.5 text-[11px] font-bold" :class="bidCls(b.status)">{{ $t(`tender.bidStatus.${b.status}`) }}</span>
+                </div>
+                <dl class="mt-2 grid grid-cols-3 gap-2 text-xs">
+                  <div><dt class="text-gray-500">{{ $t('tender.amount') }}</dt><dd class="font-extrabold text-primary-800">{{ money(b.totalAmount, b.currency) }}</dd></div>
+                  <div><dt class="text-gray-500">{{ $t('tender.duration') }}</dt><dd class="font-semibold">{{ b.durationDays != null ? $t('market.leadDays', { n: b.durationDays }) : '—' }}</dd></div>
+                  <div><dt class="text-gray-500">{{ $t('tender.scoreTotal') }}</dt><dd class="font-semibold">{{ b.scoreTotal ?? '—' }}</dd></div>
+                </dl>
+                <div v-if="tender.evaluationMethod === 'WEIGHTED'" class="mt-2 flex flex-wrap items-center gap-1">
+                  <input v-model.number="scores[b.id].experience" type="number" min="0" max="100" class="w-14 rounded border border-gray-300 px-1 py-1 text-xs" :title="$t('tender.weightExperience')" />
+                  <input v-model.number="scores[b.id].duration" type="number" min="0" max="100" class="w-14 rounded border border-gray-300 px-1 py-1 text-xs" :title="$t('tender.weightDuration')" />
+                  <input v-model.number="scores[b.id].quality" type="number" min="0" max="100" class="w-14 rounded border border-gray-300 px-1 py-1 text-xs" :title="$t('tender.weightQuality')" />
+                  <button type="button" class="rounded-full bg-gray-800 px-3 py-1 text-[11px] font-bold text-white" :disabled="busy" @click="score(b)">{{ $t('tender.score') }}</button>
+                </div>
+                <div v-if="tender.status !== 'AWARDED' && tender.status !== 'CANCELLED' && b.status !== 'REJECTED'" class="mt-3 flex flex-wrap gap-2">
+                  <button type="button" class="rounded-full bg-primary-600 px-3 py-1.5 text-xs font-bold text-white" :disabled="busy" @click="award(b)">{{ $t('tender.award') }}</button>
+                  <button type="button" class="rounded-full border border-gray-300 px-3 py-1.5 text-xs font-semibold" :disabled="busy" @click="actBid(() => developerTenderApi.shortlist(tender.id, b.id, b.status !== 'SHORTLISTED'))">{{ b.status === 'SHORTLISTED' ? $t('tender.unshortlist') : $t('tender.shortlist') }}</button>
+                  <button type="button" class="rounded-full border border-red-300 px-3 py-1.5 text-xs font-semibold text-red-700" :disabled="busy" @click="rejectBid(b)">{{ $t('orders.reject') }}</button>
+                </div>
+                <button type="button" class="mt-2 text-xs font-semibold text-primary-700 hover:underline" @click="expanded = expanded === b.id ? null : b.id">{{ expanded === b.id ? $t('tender.hideDetails') : $t('tender.showDetails') }}</button>
+                <div v-if="expanded === b.id" class="mt-2 space-y-2 text-sm">
+                  <p><span class="text-xs font-semibold uppercase text-gray-500">{{ $t('tender.methodology') }}</span><br />{{ b.methodology || '—' }}</p>
+                  <p><span class="text-xs font-semibold uppercase text-gray-500">{{ $t('tender.team') }}</span><br />{{ b.team || '—' }}</p>
+                  <p v-for="i in b.items" :key="i.id" class="text-xs">{{ i.description }} · {{ i.quantity }} {{ i.unit || '' }} × {{ money(i.unitPrice, b.currency) }} = {{ money(i.lineTotal, b.currency) }}</p>
+                </div>
+              </li>
+            </ul>
+            <div v-if="bids.length" class="hidden overflow-x-auto rounded-2xl border border-gray-200 bg-white md:block">
               <table class="w-full min-w-[860px] text-sm" data-testid="bids-table">
                 <thead class="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
                   <tr><th class="p-3 text-left">{{ $t('tender.bidder') }}</th><th class="p-3 text-right">{{ $t('tender.amount') }}</th><th class="p-3 text-right">{{ $t('tender.duration') }}</th><th class="p-3 text-right">{{ $t('tender.scorePrice') }}</th><th v-if="tender.evaluationMethod === 'WEIGHTED'" class="p-3 text-right">{{ $t('tender.scoreOther') }}</th><th class="p-3 text-right">{{ $t('tender.scoreTotal') }}</th><th class="p-3 text-left">{{ $t('quotes.statusLabel') }}</th><th class="p-3"></th></tr>

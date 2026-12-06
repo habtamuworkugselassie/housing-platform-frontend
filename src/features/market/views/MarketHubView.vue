@@ -3,11 +3,11 @@
     <div class="mx-auto max-w-7xl px-3 py-6 sm:px-4 sm:py-8 lg:px-8">
       <PageHeader :eyebrow="$t('marketplace.eyebrow')" :title="$t('market.hubTitle')" :subtitle="$t('market.hubSubtitle')" />
 
-      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-5" data-testid="hub-tiles">
-        <router-link v-for="tile in tiles" :key="tile.key" :to="tile.to" class="hover-lift group flex flex-col rounded-2xl border border-gray-200 bg-white p-5 hover:border-primary-300">
-          <span class="material-icons !text-4xl text-primary-600" aria-hidden="true">{{ tile.icon }}</span>
-          <h2 class="mt-3 text-lg font-bold">{{ tile.title }}</h2>
-          <p class="mt-1 flex-1 text-sm text-gray-500">{{ tile.text }}</p>
+      <div class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5" data-testid="hub-tiles">
+        <router-link v-for="tile in tiles" :key="tile.key" :to="tile.to" class="hover-lift group flex flex-col rounded-2xl border border-gray-200 bg-white p-4 hover:border-primary-300 sm:p-5">
+          <span class="material-icons !text-3xl text-primary-600 sm:!text-4xl" aria-hidden="true">{{ tile.icon }}</span>
+          <h2 class="mt-2 text-base font-bold sm:mt-3 sm:text-lg">{{ tile.title }}</h2>
+          <p class="mt-1 hidden flex-1 text-sm text-gray-500 sm:block">{{ tile.text }}</p>
           <p class="mt-3 text-2xl font-extrabold text-primary-800">{{ tile.count }}</p>
         </router-link>
       </div>
