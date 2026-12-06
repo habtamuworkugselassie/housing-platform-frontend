@@ -14,7 +14,7 @@
         <p v-if="notice" class="rounded-2xl bg-green-50 px-4 py-3 text-sm font-medium text-green-800" role="status">{{ notice }}</p>
 
         <div class="grid gap-5 lg:grid-cols-3">
-          <div class="space-y-5 lg:col-span-2">
+          <div class="min-w-0 space-y-5 lg:col-span-2">
             <section class="rounded-2xl border border-gray-200 bg-white p-5">
               <div class="flex flex-wrap items-start justify-between gap-3">
                 <div>
@@ -68,7 +68,7 @@
             </section>
           </div>
 
-          <aside class="space-y-4 lg:sticky lg:top-24 lg:self-start">
+          <aside class="min-w-0 space-y-4 lg:sticky lg:top-24 lg:self-start">
             <div class="rounded-2xl border border-gray-200 bg-white p-5">
               <h2 class="font-bold">{{ $t('orders.summary') }}</h2>
               <div class="mt-3"><OrderTotals :order="order" /></div>

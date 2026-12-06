@@ -10,7 +10,7 @@
       </div>
 
       <form v-else-if="listing" class="grid gap-6 lg:grid-cols-3" data-testid="order-form" @submit.prevent="submit">
-        <div class="space-y-5 lg:col-span-2">
+        <div class="min-w-0 space-y-5 lg:col-span-2">
           <section class="rounded-2xl border border-gray-200 bg-white p-5">
             <h2 class="font-bold">{{ $t('orders.sectionItem') }}</h2>
             <div class="mt-3 flex items-center gap-4">
@@ -77,7 +77,7 @@
           </section>
         </div>
 
-        <aside class="space-y-4 lg:sticky lg:top-24 lg:self-start">
+        <aside class="min-w-0 space-y-4 lg:sticky lg:top-24 lg:self-start">
           <div class="rounded-2xl border border-gray-200 bg-white p-5">
             <h2 class="font-bold">{{ $t('orders.summary') }}</h2>
             <dl class="mt-3 space-y-1 text-sm">

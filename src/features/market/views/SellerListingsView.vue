@@ -36,7 +36,32 @@
           <button type="button" class="text-xs font-semibold text-gray-600 hover:underline" @click="selected = new Set()">{{ $t('admin.reservations.clearSelection') }}</button>
         </div>
 
-        <div class="overflow-x-auto rounded-2xl border border-gray-200 bg-white">
+        <!-- Phone: stacked cards -->
+        <ul class="space-y-3 md:hidden" data-testid="listing-cards">
+          <li v-for="l in rows" :key="l.id" class="rounded-2xl border border-gray-200 bg-white p-4">
+            <div class="flex items-start gap-3">
+              <input type="checkbox" class="mt-1" :checked="selected.has(l.id)" @change="toggleOne(l.id)" />
+              <div class="h-14 w-16 shrink-0 overflow-hidden rounded-lg bg-gray-100"><img v-if="l.images?.[0]" :src="mediaUrl(l.images[0].imageUrl)" :alt="l.title" class="h-full w-full object-cover" /></div>
+              <div class="min-w-0 flex-1">
+                <router-link :to="localized(`/seller/listings/${l.id}`)" class="block font-semibold leading-snug hover:underline">{{ l.title }}</router-link>
+                <p class="text-xs text-gray-500">{{ (locale === 'am' && l.categoryNameAm) || l.categoryNameEn }}</p>
+                <p class="mt-1 text-sm font-semibold text-primary-800">{{ priceLabel(l, $t) }}</p>
+              </div>
+            </div>
+            <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
+              <span class="rounded-full px-2 py-0.5 text-[11px] font-bold" :class="statusCls(l.status)">{{ $t(`seller.status.${l.status}`) }}</span>
+              <span class="text-xs text-gray-500">{{ $t('market.sellerStats', { views: l.viewCount, enquiries: l.enquiryCount }) }}</span>
+            </div>
+            <div class="mt-3 flex flex-wrap gap-2">
+              <button v-if="l.status === 'PUBLISHED' || l.status === 'PENDING_REVIEW'" type="button" class="rounded-full border border-gray-300 px-3 py-1.5 text-xs font-semibold" :disabled="busy" @click="pause(l)">{{ $t('seller.pause') }}</button>
+              <button v-else-if="l.status !== 'ARCHIVED'" type="button" class="rounded-full bg-primary-600 px-3 py-1.5 text-xs font-bold text-white" :disabled="busy" @click="publish(l)">{{ $t('seller.publish') }}</button>
+              <router-link v-if="l.status === 'PUBLISHED'" :to="localized(`/marketplace/listings/${l.slug}`)" class="rounded-full border border-gray-300 px-3 py-1.5 text-xs font-semibold">{{ $t('seller.view') }}</router-link>
+              <button v-if="l.status !== 'ARCHIVED'" type="button" class="ms-auto rounded-full px-2 py-1.5 text-xs text-gray-500 hover:text-red-600" :disabled="busy" @click="archive(l)">{{ $t('seller.archive') }}</button>
+            </div>
+          </li>
+        </ul>
+
+        <div class="hidden overflow-x-auto rounded-2xl border border-gray-200 bg-white md:block">
           <table class="w-full min-w-[720px] text-sm">
             <thead class="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
               <tr>

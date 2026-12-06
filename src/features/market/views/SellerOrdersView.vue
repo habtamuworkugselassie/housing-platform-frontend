@@ -14,7 +14,29 @@
         <span class="material-icons !text-5xl text-gray-300" aria-hidden="true">inventory</span>
         <p class="mt-3 font-semibold">{{ $t('orders.boardEmpty') }}</p>
       </div>
-      <div v-else class="overflow-x-auto rounded-2xl border border-gray-200 bg-white">
+      <template v-else>
+      <ul class="space-y-3 md:hidden" data-testid="board-cards">
+        <li v-for="o in visible" :key="o.id" class="rounded-2xl border border-gray-200 bg-white p-4">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <router-link :to="localized(`/seller/orders/${o.id}`)" class="font-semibold hover:underline">{{ o.orderNumber }}</router-link>
+              <p class="text-xs text-gray-500">{{ new Date(o.createdAt).toLocaleDateString() }} · {{ o.buyer?.name || o.buyer?.email }}<span v-if="o.buyer?.organizationName"> · {{ o.buyer.organizationName }}</span></p>
+            </div>
+            <OrderStatusBadge :status="o.status" />
+          </div>
+          <p class="mt-2 text-sm">{{ o.items[0]?.quantity }} {{ o.items[0]?.unit || '' }} {{ o.items[0]?.title }}</p>
+          <div class="mt-2 flex flex-wrap items-center justify-between gap-2">
+            <p class="font-extrabold text-primary-800">{{ money(o.total, o.currency) }}</p>
+            <p class="text-xs text-gray-600">{{ $t(`orders.method.${o.paymentMethod}`) }} · <span class="font-semibold">{{ $t(`orders.payment.${o.paymentStatus}`) }}</span></p>
+          </div>
+          <div class="mt-3 flex flex-wrap gap-2">
+            <button v-if="o.actions.includes('accept')" type="button" class="rounded-full bg-primary-600 px-4 py-1.5 text-xs font-bold text-white" :disabled="busy" @click="act(o, () => sellerOrderApi.accept(o.id))">{{ $t('orders.accept') }}</button>
+            <button v-else-if="o.actions.includes('dispatch')" type="button" class="rounded-full bg-violet-600 px-4 py-1.5 text-xs font-bold text-white" :disabled="busy" @click="act(o, () => sellerOrderApi.dispatch(o.id))">{{ $t('orders.dispatch') }}</button>
+            <router-link :to="localized(`/seller/orders/${o.id}`)" class="rounded-full border border-gray-300 px-4 py-1.5 text-xs font-semibold">{{ $t('seller.view') }}</router-link>
+          </div>
+        </li>
+      </ul>
+      <div class="hidden overflow-x-auto rounded-2xl border border-gray-200 bg-white md:block">
         <table class="w-full min-w-[720px] text-sm" data-testid="board">
           <thead class="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
             <tr><th class="p-3 text-left">{{ $t('orders.order') }}</th><th class="p-3 text-left">{{ $t('orders.buyer') }}</th><th class="p-3 text-left">{{ $t('orders.item') }}</th><th class="p-3 text-right">{{ $t('orders.total') }}</th><th class="p-3 text-left">{{ $t('orders.paymentLabel') }}</th><th class="p-3 text-left">{{ $t('quotes.statusLabel') }}</th><th class="p-3"></th></tr>
@@ -36,6 +58,7 @@
           </tbody>
         </table>
       </div>
+      </template>
     </div>
   </div>
 </template>
