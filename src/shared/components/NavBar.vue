@@ -457,6 +457,8 @@ const accountItems = computed(() => {
     { key: 'supplier', to: '/supplier/dashboard', icon: 'local_shipping', label: t('nav.supplier'), show: authStore.hasRole('SUPPLIER') },
     { key: 'exhibitor', to: '/exhibitor', icon: 'storefront', label: t('nav.exhibitorPortal'), show: authStore.isExhibitor },
     { key: 'seller', to: '/seller/listings', icon: 'sell', label: t('nav.myListings'), show: authStore.hasRole('SUPPLIER') || authStore.hasRole('REALTOR') },
+    { key: 'sellerOrders', to: '/seller/orders', icon: 'local_mall', label: t('nav.sellerOrders'), show: authStore.hasRole('SUPPLIER') || authStore.hasRole('REALTOR') },
+    { key: 'myOrders', to: '/my/orders', icon: 'shopping_bag', label: t('nav.myOrders'), show: !authStore.isAdmin },
     { key: 'dashboard', to: '/dashboard', icon: 'dashboard', label: t('nav.dashboard'), show: !authStore.isAdmin },
     { key: 'profile', to: '/profile', icon: 'person', label: t('common.profile') || 'Profile', show: true }
   ].filter((e) => e.show)

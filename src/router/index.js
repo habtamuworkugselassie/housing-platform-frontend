@@ -113,6 +113,56 @@ const routes = [
     meta: { requiresAuth: true, noindex: true }
   },
   {
+    path: '/seller/quotes',
+    name: 'SellerQuotes',
+    component: () => import('@/features/market/views/SellerQuotesView.vue'),
+    meta: { requiresAuth: true, noindex: true }
+  },
+  {
+    path: '/seller/orders',
+    name: 'SellerOrders',
+    component: () => import('@/features/market/views/SellerOrdersView.vue'),
+    meta: { requiresAuth: true, noindex: true }
+  },
+  {
+    path: '/seller/orders/:id',
+    name: 'SellerOrderDetail',
+    component: () => import('@/features/market/views/ProductOrderDetailView.vue'),
+    props: { seller: true },
+    meta: { requiresAuth: true, noindex: true }
+  },
+  {
+    path: '/marketplace/orders/new',
+    name: 'ProductOrderCreate',
+    component: () => import('@/features/market/views/ProductOrderCreateView.vue'),
+    meta: { requiresAuth: true, noindex: true }
+  },
+  {
+    path: '/my/orders',
+    name: 'MyProductOrders',
+    component: () => import('@/features/market/views/MyOrdersView.vue'),
+    meta: { requiresAuth: true, noindex: true }
+  },
+  {
+    path: '/my/orders/:id',
+    name: 'MyProductOrder',
+    component: () => import('@/features/market/views/ProductOrderDetailView.vue'),
+    meta: { requiresAuth: true, noindex: true }
+  },
+  {
+    path: '/my/quotes/:id?',
+    name: 'MyQuotes',
+    component: () => import('@/features/market/views/MyQuotesView.vue'),
+    meta: { requiresAuth: true, noindex: true }
+  },
+  {
+    path: '/admin/market/orders/:id',
+    name: 'AdminMarketOrder',
+    component: () => import('@/features/market/views/ProductOrderDetailView.vue'),
+    props: { admin: true },
+    meta: { requiresAuth: true, requiresAdmin: true, noindex: true }
+  },
+  {
     path: '/organizations/:id',
     name: 'OrganizationDetail',
     component: () => import('@/features/marketplace/views/OrganizationDetailView.vue')

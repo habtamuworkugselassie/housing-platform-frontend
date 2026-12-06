@@ -77,7 +77,9 @@
               <p v-if="listing.kind === 'PRODUCT' && listing.stockQty != null" class="mt-2 text-sm font-semibold" :class="listing.stockQty > 0 ? 'text-green-700' : 'text-red-600'">{{ listing.stockQty > 0 ? $t('market.inStockQty', { n: Math.round(listing.stockQty), unit: listing.unit || '' }) : $t('market.outOfStock') }}</p>
 
               <div class="mt-5 flex flex-col gap-2">
-                <a href="#enquire" class="rounded-full bg-primary-600 px-5 py-2.5 text-center text-sm font-bold text-white hover:bg-primary-700">{{ listing.priceModel === 'ON_REQUEST' || listing.kind === 'SERVICE' ? $t('market.requestQuote') : $t('market.enquire') }}</a>
+                <router-link v-if="canOrderNow(listing)" :to="localized(`/marketplace/orders/new?listing=${listing.slug}`)" class="rounded-full bg-primary-600 px-5 py-2.5 text-center text-sm font-bold text-white hover:bg-primary-700" data-testid="order-now">{{ $t('orders.orderNow') }}</router-link>
+                <button type="button" class="rounded-full px-5 py-2.5 text-center text-sm font-bold" :class="canOrderNow(listing) ? 'border border-primary-600 text-primary-700 hover:bg-primary-50' : 'bg-primary-600 text-white hover:bg-primary-700'" data-testid="request-quote" @click="openQuote">{{ $t('market.requestQuote') }}</button>
+                <a href="#enquire" class="text-center text-xs font-semibold text-gray-600 hover:underline">{{ $t('market.enquire') }}</a>
                 <button type="button" class="rounded-full border border-gray-300 px-5 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50" :class="{ 'border-primary-500 text-primary-700': tray.has(listing.id) }" data-testid="compare-toggle" @click="onCompare">
                   {{ tray.has(listing.id) ? $t('market.compareRemove') : $t('market.compareAdd') }}
                 </button>
@@ -119,12 +121,13 @@
       </template>
     </div>
     <CompareTray />
+    <QuoteRequestSheet v-if="quoteOpen && listing" :listing="listing" @close="quoteOpen = false" />
   </div>
 </template>
 
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useHead } from '@unhead/vue'
 import { mediaUrl } from '@/shared/api/client'
@@ -134,15 +137,28 @@ import SampleBadge from '@/shared/components/SampleBadge.vue'
 import ListingEnquiryForm from '@/features/enquiry/components/ListingEnquiryForm.vue'
 import { useDynamicSeo } from '@/shared/composables/useDynamicSeo'
 import { getPublicSiteUrl } from '@/utils/seo'
-import { marketApi, priceLabel } from '../api/market.api'
+import { marketApi, priceLabel, canOrderNow } from '../api/market.api'
+import { useAuthStore } from '@/features/auth'
+import QuoteRequestSheet from '../components/QuoteRequestSheet.vue'
 import { useCompareTray } from '../composables/useCompareTray'
 import MarketListingCard from '../components/MarketListingCard.vue'
 import CompareTray from '../components/CompareTray.vue'
 import PriceHistoryChart from '../components/PriceHistoryChart.vue'
 
 const route = useRoute()
+const router = useRouter()
 const { t, locale } = useI18n()
 const tray = useCompareTray()
+const auth = useAuthStore()
+const quoteOpen = ref(false)
+
+function openQuote() {
+  if (!auth.isAuthenticated) {
+    router.push({ name: 'Login', query: { redirect: route.fullPath } })
+    return
+  }
+  quoteOpen.value = true
+}
 
 const listing = ref(null)
 const categories = ref([])
