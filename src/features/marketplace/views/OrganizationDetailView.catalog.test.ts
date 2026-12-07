@@ -39,10 +39,10 @@ function org(type: string) {
   return { id: 'o1', name: 'Sunrise Developers', type, status: 'APPROVED', description: '', phones: [], media: [] }
 }
 
-async function mountView(organization: Record<string, unknown>) {
+async function mountView(organization: Record<string, unknown>, properties: unknown[] = [{ id: 'p1', title: 'Bole Apartment', type: 'PROPERTY' }]) {
   vi.mocked(api.get).mockImplementation(async (url: string) => {
     if (url === '/organizations/o1') return { data: organization }
-    if (url.startsWith('/properties/organization/')) return { data: [{ id: 'p1', title: 'Bole Apartment', type: 'PROPERTY' }] }
+    if (url.startsWith('/properties/organization/')) return { data: properties }
     if (url.startsWith('/buildings/organization/')) return { data: [] }
     return { data: [] }
   })
@@ -79,6 +79,22 @@ describe('OrganizationDetailView catalog tabs', () => {
 
     await w.find('[data-testid=catalog-tab-tenders]').trigger('click')
     expect(w.findAll('.tender-card').map((c) => c.text())).toEqual(['Roofing works'])
+  })
+
+  it('moves off an empty Properties tab when tenders arrive later, unless the visitor picked a tab', async () => {
+    vi.mocked(marketApi.byOrganization).mockResolvedValue([])
+    let resolveBoard: (v: unknown) => void = () => {}
+    vi.mocked(tenderApi.board).mockReturnValue(new Promise((r) => { resolveBoard = r }) as never)
+
+    const w = await mountView(org('REAL_ESTATE_COMPANY'), [])
+    expect(w.find('[data-testid=catalog-tab-properties]').attributes('aria-selected')).toBe('true')
+
+    resolveBoard({ content: [{ id: 't1', reference: 'TND-1', title: 'Roofing works' }], totalElements: 1 })
+    await flushPromises()
+    expect(w.find('[data-testid=catalog-tab-tenders]').attributes('aria-selected')).toBe('true')
+
+    await w.find('[data-testid=catalog-tab-properties]').trigger('click')
+    expect(w.find('[data-testid=catalog-tab-properties]').attributes('aria-selected')).toBe('true')
   })
 
   it('hides empty kinds and lands on the first tab with content', async () => {
