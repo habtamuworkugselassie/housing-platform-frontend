@@ -1,0 +1,73 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { mount, flushPromises } from '@vue/test-utils'
+import { createI18n } from 'vue-i18n'
+import { createPinia, setActivePinia } from 'pinia'
+import { createRouter, createMemoryHistory } from 'vue-router'
+import PropertiesHomeView from './PropertiesHomeView.vue'
+import { useAuthStore } from '@/features/auth'
+import api from '@/shared/api/client'
+
+vi.mock('@/shared/api/client', async (orig) => {
+  const actual = await orig<typeof import('@/shared/api/client')>()
+  return { ...actual, default: { ...actual.default, get: vi.fn(), put: vi.fn(), post: vi.fn(), delete: vi.fn() } }
+})
+vi.mock('@/features/exhibitor/api/exhibitor.api', () => ({ exhibitorApi: { myOrganization: vi.fn(async () => ({ id: 'o1', name: 'Dream Teams Trading PLC', type: 'REAL_ESTATE_COMPANY', status: 'APPROVED' })) } }))
+vi.mock('@/shared/components', () => ({ OsmMapPicker: { template: '<div />' }, VerifiedBadge: { template: '<span />' } }))
+vi.mock('@/features/property/components/PropertyDocumentsPanel.vue', () => ({ default: { template: '<div />' } }))
+
+const i18n = createI18n({ legacy: false, globalInjection: true, locale: 'en', messages: { en: {} }, missingWarn: false, fallbackWarn: false })
+
+const org = { id: 'o1', name: 'Dream Teams Trading PLC', type: 'REAL_ESTATE_COMPANY', status: 'APPROVED', email: 'info@dtt.et', city: 'Addis Ababa', phoneNumbers: [] }
+const properties = [
+  { id: 'p1', title: 'Bole Apartment 3BR', type: 'APARTMENT', priceETB: 12000000, city: 'Addis Ababa', status: 'AVAILABLE', images: [] },
+  { id: 'p2', title: 'CMC Villa', type: 'VILLA', priceETB: 30000000, city: 'Addis Ababa', status: 'RESERVED', images: [] },
+  { id: 'p3', title: 'Ayat Condo', type: 'CONDOMINIUM', priceUSD: 90000, city: 'Addis Ababa', status: 'SOLD', images: [] }
+]
+
+async function mountView() {
+  const pinia = createPinia()
+  setActivePinia(pinia)
+  useAuthStore().setAuth({ accessToken: 't', refreshToken: 'r', email: 'h@dtt.et', firstName: 'Habtamu', lastName: 'G', roles: ['REALTOR'], organizationId: 'o1' } as never)
+  vi.mocked(api.get).mockImplementation(async (url: string) => {
+    if (url === '/real-estate-agents/me') return { data: { id: 'a1', status: 'ACTIVE', isSuperAgent: true, organizationId: 'o1' } }
+    if (url === '/organizations/o1') return { data: org }
+    if (url === '/real-estate-agents/organization/o1') return { data: [{ id: 'a1', status: 'ACTIVE', isSuperAgent: true, user: { firstName: 'Habtamu', lastName: 'G', email: 'h@dtt.et' } }, { id: 'a2', status: 'ACTIVE', isSuperAgent: false, user: { firstName: 'Sara', lastName: 'T', email: 's@dtt.et' } }] }
+    if (url === '/properties/my-organization') return { data: properties }
+    if (url === '/organizations') return { data: [] }
+    if (url === '/sponsorships/active') return { data: [] }
+    if (url === '/sponsorships/applications/my-organization') return { data: [{ id: 's1', sponsorshipName: 'Gold', status: 'PENDING', startDate: '2027-01-01', endDate: '2027-01-13' }] }
+    return { data: [] }
+  })
+  const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/workspace/properties', component: PropertiesHomeView }, { path: '/:pathMatch(.*)*', component: { template: '<div />' } }] })
+  await router.push('/workspace/properties')
+  const w = mount(PropertiesHomeView, { global: { plugins: [pinia, i18n, router], stubs: { RouterLink: { props: ['to'], template: '<a :href="to"><slot /></a>' }, LocaleSwitcher: true, UserDropdown: true } } })
+  await flushPromises()
+  await flushPromises()
+  return w
+}
+
+describe('PropertiesHomeView', () => {
+  beforeEach(() => vi.mocked(api.get).mockReset())
+
+  it('shows the company, the agents, the properties with counters, and opens the edit dialog', async () => {
+    const w = await mountView()
+    expect(w.find('[data-testid="company-card"]').text()).toContain('Dream Teams Trading PLC')
+    expect(w.find('[data-testid="stat-all"]').text()).toBe('3')
+    expect(w.find('[data-testid="stat-available"]').text()).toBe('1')
+    expect(w.findAll('li[data-testid^="agent-"]')).toHaveLength(2)
+    expect(w.find('[data-testid="sponsorship-card"]').text()).toContain('Gold')
+    expect(w.findAll('tr[data-testid^="property-"]').length).toBe(3)
+
+    await w.find('[data-testid="property-search"]').setValue('villa')
+    expect(w.findAll('tr[data-testid^="property-"]').length).toBe(1)
+    await w.find('[data-testid="property-search"]').setValue('')
+
+    await w.find('[data-testid="edit-property-p1"]').trigger('click')
+    await flushPromises()
+    expect((w.find('#edit-title').element as HTMLInputElement).value).toBe('Bole Apartment 3BR')
+
+    await w.find('[data-testid="edit-company"]').trigger('click')
+    await flushPromises()
+    expect((w.find('#dash-org-name').element as HTMLInputElement).value).toBe('Dream Teams Trading PLC')
+  })
+})

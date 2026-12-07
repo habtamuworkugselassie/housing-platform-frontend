@@ -1642,8 +1642,13 @@ const newEditCreditOffer = () => ({
 })
 
 const loadDashboardData = async () => {
+  // Realtors have the portal's "Properties and agents" page; this view stays for buyers.
+  if (authStore.hasRole('REALTOR')) {
+    router.replace('/workspace/properties')
+    return
+  }
   if (!authStore.hasRole('REALTOR')) {
-    if (authStore.isExhibitor) router.replace('/exhibitor')
+    if (authStore.isExhibitor) router.replace('/workspace')
     return
   }
 

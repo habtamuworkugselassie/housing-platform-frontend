@@ -1,96 +1,144 @@
 <template>
-  <div class="min-h-screen bg-violet-50 text-gray-900">
-    <div class="mx-auto flex max-w-7xl gap-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-      <!-- Sidebar (desktop) -->
-      <aside class="hidden w-64 shrink-0 lg:block" data-testid="workspace-sidebar">
-        <nav class="sticky top-24 space-y-5 rounded-2xl border border-gray-200 bg-white p-3 shadow-sm" :aria-label="$t('workspace.title')">
-          <router-link :to="localized('/workspace')" class="flex items-center gap-3 rounded-lg px-3 py-2" data-testid="side-company">
-            <span class="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-gray-200 bg-gray-50">
-              <img v-if="store.org?.logoUrl" :src="mediaUrl(store.org.logoUrl)" :alt="store.org.name" class="h-full w-full object-contain" />
-              <span v-else class="material-icons !text-[20px] text-gray-300" aria-hidden="true">storefront</span>
-            </span>
-            <span class="min-w-0">
-              <span class="block truncate text-sm font-bold">{{ store.org?.name || $t('workspace.title') }}</span>
-              <span class="block truncate text-[11px] text-gray-500">{{ kindLabel }}</span>
-            </span>
-          </router-link>
+  <div class="admin-shell portal-shell flex min-h-screen bg-admin-bg text-admin-fg" data-theme="light">
+    <!-- Sidebar: fixed drawer on phones and tablets, static column on desktop -->
+    <aside
+      :class="[
+        'fixed inset-y-0 left-0 z-50 w-72 transform border-r border-admin-line/10 bg-admin-surface transition-transform duration-300 ease-in-out',
+        sidebarOpen ? 'translate-x-0' : '-translate-x-full',
+        'lg:static lg:inset-0 lg:w-64 lg:translate-x-0'
+      ]"
+      data-testid="workspace-sidebar"
+    >
+      <div class="flex h-full flex-col">
+        <div class="flex h-16 items-center justify-between border-b border-admin-line/10 px-5">
+          <div class="flex min-w-0 items-center gap-3">
+            <img src="/images/branding/ethio-build-connect-wordmark.png" alt="Ethio Build Connect" class="admin-wordmark h-9 w-auto shrink-0 object-contain" />
+            <span class="truncate text-lg font-semibold text-admin-fg">{{ $t('workspace.portalTitle') }}</span>
+          </div>
+          <button type="button" class="text-admin-subtle hover:text-primary-600 lg:hidden" :aria-label="$t('common.close')" @click="sidebarOpen = false">
+            <span class="material-icons" aria-hidden="true">close</span>
+          </button>
+        </div>
+
+        <!-- Company -->
+        <router-link :to="localized('/workspace')" class="flex items-center gap-3 border-b border-admin-line/10 px-5 py-3" data-testid="side-company" @click="sidebarOpen = false">
+          <span class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-admin-line/15 bg-admin-raised/60">
+            <img v-if="store.org?.logoUrl" :src="mediaUrl(store.org.logoUrl)" :alt="store.org.name" class="h-full w-full object-contain" />
+            <span v-else class="material-icons !text-[20px] text-admin-subtle" aria-hidden="true">storefront</span>
+          </span>
+          <span class="min-w-0">
+            <span class="block truncate text-sm font-bold text-admin-fg">{{ store.org?.name || $t('workspace.title') }}</span>
+            <span class="block truncate text-[11px] text-admin-subtle">{{ kindLabel }}</span>
+          </span>
+        </router-link>
+
+        <nav class="flex-1 space-y-5 overflow-y-auto px-4 py-4" :aria-label="$t('workspace.title')">
           <div class="space-y-0.5">
-            <router-link :to="localized('/workspace')" class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors" :class="active === 'overview' ? 'bg-primary-50 text-primary-800' : 'text-gray-700 hover:bg-gray-50 hover:text-primary-700'" data-testid="side-overview">
-              <span class="material-icons !text-[20px]" :class="active === 'overview' ? 'text-primary-600' : 'text-gray-400'" aria-hidden="true">dashboard</span>
-              <span>{{ $t('workspace.overview') }}</span>
+            <p class="px-4 pb-1 text-[10px] font-bold uppercase tracking-[0.18em] text-admin-subtle">{{ $t('workspace.overview') }}</p>
+            <router-link :to="localized('/workspace')" :class="linkCls(active === 'overview')" data-testid="side-overview" @click="sidebarOpen = false">
+              <span class="material-icons mr-3 !text-[20px]" aria-hidden="true">dashboard</span>
+              <span class="truncate">{{ $t('workspace.overview') }}</span>
             </router-link>
           </div>
           <div v-for="g in groups" :key="g.key" class="space-y-0.5">
-            <p class="px-3 pb-1 text-[10px] font-bold uppercase tracking-[0.18em] text-gray-400">{{ g.label }}</p>
-            <router-link
-              v-for="i in g.items"
-              :key="i.key"
-              :to="localized(i.to)"
-              class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors"
-              :class="i.key === active ? 'bg-primary-50 text-primary-800' : 'text-gray-700 hover:bg-gray-50 hover:text-primary-700'"
-              :data-testid="`side-${i.key}`"
-            >
-              <span class="material-icons !text-[20px]" :class="i.key === active ? 'text-primary-600' : 'text-gray-400'" aria-hidden="true">{{ i.icon }}</span>
+            <p class="px-4 pb-1 text-[10px] font-bold uppercase tracking-[0.18em] text-admin-subtle">{{ g.label }}</p>
+            <router-link v-for="i in g.items" :key="i.key" :to="localized(i.to)" :class="linkCls(i.key === active)" :data-testid="`side-${i.key}`" @click="sidebarOpen = false">
+              <span class="material-icons mr-3 !text-[20px]" aria-hidden="true">{{ i.icon }}</span>
               <span class="truncate">{{ i.label }}</span>
-              <span v-if="badges[i.key]" class="ml-auto rounded-full bg-primary-600 px-2 py-0.5 text-[11px] font-bold text-white">{{ badges[i.key] }}</span>
+              <span v-if="badges[i.key]" class="ml-auto rounded-full bg-red-500/30 px-2 py-0.5 text-xs font-medium text-admin-danger">{{ badges[i.key] }}</span>
             </router-link>
           </div>
-          <div class="border-t border-gray-100 pt-3">
-            <button type="button" class="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 hover:text-red-700" data-testid="side-logout" @click="logout">
-              <span class="material-icons !text-[20px] text-gray-400" aria-hidden="true">logout</span>{{ $t('nav.logout') }}
-            </button>
-          </div>
         </nav>
-      </aside>
 
-      <div class="min-w-0 flex-1 space-y-6">
-        <!-- Chip nav (phone and tablet) -->
-        <nav class="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 lg:hidden" :aria-label="$t('workspace.title')" data-testid="workspace-chips">
-          <router-link :to="localized('/workspace')" class="shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold" :class="active === 'overview' ? 'bg-primary-600 text-white' : 'border border-gray-300 bg-white text-gray-700'">
-            <span class="material-icons me-1 align-[-3px] !text-[16px]" aria-hidden="true">dashboard</span>{{ $t('workspace.overview') }}
-          </router-link>
-          <router-link v-for="i in flat" :key="i.key" :to="localized(i.to)" class="shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold" :class="i.key === active ? 'bg-primary-600 text-white' : 'border border-gray-300 bg-white text-gray-700'">
-            <span class="material-icons me-1 align-[-3px] !text-[16px]" aria-hidden="true">{{ i.icon }}</span>{{ i.label }}<span v-if="badges[i.key]" class="ms-1 rounded-full bg-white/90 px-1.5 text-[10px] font-bold text-primary-700">{{ badges[i.key] }}</span>
-          </router-link>
-        </nav>
-        <slot />
+        <div class="border-t border-admin-line/10 px-4 py-3">
+          <button type="button" class="flex w-full items-center rounded-lg px-4 py-2.5 text-sm font-medium text-admin-muted hover:bg-admin-nav/20 hover:text-primary-600" data-testid="side-logout" @click="logout">
+            <span class="material-icons mr-3 !text-[20px]" aria-hidden="true">logout</span>{{ $t('nav.logout') }}
+          </button>
+        </div>
       </div>
+    </aside>
+
+    <!-- Main -->
+    <div class="flex min-w-0 flex-1 flex-col">
+      <header class="flex h-16 items-center justify-between border-b border-admin-line/10 bg-admin-surface px-4 lg:px-6">
+        <button type="button" class="text-admin-subtle hover:text-primary-600 lg:hidden" :aria-label="$t('workspace.menu')" data-testid="portal-menu" @click="sidebarOpen = !sidebarOpen">
+          <span class="material-icons" aria-hidden="true">menu</span>
+        </button>
+        <p class="hidden truncate text-sm font-semibold text-admin-muted lg:block">{{ activeLabel }}</p>
+        <div class="flex flex-1 items-center justify-end space-x-4">
+          <a :href="store.org ? `/organizations/${store.org.id}` : '/'" target="_blank" rel="noopener" class="hidden items-center gap-1.5 rounded-lg border border-admin-line/20 px-3 py-1.5 text-xs font-semibold text-admin-muted hover:bg-admin-nav/20 hover:text-primary-600 sm:inline-flex">
+            <span class="material-icons !text-[16px]" aria-hidden="true">open_in_new</span>{{ store.org ? $t('exhibitor.viewPublic') : $t('admin.viewSite') }}
+          </a>
+          <LocaleSwitcher />
+          <router-link :to="localized('/workspace')" class="relative p-2 text-admin-subtle hover:text-primary-600" :title="$t('workspace.attention')" data-testid="portal-bell">
+            <span class="material-icons" aria-hidden="true">notifications</span>
+            <span v-if="badgeTotal > 0" class="absolute right-0 top-0 h-2 w-2 rounded-full bg-red-500"></span>
+          </router-link>
+          <div class="border-l border-admin-line/10 pl-4">
+            <UserDropdown :showName="false" avatarClass="w-8 h-8 sm:w-10 sm:h-10 text-admin-accent-fg bg-admin-accent" />
+          </div>
+        </div>
+      </header>
+
+      <main class="min-w-0 flex-1 overflow-y-auto bg-admin-bg p-4 text-gray-900 lg:p-6">
+        <div class="mx-auto max-w-7xl space-y-6">
+          <slot />
+        </div>
+      </main>
     </div>
+
+    <div v-if="sidebarOpen" class="fixed inset-0 z-40 bg-admin-nav/70 lg:hidden" @click="sidebarOpen = false"></div>
   </div>
 </template>
 
 <script setup>
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/features/auth'
 import { mediaUrl } from '@/shared/api/client'
+import LocaleSwitcher from '@/shared/components/LocaleSwitcher.vue'
+import UserDropdown from '@/shared/components/UserDropdown.vue'
 import { workspaceGroups } from '../workspaceSections'
 import { useWorkspaceOrgStore } from '../useWorkspaceOrg'
 
 /**
- * The company portal shell: a sidebar on desktop and a chip row on phones, like the admin
- * portal but on the public site's light theme. Sections depend on the organization type and
- * the account's roles; `badges` puts a count beside a section key.
+ * The company portal shell, built like the admin portal (same sidebar, top bar and light
+ * theme tokens): a drawer on phones and tablets, a static sidebar on desktop. Sections depend
+ * on the organization type and the account's roles; `badges` puts a count beside a section key.
+ * Routes that render inside it set `hideLayout` so the public header and footer stay out.
  */
 const props = defineProps({ active: { type: String, default: 'overview' }, badges: { type: Object, default: () => ({}) } })
 const { t, locale } = useI18n()
 const auth = useAuthStore()
 const router = useRouter()
+const route = useRoute()
 const store = useWorkspaceOrgStore()
+const sidebarOpen = ref(false)
 
 const groups = computed(() => workspaceGroups(auth, t, store.org?.type || null))
 const flat = computed(() => groups.value.flatMap((g) => g.items))
 const kindLabel = computed(() => (store.org?.type ? t(`tender.orgType.${store.org.type}`) : t('workspace.subtitleShort')))
-void props
+const activeLabel = computed(() => (props.active === 'overview' ? t('workspace.overview') : flat.value.find((i) => i.key === props.active)?.label || t('workspace.title')))
+const badgeTotal = computed(() => Object.values(props.badges).reduce((s, n) => s + (Number(n) || 0), 0))
+
+function linkCls(isActive) {
+  return [
+    'flex items-center rounded-lg px-4 py-2.5 text-sm font-medium transition-colors',
+    isActive ? 'border border-admin-line/15 bg-admin-nav/20 text-admin-fg' : 'text-admin-muted hover:bg-admin-nav/20 hover:text-primary-600'
+  ]
+}
 function localized(p) {
   return `${locale.value === 'am' ? '/am' : ''}${p}`
 }
 async function logout() {
+  sidebarOpen.value = false
   await auth.logout()
   store.reset()
-  router.push('/')
+  router?.push('/')
 }
+// Pages are sometimes mounted without a router (unit tests); the drawer then just stays manual.
+if (route) watch(() => route.fullPath, () => (sidebarOpen.value = false))
 onMounted(() => {
   if (auth.user?.organizationId) store.load()
 })

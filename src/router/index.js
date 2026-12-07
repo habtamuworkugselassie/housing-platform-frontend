@@ -46,7 +46,7 @@ const routes = [
     path: '/workspace',
     name: 'Workspace',
     component: () => import('@/features/workspace/views/WorkspaceView.vue'),
-    meta: { requiresAuth: true, noindex: true }
+    meta: { requiresAuth: true, noindex: true, hideLayout: true }
   },
   {
     path: '/directory',
@@ -95,7 +95,7 @@ const routes = [
     path: '/seller/listings',
     name: 'SellerListings',
     component: () => import('@/features/market/views/SellerListingsView.vue'),
-    meta: { requiresAuth: true, noindex: true }
+    meta: { requiresAuth: true, noindex: true, hideLayout: true }
   },
   {
     path: '/seller/listings/:id',
@@ -107,13 +107,13 @@ const routes = [
     path: '/seller/quotes',
     name: 'SellerQuotes',
     component: () => import('@/features/market/views/SellerQuotesView.vue'),
-    meta: { requiresAuth: true, noindex: true }
+    meta: { requiresAuth: true, noindex: true, hideLayout: true }
   },
   {
     path: '/seller/orders',
     name: 'SellerOrders',
     component: () => import('@/features/market/views/SellerOrdersView.vue'),
-    meta: { requiresAuth: true, noindex: true }
+    meta: { requiresAuth: true, noindex: true, hideLayout: true }
   },
   {
     path: '/seller/orders/:id',
@@ -133,7 +133,7 @@ const routes = [
     path: '/my/orders',
     name: 'MyProductOrders',
     component: () => import('@/features/market/views/MyOrdersView.vue'),
-    meta: { requiresAuth: true, noindex: true }
+    meta: { requiresAuth: true, noindex: true, hideLayout: true }
   },
   {
     path: '/my/orders/:id',
@@ -145,7 +145,7 @@ const routes = [
     path: '/my/quotes/:id?',
     name: 'MyQuotes',
     component: () => import('@/features/market/views/MyQuotesView.vue'),
-    meta: { requiresAuth: true, noindex: true }
+    meta: { requiresAuth: true, noindex: true, hideLayout: true }
   },
   {
     path: '/marketplace/tenders',
@@ -161,7 +161,7 @@ const routes = [
     path: '/developer/tenders',
     name: 'DeveloperTenders',
     component: () => import('@/features/market/views/DeveloperTendersView.vue'),
-    meta: { requiresAuth: true, noindex: true }
+    meta: { requiresAuth: true, noindex: true, hideLayout: true }
   },
   {
     path: '/developer/tenders/new',
@@ -185,7 +185,7 @@ const routes = [
     path: '/bids',
     name: 'BidderConsole',
     component: () => import('@/features/market/views/BidderConsoleView.vue'),
-    meta: { requiresAuth: true, noindex: true }
+    meta: { requiresAuth: true, noindex: true, hideLayout: true }
   },
   {
     path: '/bids/:tenderId',
@@ -324,6 +324,12 @@ const routes = [
     meta: { requiresAuth: true, requiresRealtor: true, noindex: true }
   },
   {
+    path: '/workspace/properties',
+    name: 'PropertiesHome',
+    component: () => import('@/features/dashboard/views/PropertiesHomeView.vue'),
+    meta: { requiresAuth: true, requiresRealtor: true, noindex: true, hideLayout: true }
+  },
+  {
     path: '/dashboard',
     name: 'Dashboard',
     component: () => import('@/features/dashboard/views/DashboardView.vue'),
@@ -333,7 +339,7 @@ const routes = [
     path: '/exhibitor',
     name: 'ExhibitorPortal',
     component: () => import('@/features/exhibitor/views/ExhibitorPortalView.vue'),
-    meta: { requiresAuth: true, noindex: true }
+    meta: { requiresAuth: true, noindex: true, hideLayout: true }
   },
   {
     path: '/profile',
@@ -483,7 +489,7 @@ const routes = [
     path: '/banking/dashboard',
     name: 'BankingDashboard',
     component: () => import('@/features/banking/views/BankingDashboardView.vue'),
-    meta: { requiresAuth: true, requiresBanker: true, noindex: true }
+    meta: { requiresAuth: true, requiresBanker: true, noindex: true, hideLayout: true }
   },
   {
     path: '/banking/:bankId/credit-products',
@@ -532,7 +538,7 @@ const routes = [
     path: '/banking/loan-applications',
     name: 'BankLoanApplications',
     component: () => import('@/features/banking/views/BankLoanApplicationsView.vue'),
-    meta: { requiresAuth: true, requiresBanker: true, noindex: true }
+    meta: { requiresAuth: true, requiresBanker: true, noindex: true, hideLayout: true }
   },
   {
     path: '/buildings',
@@ -548,49 +554,49 @@ const routes = [
     path: '/construction/dashboard',
     name: 'ConstructionDashboard',
     component: () => import('@/features/construction/views/ConstructionDashboardView.vue'),
-    meta: { requiresAuth: true, requiresRealtor: true, noindex: true }
+    meta: { requiresAuth: true, requiresRealtor: true, noindex: true, hideLayout: true }
   },
   {
     path: '/construction/projects',
     name: 'ConstructionProjects',
     component: () => import('@/features/construction/views/ConstructionProjectsView.vue'),
-    meta: { requiresAuth: true, noindex: true }
+    meta: { requiresAuth: true, noindex: true, hideLayout: true }
   },
   {
     path: '/construction/projects/:id',
     name: 'ConstructionProjectDetails',
     component: () => import('@/features/construction/views/ConstructionProjectDetailsView.vue'),
-    meta: { requiresAuth: true, noindex: true }
+    meta: { requiresAuth: true, noindex: true, hideLayout: true }
   },
   {
     path: '/construction/projects/:id/boq',
     name: 'ConstructionBoQ',
     component: () => import('@/features/construction/views/ConstructionBoQView.vue'),
-    meta: { requiresAuth: true, noindex: true }
+    meta: { requiresAuth: true, noindex: true, hideLayout: true }
   },
   {
     path: '/construction/orders',
     name: 'MaterialOrders',
     component: () => import('@/features/construction/views/MaterialOrdersView.vue'),
-    meta: { requiresAuth: true, noindex: true }
+    meta: { requiresAuth: true, noindex: true, hideLayout: true }
   },
   {
     path: '/construction/orders/:id',
     name: 'MaterialOrderDetails',
     component: () => import('@/features/construction/views/MaterialOrdersView.vue'),
-    meta: { requiresAuth: true, noindex: true }
+    meta: { requiresAuth: true, noindex: true, hideLayout: true }
   },
   {
     path: '/construction/inventory',
     name: 'MaterialInventory',
     component: () => import('@/features/construction/views/MaterialInventoryView.vue'),
-    meta: { requiresAuth: true, noindex: true }
+    meta: { requiresAuth: true, noindex: true, hideLayout: true }
   },
   {
     path: '/construction/usage',
     name: 'MaterialUsage',
     component: () => import('@/features/construction/views/MaterialUsageView.vue'),
-    meta: { requiresAuth: true, noindex: true }
+    meta: { requiresAuth: true, noindex: true, hideLayout: true }
   },
   {
     path: '/supplier/dashboard',
