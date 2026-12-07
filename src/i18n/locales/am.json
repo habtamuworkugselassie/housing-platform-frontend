@@ -4221,6 +4221,11 @@
     "orderMore": "ቁሳቁስ እዘዝ",
     "emptyTitle": "እስካሁን የአቅራቢ ትዕዛዝ የለም",
     "emptyText": "የብዛት ዝርዝሩን ከፍተው የተያያዙ ቁሳቁሶችን በአንድ ደረጃ ያዝዙ።",
-    "forProject": "ፕሮጀክት፦ {name}"
+    "forProject": "ፕሮጀክት፦ {name}",
+    "siteStock": "ወደ ቦታው የደረሰ",
+    "siteStockHint": "ከገበያ አቅራቢዎች የደረሰና ገና የሚጠበቅ ቁሳቁስ በፕሮጀክት።",
+    "siteStockEmpty": "ከአቅራቢዎች ገና አልታዘዘም። ከፕሮጀክቱ የብዛት ዝርዝር ያዝዙ።",
+    "received": "የደረሰ",
+    "onTheWay": "በመንገድ ላይ"
   }
 }
