@@ -4221,6 +4221,11 @@
     "orderMore": "Order materials",
     "emptyTitle": "No supplier orders yet",
     "emptyText": "Open the bill of quantities and order its linked materials in one step.",
-    "forProject": "Project: {name}"
+    "forProject": "Project: {name}",
+    "siteStock": "Delivered to site",
+    "siteStockHint": "Materials received from, and still expected from, marketplace suppliers, per project.",
+    "siteStockEmpty": "Nothing ordered from suppliers yet. Order from a project's bill of quantities.",
+    "received": "Received",
+    "onTheWay": "On the way"
   }
 }

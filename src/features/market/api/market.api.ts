@@ -425,6 +425,18 @@ export interface OrderItem {
   imageUrl: string | null
 }
 
+export interface ProjectStockRow {
+  projectId: string
+  projectName: string | null
+  listingId: string | null
+  title: string
+  unit: string | null
+  received: number
+  onTheWay: number
+  receivedValue: number
+  currency: string
+}
+
 export interface BoqOrderRequest {
   boqId: string
   lines: { boqItemId: string; quantity: number }[]
@@ -554,6 +566,12 @@ export const orderApi = {
   /** Orders the bill-of-quantities lines from their suppliers: one order per supplier. */
   async fromBoq(body: BoqOrderRequest): Promise<{ orders: ProductOrder[]; total: number }> {
     return (await api.post<{ orders: ProductOrder[]; total: number }>('/market/orders/from-boq', body)).data
+  },
+  async forMyProjects(): Promise<ProductOrder[]> {
+    return (await api.get<ProductOrder[]>('/market/orders/projects')).data
+  },
+  async projectStock(): Promise<ProjectStockRow[]> {
+    return (await api.get<ProjectStockRow[]>('/market/orders/projects/stock')).data
   },
   async forProject(projectId: string): Promise<ProductOrder[]> {
     return (await api.get<ProductOrder[]>(`/market/orders/project/${projectId}`)).data
