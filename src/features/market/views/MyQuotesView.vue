@@ -1,11 +1,7 @@
 <template>
   <div class="min-h-screen bg-violet-50 py-8 px-4 text-gray-900 sm:px-6">
     <div class="mx-auto max-w-5xl space-y-5">
-      <PageHeader :eyebrow="$t('marketplace.eyebrow')" :title="$t('quotes.myQuotes')" :subtitle="$t('quotes.myQuotesSubtitle')">
-        <template #aside>
-          <router-link :to="localized('/my/orders')" class="rounded-full border border-gray-300 bg-white px-4 py-2 text-sm font-semibold hover:bg-gray-50">{{ $t('orders.myOrders') }}</router-link>
-        </template>
-      </PageHeader>
+      <WorkspaceNav active="myQuotes" :title="$t('quotes.myQuotes')" :subtitle="$t('quotes.myQuotesSubtitle')" />
       <div v-if="loading" class="h-48 animate-pulse rounded-2xl bg-white" />
       <p v-else-if="error" class="rounded-2xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700">{{ error }}</p>
       <div v-else-if="!rows.length" class="rounded-2xl border border-dashed border-gray-300 bg-white p-10 text-center">
@@ -85,7 +81,7 @@
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import PageHeader from '@/shared/components/PageHeader.vue'
+import WorkspaceNav from '@/features/workspace/components/WorkspaceNav.vue'
 import { useAuthStore } from '@/features/auth'
 import { orderApi, money } from '../api/market.api'
 

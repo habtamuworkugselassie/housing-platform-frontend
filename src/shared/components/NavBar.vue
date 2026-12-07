@@ -170,27 +170,6 @@
           <div class="hidden lg:flex items-center space-x-4">
             <template v-if="authStore.isAuthenticated">
               <router-link
-                v-if="authStore.hasRole('REALTOR')"
-                to="/buildings"
-                class="px-3 py-2 text-sm font-medium text-gray-300 hover:text-primary-400"
-              >
-                {{ $t('nav.buildings') }}
-              </router-link>
-              <router-link
-                v-if="authStore.hasRole('REALTOR')"
-                to="/submit-property"
-                class="px-3 py-2 text-sm font-medium text-primary-950 bg-gold-400 rounded-md hover:bg-gold-500"
-              >
-                {{ $t('nav.submitProperty') }}
-              </router-link>
-              <router-link
-                v-if="authStore.hasRole('REALTOR')"
-                to="/agent/messages"
-                class="px-3 py-2 text-sm font-medium text-gray-300 hover:text-primary-400"
-              >
-                Messages
-              </router-link>
-              <router-link
                 v-if="authStore.isAdmin"
                 to="/go-live"
                 class="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-semibold text-white bg-red-600 rounded-md hover:bg-red-700"
@@ -213,53 +192,12 @@
                 {{ $t('nav.sponsorships') }}
               </router-link>
               <router-link
-                v-if="authStore.hasRole('BANKER')"
-                to="/banking/dashboard"
-                class="px-3 py-2 text-sm font-medium text-gray-300 hover:text-primary-400"
-              >
-                {{ $t('nav.banking') }}
-              </router-link>
-              <router-link
-                v-if="authStore.hasRole('BUYER')"
-                to="/loan-applications"
-                class="px-3 py-2 text-sm font-medium text-gray-300 hover:text-primary-400"
-              >
-                {{ $t('nav.myLoans') }}
-              </router-link>
-              <router-link
-                v-if="authStore.hasRole('BUYER')"
-                to="/purchase-orders"
-                class="px-3 py-2 text-sm font-medium text-gray-300 hover:text-primary-400"
-              >
-                {{ $t('nav.myPurchases') }}
-              </router-link>
-              <router-link
-                v-if="authStore.hasRole('REALTOR')"
-                to="/construction/dashboard"
-                class="px-3 py-2 text-sm font-medium text-gray-300 hover:text-primary-400"
-              >
-                {{ $t('nav.construction') }}
-              </router-link>
-              <router-link
-                v-if="authStore.hasRole('SUPPLIER')"
-                to="/supplier/dashboard"
-                class="px-3 py-2 text-sm font-medium text-gray-300 hover:text-primary-400"
-              >
-                {{ $t('nav.supplier') }}
-              </router-link>
-              <router-link
-                v-if="authStore.isExhibitor"
-                to="/exhibitor"
-                class="px-3 py-2 text-sm font-medium text-gold-400 hover:text-gold-300"
-              >
-                {{ $t('nav.exhibitorPortal') }}
-              </router-link>
-              <router-link
                 v-if="!authStore.isAdmin"
-                to="/dashboard"
-                class="px-3 py-2 text-sm font-medium text-gray-300 hover:text-primary-400"
+                to="/workspace"
+                class="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-gray-300 hover:text-primary-400"
               >
-                {{ $t('nav.dashboard') }}
+                <span class="material-icons !text-[18px] leading-none" aria-hidden="true">space_dashboard</span>
+                {{ $t('workspace.title') }}
               </router-link>
               
               <div class="flex items-center gap-2 pl-4 border-l border-white/20">
@@ -518,23 +456,11 @@ const accountItems = computed(() => {
   if (!authStore.isAuthenticated) return []
   const isRealtor = authStore.hasRole('REALTOR')
   const account = [
-    { key: 'buildings', to: '/buildings', icon: 'domain', label: t('nav.buildings'), show: isRealtor },
+    { key: 'workspace', to: '/workspace', icon: 'space_dashboard', label: t('workspace.title'), show: !authStore.isAdmin },
     { key: 'submit-property', to: '/submit-property', icon: 'add_home_work', label: t('nav.submitProperty'), show: isRealtor },
-    { key: 'messages', to: '/agent/messages', icon: 'forum', label: 'Messages', show: isRealtor },
     { key: 'go-live', to: '/go-live', icon: 'sensors', label: t('nav.goLive'), show: authStore.isAdmin },
     { key: 'admin', to: '/admin', icon: 'admin_panel_settings', label: t('nav.adminPortal'), show: authStore.isAdmin },
     { key: 'sponsorships', to: '/admin/sponsorships', icon: 'handshake', label: t('nav.sponsorships'), show: authStore.isAdmin },
-    { key: 'banking', to: '/banking/dashboard', icon: 'account_balance', label: t('nav.banking'), show: authStore.hasRole('BANKER') },
-    { key: 'loans', to: '/loan-applications', icon: 'request_quote', label: t('nav.myLoans'), show: authStore.hasRole('BUYER') },
-    { key: 'purchases', to: '/purchase-orders', icon: 'receipt_long', label: t('nav.myPurchases'), show: authStore.hasRole('BUYER') },
-    { key: 'construction', to: '/construction/dashboard', icon: 'construction', label: t('nav.construction'), show: isRealtor },
-    { key: 'supplier', to: '/supplier/dashboard', icon: 'local_shipping', label: t('nav.supplier'), show: authStore.hasRole('SUPPLIER') },
-    { key: 'exhibitor', to: '/exhibitor', icon: 'storefront', label: t('nav.exhibitorPortal'), show: authStore.isExhibitor },
-    { key: 'seller', to: '/seller/listings', icon: 'sell', label: t('nav.myListings'), show: authStore.hasRole('SUPPLIER') || authStore.hasRole('REALTOR') },
-    { key: 'sellerOrders', to: '/seller/orders', icon: 'local_mall', label: t('nav.sellerOrders'), show: authStore.hasRole('SUPPLIER') || authStore.hasRole('REALTOR') },
-    { key: 'myOrders', to: '/my/orders', icon: 'shopping_bag', label: t('nav.myOrders'), show: !authStore.isAdmin },
-    { key: 'developerTenders', to: '/developer/tenders', icon: 'gavel', label: t('nav.myTenders'), show: authStore.hasRole('REALTOR') },
-    { key: 'bids', to: '/bids', icon: 'assignment_turned_in', label: t('nav.myBids'), show: Boolean(authStore.user?.organizationId) && !authStore.isAdmin && !authStore.hasRole('BANKER') },
     { key: 'dashboard', to: '/dashboard', icon: 'dashboard', label: t('nav.dashboard'), show: !authStore.isAdmin },
     { key: 'profile', to: '/profile', icon: 'person', label: t('common.profile') || 'Profile', show: true }
   ].filter((e) => e.show)

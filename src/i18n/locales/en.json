@@ -3956,5 +3956,39 @@
       "finishing": "Tiling, painting, aluminium and interior works.",
       "media": "Marketing, production and event media partners."
     }
+  },
+  "workspace": {
+    "title": "Workspace",
+    "eyebrow": "Your workspace",
+    "hello": "Hello {name}",
+    "subtitle": "Everything your account can do on Ethio Build Connect, in one place.",
+    "groups": {
+      "sell": "Sell",
+      "tenders": "Tenders",
+      "buy": "Buy",
+      "company": "Company"
+    },
+    "items": {
+      "listings": "Products and services you offer on the marketplace.",
+      "quotes": "Price requests from buyers waiting for your answer.",
+      "orders": "Orders to accept, confirm and dispatch.",
+      "myTenders": "Tenders you posted; invitations, bids, award.",
+      "bids": "Tenders you were invited to and your bids.",
+      "myOrders": "Products you ordered and their status.",
+      "myQuotes": "Prices you asked sellers for.",
+      "purchases": "Property purchase orders and reservations.",
+      "loans": "Your loan applications.",
+      "buildings": "Buildings and projects you manage.",
+      "submitProperty": "List a new property.",
+      "messagesLabel": "Messages",
+      "messages": "Conversations with buyers.",
+      "construction": "Construction projects and site management.",
+      "supplier": "Materials catalogue and inventory.",
+      "banking": "Loan applications and financing offers.",
+      "exhibitor": "Your booth, documents and expo profile."
+    },
+    "emptyTitle": "Nothing here yet",
+    "emptyText": "Register a company to sell, bid on tenders or post tenders. Buying and ordering works with any account.",
+    "accountTitle": "Account"
   }
 }

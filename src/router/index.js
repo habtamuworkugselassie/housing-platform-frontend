@@ -43,6 +43,12 @@ const routes = [
     meta: { canonicalPath: '/real-estate' }
   },
   {
+    path: '/workspace',
+    name: 'Workspace',
+    component: () => import('@/features/workspace/views/WorkspaceView.vue'),
+    meta: { requiresAuth: true, noindex: true }
+  },
+  {
     path: '/directory',
     name: 'Directory',
     component: () => import('@/features/directory/views/DirectoryView.vue')

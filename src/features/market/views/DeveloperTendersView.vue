@@ -1,14 +1,11 @@
 <template>
   <div class="min-h-screen bg-violet-50 py-8 px-4 text-gray-900 sm:px-6">
     <div class="mx-auto max-w-6xl space-y-5">
-      <div class="flex flex-col gap-4 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <p class="text-xs font-semibold uppercase tracking-[0.2em] text-primary-700">{{ $t('tender.devEyebrow') }}</p>
-          <h1 class="text-2xl font-extrabold tracking-tight sm:text-3xl">{{ $t('tender.myTenders') }}</h1>
-          <p class="mt-1 text-sm text-gray-600">{{ $t('tender.myTendersSubtitle') }}</p>
-        </div>
-        <router-link :to="localized('/developer/tenders/new')" class="rounded-full bg-primary-600 px-5 py-2.5 text-center text-sm font-bold text-white hover:bg-primary-700" data-testid="new-tender">{{ $t('tender.postTender') }}</router-link>
-      </div>
+      <WorkspaceNav active="myTenders" :title="$t('tender.myTenders')" :subtitle="$t('tender.myTendersSubtitle')">
+        <template #aside>
+          <router-link :to="localized('/developer/tenders/new')" class="rounded-full bg-primary-600 px-5 py-2.5 text-center text-sm font-bold text-white hover:bg-primary-700" data-testid="new-tender">{{ $t('tender.postTender') }}</router-link>
+        </template>
+      </WorkspaceNav>
       <div v-if="loading" class="h-48 animate-pulse rounded-2xl bg-white" />
       <p v-else-if="error" class="rounded-2xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700" data-testid="error">{{ error }}</p>
       <div v-else-if="!rows.length" class="rounded-2xl border border-dashed border-gray-300 bg-white p-10 text-center">
@@ -61,6 +58,7 @@ import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { developerTenderApi } from '../api/tender.api'
 import TenderStatusBadge from '../components/TenderStatusBadge.vue'
+import WorkspaceNav from '@/features/workspace/components/WorkspaceNav.vue'
 
 const { t, locale } = useI18n()
 const rows = ref([])
