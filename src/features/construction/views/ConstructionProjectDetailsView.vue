@@ -197,6 +197,21 @@
         </div>
       </div>
 
+      <!-- Bill of quantities -->
+      <div class="bg-white rounded-lg shadow p-6">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-lg font-semibold text-gray-900">{{ $t('boq.title') }}</h3>
+          <router-link
+            :to="`/construction/projects/${project.id}/boq`"
+            class="text-sm text-primary-600 hover:text-primary-700"
+            data-testid="boq-link"
+          >
+            {{ $t('common.viewAll') }} →
+          </router-link>
+        </div>
+        <p class="text-sm text-gray-500">{{ $t('boq.projectCardHint') }}</p>
+      </div>
+
       <!-- Material Orders -->
       <div class="bg-white rounded-lg shadow p-6">
         <div class="flex items-center justify-between mb-4">

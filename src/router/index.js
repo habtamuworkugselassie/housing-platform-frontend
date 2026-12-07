@@ -563,6 +563,12 @@ const routes = [
     meta: { requiresAuth: true, noindex: true }
   },
   {
+    path: '/construction/projects/:id/boq',
+    name: 'ConstructionBoQ',
+    component: () => import('@/features/construction/views/ConstructionBoQView.vue'),
+    meta: { requiresAuth: true, noindex: true }
+  },
+  {
     path: '/construction/orders',
     name: 'MaterialOrders',
     component: () => import('@/features/construction/views/MaterialOrdersView.vue'),

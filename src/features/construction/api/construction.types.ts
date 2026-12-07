@@ -162,3 +162,58 @@ export interface MaterialUsageResponse {
   location?: string
   notes?: string
 }
+
+// Bills of quantities
+export interface BoQItemRequest {
+  itemName?: string
+  description?: string
+  unit?: string
+  quantity: number
+  unitPrice?: number | null
+  materialId?: string | null
+  /** Marketplace listing the line is priced from; name, unit and price come from it when omitted. */
+  listingId?: string | null
+  categoryId?: string | null
+  sequence?: number
+}
+
+export interface BoQItemResponse {
+  id: string
+  itemName: string
+  description?: string | null
+  unit: string
+  quantity: number
+  unitPrice: number
+  totalPrice: number
+  materialId?: string | null
+  listingId?: string | null
+  categoryId?: string | null
+  sequence?: number
+  listingTitle?: string | null
+  listingSlug?: string | null
+  sellerName?: string | null
+  categoryName?: string | null
+  currentUnitPrice?: number | null
+  listingAvailable?: boolean | null
+}
+
+export interface BillOfQuantitiesRequest {
+  name: string
+  description?: string
+  propertyId?: string | null
+  projectId?: string | null
+  items: BoQItemRequest[]
+}
+
+export interface BillOfQuantitiesResponse {
+  id: string
+  propertyId?: string | null
+  projectId?: string | null
+  name: string
+  description?: string | null
+  status: string
+  totalEstimatedCost: number
+  items: BoQItemResponse[]
+  createdAt?: string
+  updatedAt?: string
+}
