@@ -1,7 +1,7 @@
 <template>
   <div class="min-h-screen bg-violet-50 py-8 px-4 text-gray-900 sm:px-6">
     <div class="mx-auto max-w-6xl space-y-5">
-      <SellerNav active="orders" />
+      <WorkspaceNav active="orders" :title="$t('seller.nav.orders')" />
       <div v-if="stats" class="grid grid-cols-2 gap-3 sm:grid-cols-5" data-testid="stats">
         <button v-for="s in statCards" :key="s.key" type="button" class="rounded-2xl border bg-white p-4 text-left" :class="filter === s.key ? 'border-primary-400' : 'border-gray-200'" @click="filter = filter === s.key ? null : s.key">
           <p class="text-2xl font-extrabold text-primary-800">{{ s.value }}</p>
@@ -68,7 +68,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { sellerOrderApi, money } from '../api/market.api'
 import OrderStatusBadge from '../components/OrderStatusBadge.vue'
-import SellerNav from '../components/SellerNav.vue'
+import WorkspaceNav from '@/features/workspace/components/WorkspaceNav.vue'
 
 const { t, locale } = useI18n()
 const rows = ref([])

@@ -1,11 +1,7 @@
 <template>
   <div class="min-h-screen bg-violet-50 py-8 px-4 text-gray-900 sm:px-6">
     <div class="mx-auto max-w-6xl space-y-5">
-      <div class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-        <p class="text-xs font-semibold uppercase tracking-[0.2em] text-primary-700">{{ $t('bids.eyebrow') }}</p>
-        <h1 class="text-2xl font-extrabold tracking-tight sm:text-3xl">{{ $t('bids.console') }}</h1>
-        <p class="mt-1 text-sm text-gray-600">{{ $t('bids.consoleSubtitle') }}</p>
-      </div>
+      <WorkspaceNav active="bids" :title="$t('bids.console')" :subtitle="$t('bids.consoleSubtitle')" />
       <div v-if="loading" class="h-48 animate-pulse rounded-2xl bg-white" />
       <p v-else-if="error" class="rounded-2xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700" data-testid="error">{{ error }}</p>
       <template v-else>
@@ -66,6 +62,7 @@ import { useI18n } from 'vue-i18n'
 import { marketApi, money } from '../api/market.api'
 import { bidApi } from '../api/tender.api'
 import TenderCard from '../components/TenderCard.vue'
+import WorkspaceNav from '@/features/workspace/components/WorkspaceNav.vue'
 
 const { t, locale } = useI18n()
 const invited = ref([])

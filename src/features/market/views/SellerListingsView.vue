@@ -1,7 +1,7 @@
 <template>
   <div class="min-h-screen bg-violet-50 py-8 px-4 text-gray-900 sm:px-6">
     <div class="mx-auto max-w-6xl space-y-6">
-      <SellerNav active="listings" />
+      <WorkspaceNav active="listings" :title="$t('seller.title')" :subtitle="$t('seller.subtitle')" />
       <div class="flex justify-end">
         <router-link :to="localized('/seller/listings/new')" class="rounded-full bg-primary-600 px-5 py-2.5 text-center text-sm font-bold text-white hover:bg-primary-700" data-testid="new-listing">{{ $t('seller.newListing') }}</router-link>
       </div>
@@ -114,7 +114,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { mediaUrl } from '@/shared/api/client'
 import { sellerApi, priceLabel } from '../api/market.api'
-import SellerNav from '../components/SellerNav.vue'
+import WorkspaceNav from '@/features/workspace/components/WorkspaceNav.vue'
 
 const { t, locale } = useI18n()
 const rows = ref([])
