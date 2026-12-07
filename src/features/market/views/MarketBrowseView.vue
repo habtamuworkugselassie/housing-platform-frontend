@@ -148,7 +148,7 @@ const expandedGroup = ref(null)
 const treeOpen = ref(false)
 const isDesktop = ref(typeof window !== 'undefined' && window.innerWidth >= 1024)
 
-const filters = reactive({ category: '', q: '', priceMin: null, priceMax: null, verified: false, inStock: false, region: '', sort: 'relevance', attrs: {} })
+const filters = reactive({ category: '', q: '', priceMin: null, priceMax: null, verified: false, inStock: false, region: '', organizationId: '', sort: 'relevance', attrs: {} })
 const ranges = reactive({})
 const page = ref({ content: [], totalElements: 0, totalPages: 0, number: 0 })
 const loading = ref(true)
@@ -158,7 +158,7 @@ let timer = null
 
 const currentCategory = computed(() => allCats.value.find((c) => c.slug === filters.category))
 const facets = computed(() => (currentCategory.value?.parentId ? (currentCategory.value.attributes || []).filter((a) => a.filterable) : []))
-const hasFilters = computed(() => filters.q || filters.priceMin || filters.priceMax || filters.verified || filters.inStock || filters.region || Object.values(filters.attrs).some(Boolean))
+const hasFilters = computed(() => filters.q || filters.priceMin || filters.priceMax || filters.verified || filters.inStock || filters.region || filters.organizationId || Object.values(filters.attrs).some(Boolean))
 
 function name(c) {
   return (locale.value === 'am' && c.nameAm) || c.nameEn
@@ -182,6 +182,7 @@ function readQuery() {
   filters.verified = q.verified === 'true'
   filters.inStock = q.inStock === 'true'
   filters.region = typeof q.region === 'string' ? q.region : ''
+  filters.organizationId = typeof q.organizationId === 'string' ? q.organizationId : ''
   filters.sort = typeof q.sort === 'string' ? q.sort : 'relevance'
   filters.attrs = {}
   for (const [k, v] of Object.entries(q)) {
@@ -204,6 +205,7 @@ function writeQuery(pageNo = 0) {
   if (filters.verified) q.verified = 'true'
   if (filters.inStock) q.inStock = 'true'
   if (filters.region) q.region = filters.region
+  if (filters.organizationId) q.organizationId = filters.organizationId
   if (filters.sort && filters.sort !== 'relevance') q.sort = filters.sort
   for (const [k, v] of Object.entries(filters.attrs)) if (v) q[`attr.${k}`] = v
   if (pageNo) q.page = String(pageNo)
@@ -224,6 +226,7 @@ async function load(pageNo = 0) {
       verified: filters.verified || undefined,
       inStock: filters.inStock || undefined,
       region: filters.region || undefined,
+      organizationId: filters.organizationId || undefined,
       sort: filters.sort,
       page: pageNo,
       size: 24,
@@ -259,7 +262,7 @@ function applyRange(key) {
 }
 
 function clearFilters() {
-  Object.assign(filters, { q: '', priceMin: null, priceMax: null, verified: false, inStock: false, region: '', sort: 'relevance', attrs: {} })
+  Object.assign(filters, { q: '', priceMin: null, priceMax: null, verified: false, inStock: false, region: '', organizationId: '', sort: 'relevance', attrs: {} })
   for (const k of Object.keys(ranges)) delete ranges[k]
   load()
 }
