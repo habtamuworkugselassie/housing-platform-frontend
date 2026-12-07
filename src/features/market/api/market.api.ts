@@ -414,6 +414,7 @@ export interface QuoteCreate {
 export interface OrderItem {
   id: string
   listingId: string | null
+  boqItemId?: string | null
   listingSlug: string | null
   title: string
   unit: string | null
@@ -422,6 +423,17 @@ export interface OrderItem {
   vatInclusive: boolean
   lineTotal: number
   imageUrl: string | null
+}
+
+export interface BoqOrderRequest {
+  boqId: string
+  lines: { boqItemId: string; quantity: number }[]
+  paymentMethod: PaymentMethod
+  deliveryAddress?: string
+  deliveryRegion?: string
+  contactPhone?: string
+  contactEmail?: string
+  notes?: string
 }
 
 export interface OrderHistory {
@@ -444,6 +456,9 @@ export interface ProductOrder {
   seller: SellerSummary
   buyer: BuyerSummary | null
   quoteId: string | null
+  projectId?: string | null
+  projectName?: string | null
+  boqId?: string | null
   status: OrderStatus
   paymentMethod: PaymentMethod
   paymentStatus: PaymentStatus
@@ -535,6 +550,13 @@ export const orderApi = {
   },
   async mine(): Promise<ProductOrder[]> {
     return (await api.get<ProductOrder[]>('/market/orders')).data
+  },
+  /** Orders the bill-of-quantities lines from their suppliers: one order per supplier. */
+  async fromBoq(body: BoqOrderRequest): Promise<{ orders: ProductOrder[]; total: number }> {
+    return (await api.post<{ orders: ProductOrder[]; total: number }>('/market/orders/from-boq', body)).data
+  },
+  async forProject(projectId: string): Promise<ProductOrder[]> {
+    return (await api.get<ProductOrder[]>(`/market/orders/project/${projectId}`)).data
   },
   async one(id: string): Promise<ProductOrder> {
     return (await api.get<ProductOrder>(`/market/orders/${id}`)).data

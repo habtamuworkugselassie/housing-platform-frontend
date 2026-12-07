@@ -195,6 +195,8 @@ export interface BoQItemResponse {
   categoryName?: string | null
   currentUnitPrice?: number | null
   listingAvailable?: boolean | null
+  orderedQuantity?: number | null
+  deliveredQuantity?: number | null
 }
 
 export interface BillOfQuantitiesRequest {

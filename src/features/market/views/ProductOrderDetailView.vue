@@ -21,6 +21,7 @@
                   <div>
                     <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">{{ order.orderNumber }}</p>
                     <h1 class="mt-1 text-2xl font-extrabold tracking-tight">{{ order.items[0]?.title }}</h1>
+                    <p v-if="order.projectId" class="text-sm font-semibold text-primary-700" data-testid="order-project"><router-link :to="localized(`/construction/projects/${order.projectId}/orders`)" class="hover:underline">{{ $t('projectOrders.forProject', { name: order.projectName || '' }) }}</router-link></p>
                     <p class="text-sm text-gray-500">{{ $t(seller ? 'orders.buyer' : 'orders.seller') }}: {{ seller ? order.buyer?.name || order.buyer?.email : order.seller.name }}</p>
                   </div>
                   <div class="flex flex-col items-end gap-1">
