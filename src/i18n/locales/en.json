@@ -602,7 +602,33 @@
     "totalFloorsLabel": "Total Floors",
     "active": "Active",
     "inactive": "Inactive",
-    "suspended": "Suspended"
+    "suspended": "Suspended",
+    "orgDocs": {
+      "businessRegistration": "Business registration",
+      "registrationNumber": "Registration number",
+      "documentUrl": "Document link, or upload below",
+      "uploading": "Uploading…",
+      "upload": "Upload document",
+      "view": "View document",
+      "license": "License",
+      "licenseNumber": "License number",
+      "vatRegistration": "VAT registration",
+      "vatNumber": "VAT number",
+      "tinRegistration": "TIN registration",
+      "tinNumber": "TIN number"
+    },
+    "creditOffers": {
+      "title": "Property credit offers",
+      "hint": "Add new bank offers while editing this property.",
+      "add": "Add offer",
+      "noBanks": "No approved banks are available right now.",
+      "existing": "Existing offers",
+      "coverageNa": "Coverage not set",
+      "bank": "Bank",
+      "selectBank": "Select bank",
+      "coverage": "Coverage (%)",
+      "unknownBank": "Unknown bank"
+    }
   },
   "admin": {
     "accountsTab": "Accounts",

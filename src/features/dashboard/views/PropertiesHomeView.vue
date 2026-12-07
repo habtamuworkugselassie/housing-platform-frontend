@@ -55,7 +55,7 @@
                 <div class="flex gap-3"><dt class="w-28 shrink-0 text-gray-500">{{ $t('dashboard.statusLabel') }}</dt><dd><span class="rounded-full px-2 py-0.5 text-[11px] font-bold" :class="statusCls(organization.status)">{{ organization.status }}</span></dd></div>
                 <div v-if="organization.email" class="flex gap-3"><dt class="w-28 shrink-0 text-gray-500">{{ $t('dashboard.emailLabel') }}</dt><dd>{{ organization.email }}</dd></div>
                 <div v-if="organization.city" class="flex gap-3"><dt class="w-28 shrink-0 text-gray-500">{{ $t('property.city') }}</dt><dd>{{ organization.city }}</dd></div>
-                <div v-if="hasSocialOnOrg(organization)" class="flex gap-3"><dt class="sr-only">Social</dt><dd class="min-w-0 flex-1"><OrganizationSocialLinks compact :facebook-url="organization.facebookUrl" :instagram-url="organization.instagramUrl" :linkedin-url="organization.linkedinUrl" :twitter-url="organization.twitterUrl" :youtube-url="organization.youtubeUrl" /></dd></div>
+                <div v-if="hasSocialOnOrg(organization)" class="flex gap-3"><dt class="sr-only">{{ $t('organization.socialMedia') }}</dt><dd class="min-w-0 flex-1"><OrganizationSocialLinks compact :facebook-url="organization.facebookUrl" :instagram-url="organization.instagramUrl" :linkedin-url="organization.linkedinUrl" :twitter-url="organization.twitterUrl" :youtube-url="organization.youtubeUrl" /></dd></div>
               </dl>
               <div class="mt-4 flex flex-wrap gap-2">
                 <router-link :to="`/organizations/${organization.id}`" class="btn btn-outline btn-sm"><span class="material-icons" aria-hidden="true">open_in_new</span>{{ $t('exhibitor.viewPublic') }}</router-link>
@@ -150,7 +150,7 @@
                   </div>
                   <p class="mt-2 text-sm font-semibold text-primary-800">{{ property.priceETB ? formatPrice(property.priceETB, 'ETB') : '' }}<span v-if="property.priceUSD" class="ml-2 text-xs font-normal text-gray-500">{{ formatPrice(property.priceUSD, 'USD') }}</span></p>
                   <div class="mt-2 flex gap-2">
-                    <router-link :to="`/properties/${property.id}`" class="btn btn-outline btn-sm"><span class="material-icons" aria-hidden="true">visibility</span>{{ $t('seller.view') }}</router-link>
+                    <router-link :to="`/workspace/properties/${property.id}`" class="btn btn-outline btn-sm"><span class="material-icons" aria-hidden="true">visibility</span>{{ $t('seller.view') }}</router-link>
                     <button type="button" class="btn btn-outline btn-sm" @click="editProperty(property)"><span class="material-icons" aria-hidden="true">edit</span>{{ $t('common.edit') }}</button>
                   </div>
                 </li>
@@ -170,7 +170,7 @@
                       <td class="py-2.5 pe-3"><span class="rounded-full px-2 py-0.5 text-[11px] font-bold" :class="statusCls(property.status)">{{ property.status }}</span></td>
                       <td class="py-2.5 text-right">
                         <div class="flex justify-end gap-1">
-                          <router-link :to="`/properties/${property.id}`" class="btn btn-ghost btn-sm" :aria-label="$t('seller.view')"><span class="material-icons" aria-hidden="true">visibility</span></router-link>
+                          <router-link :to="`/workspace/properties/${property.id}`" class="btn btn-ghost btn-sm" :aria-label="$t('seller.view')"><span class="material-icons" aria-hidden="true">visibility</span></router-link>
                           <button type="button" class="btn btn-ghost btn-sm" :aria-label="$t('common.edit')" :data-testid="`edit-property-${property.id}`" @click="editProperty(property)"><span class="material-icons" aria-hidden="true">edit</span></button>
                         </div>
                       </td>
@@ -280,17 +280,17 @@
               </div>
               <div class="grid grid-cols-1 gap-4 border-t border-gray-200 pt-4 sm:grid-cols-2">
                 <div>
-                  <label class="mb-1 block text-sm font-medium text-gray-500">Business Registration</label>
+                  <label class="mb-1 block text-sm font-medium text-gray-500">{{ $t('dashboard.orgDocs.businessRegistration') }}</label>
                   <input
                     v-model="organizationForm.businessRegistrationNumber"
                     type="text"
-                    placeholder="Registration number"
+                    :placeholder="$t('dashboard.orgDocs.registrationNumber')"
                     class="mb-1 block w-full rounded-md border border-gray-300 bg-white py-2 px-3 text-sm text-gray-900 placeholder-gray-400 focus:border-primary-400 focus:ring-2 focus:ring-primary-400"
                   />
                   <input
                     v-model="organizationForm.businessRegistration"
                     type="text"
-                    placeholder="Document URL or upload below"
+                    :placeholder="$t('dashboard.orgDocs.documentUrl')"
                     class="block w-full rounded-md border border-gray-300 bg-white py-2 px-3 text-sm text-gray-900 placeholder-gray-400 focus:border-primary-400 focus:ring-2 focus:ring-primary-400"
                   />
                   <div class="mt-1 flex flex-wrap items-center gap-2">
@@ -307,7 +307,7 @@
                       class="rounded border border-gray-300 px-2 py-1 text-sm text-gray-600 transition-colors hover:border-primary-500 hover:text-primary-700 disabled:opacity-50"
                       @click="orgDocInputRefs.businessRegistration?.click()"
                     >
-                      {{ orgDocUploading.businessRegistration ? 'Uploading…' : 'Upload document' }}
+                      {{ orgDocUploading.businessRegistration ? $t('dashboard.orgDocs.uploading') : $t('dashboard.orgDocs.upload') }}
                     </button>
                     <a
                       v-if="isDocumentUrl(organizationForm.businessRegistration)"
@@ -315,22 +315,22 @@
                       target="_blank"
                       rel="noopener"
                       class="text-sm text-gray-900 hover:underline"
-                      >View document</a
+                      >{{ $t('dashboard.orgDocs.view') }}</a
                     >
                   </div>
                 </div>
                 <div>
-                  <label class="mb-1 block text-sm font-medium text-gray-500">License</label>
+                  <label class="mb-1 block text-sm font-medium text-gray-500">{{ $t('dashboard.orgDocs.license') }}</label>
                   <input
                     v-model="organizationForm.licenseNumber"
                     type="text"
-                    placeholder="License number"
+                    :placeholder="$t('dashboard.orgDocs.licenseNumber')"
                     class="mb-1 block w-full rounded-md border border-gray-300 bg-white py-2 px-3 text-sm text-gray-900 placeholder-gray-400 focus:border-primary-400 focus:ring-2 focus:ring-primary-400"
                   />
                   <input
                     v-model="organizationForm.license"
                     type="text"
-                    placeholder="Document URL or upload below"
+                    :placeholder="$t('dashboard.orgDocs.documentUrl')"
                     class="block w-full rounded-md border border-gray-300 bg-white py-2 px-3 text-sm text-gray-900 placeholder-gray-400 focus:border-primary-400 focus:ring-2 focus:ring-primary-400"
                   />
                   <div class="mt-1 flex flex-wrap items-center gap-2">
@@ -347,7 +347,7 @@
                       class="rounded border border-gray-300 px-2 py-1 text-sm text-gray-600 transition-colors hover:border-primary-500 hover:text-primary-700 disabled:opacity-50"
                       @click="orgDocInputRefs.license?.click()"
                     >
-                      {{ orgDocUploading.license ? 'Uploading…' : 'Upload document' }}
+                      {{ orgDocUploading.license ? $t('dashboard.orgDocs.uploading') : $t('dashboard.orgDocs.upload') }}
                     </button>
                     <a
                       v-if="isDocumentUrl(organizationForm.license)"
@@ -355,22 +355,22 @@
                       target="_blank"
                       rel="noopener"
                       class="text-sm text-gray-900 hover:underline"
-                      >View document</a
+                      >{{ $t('dashboard.orgDocs.view') }}</a
                     >
                   </div>
                 </div>
                 <div>
-                  <label class="mb-1 block text-sm font-medium text-gray-500">VAT Registration</label>
+                  <label class="mb-1 block text-sm font-medium text-gray-500">{{ $t('dashboard.orgDocs.vatRegistration') }}</label>
                   <input
                     v-model="organizationForm.vatNumber"
                     type="text"
-                    placeholder="VAT number"
+                    :placeholder="$t('dashboard.orgDocs.vatNumber')"
                     class="mb-1 block w-full rounded-md border border-gray-300 bg-white py-2 px-3 text-sm text-gray-900 placeholder-gray-400 focus:border-primary-400 focus:ring-2 focus:ring-primary-400"
                   />
                   <input
                     v-model="organizationForm.vatRegistration"
                     type="text"
-                    placeholder="Document URL or upload below"
+                    :placeholder="$t('dashboard.orgDocs.documentUrl')"
                     class="block w-full rounded-md border border-gray-300 bg-white py-2 px-3 text-sm text-gray-900 placeholder-gray-400 focus:border-primary-400 focus:ring-2 focus:ring-primary-400"
                   />
                   <div class="mt-1 flex flex-wrap items-center gap-2">
@@ -387,7 +387,7 @@
                       class="rounded border border-gray-300 px-2 py-1 text-sm text-gray-600 transition-colors hover:border-primary-500 hover:text-primary-700 disabled:opacity-50"
                       @click="orgDocInputRefs.vatRegistration?.click()"
                     >
-                      {{ orgDocUploading.vatRegistration ? 'Uploading…' : 'Upload document' }}
+                      {{ orgDocUploading.vatRegistration ? $t('dashboard.orgDocs.uploading') : $t('dashboard.orgDocs.upload') }}
                     </button>
                     <a
                       v-if="isDocumentUrl(organizationForm.vatRegistration)"
@@ -395,22 +395,22 @@
                       target="_blank"
                       rel="noopener"
                       class="text-sm text-gray-900 hover:underline"
-                      >View document</a
+                      >{{ $t('dashboard.orgDocs.view') }}</a
                     >
                   </div>
                 </div>
                 <div>
-                  <label class="mb-1 block text-sm font-medium text-gray-500">TIN Registration</label>
+                  <label class="mb-1 block text-sm font-medium text-gray-500">{{ $t('dashboard.orgDocs.tinRegistration') }}</label>
                   <input
                     v-model="organizationForm.tinNumber"
                     type="text"
-                    placeholder="TIN number"
+                    :placeholder="$t('dashboard.orgDocs.tinNumber')"
                     class="mb-1 block w-full rounded-md border border-gray-300 bg-white py-2 px-3 text-sm text-gray-900 placeholder-gray-400 focus:border-primary-400 focus:ring-2 focus:ring-primary-400"
                   />
                   <input
                     v-model="organizationForm.tinRegistration"
                     type="text"
-                    placeholder="Document URL or upload below"
+                    :placeholder="$t('dashboard.orgDocs.documentUrl')"
                     class="block w-full rounded-md border border-gray-300 bg-white py-2 px-3 text-sm text-gray-900 placeholder-gray-400 focus:border-primary-400 focus:ring-2 focus:ring-primary-400"
                   />
                   <div class="mt-1 flex flex-wrap items-center gap-2">
@@ -427,7 +427,7 @@
                       class="rounded border border-gray-300 px-2 py-1 text-sm text-gray-600 transition-colors hover:border-primary-500 hover:text-primary-700 disabled:opacity-50"
                       @click="orgDocInputRefs.tinRegistration?.click()"
                     >
-                      {{ orgDocUploading.tinRegistration ? 'Uploading…' : 'Upload document' }}
+                      {{ orgDocUploading.tinRegistration ? $t('dashboard.orgDocs.uploading') : $t('dashboard.orgDocs.upload') }}
                     </button>
                     <a
                       v-if="isDocumentUrl(organizationForm.tinRegistration)"
@@ -435,7 +435,7 @@
                       target="_blank"
                       rel="noopener"
                       class="text-sm text-gray-900 hover:underline"
-                      >View document</a
+                      >{{ $t('dashboard.orgDocs.view') }}</a
                     >
                   </div>
                 </div>
@@ -755,8 +755,8 @@
           <div class="border border-gray-200 rounded-lg p-4 space-y-3">
             <div class="flex items-center justify-between gap-3">
               <div>
-                <h4 class="text-sm font-semibold text-gray-900">Property Credit Offers</h4>
-                <p class="text-xs text-gray-500">Add new bank offers while editing this property.</p>
+                <h4 class="text-sm font-semibold text-gray-900">{{ $t('dashboard.creditOffers.title') }}</h4>
+                <p class="text-xs text-gray-500">{{ $t('dashboard.creditOffers.hint') }}</p>
               </div>
               <button
                 type="button"
@@ -764,14 +764,14 @@
                 :disabled="!approvedBanks.length"
                 class="px-3 py-1.5 rounded-md border border-gray-300 text-xs text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                Add Offer
+                {{ $t('dashboard.creditOffers.add') }}
               </button>
             </div>
             <p v-if="!approvedBanks.length" class="text-xs text-gray-900">
-              No approved banks are currently available.
+              {{ $t('dashboard.creditOffers.noBanks') }}
             </p>
             <div v-if="editExistingCreditOffers.length" class="space-y-2">
-              <p class="text-xs font-medium text-gray-500">Existing offers</p>
+              <p class="text-xs font-medium text-gray-500">{{ $t('dashboard.creditOffers.existing') }}</p>
               <div
                 v-for="offer in editExistingCreditOffers"
                 :key="offer.id"
@@ -779,7 +779,7 @@
               >
                 <p class="text-sm text-gray-900">{{ getBankName(offer.bankId) }}</p>
                 <p class="text-sm text-gray-600 sm:text-right">
-                  {{ formatOfferCoverage(offer) != null ? `${formatOfferCoverage(offer)}%` : 'Coverage N/A' }}
+                  {{ formatOfferCoverage(offer) != null ? `${formatOfferCoverage(offer)}%` : $t('dashboard.creditOffers.coverageNa') }}
                 </p>
               </div>
             </div>
@@ -789,19 +789,19 @@
               class="grid grid-cols-1 sm:grid-cols-[1fr_180px_auto] gap-3 items-end"
             >
               <div>
-                <label class="block text-xs font-medium text-gray-500 mb-1">Bank</label>
+                <label class="block text-xs font-medium text-gray-500 mb-1">{{ $t('dashboard.creditOffers.bank') }}</label>
                 <select
                   v-model="offer.bankId"
                   class="block w-full border border-gray-300 bg-white text-gray-900 rounded-md py-2 px-3 focus:ring-2 focus:ring-primary-400 focus:border-primary-400"
                 >
-                  <option value="">Select bank</option>
+                  <option value="">{{ $t('dashboard.creditOffers.selectBank') }}</option>
                   <option v-for="bank in approvedBanks" :key="bank.id" :value="bank.id">
                     {{ bank.name }}
                   </option>
                 </select>
               </div>
               <div>
-                <label class="block text-xs font-medium text-gray-500 mb-1">Coverage (%)</label>
+                <label class="block text-xs font-medium text-gray-500 mb-1">{{ $t('dashboard.creditOffers.coverage') }}</label>
                 <input
                   v-model.number="offer.coveragePercentage"
                   type="number"
@@ -816,7 +816,7 @@
                 @click="removeEditCreditOfferRow(index)"
                 class="px-3 py-2 rounded-md border border-red-300 text-xs text-red-700 hover:bg-red-50"
               >
-                Remove
+                {{ $t('common.remove') }}
               </button>
             </div>
           </div>
@@ -1351,9 +1351,9 @@ const removeEditCreditOfferRow = (index) => {
 }
 
 const getBankName = (bankId) => {
-  if (!bankId) return 'Unknown bank'
+  if (!bankId) return t('dashboard.creditOffers.unknownBank')
   const match = approvedBanks.value.find((bank) => bank.id === bankId)
-  return match?.name || 'Unknown bank'
+  return match?.name || t('dashboard.creditOffers.unknownBank')
 }
 
 const formatOfferCoverage = (offer) => {

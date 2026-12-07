@@ -55,7 +55,7 @@
             <div class="mt-3 flex flex-wrap gap-2">
               <button v-if="l.status === 'PUBLISHED' || l.status === 'PENDING_REVIEW'" type="button" class="btn btn-outline btn-sm" :disabled="busy" @click="pause(l)">{{ $t('seller.pause') }}</button>
               <button v-else-if="l.status !== 'ARCHIVED'" type="button" class="btn btn-primary btn-sm" :disabled="busy" @click="publish(l)">{{ $t('seller.publish') }}</button>
-              <router-link v-if="l.status === 'PUBLISHED'" :to="localized(`/marketplace/listings/${l.slug}`)" class="btn btn-outline btn-sm">{{ $t('seller.view') }}</router-link>
+              <router-link v-if="l.status === 'PUBLISHED'" :to="localized(`/workspace/listings/${l.slug}`)" class="btn btn-outline btn-sm">{{ $t('seller.view') }}</router-link>
               <button v-if="l.status !== 'ARCHIVED'" type="button" class="ms-auto rounded-full px-2 py-1.5 text-xs text-gray-500 hover:text-red-600" :disabled="busy" @click="archive(l)">{{ $t('seller.archive') }}</button>
             </div>
           </li>
@@ -96,7 +96,7 @@
                   <div class="flex justify-end gap-1">
                     <button v-if="l.status === 'PUBLISHED' || l.status === 'PENDING_REVIEW'" type="button" class="btn btn-outline btn-sm" :disabled="busy" @click="pause(l)">{{ $t('seller.pause') }}</button>
                     <button v-else-if="l.status !== 'ARCHIVED'" type="button" class="btn btn-primary btn-sm" :disabled="busy" :data-testid="`publish-${l.id}`" @click="publish(l)">{{ $t('seller.publish') }}</button>
-                    <router-link v-if="l.status === 'PUBLISHED'" :to="localized(`/marketplace/listings/${l.slug}`)" class="btn btn-outline btn-sm">{{ $t('seller.view') }}</router-link>
+                    <router-link v-if="l.status === 'PUBLISHED'" :to="localized(`/workspace/listings/${l.slug}`)" class="btn btn-outline btn-sm">{{ $t('seller.view') }}</router-link>
                     <button v-if="l.status !== 'ARCHIVED'" type="button" class="rounded-full px-2 py-1 text-xs text-gray-500 hover:text-red-600" :aria-label="$t('seller.archive')" :disabled="busy" @click="archive(l)">✕</button>
                   </div>
                 </td>

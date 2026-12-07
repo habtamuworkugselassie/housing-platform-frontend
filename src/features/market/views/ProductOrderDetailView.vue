@@ -1,94 +1,97 @@
 <template>
-  <div class="min-h-screen bg-violet-50 py-8 px-4 text-gray-900 sm:px-6">
-    <div class="mx-auto max-w-5xl space-y-5">
-      <router-link :to="localized(backPath)" class="inline-flex items-center gap-1 text-sm font-medium text-gray-600 hover:text-primary-700">← {{ $t(backLabel) }}</router-link>
+  <component :is="props.admin ? 'div' : WorkspaceLayout" active="myOrders">
+    <div class="min-h-screen bg-violet-50 py-8 px-4 text-gray-900 sm:px-6">
+      <div class="mx-auto max-w-5xl space-y-5">
+        <router-link :to="localized(backPath)" class="inline-flex items-center gap-1 text-sm font-medium text-gray-600 hover:text-primary-700">← {{ $t(backLabel) }}</router-link>
 
-      <div v-if="loading" class="h-64 animate-pulse rounded-2xl bg-white" />
-      <p v-else-if="error && !order" class="rounded-2xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700">{{ error }}</p>
+        <div v-if="loading" class="h-64 animate-pulse rounded-2xl bg-white" />
+        <p v-else-if="error && !order" class="rounded-2xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700">{{ error }}</p>
 
-      <template v-else-if="order">
-        <div v-if="justCreated" class="rounded-2xl border border-green-200 bg-green-50 p-5" role="status" data-testid="created-banner">
-          <p class="font-semibold text-green-800">{{ $t('orders.createdTitle', { number: order.orderNumber }) }}</p>
-          <p class="text-sm text-green-700">{{ $t('orders.createdText') }}</p>
-        </div>
-        <p v-if="notice" class="rounded-2xl bg-green-50 px-4 py-3 text-sm font-medium text-green-800" role="status">{{ notice }}</p>
-
-        <div class="grid gap-5 lg:grid-cols-3">
-          <div class="min-w-0 space-y-5 lg:col-span-2">
-            <section class="rounded-2xl border border-gray-200 bg-white p-5">
-              <div class="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">{{ order.orderNumber }}</p>
-                  <h1 class="mt-1 text-2xl font-extrabold tracking-tight">{{ order.items[0]?.title }}</h1>
-                  <p class="text-sm text-gray-500">{{ $t(seller ? 'orders.buyer' : 'orders.seller') }}: {{ seller ? order.buyer?.name || order.buyer?.email : order.seller.name }}</p>
-                </div>
-                <div class="flex flex-col items-end gap-1">
-                  <OrderStatusBadge :status="order.status" />
-                  <span class="text-[11px] font-semibold text-gray-500">{{ $t(`orders.method.${order.paymentMethod}`) }} · {{ $t(`orders.payment.${order.paymentStatus}`) }}</span>
-                </div>
-              </div>
-              <table class="mt-4 w-full text-sm">
-                <thead class="text-xs uppercase text-gray-500"><tr><th class="py-1 text-left">{{ $t('orders.item') }}</th><th class="py-1 text-right">{{ $t('orders.quantity') }}</th><th class="py-1 text-right">{{ $t('orders.unitPrice') }}</th><th class="py-1 text-right">{{ $t('orders.lineTotal') }}</th></tr></thead>
-                <tbody>
-                  <tr v-for="i in order.items" :key="i.id" class="border-t border-gray-100">
-                    <td class="py-2"><router-link v-if="i.listingSlug" :to="localized(`/marketplace/listings/${i.listingSlug}`)" class="font-semibold hover:underline">{{ i.title }}</router-link><span v-else class="font-semibold">{{ i.title }}</span></td>
-                    <td class="py-2 text-right">{{ i.quantity }} {{ i.unit || '' }}</td>
-                    <td class="py-2 text-right">{{ money(i.unitPrice, order.currency) }}</td>
-                    <td class="py-2 text-right font-semibold">{{ money(i.lineTotal, order.currency) }}</td>
-                  </tr>
-                </tbody>
-              </table>
-              <p v-if="order.rejectReason" class="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{{ $t('orders.rejectedReason', { reason: order.rejectReason }) }}</p>
-              <p v-if="order.cancelReason" class="mt-3 rounded-lg bg-gray-100 px-3 py-2 text-sm text-gray-700">{{ $t('orders.cancelledReason', { reason: order.cancelReason }) }}</p>
-              <p v-if="order.sellerNote" class="mt-3 rounded-lg bg-blue-50 px-3 py-2 text-sm text-blue-800">{{ $t('orders.sellerNote') }}: {{ order.sellerNote }}</p>
-            </section>
-
-            <OrderActionBar :order="order" :admin="admin" @updated="onUpdated" />
-
-            <section class="rounded-2xl border border-gray-200 bg-white p-5">
-              <h2 class="font-bold">{{ $t('orders.sectionDelivery') }}</h2>
-              <dl class="mt-3 grid gap-2 text-sm sm:grid-cols-2">
-                <div><dt class="text-xs text-gray-500">{{ $t('orders.deliveryAddress') }}</dt><dd class="font-semibold">{{ order.deliveryAddress || '—' }}<span v-if="order.deliveryRegion">, {{ order.deliveryRegion }}</span></dd></div>
-                <div><dt class="text-xs text-gray-500">{{ $t('orders.contactPhone') }}</dt><dd class="font-semibold">{{ order.contactPhone || '—' }}</dd></div>
-                <div v-if="order.notes" class="sm:col-span-2"><dt class="text-xs text-gray-500">{{ $t('orders.notes') }}</dt><dd class="whitespace-pre-line">{{ order.notes }}</dd></div>
-              </dl>
-            </section>
-
-            <section class="rounded-2xl border border-gray-200 bg-white p-5">
-              <h2 class="font-bold">{{ $t('orders.timeline') }}</h2>
-              <ol class="mt-3 space-y-2 text-sm">
-                <li v-for="(h, i) in order.history" :key="i" class="flex items-start gap-3">
-                  <span class="mt-1 h-2.5 w-2.5 shrink-0 rounded-full bg-primary-500" aria-hidden="true" />
-                  <div>
-                    <p class="font-semibold">{{ $t(`orders.status.${h.status}`) }} <span class="text-xs font-normal text-gray-500">{{ new Date(h.at).toLocaleString() }}</span></p>
-                    <p v-if="h.note" class="text-xs text-gray-600">{{ h.note }}</p>
-                  </div>
-                </li>
-              </ol>
-            </section>
+        <template v-else-if="order">
+          <div v-if="justCreated" class="rounded-2xl border border-green-200 bg-green-50 p-5" role="status" data-testid="created-banner">
+            <p class="font-semibold text-green-800">{{ $t('orders.createdTitle', { number: order.orderNumber }) }}</p>
+            <p class="text-sm text-green-700">{{ $t('orders.createdText') }}</p>
           </div>
+          <p v-if="notice" class="rounded-2xl bg-green-50 px-4 py-3 text-sm font-medium text-green-800" role="status">{{ notice }}</p>
 
-          <aside class="min-w-0 space-y-4 lg:sticky lg:top-24 lg:self-start">
-            <div class="rounded-2xl border border-gray-200 bg-white p-5">
-              <h2 class="font-bold">{{ $t('orders.summary') }}</h2>
-              <div class="mt-3"><OrderTotals :order="order" /></div>
-              <p v-if="order.paidAt" class="mt-3 text-xs text-green-700">{{ $t('orders.paidOn', { date: new Date(order.paidAt).toLocaleDateString(), ref: order.paymentReference || '' }) }}</p>
+          <div class="grid gap-5 lg:grid-cols-3">
+            <div class="min-w-0 space-y-5 lg:col-span-2">
+              <section class="rounded-2xl border border-gray-200 bg-white p-5">
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">{{ order.orderNumber }}</p>
+                    <h1 class="mt-1 text-2xl font-extrabold tracking-tight">{{ order.items[0]?.title }}</h1>
+                    <p class="text-sm text-gray-500">{{ $t(seller ? 'orders.buyer' : 'orders.seller') }}: {{ seller ? order.buyer?.name || order.buyer?.email : order.seller.name }}</p>
+                  </div>
+                  <div class="flex flex-col items-end gap-1">
+                    <OrderStatusBadge :status="order.status" />
+                    <span class="text-[11px] font-semibold text-gray-500">{{ $t(`orders.method.${order.paymentMethod}`) }} · {{ $t(`orders.payment.${order.paymentStatus}`) }}</span>
+                  </div>
+                </div>
+                <table class="mt-4 w-full text-sm">
+                  <thead class="text-xs uppercase text-gray-500"><tr><th class="py-1 text-left">{{ $t('orders.item') }}</th><th class="py-1 text-right">{{ $t('orders.quantity') }}</th><th class="py-1 text-right">{{ $t('orders.unitPrice') }}</th><th class="py-1 text-right">{{ $t('orders.lineTotal') }}</th></tr></thead>
+                  <tbody>
+                    <tr v-for="i in order.items" :key="i.id" class="border-t border-gray-100">
+                      <td class="py-2"><router-link v-if="i.listingSlug" :to="localized(props.admin ? `/marketplace/listings/${i.listingSlug}` : `/workspace/listings/${i.listingSlug}`)" class="font-semibold hover:underline">{{ i.title }}</router-link><span v-else class="font-semibold">{{ i.title }}</span></td>
+                      <td class="py-2 text-right">{{ i.quantity }} {{ i.unit || '' }}</td>
+                      <td class="py-2 text-right">{{ money(i.unitPrice, order.currency) }}</td>
+                      <td class="py-2 text-right font-semibold">{{ money(i.lineTotal, order.currency) }}</td>
+                    </tr>
+                  </tbody>
+                </table>
+                <p v-if="order.rejectReason" class="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{{ $t('orders.rejectedReason', { reason: order.rejectReason }) }}</p>
+                <p v-if="order.cancelReason" class="mt-3 rounded-lg bg-gray-100 px-3 py-2 text-sm text-gray-700">{{ $t('orders.cancelledReason', { reason: order.cancelReason }) }}</p>
+                <p v-if="order.sellerNote" class="mt-3 rounded-lg bg-blue-50 px-3 py-2 text-sm text-blue-800">{{ $t('orders.sellerNote') }}: {{ order.sellerNote }}</p>
+              </section>
+
+              <OrderActionBar :order="order" :admin="admin" @updated="onUpdated" />
+
+              <section class="rounded-2xl border border-gray-200 bg-white p-5">
+                <h2 class="font-bold">{{ $t('orders.sectionDelivery') }}</h2>
+                <dl class="mt-3 grid gap-2 text-sm sm:grid-cols-2">
+                  <div><dt class="text-xs text-gray-500">{{ $t('orders.deliveryAddress') }}</dt><dd class="font-semibold">{{ order.deliveryAddress || '—' }}<span v-if="order.deliveryRegion">, {{ order.deliveryRegion }}</span></dd></div>
+                  <div><dt class="text-xs text-gray-500">{{ $t('orders.contactPhone') }}</dt><dd class="font-semibold">{{ order.contactPhone || '—' }}</dd></div>
+                  <div v-if="order.notes" class="sm:col-span-2"><dt class="text-xs text-gray-500">{{ $t('orders.notes') }}</dt><dd class="whitespace-pre-line">{{ order.notes }}</dd></div>
+                </dl>
+              </section>
+
+              <section class="rounded-2xl border border-gray-200 bg-white p-5">
+                <h2 class="font-bold">{{ $t('orders.timeline') }}</h2>
+                <ol class="mt-3 space-y-2 text-sm">
+                  <li v-for="(h, i) in order.history" :key="i" class="flex items-start gap-3">
+                    <span class="mt-1 h-2.5 w-2.5 shrink-0 rounded-full bg-primary-500" aria-hidden="true" />
+                    <div>
+                      <p class="font-semibold">{{ $t(`orders.status.${h.status}`) }} <span class="text-xs font-normal text-gray-500">{{ new Date(h.at).toLocaleString() }}</span></p>
+                      <p v-if="h.note" class="text-xs text-gray-600">{{ h.note }}</p>
+                    </div>
+                  </li>
+                </ol>
+              </section>
             </div>
-            <div v-if="order.buyer && (seller || admin)" class="rounded-2xl border border-gray-200 bg-white p-5 text-sm">
-              <h2 class="font-bold">{{ $t('orders.buyer') }}</h2>
-              <p class="mt-2 font-semibold">{{ order.buyer.name || '—' }}</p>
-              <p v-if="order.buyer.organizationName" class="text-gray-600">{{ order.buyer.organizationName }}</p>
-              <p><a :href="`mailto:${order.buyer.email}`" class="text-primary-700 hover:underline">{{ order.buyer.email }}</a></p>
-              <p><a :href="`tel:${order.contactPhone}`" class="text-primary-700 hover:underline">{{ order.contactPhone }}</a></p>
-            </div>
-          </aside>
-        </div>
-      </template>
+
+            <aside class="min-w-0 space-y-4 lg:sticky lg:top-24 lg:self-start">
+              <div class="rounded-2xl border border-gray-200 bg-white p-5">
+                <h2 class="font-bold">{{ $t('orders.summary') }}</h2>
+                <div class="mt-3"><OrderTotals :order="order" /></div>
+                <p v-if="order.paidAt" class="mt-3 text-xs text-green-700">{{ $t('orders.paidOn', { date: new Date(order.paidAt).toLocaleDateString(), ref: order.paymentReference || '' }) }}</p>
+              </div>
+              <div v-if="order.buyer && (seller || admin)" class="rounded-2xl border border-gray-200 bg-white p-5 text-sm">
+                <h2 class="font-bold">{{ $t('orders.buyer') }}</h2>
+                <p class="mt-2 font-semibold">{{ order.buyer.name || '—' }}</p>
+                <p v-if="order.buyer.organizationName" class="text-gray-600">{{ order.buyer.organizationName }}</p>
+                <p><a :href="`mailto:${order.buyer.email}`" class="text-primary-700 hover:underline">{{ order.buyer.email }}</a></p>
+                <p><a :href="`tel:${order.contactPhone}`" class="text-primary-700 hover:underline">{{ order.contactPhone }}</a></p>
+              </div>
+            </aside>
+          </div>
+        </template>
+      </div>
     </div>
-  </div>
+  </component>
 </template>
 
 <script setup>
+import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'

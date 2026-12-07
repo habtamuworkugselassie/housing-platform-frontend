@@ -220,7 +220,7 @@ const attention = computed(() => {
   if (bank.value.loansPending) list.push({ key: 'loans', icon: 'fact_check', tone: 'warn', label: t('workspace.att.loans', { n: bank.value.loansPending }), to: '/banking/loan-applications' })
   if (pendingReview.value) list.push({ key: 'review', icon: 'fact_check', tone: '', label: t('workspace.att.review', { n: pendingReview.value }), to: '/seller/listings' })
   for (const i of openInvitations.value.filter((x) => daysLeft(x.submissionDeadline) <= 7).slice(0, 3)) {
-    list.push({ key: `inv-${i.id}`, icon: 'gavel', tone: 'warn', label: t('workspace.att.closing', { title: i.title, n: Math.max(0, Math.ceil(daysLeft(i.submissionDeadline))) }), to: `/marketplace/tenders/${i.reference}` })
+    list.push({ key: `inv-${i.id}`, icon: 'gavel', tone: 'warn', label: t('workspace.att.closing', { title: i.title, n: Math.max(0, Math.ceil(daysLeft(i.submissionDeadline))) }), to: `/workspace/tenders/${i.reference}` })
   }
   if (kind.value === 'developer' && developer.value && !properties.value) list.push({ key: 'first-property', icon: 'add_home_work', tone: '', label: t('workspace.att.firstProperty'), to: '/submit-property' })
   if (seller.value && kind.value !== 'developer' && !listings.value.length) list.push({ key: 'first-listing', icon: 'add_circle', tone: '', label: t('workspace.att.firstListing'), to: '/seller/listings/new' })
