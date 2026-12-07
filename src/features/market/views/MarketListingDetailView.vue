@@ -20,13 +20,15 @@
               <p v-if="listing.kind === 'PRODUCT' && listing.stockQty != null" class="mt-2 text-sm font-semibold" :class="listing.stockQty > 0 ? 'text-green-700' : 'text-red-600'">{{ listing.stockQty > 0 ? $t('market.inStockQty', { n: Math.round(listing.stockQty), unit: listing.unit || '' }) : $t('market.outOfStock') }}</p>
 
               <div class="mt-5 flex flex-col gap-2">
-                <router-link v-if="canOrderNow(listing)" :to="localized(`/marketplace/orders/new?listing=${listing.slug}`)" class="rounded-full bg-primary-600 px-5 py-2.5 text-center text-sm font-bold text-white hover:bg-primary-700" data-testid="order-now">{{ $t('orders.orderNow') }}</router-link>
-                <button type="button" class="rounded-full px-5 py-2.5 text-center text-sm font-bold" :class="canOrderNow(listing) ? 'border border-primary-600 text-primary-700 hover:bg-primary-50' : 'bg-primary-600 text-white hover:bg-primary-700'" data-testid="request-quote" @click="openQuote">{{ $t('market.requestQuote') }}</button>
-                <a href="#enquire" class="text-center text-xs font-semibold text-gray-600 hover:underline">{{ $t('market.enquire') }}</a>
-                <button type="button" class="rounded-full border border-gray-300 px-5 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50" :class="{ 'border-primary-500 text-primary-700': tray.has(listing.id) }" data-testid="compare-toggle" @click="onCompare">
-                  {{ tray.has(listing.id) ? $t('market.compareRemove') : $t('market.compareAdd') }}
-                </button>
-                <button type="button" class="rounded-full border border-gray-300 px-5 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50" @click="share">{{ $t('market.share') }}</button>
+                <button v-if="canOrderNow(listing)" type="button" class="btn btn-primary" data-testid="order-now" @click="orderNow"><span class="material-icons" aria-hidden="true">shopping_cart</span>{{ $t('orders.orderNow') }}</button>
+                <button type="button" class="btn" :class="canOrderNow(listing) ? 'btn-secondary' : 'btn-primary'" data-testid="request-quote" @click="openQuote"><span class="material-icons" aria-hidden="true">request_quote</span>{{ $t('market.requestQuote') }}</button>
+                <div class="grid grid-cols-2 gap-2">
+                  <button type="button" class="btn btn-outline" :class="{ 'border-primary-500 text-primary-700': tray.has(listing.id) }" data-testid="compare-toggle" @click="onCompare">
+                    <span class="material-icons" aria-hidden="true">{{ tray.has(listing.id) ? 'playlist_remove' : 'compare_arrows' }}</span>{{ tray.has(listing.id) ? $t('market.compareRemove') : $t('market.compareAdd') }}
+                  </button>
+                  <button type="button" class="btn btn-outline" data-testid="share" @click="share"><span class="material-icons" aria-hidden="true">{{ shared ? 'check' : 'ios_share' }}</span>{{ shared ? $t('market.linkCopiedShort') : $t('market.share') }}</button>
+                </div>
+                <a href="#enquire" class="btn btn-ghost"><span class="material-icons" aria-hidden="true">mail_outline</span>{{ $t('market.enquire') }}</a>
               </div>
               <p v-if="notice" class="mt-2 text-xs text-amber-700" role="status">{{ notice }}</p>
             </div>
@@ -151,6 +153,7 @@
       </template>
     </div>
     <CompareTray />
+    <AccountSheet :open="accountOpen" :title="$t('accountSheet.title')" :subtitle="$t('accountSheet.subtitle')" @close="accountOpen = false" @authenticated="onAuthenticated" />
     <QuoteRequestSheet v-if="quoteOpen && listing" :listing="listing" @close="quoteOpen = false" />
   </div>
 </template>
@@ -170,6 +173,7 @@ import { getPublicSiteUrl } from '@/utils/seo'
 import { marketApi, priceLabel, canOrderNow } from '../api/market.api'
 import { useAuthStore } from '@/features/auth'
 import QuoteRequestSheet from '../components/QuoteRequestSheet.vue'
+import AccountSheet from '@/features/auth/components/AccountSheet.vue'
 import { useCompareTray } from '../composables/useCompareTray'
 import MarketListingCard from '../components/MarketListingCard.vue'
 import CompareTray from '../components/CompareTray.vue'
@@ -181,13 +185,30 @@ const { t, locale } = useI18n()
 const tray = useCompareTray()
 const auth = useAuthStore()
 const quoteOpen = ref(false)
+const accountOpen = ref(false)
+const shared = ref(false)
+/** What to do once the visitor has signed in through the account sheet. */
+let afterAuth = null
 
-function openQuote() {
-  if (!auth.isAuthenticated) {
-    router.push({ name: 'Login', query: { redirect: route.fullPath } })
+function requireAccount(then) {
+  if (auth.isAuthenticated) {
+    then()
     return
   }
-  quoteOpen.value = true
+  afterAuth = then
+  accountOpen.value = true
+}
+function onAuthenticated() {
+  accountOpen.value = false
+  const run = afterAuth
+  afterAuth = null
+  if (run) run()
+}
+function openQuote() {
+  requireAccount(() => (quoteOpen.value = true))
+}
+function orderNow() {
+  requireAccount(() => router.push(localized(`/marketplace/orders/new?listing=${listing.value.slug}`)))
 }
 
 const listing = ref(null)
@@ -317,8 +338,12 @@ async function share() {
     if (navigator.share) await navigator.share({ title: listing.value.title, url })
     else {
       await navigator.clipboard.writeText(url)
+      shared.value = true
       notice.value = t('market.linkCopied')
-      setTimeout(() => (notice.value = ''), 2500)
+      setTimeout(() => {
+        notice.value = ''
+        shared.value = false
+      }, 2500)
     }
   } catch {
     /* user dismissed */

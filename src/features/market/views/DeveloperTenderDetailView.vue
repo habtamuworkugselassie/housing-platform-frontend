@@ -22,11 +22,11 @@
             <div class="rounded-xl bg-gray-50 p-3"><p class="text-xs text-gray-500">{{ $t('tender.bids') }}</p><p class="font-semibold">{{ tender.bidCount }}</p></div>
           </div>
           <div class="mt-4 flex flex-wrap gap-2">
-            <router-link v-if="tender.status === 'DRAFT' || tender.status === 'OPEN'" :to="localized(`/developer/tenders/${tender.id}/edit`)" class="rounded-full border border-gray-300 px-4 py-1.5 text-xs font-semibold">{{ $t('common.edit') }}</router-link>
-            <button v-if="tender.status === 'DRAFT'" type="button" class="rounded-full bg-primary-600 px-4 py-1.5 text-xs font-bold text-white disabled:opacity-50" :disabled="busy" data-testid="publish" @click="act(() => developerTenderApi.publish(tender.id))">{{ $t('tender.publish') }}</button>
-            <button v-if="tender.status === 'OPEN'" type="button" class="rounded-full border border-gray-300 px-4 py-1.5 text-xs font-semibold disabled:opacity-50" :disabled="busy" @click="confirmThen(() => developerTenderApi.close(tender.id), $t('tender.confirmClose'))">{{ $t('tender.closeNow') }}</button>
-            <button v-if="tender.status !== 'AWARDED' && tender.status !== 'CANCELLED'" type="button" class="rounded-full border border-red-300 px-4 py-1.5 text-xs font-semibold text-red-700 disabled:opacity-50" :disabled="busy" @click="cancel">{{ $t('tender.cancelTender') }}</button>
-            <router-link v-if="tender.status !== 'DRAFT'" :to="localized(`/marketplace/tenders/${tender.reference}`)" class="rounded-full border border-gray-300 px-4 py-1.5 text-xs font-semibold">{{ $t('tender.viewPublic') }}</router-link>
+            <router-link v-if="tender.status === 'DRAFT' || tender.status === 'OPEN'" :to="localized(`/developer/tenders/${tender.id}/edit`)" class="btn btn-outline btn-sm">{{ $t('common.edit') }}</router-link>
+            <button v-if="tender.status === 'DRAFT'" type="button" class="btn btn-primary btn-sm" :disabled="busy" data-testid="publish" @click="act(() => developerTenderApi.publish(tender.id))">{{ $t('tender.publish') }}</button>
+            <button v-if="tender.status === 'OPEN'" type="button" class="btn btn-outline btn-sm" :disabled="busy" @click="confirmThen(() => developerTenderApi.close(tender.id), $t('tender.confirmClose'))">{{ $t('tender.closeNow') }}</button>
+            <button v-if="tender.status !== 'AWARDED' && tender.status !== 'CANCELLED'" type="button" class="btn btn-danger btn-sm" :disabled="busy" @click="cancel">{{ $t('tender.cancelTender') }}</button>
+            <router-link v-if="tender.status !== 'DRAFT'" :to="localized(`/marketplace/tenders/${tender.reference}`)" class="btn btn-outline btn-sm">{{ $t('tender.viewPublic') }}</router-link>
           </div>
           <p v-if="tender.status === 'AWARDED'" class="mt-3 rounded-lg bg-primary-50 px-3 py-2 text-sm font-semibold text-primary-800">{{ $t('tender.awardedTo', { name: tender.awardedTo || '—' }) }}<span v-if="tender.awardReason" class="font-normal"> — {{ tender.awardReason }}</span></p>
           <p v-if="notice" class="mt-3 rounded-lg bg-green-50 px-3 py-2 text-sm text-green-800" role="status">{{ notice }}</p>
@@ -64,9 +64,9 @@
                   <button type="button" class="rounded-full bg-gray-800 px-3 py-1 text-[11px] font-bold text-white" :disabled="busy" @click="score(b)">{{ $t('tender.score') }}</button>
                 </div>
                 <div v-if="tender.status !== 'AWARDED' && tender.status !== 'CANCELLED' && b.status !== 'REJECTED'" class="mt-3 flex flex-wrap gap-2">
-                  <button type="button" class="rounded-full bg-primary-600 px-3 py-1.5 text-xs font-bold text-white" :disabled="busy" @click="award(b)">{{ $t('tender.award') }}</button>
-                  <button type="button" class="rounded-full border border-gray-300 px-3 py-1.5 text-xs font-semibold" :disabled="busy" @click="actBid(() => developerTenderApi.shortlist(tender.id, b.id, b.status !== 'SHORTLISTED'))">{{ b.status === 'SHORTLISTED' ? $t('tender.unshortlist') : $t('tender.shortlist') }}</button>
-                  <button type="button" class="rounded-full border border-red-300 px-3 py-1.5 text-xs font-semibold text-red-700" :disabled="busy" @click="rejectBid(b)">{{ $t('orders.reject') }}</button>
+                  <button type="button" class="btn btn-primary btn-sm" :disabled="busy" @click="award(b)">{{ $t('tender.award') }}</button>
+                  <button type="button" class="btn btn-outline btn-sm" :disabled="busy" @click="actBid(() => developerTenderApi.shortlist(tender.id, b.id, b.status !== 'SHORTLISTED'))">{{ b.status === 'SHORTLISTED' ? $t('tender.unshortlist') : $t('tender.shortlist') }}</button>
+                  <button type="button" class="btn btn-danger btn-sm" :disabled="busy" @click="rejectBid(b)">{{ $t('orders.reject') }}</button>
                 </div>
                 <button type="button" class="mt-2 text-xs font-semibold text-primary-700 hover:underline" @click="expanded = expanded === b.id ? null : b.id">{{ expanded === b.id ? $t('tender.hideDetails') : $t('tender.showDetails') }}</button>
                 <div v-if="expanded === b.id" class="mt-2 space-y-2 text-sm">
@@ -101,7 +101,7 @@
                       <div v-if="tender.status !== 'AWARDED' && tender.status !== 'CANCELLED'" class="flex justify-end gap-1">
                         <button v-if="b.status !== 'REJECTED'" type="button" class="rounded-full border border-gray-300 px-2.5 py-1 text-[11px] font-semibold" :disabled="busy" @click="actBid(() => developerTenderApi.shortlist(tender.id, b.id, b.status !== 'SHORTLISTED'))">{{ b.status === 'SHORTLISTED' ? $t('tender.unshortlist') : $t('tender.shortlist') }}</button>
                         <button v-if="b.status !== 'REJECTED'" type="button" class="rounded-full bg-primary-600 px-2.5 py-1 text-[11px] font-bold text-white" :disabled="busy" :data-testid="`award-${b.id}`" @click="award(b)">{{ $t('tender.award') }}</button>
-                        <button v-if="b.status !== 'REJECTED'" type="button" class="rounded-full border border-red-300 px-2.5 py-1 text-[11px] font-semibold text-red-700" :disabled="busy" @click="rejectBid(b)">{{ $t('orders.reject') }}</button>
+                        <button v-if="b.status !== 'REJECTED'" type="button" class="btn btn-danger btn-sm" :disabled="busy" @click="rejectBid(b)">{{ $t('orders.reject') }}</button>
                       </div>
                     </td>
                   </tr>
@@ -132,10 +132,10 @@
             <p class="text-sm font-semibold">{{ $t('tender.inviteMore') }}</p>
             <div class="mt-2 flex flex-wrap gap-2">
               <input v-model.trim="inviteQuery" type="search" class="min-w-[14rem] flex-1 rounded-lg border border-gray-300 px-3 py-2 text-sm" :placeholder="$t('tender.inviteSearch')" @keyup.enter="searchOrgs" />
-              <button type="button" class="rounded-full border border-gray-300 px-4 py-2 text-sm font-semibold" @click="searchOrgs">{{ $t('common.search') }}</button>
+              <button type="button" class="btn btn-outline" @click="searchOrgs">{{ $t('common.search') }}</button>
             </div>
             <ul v-if="orgResults.length" class="mt-2 divide-y divide-gray-100 text-sm">
-              <li v-for="o in orgResults" :key="o.id" class="flex items-center justify-between py-1.5"><span>{{ o.name }} <span class="text-xs text-gray-500">· {{ o.type }}</span></span><button type="button" class="rounded-full bg-primary-600 px-3 py-1 text-xs font-bold text-white" :disabled="busy" @click="invite(o)">{{ $t('tender.invite') }}</button></li>
+              <li v-for="o in orgResults" :key="o.id" class="flex items-center justify-between py-1.5"><span>{{ o.name }} <span class="text-xs text-gray-500">· {{ o.type }}</span></span><button type="button" class="btn btn-primary btn-sm" :disabled="busy" @click="invite(o)">{{ $t('tender.invite') }}</button></li>
             </ul>
           </div>
           <div class="overflow-x-auto rounded-2xl border border-gray-200 bg-white">
@@ -163,7 +163,7 @@
             <p v-if="q.answer" class="mt-2 rounded-lg bg-primary-50 px-3 py-2">{{ q.answer }} <span class="text-xs text-gray-500">({{ q.published ? $t('tender.publishedAnswer') : $t('tender.privateAnswer') }})</span></p>
             <form v-else class="mt-2 flex flex-col gap-2 sm:flex-row" @submit.prevent="answer(q)">
               <input v-model.trim="answers[q.id]" type="text" required class="flex-1 rounded-lg border border-gray-300 px-3 py-2 text-sm" :placeholder="$t('tender.answerPlaceholder')" />
-              <button type="submit" class="rounded-full bg-primary-600 px-4 py-2 text-sm font-bold text-white disabled:opacity-50" :disabled="busy">{{ $t('tender.answerPublish') }}</button>
+              <button type="submit" class="btn btn-primary" :disabled="busy">{{ $t('tender.answerPublish') }}</button>
             </form>
           </div>
         </section>

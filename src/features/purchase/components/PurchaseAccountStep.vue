@@ -1,8 +1,8 @@
 <template>
   <section class="space-y-6">
     <header>
-      <h2 class="text-xl font-bold text-gray-900">{{ $t('purchase.account.title') }}</h2>
-      <p class="mt-1 text-sm text-gray-500">{{ $t('purchase.account.subtitle') }}</p>
+      <h2 class="text-xl font-bold text-gray-900">{{ title || $t('purchase.account.title') }}</h2>
+      <p class="mt-1 text-sm text-gray-500">{{ subtitle || $t('purchase.account.subtitle') }}</p>
     </header>
 
     <!-- Google -->
@@ -108,6 +108,8 @@ export interface AccountDetails {
   email?: string
 }
 
+/** Optional copy override: the step is reused outside the property wizard (orders, quotes, bids). */
+withDefaults(defineProps<{ title?: string; subtitle?: string }>(), { title: '', subtitle: '' })
 const emit = defineEmits<{ (e: 'authenticated', details: AccountDetails): void }>()
 
 const route = useRoute()

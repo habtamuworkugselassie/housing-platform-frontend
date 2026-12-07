@@ -49,7 +49,7 @@
               <span class="rounded-full bg-white px-2 py-0.5 text-[11px] font-bold">{{ $t(`quotes.quoteStatus.${q.expired ? 'EXPIRED' : q.status}`) }}</span>
             </div>
             <router-link v-if="q.orderId" :to="localized(`/my/orders/${q.orderId}`)" class="mt-2 inline-block text-sm font-semibold text-primary-700 hover:underline">{{ $t('quotes.viewOrder') }}</router-link>
-            <button v-else-if="q.status === 'SENT' && !q.expired" type="button" class="mt-3 rounded-full bg-primary-600 px-5 py-2 text-sm font-bold text-white hover:bg-primary-700" data-testid="accept-quote" @click="accepting = q">{{ $t('quotes.acceptAndOrder') }}</button>
+            <button v-else-if="q.status === 'SENT' && !q.expired" type="button" class="mt-3 btn btn-primary" data-testid="accept-quote" @click="accepting = q">{{ $t('quotes.acceptAndOrder') }}</button>
           </div>
 
           <form v-if="accepting" class="space-y-3 rounded-xl border border-gray-200 p-4" data-testid="accept-form" @submit.prevent="accept">
@@ -63,8 +63,8 @@
             </div>
             <p v-if="actionError" class="text-sm font-medium text-red-700" role="alert">{{ actionError }}</p>
             <div class="flex justify-end gap-2">
-              <button type="button" class="rounded-full border border-gray-300 px-4 py-2 text-sm font-semibold" @click="accepting = null">{{ $t('common.cancel') }}</button>
-              <button type="submit" class="rounded-full bg-primary-600 px-5 py-2 text-sm font-bold text-white disabled:opacity-50" :disabled="busy" data-testid="accept-submit">{{ $t('orders.placeOrder') }}</button>
+              <button type="button" class="btn btn-outline" @click="accepting = null">{{ $t('common.cancel') }}</button>
+              <button type="submit" class="btn btn-primary" :disabled="busy" data-testid="accept-submit">{{ $t('orders.placeOrder') }}</button>
             </div>
           </form>
 

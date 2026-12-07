@@ -3,7 +3,7 @@
     <div class="mx-auto max-w-7xl px-3 py-6 sm:px-4 sm:py-8 lg:px-8">
       <PageHeader :eyebrow="$t('directory.eyebrow')" :title="$t('directory.title')" :subtitle="$t('directory.subtitle')">
         <template #aside>
-          <router-link :to="localized('/register-company')" class="rounded-full bg-primary-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-primary-700">{{ $t('directory.listYourCompany') }}</router-link>
+          <router-link :to="localized('/register-company')" class="btn btn-primary">{{ $t('directory.listYourCompany') }}</router-link>
         </template>
       </PageHeader>
 
@@ -41,8 +41,8 @@
         <h2 class="text-xl font-bold">{{ $t('directory.ctaTitle') }}</h2>
         <p class="mt-2 max-w-2xl text-sm text-gray-600">{{ $t('directory.ctaText') }}</p>
         <div class="mt-4 flex flex-wrap gap-3">
-          <router-link :to="localized('/register-company')" class="rounded-full bg-primary-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-primary-700">{{ $t('directory.listYourCompany') }}</router-link>
-          <router-link :to="localized('/marketplace')" class="rounded-full border border-gray-300 px-5 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50">{{ $t('nav.marketplace') }}</router-link>
+          <router-link :to="localized('/register-company')" class="btn btn-primary">{{ $t('directory.listYourCompany') }}</router-link>
+          <router-link :to="localized('/marketplace')" class="btn btn-outline">{{ $t('nav.marketplace') }}</router-link>
         </div>
       </section>
     </div>

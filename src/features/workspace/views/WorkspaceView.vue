@@ -21,15 +21,15 @@
       <section v-if="!groups.length" class="rounded-2xl border border-dashed border-gray-300 bg-white p-10 text-center">
         <p class="font-semibold">{{ $t('workspace.emptyTitle') }}</p>
         <p class="mt-1 text-sm text-gray-500">{{ $t('workspace.emptyText') }}</p>
-        <router-link :to="localized('/register-company')" class="mt-4 inline-block rounded-full bg-primary-600 px-5 py-2.5 text-sm font-bold text-white">{{ $t('directory.listYourCompany') }}</router-link>
+        <router-link :to="localized('/register-company')" class="mt-4 inline-block btn btn-primary">{{ $t('directory.listYourCompany') }}</router-link>
       </section>
 
       <section class="rounded-2xl border border-gray-200 bg-white p-5 text-sm sm:p-6">
         <h2 class="font-bold">{{ $t('workspace.accountTitle') }}</h2>
         <div class="mt-3 flex flex-wrap gap-2">
-          <router-link :to="localized('/profile')" class="rounded-full border border-gray-300 px-4 py-2 font-semibold hover:bg-gray-50">{{ $t('common.profile') }}</router-link>
-          <router-link :to="localized('/dashboard')" class="rounded-full border border-gray-300 px-4 py-2 font-semibold hover:bg-gray-50">{{ $t('nav.dashboard') }}</router-link>
-          <router-link v-if="auth.isAdmin" :to="localized('/admin')" class="rounded-full border border-gray-300 px-4 py-2 font-semibold hover:bg-gray-50">{{ $t('nav.adminPortal') }}</router-link>
+          <router-link :to="localized('/profile')" class="btn btn-outline">{{ $t('common.profile') }}</router-link>
+          <router-link :to="localized('/dashboard')" class="btn btn-outline">{{ $t('nav.dashboard') }}</router-link>
+          <router-link v-if="auth.isAdmin" :to="localized('/admin')" class="btn btn-outline">{{ $t('nav.adminPortal') }}</router-link>
         </div>
       </section>
     </div>

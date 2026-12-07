@@ -2,6 +2,42 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Button system. One look for every call to action: comfortable 44px touch target,
+   icon + label, clear hierarchy (primary filled, secondary outlined in brand,
+   outline neutral, ghost text-only, danger). Pair with .btn-sm for table rows. */
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full px-5 py-2.5 text-sm font-semibold leading-5 transition-all duration-150 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400 focus-visible:ring-offset-2 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100;
+    min-height: 44px;
+  }
+  .btn-sm {
+    @apply gap-1.5 px-3.5 py-1.5 text-xs;
+    min-height: 34px;
+  }
+  .btn-primary {
+    @apply bg-primary-600 font-bold text-white shadow-sm shadow-primary-600/30 hover:bg-primary-700 hover:shadow-md hover:shadow-primary-600/30;
+  }
+  .btn-secondary {
+    @apply border-2 border-primary-600 bg-white font-bold text-primary-700 hover:bg-primary-50;
+  }
+  .btn-outline {
+    @apply border border-gray-300 bg-white text-gray-800 shadow-sm hover:border-gray-400 hover:bg-gray-50;
+  }
+  .btn-ghost {
+    @apply text-gray-700 hover:bg-gray-100;
+  }
+  .btn-danger {
+    @apply border border-red-300 bg-white text-red-700 hover:bg-red-50;
+  }
+  .btn > .material-icons {
+    font-size: 20px;
+    line-height: 1;
+  }
+  .btn-sm > .material-icons {
+    font-size: 16px;
+  }
+}
+
 body {
   margin: 0;
   background: #f7f6fb;

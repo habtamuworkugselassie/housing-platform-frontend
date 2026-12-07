@@ -3476,7 +3476,8 @@
     "yearsExperience": "Experience",
     "yearsValue": "{n} years",
     "portfolio": "Portfolio",
-    "download": "Open"
+    "download": "Open",
+    "linkCopiedShort": "Copied"
   },
   "seller": {
     "eyebrow": "Seller console",
@@ -4028,5 +4029,13 @@
     "emptyTitle": "Nothing here yet",
     "emptyText": "Register a company to sell, bid on tenders or post tenders. Buying and ordering works with any account.",
     "accountTitle": "Account"
+  },
+  "accountSheet": {
+    "title": "Sign in or create an account",
+    "subtitle": "Takes a few seconds. Your quote requests and orders are kept under your account.",
+    "subtitleOrder": "Create an account in seconds or sign in, then complete your order.",
+    "subtitleTender": "Sign in with your company account to see your eligibility and submit a bid.",
+    "orderIntro": "You are ordering {title}.",
+    "signInToBid": "Sign in to bid"
   }
 }

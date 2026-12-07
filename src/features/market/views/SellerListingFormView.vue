@@ -191,7 +191,7 @@
               <h2 class="text-lg font-bold">{{ isService ? $t('seller.sectionDrawings') : $t('seller.sectionDocuments') }}</h2>
               <p class="text-sm text-gray-500">{{ isService ? $t('seller.sectionDrawingsHint') : $t('seller.sectionDocumentsHint') }}</p>
             </div>
-            <label class="cursor-pointer rounded-full border border-gray-300 px-4 py-1.5 text-xs font-semibold hover:bg-gray-50">
+            <label class="cursor-pointer btn btn-outline btn-sm">
               {{ uploadingDocs ? $t('admin.outreach.uploading') : $t('seller.addDocuments') }}
               <input type="file" :accept="DOC_ACCEPT" multiple class="hidden" :disabled="uploadingDocs" data-testid="doc-input" @change="uploadDocuments" />
             </label>
@@ -211,7 +211,7 @@
         <section v-if="existing" class="rounded-2xl border border-gray-200 bg-white p-5 sm:p-6" data-testid="images">
           <div class="flex items-center justify-between gap-3">
             <h2 class="text-lg font-bold">{{ $t('seller.sectionImages') }}</h2>
-            <label class="cursor-pointer rounded-full border border-gray-300 px-4 py-1.5 text-xs font-semibold hover:bg-gray-50">
+            <label class="cursor-pointer btn btn-outline btn-sm">
               {{ uploading ? $t('admin.outreach.uploading') : $t('seller.addImages') }}
               <input type="file" accept="image/*" multiple class="hidden" :disabled="uploading" @change="upload" />
             </label>
@@ -227,8 +227,8 @@
         <p v-else class="text-xs text-gray-500">{{ $t('seller.imagesAfterSave') }}</p>
 
         <div class="flex flex-wrap gap-3">
-          <button type="submit" class="rounded-full border border-gray-300 bg-white px-5 py-2.5 text-sm font-semibold hover:bg-gray-50" :disabled="saving" data-testid="save-draft">{{ $t('seller.saveDraft') }}</button>
-          <button type="button" class="rounded-full bg-primary-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-primary-700 disabled:opacity-50" :disabled="saving" data-testid="save-publish" @click="save(true)">{{ $t('seller.saveAndPublish') }}</button>
+          <button type="submit" class="btn btn-outline" :disabled="saving" data-testid="save-draft">{{ $t('seller.saveDraft') }}</button>
+          <button type="button" class="btn btn-primary" :disabled="saving" data-testid="save-publish" @click="save(true)">{{ $t('seller.saveAndPublish') }}</button>
         </div>
       </form>
     </div>

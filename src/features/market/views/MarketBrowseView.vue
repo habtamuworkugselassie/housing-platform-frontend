@@ -102,13 +102,13 @@
             <span class="material-icons !text-5xl text-gray-300" aria-hidden="true">search_off</span>
             <p class="mt-3 font-semibold">{{ $t('market.empty') }}</p>
             <p class="mt-1 text-sm text-gray-500">{{ $t('market.emptyHint') }}</p>
-            <router-link v-if="authStore.isAuthenticated" :to="localized('/seller/listings/new')" class="mt-4 inline-block rounded-full bg-primary-600 px-5 py-2 text-sm font-bold text-white">{{ $t('market.addYours') }}</router-link>
+            <router-link v-if="authStore.isAuthenticated" :to="localized('/seller/listings/new')" class="mt-4 inline-block btn btn-primary">{{ $t('market.addYours') }}</router-link>
           </div>
 
           <nav v-if="page.totalPages > 1" class="mt-6 flex items-center justify-center gap-2" :aria-label="$t('common.pagination')">
-            <button type="button" class="rounded-full border border-gray-300 px-3 py-1.5 text-sm disabled:opacity-40" :disabled="page.number === 0" @click="goTo(page.number - 1)">‹</button>
+            <button type="button" class="btn btn-outline btn-sm" :disabled="page.number === 0" @click="goTo(page.number - 1)">‹</button>
             <span class="text-sm text-gray-600">{{ page.number + 1 }} / {{ page.totalPages }}</span>
-            <button type="button" class="rounded-full border border-gray-300 px-3 py-1.5 text-sm disabled:opacity-40" :disabled="page.number + 1 >= page.totalPages" @click="goTo(page.number + 1)">›</button>
+            <button type="button" class="btn btn-outline btn-sm" :disabled="page.number + 1 >= page.totalPages" @click="goTo(page.number + 1)">›</button>
           </nav>
         </div>
       </div>

@@ -3,7 +3,7 @@
     <div class="mx-auto max-w-7xl px-3 py-6 sm:px-4 sm:py-8 lg:px-8">
       <PageHeader :eyebrow="$t('marketplace.eyebrow')" :title="$t('market.compareTitle')" :subtitle="data ? name(data.category) : $t('market.compareSubtitle')">
         <template #aside>
-          <button v-if="data" type="button" class="rounded-full border border-gray-300 bg-white px-4 py-2 text-sm font-semibold hover:bg-gray-50" @click="share">{{ $t('market.share') }}</button>
+          <button v-if="data" type="button" class="btn btn-outline" @click="share"><span class="material-icons" aria-hidden="true">ios_share</span>{{ $t('market.share') }}</button>
         </template>
       </PageHeader>
 

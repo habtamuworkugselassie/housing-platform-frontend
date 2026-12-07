@@ -3,7 +3,7 @@
     <div class="mx-auto max-w-6xl space-y-6">
       <WorkspaceNav active="listings" :title="$t('seller.title')" :subtitle="$t('seller.subtitle')" />
       <div class="flex justify-end">
-        <router-link :to="localized('/seller/listings/new')" class="rounded-full bg-primary-600 px-5 py-2.5 text-center text-sm font-bold text-white hover:bg-primary-700" data-testid="new-listing">{{ $t('seller.newListing') }}</router-link>
+        <router-link :to="localized('/seller/listings/new')" class="btn btn-primary" data-testid="new-listing">{{ $t('seller.newListing') }}</router-link>
       </div>
 
       <p v-if="notice" class="rounded-xl bg-green-50 px-4 py-3 text-sm font-medium text-green-800" data-testid="notice">{{ notice }}</p>
@@ -32,7 +32,7 @@
           <input v-model.number="bulk.percent" type="number" step="0.5" :placeholder="$t('seller.percentChange')" class="w-32 rounded-lg border border-gray-300 px-3 py-1.5 text-sm" />
           <span class="text-xs text-gray-500">{{ $t('common.or') }}</span>
           <input v-model.number="bulk.unitPrice" type="number" min="1" :placeholder="$t('seller.newPrice')" class="w-32 rounded-lg border border-gray-300 px-3 py-1.5 text-sm" />
-          <button type="button" class="rounded-full bg-primary-600 px-4 py-1.5 text-xs font-bold text-white disabled:opacity-50" :disabled="busy || (!bulk.percent && !bulk.unitPrice)" data-testid="bulk-apply" @click="applyBulk">{{ $t('seller.applyPrices') }}</button>
+          <button type="button" class="btn btn-primary btn-sm" :disabled="busy || (!bulk.percent && !bulk.unitPrice)" data-testid="bulk-apply" @click="applyBulk">{{ $t('seller.applyPrices') }}</button>
           <button type="button" class="text-xs font-semibold text-gray-600 hover:underline" @click="selected = new Set()">{{ $t('admin.reservations.clearSelection') }}</button>
         </div>
 
@@ -53,9 +53,9 @@
               <span class="text-xs text-gray-500">{{ $t('market.sellerStats', { views: l.viewCount, enquiries: l.enquiryCount }) }}</span>
             </div>
             <div class="mt-3 flex flex-wrap gap-2">
-              <button v-if="l.status === 'PUBLISHED' || l.status === 'PENDING_REVIEW'" type="button" class="rounded-full border border-gray-300 px-3 py-1.5 text-xs font-semibold" :disabled="busy" @click="pause(l)">{{ $t('seller.pause') }}</button>
-              <button v-else-if="l.status !== 'ARCHIVED'" type="button" class="rounded-full bg-primary-600 px-3 py-1.5 text-xs font-bold text-white" :disabled="busy" @click="publish(l)">{{ $t('seller.publish') }}</button>
-              <router-link v-if="l.status === 'PUBLISHED'" :to="localized(`/marketplace/listings/${l.slug}`)" class="rounded-full border border-gray-300 px-3 py-1.5 text-xs font-semibold">{{ $t('seller.view') }}</router-link>
+              <button v-if="l.status === 'PUBLISHED' || l.status === 'PENDING_REVIEW'" type="button" class="btn btn-outline btn-sm" :disabled="busy" @click="pause(l)">{{ $t('seller.pause') }}</button>
+              <button v-else-if="l.status !== 'ARCHIVED'" type="button" class="btn btn-primary btn-sm" :disabled="busy" @click="publish(l)">{{ $t('seller.publish') }}</button>
+              <router-link v-if="l.status === 'PUBLISHED'" :to="localized(`/marketplace/listings/${l.slug}`)" class="btn btn-outline btn-sm">{{ $t('seller.view') }}</router-link>
               <button v-if="l.status !== 'ARCHIVED'" type="button" class="ms-auto rounded-full px-2 py-1.5 text-xs text-gray-500 hover:text-red-600" :disabled="busy" @click="archive(l)">{{ $t('seller.archive') }}</button>
             </div>
           </li>
@@ -94,9 +94,9 @@
                 <td class="p-3 text-xs text-gray-500">{{ $t('market.sellerStats', { views: l.viewCount, enquiries: l.enquiryCount }) }}</td>
                 <td class="p-3 text-right">
                   <div class="flex justify-end gap-1">
-                    <button v-if="l.status === 'PUBLISHED' || l.status === 'PENDING_REVIEW'" type="button" class="rounded-full border border-gray-300 px-3 py-1 text-xs font-semibold hover:bg-gray-50" :disabled="busy" @click="pause(l)">{{ $t('seller.pause') }}</button>
-                    <button v-else-if="l.status !== 'ARCHIVED'" type="button" class="rounded-full bg-primary-600 px-3 py-1 text-xs font-bold text-white hover:bg-primary-700" :disabled="busy" :data-testid="`publish-${l.id}`" @click="publish(l)">{{ $t('seller.publish') }}</button>
-                    <router-link v-if="l.status === 'PUBLISHED'" :to="localized(`/marketplace/listings/${l.slug}`)" class="rounded-full border border-gray-300 px-3 py-1 text-xs font-semibold hover:bg-gray-50">{{ $t('seller.view') }}</router-link>
+                    <button v-if="l.status === 'PUBLISHED' || l.status === 'PENDING_REVIEW'" type="button" class="btn btn-outline btn-sm" :disabled="busy" @click="pause(l)">{{ $t('seller.pause') }}</button>
+                    <button v-else-if="l.status !== 'ARCHIVED'" type="button" class="btn btn-primary btn-sm" :disabled="busy" :data-testid="`publish-${l.id}`" @click="publish(l)">{{ $t('seller.publish') }}</button>
+                    <router-link v-if="l.status === 'PUBLISHED'" :to="localized(`/marketplace/listings/${l.slug}`)" class="btn btn-outline btn-sm">{{ $t('seller.view') }}</router-link>
                     <button v-if="l.status !== 'ARCHIVED'" type="button" class="rounded-full px-2 py-1 text-xs text-gray-500 hover:text-red-600" :aria-label="$t('seller.archive')" :disabled="busy" @click="archive(l)">✕</button>
                   </div>
                 </td>

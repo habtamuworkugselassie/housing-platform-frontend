@@ -62,7 +62,7 @@
               </tbody>
             </table>
             <div class="mt-2 flex items-center justify-between">
-              <button type="button" class="rounded-full border border-gray-300 px-3 py-1 text-xs font-semibold" @click="form.items.push({ description: '', unit: '', quantity: null, unitPrice: null })">{{ $t('bids.addLine') }}</button>
+              <button type="button" class="btn btn-outline btn-sm" @click="form.items.push({ description: '', unit: '', quantity: null, unitPrice: null })">{{ $t('bids.addLine') }}</button>
               <p class="text-sm">{{ $t('bids.itemsTotal') }}: <strong>{{ money(itemsTotal, tender.currency) }}</strong> <button v-if="itemsTotal && itemsTotal !== form.totalAmount" type="button" class="ms-2 text-xs font-semibold text-primary-700 hover:underline" @click="form.totalAmount = itemsTotal">{{ $t('bids.useAsTotal') }}</button></p>
             </div>
           </section>
@@ -91,9 +91,9 @@
           <div class="flex flex-wrap items-center justify-between gap-2">
             <p class="text-xs text-gray-500" data-testid="autosave">{{ saved ? $t('bids.savedAt', { time: saved }) : $t('bids.notSaved') }}</p>
             <div class="flex gap-2">
-              <button type="button" class="rounded-full border border-gray-300 bg-white px-4 py-2 text-sm font-semibold disabled:opacity-50" :disabled="busy" data-testid="save-draft" @click="saveDraft">{{ $t('bids.saveDraft') }}</button>
+              <button type="button" class="btn btn-outline disabled:opacity-50" :disabled="busy" data-testid="save-draft" @click="saveDraft">{{ $t('bids.saveDraft') }}</button>
               <button v-if="step < steps.length - 1" type="button" class="rounded-full bg-gray-800 px-4 py-2 text-sm font-bold text-white" @click="step++">{{ $t('common.next') }}</button>
-              <button v-else type="submit" class="rounded-full bg-primary-600 px-5 py-2 text-sm font-bold text-white hover:bg-primary-700 disabled:opacity-50" :disabled="busy" data-testid="submit-bid">{{ bid?.submittedAt ? $t('bids.resubmit') : $t('bids.submit') }}</button>
+              <button v-else type="submit" class="btn btn-primary" :disabled="busy" data-testid="submit-bid">{{ bid?.submittedAt ? $t('bids.resubmit') : $t('bids.submit') }}</button>
             </div>
           </div>
         </form>

@@ -3,7 +3,7 @@
     <div class="mx-auto max-w-7xl px-3 py-6 sm:px-4 sm:py-8 lg:px-8">
       <PageHeader :eyebrow="$t('marketplace.eyebrow')" :title="$t('tender.boardTitle')" :subtitle="$t('tender.boardSubtitle')">
         <template #aside>
-          <router-link :to="localized('/developer/tenders/new')" class="rounded-full bg-primary-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-primary-700">{{ $t('tender.postTender') }}</router-link>
+          <router-link :to="localized('/developer/tenders/new')" class="btn btn-primary">{{ $t('tender.postTender') }}</router-link>
         </template>
       </PageHeader>
 
@@ -26,7 +26,7 @@
           <option value="UNDER_EVALUATION">{{ $t('tender.status.UNDER_EVALUATION') }}</option>
           <option value="AWARDED">{{ $t('tender.status.AWARDED') }}</option>
         </select>
-        <button type="submit" class="rounded-full bg-primary-600 px-4 py-2 text-sm font-bold text-white">{{ $t('common.search') }}</button>
+        <button type="submit" class="btn btn-primary">{{ $t('common.search') }}</button>
       </form>
 
       <div v-if="loading" class="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3"><div v-for="i in 6" :key="i" class="h-52 animate-pulse rounded-2xl bg-white" /></div>
@@ -39,9 +39,9 @@
         <TenderCard v-for="t in rows" :key="t.id" :tender="t" :to="localized(`/marketplace/tenders/${t.reference}`)" />
       </div>
       <div v-if="totalPages > 1" class="mt-6 flex justify-center gap-2">
-        <button type="button" class="rounded-full border border-gray-300 bg-white px-4 py-1.5 text-sm" :disabled="page === 0" @click="go(page - 1)">‹</button>
+        <button type="button" class="btn btn-outline btn-sm" :disabled="page === 0" @click="go(page - 1)">‹</button>
         <span class="px-2 py-1.5 text-sm text-gray-600">{{ page + 1 }} / {{ totalPages }}</span>
-        <button type="button" class="rounded-full border border-gray-300 bg-white px-4 py-1.5 text-sm" :disabled="page >= totalPages - 1" @click="go(page + 1)">›</button>
+        <button type="button" class="btn btn-outline btn-sm" :disabled="page >= totalPages - 1" @click="go(page + 1)">›</button>
       </div>
     </div>
   </div>
