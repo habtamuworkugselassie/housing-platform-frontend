@@ -1,15 +1,15 @@
 <template>
-  <WorkspaceLayout active="messages" tone="dark">
-    <div class="min-h-screen bg-violet-950 px-4 py-6 text-white sm:px-6 lg:px-8">
+  <WorkspaceLayout active="messages">
+    <div class="px-0 py-0 text-gray-900">
       <div class="mx-auto max-w-6xl">
         <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 class="text-2xl font-semibold">Buyer messages</h1>
-            <p class="mt-1 text-sm text-gray-400">Conversations about your assigned property listings.</p>
+            <p class="mt-1 text-sm text-gray-500">Conversations about your assigned property listings.</p>
           </div>
           <button
             type="button"
-            class="rounded-lg border border-white/20 px-3 py-2 text-sm text-gray-200 hover:border-primary-400 hover:text-primary-400"
+            class="rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-700 hover:border-primary-500 hover:text-primary-700"
             :disabled="loadingConversations"
             @click="loadConversations"
           >
@@ -17,43 +17,43 @@
           </button>
         </div>
 
-        <p v-if="error" class="mb-4 rounded-lg border border-red-500/40 bg-red-950/40 p-3 text-sm text-red-200">
+        <p v-if="error" class="mb-4 rounded-lg border border-red-500/40 bg-red-950/40 p-3 text-sm text-red-700">
           {{ error }}
         </p>
 
-        <div class="grid min-h-[560px] overflow-hidden rounded-xl border border-white/10 bg-zinc-900 shadow-xl lg:grid-cols-[320px_1fr]">
-          <aside class="border-b border-white/10 lg:border-b-0 lg:border-r">
-            <div class="border-b border-white/10 px-4 py-3 text-sm font-medium text-gray-300">Conversations</div>
-            <div v-if="loadingConversations" class="p-4 text-sm text-gray-400">Loading messages…</div>
-            <div v-else-if="conversations.length === 0" class="p-4 text-sm text-gray-400">
+        <div class="grid min-h-[560px] overflow-hidden rounded-xl border border-gray-200 bg-white shadow-xl lg:grid-cols-[320px_1fr]">
+          <aside class="border-b border-gray-200 lg:border-b-0 lg:border-r">
+            <div class="border-b border-gray-200 px-4 py-3 text-sm font-medium text-gray-600">Conversations</div>
+            <div v-if="loadingConversations" class="p-4 text-sm text-gray-500">Loading messages…</div>
+            <div v-else-if="conversations.length === 0" class="p-4 text-sm text-gray-500">
               No buyer messages yet.
             </div>
             <button
               v-for="conversation in conversations"
               :key="conversation.id"
               type="button"
-              class="w-full border-b border-white/5 px-4 py-3 text-left transition hover:bg-white/5"
-              :class="selectedConversation?.id === conversation.id ? 'bg-violet-950/30' : ''"
+              class="w-full border-b border-gray-100 px-4 py-3 text-left transition hover:bg-white"
+              :class="selectedConversation?.id === conversation.id ? 'bg-primary-50' : ''"
               @click="selectConversation(conversation)"
             >
               <div class="flex items-center justify-between gap-2">
-                <span class="truncate font-medium text-white">{{ conversation.buyerName }}</span>
+                <span class="truncate font-medium text-gray-900">{{ conversation.buyerName }}</span>
                 <span class="shrink-0 text-xs text-gray-500">{{ formatDate(conversation.updatedAt) }}</span>
               </div>
-              <p class="mt-1 truncate text-xs text-gray-400">{{ conversation.propertyTitle }}</p>
+              <p class="mt-1 truncate text-xs text-gray-500">{{ conversation.propertyTitle }}</p>
             </button>
           </aside>
 
           <section class="flex min-h-[420px] flex-col">
             <template v-if="selectedConversation">
-              <header class="border-b border-white/10 px-5 py-4">
-                <p class="font-medium text-white">{{ selectedConversation.buyerName }}</p>
-                <p class="mt-1 text-sm text-gray-400">Regarding: {{ selectedConversation.propertyTitle }}</p>
+              <header class="border-b border-gray-200 px-5 py-4">
+                <p class="font-medium text-gray-900">{{ selectedConversation.buyerName }}</p>
+                <p class="mt-1 text-sm text-gray-500">Regarding: {{ selectedConversation.propertyTitle }}</p>
               </header>
 
               <div ref="messageList" class="flex-1 space-y-3 overflow-y-auto p-5">
-                <p v-if="loadingMessages" class="text-sm text-gray-400">Loading conversation…</p>
-                <p v-else-if="messages.length === 0" class="text-sm text-gray-400">No messages in this conversation.</p>
+                <p v-if="loadingMessages" class="text-sm text-gray-500">Loading conversation…</p>
+                <p v-else-if="messages.length === 0" class="text-sm text-gray-500">No messages in this conversation.</p>
                 <div
                   v-for="message in messages"
                   :key="message.id"
@@ -62,7 +62,7 @@
                 >
                   <div
                     class="max-w-[85%] rounded-2xl px-4 py-3 text-sm sm:max-w-[70%]"
-                    :class="isMine(message) ? 'bg-black text-zinc-900' : 'bg-white/10 text-white'"
+                    :class="isMine(message) ? 'bg-black text-zinc-900' : 'bg-gray-100 text-gray-900'"
                   >
                     <p class="mb-1 text-xs opacity-70">{{ message.senderName }}</p>
                     <p class="whitespace-pre-wrap">{{ message.message }}</p>
@@ -71,14 +71,14 @@
                 </div>
               </div>
 
-              <form class="border-t border-white/10 p-4" @submit.prevent="sendMessage">
+              <form class="border-t border-gray-200 p-4" @submit.prevent="sendMessage">
                 <div class="flex gap-3">
                   <textarea
                     v-model="draft"
                     rows="2"
                     maxlength="4000"
                     placeholder="Write a reply…"
-                    class="min-h-[48px] flex-1 resize-none rounded-lg border border-white/20 bg-white/5 px-3 py-2 text-sm text-white placeholder:text-gray-500 focus:border-primary-400 focus:outline-none"
+                    class="min-h-[48px] flex-1 resize-none rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-500 focus:border-primary-400 focus:outline-none"
                   />
                   <button
                     type="submit"
@@ -90,7 +90,7 @@
                 </div>
               </form>
             </template>
-            <div v-else class="flex flex-1 items-center justify-center p-8 text-center text-sm text-gray-400">
+            <div v-else class="flex flex-1 items-center justify-center p-8 text-center text-sm text-gray-500">
               Select a buyer conversation to read and reply.
             </div>
           </section>

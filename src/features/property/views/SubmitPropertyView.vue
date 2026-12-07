@@ -1,14 +1,14 @@
 <template>
-  <WorkspaceLayout active="submitProperty" tone="dark">
-    <div class="max-w-4xl mx-auto px-3 sm:px-4 lg:px-8 py-6 sm:py-8 lg:py-12 text-white">
-      <div class="bg-zinc-900 border border-white/10 shadow rounded-lg p-4 sm:p-6 lg:p-8 text-white">
+  <WorkspaceLayout active="submitProperty">
+    <div class="max-w-4xl mx-auto px-3 sm:px-4 lg:px-8 py-6 sm:py-8 lg:py-12 text-gray-900">
+      <div class="bg-white border border-gray-200 shadow rounded-lg p-4 sm:p-6 lg:p-8 text-gray-900">
         <h2 class="text-xl sm:text-2xl font-bold text-gray-900 mb-4 sm:mb-6">{{ $t('submitProperty.title') }}</h2>
       
-        <div v-if="!agent" class="mb-6 rounded-md bg-violet-950 p-4">
-          <div class="text-sm text-white">
+        <div v-if="!agent" class="mb-6 rounded-md bg-white p-4">
+          <div class="text-sm text-gray-900">
             {{ $t('submitProperty.needAgent') }}
           </div>
-          <router-link to="/register-agent" class="mt-2 inline-block text-sm font-medium text-white hover:text-primary-400">
+          <router-link to="/register-agent" class="mt-2 inline-block text-sm font-medium text-gray-900 hover:text-primary-700">
             {{ $t('submitProperty.registerAsAgent') }} →
           </router-link>
         </div>
@@ -131,22 +131,22 @@
                 </div>
               </div>
 
-              <div class="sm:col-span-2 border border-white/10 rounded-lg p-4 space-y-3">
+              <div class="sm:col-span-2 border border-gray-200 rounded-lg p-4 space-y-3">
                 <div class="flex items-center justify-between gap-3">
                   <div>
                     <h3 class="text-sm font-semibold text-gray-100">Property Credit Offers (optional)</h3>
-                    <p class="text-xs text-gray-400">Add one or more banks and the percentage covered by each loan offer.</p>
+                    <p class="text-xs text-gray-500">Add one or more banks and the percentage covered by each loan offer.</p>
                   </div>
                   <button
                     type="button"
                     @click="addCreditOfferRow"
                     :disabled="!approvedBanks.length"
-                    class="px-3 py-1.5 rounded-md border border-white/20 text-xs text-gray-200 hover:bg-white/10 disabled:opacity-50 disabled:cursor-not-allowed"
+                    class="px-3 py-1.5 rounded-md border border-gray-300 text-xs text-gray-700 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     Add Offer
                   </button>
                 </div>
-                <p v-if="!approvedBanks.length" class="text-xs text-white">
+                <p v-if="!approvedBanks.length" class="text-xs text-gray-900">
                   No approved banks are currently available. You can submit the property and add offers later.
                 </p>
                 <div
@@ -158,7 +158,7 @@
                     <label class="block text-xs font-medium text-gray-500 mb-1">Bank</label>
                     <select
                       v-model="offer.bankId"
-                      class="block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 bg-zinc-900 text-white focus:outline-none focus:ring-primary-500 focus:border-primary-500"
+                      class="block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 bg-white text-gray-900 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
                     >
                       <option value="">Select bank</option>
                       <option v-for="bank in approvedBanks" :key="bank.id" :value="bank.id">
@@ -174,7 +174,7 @@
                       min="0.01"
                       max="100"
                       step="0.01"
-                      class="block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 bg-zinc-900 text-white focus:outline-none focus:ring-primary-500 focus:border-primary-500"
+                      class="block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 bg-white text-gray-900 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
                     />
                   </div>
                   <button
@@ -368,7 +368,7 @@
                   id="property-file-upload"
                 />
                 <label for="property-file-upload" class="cursor-pointer flex flex-col items-center justify-center">
-                  <svg class="w-12 h-12 text-gray-400 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <svg class="w-12 h-12 text-gray-500 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
                   </svg>
                   <span class="text-sm text-gray-600 mb-1">Click to upload photos or videos</span>
@@ -392,7 +392,7 @@
                     </button>
                   </div>
                   <div v-else class="relative bg-gray-100 rounded border border-gray-300 h-24 flex items-center justify-center">
-                    <svg class="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg class="w-8 h-8 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
                     </svg>
                     <button
@@ -423,7 +423,7 @@
             <button
               type="submit"
               :disabled="loading"
-              class="w-full flex justify-center py-2 px-4 border border-transparent rounded-md text-sm font-medium bg-white text-black hover:bg-primary-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-zinc-900 focus:ring-primary-400 disabled:opacity-50"
+              class="w-full flex justify-center py-2 px-4 border border-transparent rounded-md text-sm font-medium bg-primary-600 text-gray-900 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-zinc-900 focus:ring-primary-500 disabled:opacity-50"
             >
               <span v-if="loading">{{ $t('submitProperty.submitting') }}</span>
               <span v-else>{{ $t('submitProperty.submitProperty') }}</span>

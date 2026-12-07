@@ -4,7 +4,7 @@
       <li v-for="(crumb, i) in crumbs" :key="crumb.name + i" class="flex items-center gap-x-1.5">
         <span v-if="i > 0" class="select-none text-gray-400" aria-hidden="true">/</span>
         <router-link
-          v-if="crumb.path && i < crumbs.length - 1"
+          v-if="crumb.path && i < crumbs.length - 1 && !framed"
           :to="crumb.path"
           class="rounded px-1 py-1.5 hover:text-primary-600 hover:underline"
         >
@@ -20,6 +20,8 @@
 </template>
 
 <script setup>
+import { computed } from 'vue'
+import { useRoute } from 'vue-router'
 /**
  * The visible half of a breadcrumb trail. It takes the same `[{ name, path }]`
  * array that `setBreadcrumbJsonLd` emits as BreadcrumbList, so the markup a person
@@ -32,4 +34,9 @@ defineProps({
     default: () => []
   }
 })
+
+// Inside the company portal the trail would lead to public marketplace pages; keep it as plain
+// context there so no link leaves the portal.
+const route = useRoute()
+const framed = computed(() => Boolean(route?.meta?.frame))
 </script>
