@@ -4202,6 +4202,22 @@
     "up": "ጨምረዋል",
     "down": "ቀንሰዋል",
     "projectCardHint": "የፕሮጀክቱን ቁሳቁሶች ከገበያው ካታሎግ ይተምኑና የዋጋ ለውጦችን ይከታተሉ።",
-    "price": "ዋጋ"
+    "price": "ዋጋ",
+    "orderFromSuppliers": "ከአቅራቢዎች እዘዝ",
+    "orderTitle": "ከአቅራቢዎች እዘዝ",
+    "orderHint": "የተያያዙ መስመሮች ከየአቅራቢዎቻቸው ይታዘዛሉ፤ ለእያንዳንዱ አቅራቢ አንድ ትዕዛዝ፣ ወደ ፕሮጀክቱ ቦታ ይደርሳል።",
+    "leftToOrder": "ለማዘዝ የቀረ {n} {unit}",
+    "orderSummary": "{n} መስመሮች · {suppliers} አቅራቢዎች",
+    "placeOrders": "{n} ትዕዛዞችን ላክ",
+    "ordersPlaced": "{n} ትዕዛዞች ለአቅራቢዎች ተልከዋል።",
+    "progress": "የታዘዘ {ordered} · የደረሰ {delivered} ከ{total} {unit}"
+  },
+  "projectOrders": {
+    "title": "የአቅራቢ ትዕዛዞች",
+    "subtitle": "ለዚህ ፕሮጀክት ከገበያ አቅራቢዎች የታዘዘው ሁሉ።",
+    "orderMore": "ቁሳቁስ እዘዝ",
+    "emptyTitle": "እስካሁን የአቅራቢ ትዕዛዝ የለም",
+    "emptyText": "የብዛት ዝርዝሩን ከፍተው የተያያዙ ቁሳቁሶችን በአንድ ደረጃ ያዝዙ።",
+    "forProject": "ፕሮጀክት፦ {name}"
   }
 }

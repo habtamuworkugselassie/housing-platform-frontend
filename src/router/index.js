@@ -594,6 +594,12 @@ const routes = [
     meta: { requiresAuth: true, noindex: true, hideLayout: true }
   },
   {
+    path: '/construction/projects/:id/orders',
+    name: 'ConstructionProjectOrders',
+    component: () => import('@/features/construction/views/ProjectOrdersView.vue'),
+    meta: { requiresAuth: true, noindex: true, hideLayout: true }
+  },
+  {
     path: '/construction/projects/:id/boq',
     name: 'ConstructionBoQ',
     component: () => import('@/features/construction/views/ConstructionBoQView.vue'),

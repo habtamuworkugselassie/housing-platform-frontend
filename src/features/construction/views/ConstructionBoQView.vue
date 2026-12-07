@@ -110,7 +110,15 @@
           </div>
           <p class="mt-3 text-2xl font-extrabold text-primary-800">{{ money(b.totalEstimatedCost, currency) }}</p>
           <p v-if="driftTotal(b) !== 0" class="mt-1 text-xs font-semibold" :class="driftTotal(b) > 0 ? 'text-amber-700' : 'text-green-700'" data-testid="bill-drift">{{ $t('boq.driftTotal', { amount: money(Math.abs(driftTotal(b)), currency), direction: driftTotal(b) > 0 ? $t('boq.up') : $t('boq.down') }) }}</p>
-          <div class="mt-4 flex gap-2">
+          <ul v-if="b.items.some((i) => i.listingId)" class="mt-3 space-y-1.5" :data-testid="`progress-${b.id}`">
+            <li v-for="i in b.items.filter((x) => x.listingId)" :key="i.id" class="text-xs text-gray-600">
+              <div class="flex justify-between gap-2"><span class="truncate font-semibold text-gray-800">{{ i.itemName }}</span><span class="shrink-0">{{ $t('boq.progress', { ordered: Number(i.orderedQuantity || 0), delivered: Number(i.deliveredQuantity || 0), total: i.quantity, unit: i.unit }) }}</span></div>
+              <div class="mt-1 h-1.5 overflow-hidden rounded-full bg-gray-100"><div class="h-full bg-primary-500" :style="{ width: pct(i) + '%' }"></div></div>
+            </li>
+          </ul>
+          <div class="mt-4 flex flex-wrap gap-2">
+            <button v-if="orderable(b).length" type="button" class="btn btn-primary btn-sm" :data-testid="`order-${b.id}`" @click="ordering = b"><span class="material-icons" aria-hidden="true">local_shipping</span>{{ $t('boq.orderFromSuppliers') }}</button>
+            <router-link :to="`/construction/projects/${projectId}/orders`" class="btn btn-outline btn-sm"><span class="material-icons" aria-hidden="true">receipt_long</span>{{ $t('projectOrders.title') }}</router-link>
             <button type="button" class="btn btn-outline btn-sm" :data-testid="`edit-${b.id}`" @click="startEdit(b)"><span class="material-icons" aria-hidden="true">edit</span>{{ $t('common.edit') }}</button>
             <button type="button" class="btn btn-danger btn-sm" @click="remove(b)"><span class="material-icons" aria-hidden="true">delete_outline</span>{{ $t('common.delete') }}</button>
           </div>
@@ -119,6 +127,7 @@
     </div>
 
     <CataloguePickerSheet v-if="pickerOpen" @close="pickerOpen = false" @pick="onPick" />
+    <BoqOrderSheet v-if="ordering" :bill="ordering" :project="project" @close="ordering = null" @placed="onPlaced" />
   </WorkspaceLayout>
 </template>
 
@@ -130,6 +139,7 @@ import { useI18n } from 'vue-i18n'
 import { boqApi, constructionApi } from '../api/construction.api'
 import { money } from '@/features/market/api/market.api'
 import CataloguePickerSheet from '../components/CataloguePickerSheet.vue'
+import BoqOrderSheet from '../components/BoqOrderSheet.vue'
 
 const route = useRoute()
 const { t } = useI18n()
@@ -143,6 +153,7 @@ const error = ref('')
 const notice = ref('')
 const editing = ref(null)
 const pickerOpen = ref(false)
+const ordering = ref(null)
 const pickerTarget = ref(null)
 const form = reactive({ name: '', description: '', items: [] })
 let keySeq = 0
@@ -161,6 +172,21 @@ function drift(l) {
 }
 function driftTotal(b) {
   return b.items.reduce((s, l) => s + (drift(l) || 0) * (Number(l.quantity) || 0), 0)
+}
+/** Lines of the bill that are linked to a listing and still have quantity left to order. */
+function orderable(b) {
+  return b.items.filter((i) => i.listingId && i.listingAvailable !== false && remaining(i) > 0)
+}
+function remaining(i) {
+  return Math.round((Number(i.quantity) - Number(i.orderedQuantity || 0)) * 100) / 100
+}
+function pct(i) {
+  return Math.min(100, Math.round((Number(i.orderedQuantity || 0) / (Number(i.quantity) || 1)) * 100))
+}
+async function onPlaced(n) {
+  ordering.value = null
+  notice.value = t('boq.ordersPlaced', { n })
+  await load()
 }
 function blankLine(extra = {}) {
   return { key: ++keySeq, itemName: '', description: '', unit: '', quantity: null, unitPrice: null, listingId: null, categoryId: null, materialId: null, listingTitle: '', listingSlug: '', sellerName: '', currentUnitPrice: null, listingAvailable: null, ...extra }

@@ -4202,6 +4202,22 @@
     "up": "up",
     "down": "down",
     "projectCardHint": "Price the project's materials from the marketplace catalogue and watch for price changes.",
-    "price": "Price"
+    "price": "Price",
+    "orderFromSuppliers": "Order from suppliers",
+    "orderTitle": "Order from suppliers",
+    "orderHint": "Linked lines are ordered from their suppliers, one order per supplier, delivered to the project site.",
+    "leftToOrder": "{n} {unit} left to order",
+    "orderSummary": "{n} lines · {suppliers} suppliers",
+    "placeOrders": "Place {n} orders",
+    "ordersPlaced": "{n} orders placed with suppliers.",
+    "progress": "Ordered {ordered} · received {delivered} of {total} {unit}"
+  },
+  "projectOrders": {
+    "title": "Supplier orders",
+    "subtitle": "Everything ordered for this project from marketplace suppliers.",
+    "orderMore": "Order materials",
+    "emptyTitle": "No supplier orders yet",
+    "emptyText": "Open the bill of quantities and order its linked materials in one step.",
+    "forProject": "Project: {name}"
   }
 }

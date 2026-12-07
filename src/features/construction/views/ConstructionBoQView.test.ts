@@ -5,7 +5,7 @@ import { createPinia } from 'pinia'
 import { createRouter, createMemoryHistory } from 'vue-router'
 import ConstructionBoQView from './ConstructionBoQView.vue'
 import { boqApi, constructionApi } from '../api/construction.api'
-import { marketApi } from '@/features/market/api/market.api'
+import { marketApi, orderApi } from '@/features/market/api/market.api'
 
 vi.mock('../api/construction.api', async (orig) => {
   const actual = await orig<typeof import('../api/construction.api')>()
@@ -17,7 +17,7 @@ vi.mock('../api/construction.api', async (orig) => {
 })
 vi.mock('@/features/market/api/market.api', async (orig) => {
   const actual = await orig<typeof import('@/features/market/api/market.api')>()
-  return { ...actual, marketApi: { ...actual.marketApi, categories: vi.fn(), search: vi.fn() } }
+  return { ...actual, marketApi: { ...actual.marketApi, categories: vi.fn(), search: vi.fn() }, orderApi: { ...actual.orderApi, fromBoq: vi.fn() } }
 })
 
 const i18n = createI18n({ legacy: false, globalInjection: true, locale: 'en', messages: { en: { boq: { nowPrice: 'Now {price}', driftTotal: '{direction} by {amount}', up: 'up', down: 'down' } } }, missingWarn: false, fallbackWarn: false })
@@ -85,5 +85,25 @@ describe('ConstructionBoQView', () => {
 
     await w.find('[data-testid="edit-b1"]').trigger('click')
     expect(w.find('[data-testid="drift-0"]').text()).toBe('Now ETB 1,380')
+  })
+
+  it('orders linked lines from their suppliers, one order per supplier, within what is left', async () => {
+    const line = (id: string, name: string, seller: string, qty: number, ordered: number) => ({ id, itemName: name, unit: 'bag', quantity: qty, unitPrice: 1000, totalPrice: qty * 1000, listingId: 'l-' + id, listingAvailable: true, sellerName: seller, currentUnitPrice: 1150, orderedQuantity: ordered, deliveredQuantity: 0 })
+    vi.mocked(boqApi.list).mockResolvedValue([{ id: 'b1', name: 'Block C', status: 'DRAFT', totalEstimatedCost: 1, items: [line('i1', 'Cement', 'Derba', 400, 100), line('i2', 'Rebar', 'Habesha Steel', 50, 50), line('i3', 'Sand', 'Habesha Steel', 20, 0)] }] as never)
+    vi.mocked(orderApi.fromBoq).mockResolvedValue({ orders: [{}, {}], total: 1 } as never)
+    const w = await mountView()
+
+    await w.find('[data-testid="order-b1"]').trigger('click')
+    expect(w.find('[data-testid="boq-order-sheet"]').exists()).toBe(true)
+    // fully ordered Rebar is not offered; the other two lines default to what is left
+    expect(w.find('[data-testid="on-i2"]').exists()).toBe(false)
+    expect((w.find('[data-testid="qty-i1"]').element as HTMLInputElement).value).toBe('300')
+    expect(w.find('[data-testid="order-total"]').text()).toContain('368,000')
+
+    await w.find('[data-testid="qty-i1"]').setValue('100')
+    await w.find('[data-testid="place-orders"]').trigger('click')
+    await flushPromises()
+    expect(orderApi.fromBoq).toHaveBeenCalledWith(expect.objectContaining({ boqId: 'b1', paymentMethod: 'ON_DELIVERY', lines: [{ boqItemId: 'i1', quantity: 100 }, { boqItemId: 'i3', quantity: 20 }] }))
+    expect(w.find('[data-testid="boq-order-sheet"]').exists()).toBe(false)
   })
 })
