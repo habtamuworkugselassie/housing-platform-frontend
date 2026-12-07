@@ -602,7 +602,33 @@
     "totalFloorsLabel": "ጠቅላላ ወለሎች",
     "active": "ንቁ",
     "inactive": "ንቁ ያልሆነ",
-    "suspended": "ተቀምጧል"
+    "suspended": "ተቀምጧል",
+    "orgDocs": {
+      "businessRegistration": "የንግድ ምዝገባ",
+      "registrationNumber": "የምዝገባ ቁጥር",
+      "documentUrl": "የሰነድ አገናኝ፣ ወይም ከታች ይስቀሉ",
+      "uploading": "በመስቀል ላይ…",
+      "upload": "ሰነድ ስቀል",
+      "view": "ሰነዱን ይመልከቱ",
+      "license": "ፈቃድ",
+      "licenseNumber": "የፈቃድ ቁጥር",
+      "vatRegistration": "የተ.እ.ታ. ምዝገባ",
+      "vatNumber": "የተ.እ.ታ. ቁጥር",
+      "tinRegistration": "የግብር ከፋይ መለያ (TIN) ምዝገባ",
+      "tinNumber": "የTIN ቁጥር"
+    },
+    "creditOffers": {
+      "title": "የንብረት የብድር አቅርቦቶች",
+      "hint": "ይህን ንብረት ሲያርትዑ አዳዲስ የባንክ አቅርቦቶችን ያክሉ።",
+      "add": "አቅርቦት ጨምር",
+      "noBanks": "አሁን የጸደቀ ባንክ የለም።",
+      "existing": "ነባር አቅርቦቶች",
+      "coverageNa": "ሽፋን አልተቀመጠም",
+      "bank": "ባንክ",
+      "selectBank": "ባንክ ይምረጡ",
+      "coverage": "ሽፋን (%)",
+      "unknownBank": "ያልታወቀ ባንክ"
+    }
   },
   "admin": {
     "accountsTab": "መለያዎች",

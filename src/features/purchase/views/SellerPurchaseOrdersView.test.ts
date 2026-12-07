@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { createPinia } from 'pinia'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createI18n } from 'vue-i18n'
 import SellerPurchaseOrdersView from './SellerPurchaseOrdersView.vue'
@@ -30,7 +31,7 @@ const pageOf = (content: unknown[]) => ({ content, totalElements: content.length
 
 function mountView() {
   return mount(SellerPurchaseOrdersView, {
-    global: { plugins: [i18n], stubs: { RouterLink: { props: ['to'], template: '<a><slot /></a>' } } }
+    global: { plugins: [createPinia(), i18n], stubs: { RouterLink: { props: ['to'], template: '<a><slot /></a>' }, LocaleSwitcher: true, UserDropdown: true } }
   })
 }
 

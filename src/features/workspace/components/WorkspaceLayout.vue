@@ -80,8 +80,8 @@
         </div>
       </header>
 
-      <main class="min-w-0 flex-1 overflow-y-auto bg-admin-bg p-4 text-gray-900 lg:p-6">
-        <div class="mx-auto max-w-7xl space-y-6">
+      <main class="min-w-0 flex-1 overflow-y-auto" :class="tone === 'dark' ? 'portal-dark bg-violet-950 text-white' : 'bg-admin-bg p-4 text-gray-900 lg:p-6'">
+        <div :class="tone === 'dark' ? '' : 'mx-auto max-w-7xl space-y-6'">
           <slot />
         </div>
       </main>
@@ -108,13 +108,15 @@ import { useWorkspaceOrgStore } from '../useWorkspaceOrg'
  * on the organization type and the account's roles; `badges` puts a count beside a section key.
  * Routes that render inside it set `hideLayout` so the public header and footer stay out.
  */
-const props = defineProps({ active: { type: String, default: 'overview' }, badges: { type: Object, default: () => ({}) } })
+/** `tone: 'dark'` keeps a page's own dark canvas (older pages not yet restyled) under the portal chrome. */
+const props = defineProps({ active: { type: String, default: 'overview' }, badges: { type: Object, default: () => ({}) }, tone: { type: String, default: 'light' } })
 const { t, locale } = useI18n()
 const auth = useAuthStore()
 const router = useRouter()
 const route = useRoute()
 const store = useWorkspaceOrgStore()
 const sidebarOpen = ref(false)
+const tone = computed(() => props.tone)
 
 const groups = computed(() => workspaceGroups(auth, t, store.org?.type || null))
 const flat = computed(() => groups.value.flatMap((g) => g.items))
