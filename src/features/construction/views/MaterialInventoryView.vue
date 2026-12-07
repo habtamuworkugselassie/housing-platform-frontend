@@ -424,8 +424,14 @@ const loadInventory = async () => {
       params.category = filters.value.category
     }
 
-    const response = await api.get('/material-inventory', { params })
-    inventory.value = response.data || []
+    // The API lists inventory per project, so gather every project the user can open.
+    const projects = (await api.get('/construction-projects', { params: { size: 100 } })).data?.content || []
+    const lists = await Promise.all(projects.map((pr) => api.get(`/material-inventory/project/${pr.id}`).then((r) => (r.data || []).map((i) => ({ ...i, projectName: i.projectName || pr.name }))).catch(() => [])))
+    const q = (params.search || '').toLowerCase()
+    inventory.value = lists
+      .flat()
+      .map((i) => ({ ...i, quantityOnHand: Number(i.quantity), reorderLevel: Number(i.minimumStockLevel || 0), unitPrice: i.unitCost, currency: 'ETB', location: [i.projectName, i.warehouseLocation].filter(Boolean).join(' · ') }))
+      .filter((i) => !q || (i.materialName || '').toLowerCase().includes(q))
   } catch (err) {
     console.error('Failed to load inventory:', err)
     error.value = err.response?.data?.message || t('construction.failedToLoadInventory')
