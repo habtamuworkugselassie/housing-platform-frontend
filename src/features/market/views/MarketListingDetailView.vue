@@ -92,6 +92,39 @@
                   <p v-if="listing.minOrderQty"><strong>{{ $t('market.minOrder') }}:</strong> {{ listing.minOrderQty }} {{ listing.unit }}</p>
                   <p><strong>{{ $t('market.vat') }}:</strong> {{ listing.vatInclusive ? $t('market.vatIncl') : $t('market.vatExcl') }}</p>
                 </div>
+                <div v-show="activeTab === 'scope'" class="space-y-4 text-sm text-gray-700" data-testid="scope-tab">
+                  <div v-if="listing.scopeOfWork">
+                    <h3 class="text-xs font-semibold uppercase tracking-wide text-gray-500">{{ $t('market.scopeOfWork') }}</h3>
+                    <p class="mt-1 whitespace-pre-line">{{ listing.scopeOfWork }}</p>
+                  </div>
+                  <div v-if="listing.deliverables">
+                    <h3 class="text-xs font-semibold uppercase tracking-wide text-gray-500">{{ $t('market.deliverables') }}</h3>
+                    <p class="mt-1 whitespace-pre-line">{{ listing.deliverables }}</p>
+                  </div>
+                  <dl class="grid gap-3 sm:grid-cols-3">
+                    <div v-if="listing.professionalLicence"><dt class="text-xs font-semibold uppercase tracking-wide text-gray-500">{{ $t('market.professionalLicence') }}</dt><dd class="font-semibold text-gray-900">{{ listing.professionalLicence }}</dd></div>
+                    <div v-if="listing.yearsExperience != null"><dt class="text-xs font-semibold uppercase tracking-wide text-gray-500">{{ $t('market.yearsExperience') }}</dt><dd class="font-semibold text-gray-900">{{ $t('market.yearsValue', { n: listing.yearsExperience }) }}</dd></div>
+                    <div v-if="listing.portfolioUrl"><dt class="text-xs font-semibold uppercase tracking-wide text-gray-500">{{ $t('market.portfolio') }}</dt><dd><a :href="listing.portfolioUrl" target="_blank" rel="noopener" class="font-semibold text-primary-700 hover:underline">{{ portfolioHost }}</a></dd></div>
+                  </dl>
+                </div>
+                <div v-show="activeTab === 'drawings'" data-testid="drawings-tab">
+                  <div v-if="imageDocs.length" class="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                    <a v-for="d in imageDocs" :key="d.id" :href="mediaUrl(d.url)" target="_blank" rel="noopener" class="group overflow-hidden rounded-xl border border-gray-200 bg-gray-50">
+                      <img :src="mediaUrl(d.url)" :alt="d.caption || d.fileName" class="aspect-[4/3] w-full object-cover transition group-hover:scale-105" loading="lazy" />
+                      <p class="truncate px-2 py-1.5 text-xs font-medium text-gray-700">{{ d.caption || d.fileName }}</p>
+                    </a>
+                  </div>
+                  <ul v-if="fileDocs.length" class="mt-3 divide-y divide-gray-100 rounded-xl border border-gray-200">
+                    <li v-for="d in fileDocs" :key="d.id">
+                      <a :href="mediaUrl(d.url)" target="_blank" rel="noopener" class="flex items-center gap-3 px-3 py-2.5 text-sm hover:bg-violet-50">
+                        <span class="material-icons !text-xl text-primary-600" aria-hidden="true">{{ docExt(d) === 'pdf' ? 'picture_as_pdf' : docExt(d) === 'zip' ? 'folder_zip' : 'architecture' }}</span>
+                        <span class="min-w-0 flex-1 truncate font-medium text-gray-900">{{ d.caption || d.fileName }}</span>
+                        <span class="text-xs uppercase text-gray-400">{{ docExt(d) }}</span>
+                        <span class="text-xs font-semibold text-primary-700">{{ $t('market.download') }}</span>
+                      </a>
+                    </li>
+                  </ul>
+                </div>
                 <div v-show="activeTab === 'history'" class="overflow-x-auto">
                   <PriceHistoryChart :points="history" :currency="listing.currency" />
                 </div>
@@ -185,12 +218,37 @@ const specRows = computed(() => {
   if (listing.value.unit) rows.push({ key: '_unit', label: t('market.unit'), value: listing.value.unit })
   return rows
 })
-const tabs = computed(() => [
-  { key: 'specs', label: t('market.tabs.specs') },
-  { key: 'description', label: t('market.tabs.description') },
-  { key: 'delivery', label: listing.value?.kind === 'SERVICE' ? t('market.tabs.coverage') : t('market.tabs.delivery') },
-  { key: 'history', label: t('market.tabs.priceHistory') }
-])
+const documents = computed(() => listing.value?.documents || [])
+const IMAGE_EXT = ['png', 'jpg', 'jpeg', 'webp', 'svg']
+function docExt(d) {
+  const n = d.fileName || ''
+  return n.includes('.') ? n.slice(n.lastIndexOf('.') + 1).toLowerCase() : ''
+}
+const imageDocs = computed(() => documents.value.filter((d) => IMAGE_EXT.includes(docExt(d))))
+const fileDocs = computed(() => documents.value.filter((d) => !IMAGE_EXT.includes(docExt(d))))
+const hasScope = computed(() => {
+  const l = listing.value
+  return Boolean(l && (l.scopeOfWork || l.deliverables || l.professionalLicence || l.yearsExperience != null || l.portfolioUrl))
+})
+const portfolioHost = computed(() => {
+  try {
+    return new URL(listing.value?.portfolioUrl || '').host
+  } catch {
+    return listing.value?.portfolioUrl || ''
+  }
+})
+const tabs = computed(() => {
+  const service = listing.value?.kind === 'SERVICE'
+  const list = [
+    { key: 'specs', label: t('market.tabs.specs') },
+    ...(hasScope.value ? [{ key: 'scope', label: t('market.tabs.scope') }] : []),
+    ...(documents.value.length ? [{ key: 'drawings', label: service ? t('market.tabs.drawings') : t('market.tabs.documents') }] : []),
+    { key: 'description', label: t('market.tabs.description') },
+    { key: 'delivery', label: service ? t('market.tabs.coverage') : t('market.tabs.delivery') },
+    { key: 'history', label: t('market.tabs.priceHistory') }
+  ]
+  return list
+})
 const crumbs = computed(() => [
   { name: t('nav.marketplace'), path: localized('/marketplace') },
   { name: listing.value?.kind === 'SERVICE' ? t('market.services') : t('market.products'), path: localized(listing.value?.kind === 'SERVICE' ? '/marketplace/services' : '/marketplace/products') },

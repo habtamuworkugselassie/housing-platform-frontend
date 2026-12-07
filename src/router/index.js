@@ -193,6 +193,12 @@ const routes = [
     meta: { requiresAuth: true, noindex: true }
   },
   {
+    path: '/admin/market/listings/:id',
+    name: 'AdminMarketListingForm',
+    component: () => import('@/features/market/views/SellerListingFormView.vue'),
+    meta: { requiresAuth: true, requiresAdmin: true, noindex: true, adminListing: true }
+  },
+  {
     path: '/admin/market/orders/:id',
     name: 'AdminMarketOrder',
     component: () => import('@/features/market/views/ProductOrderDetailView.vue'),

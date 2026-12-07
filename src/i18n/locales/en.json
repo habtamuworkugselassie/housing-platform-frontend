@@ -1505,7 +1505,8 @@
       "sampleConfirmAdd": "Add demonstration sellers, products, services, orders and tenders? They are badged as samples and can be removed again here.",
       "sampleConfirmRemove": "Remove all sample marketplace data (sellers, listings, orders, tenders)?",
       "sampleAdded": "Sample data added: {orgs} companies, {listings} listings, {tenders} tenders.",
-      "sampleRemoved": "Sample data removed."
+      "sampleRemoved": "Sample data removed.",
+      "newListing": "New listing"
     }
   },
   "validation": {
@@ -3426,7 +3427,10 @@
       "description": "Description",
       "delivery": "Delivery",
       "coverage": "Coverage",
-      "priceHistory": "Price history"
+      "priceHistory": "Price history",
+      "scope": "Scope and deliverables",
+      "drawings": "Designs and drawings",
+      "documents": "Documents"
     },
     "noSpecs": "No specifications given.",
     "noDescription": "No description yet.",
@@ -3465,12 +3469,19 @@
     "share": "Share",
     "linkCopied": "Link copied",
     "tileTenders": "Construction tenders from developers; eligible contractors are invited automatically.",
-    "tileDirectory": "Developers, banks, contractors, architects and suppliers, with sponsored partners first."
+    "tileDirectory": "Developers, banks, contractors, architects and suppliers, with sponsored partners first.",
+    "scopeOfWork": "Scope of work",
+    "deliverables": "Deliverables",
+    "professionalLicence": "Licence / registration",
+    "yearsExperience": "Experience",
+    "yearsValue": "{n} years",
+    "portfolio": "Portfolio",
+    "download": "Open"
   },
   "seller": {
     "eyebrow": "Seller console",
     "title": "My products and services",
-    "subtitle": "Listings appear on the marketplace once published. Verified companies publish instantly; others are reviewed within a working day.",
+    "subtitle": "Listings appear on the marketplace once published. Sponsored partners publish instantly; everyone else is reviewed by the admin team within a working day.",
     "newListing": "New listing",
     "editListing": "Edit listing",
     "backToListings": "My listings",
@@ -3554,7 +3565,28 @@
       "listings": "My products and services",
       "quotes": "Quote requests",
       "orders": "Orders"
-    }
+    },
+    "backToAdmin": "Marketplace admin",
+    "adminModeHint": "You are entering this listing on behalf of a company. It publishes immediately.",
+    "sectionOrganization": "Company",
+    "sectionOrganizationHint": "The listing is shown under this company's name and profile.",
+    "organizationRequired": "Choose the company this listing belongs to.",
+    "sectionProfessional": "Professional details",
+    "sectionProfessionalHint": "Tell clients what the engagement covers and what they get back. Architects and engineers: add sample designs and drawings below once the listing is saved.",
+    "scopeOfWork": "Scope of work",
+    "scopeOfWorkHint": "e.g. Concept design through municipal permit drawings for villas and apartment blocks",
+    "deliverables": "Deliverables",
+    "deliverablesHint": "e.g. Floor plans, elevations, sections, 3D renders, structural calculations, BoQ",
+    "professionalLicence": "Professional licence / registration no.",
+    "yearsExperience": "Years of experience",
+    "portfolioUrl": "Portfolio website",
+    "sectionDrawings": "Designs and drawings",
+    "sectionDrawingsHint": "Sample plans, elevations, renders, CAD and BIM files. PDF, DWG, DXF, DWF, IFC, RVT, SKP, PLN, ZIP or images, up to 25 MB each.",
+    "sectionDocuments": "Brochures and datasheets",
+    "sectionDocumentsHint": "Datasheets, certificates and brochures. PDF, ZIP or images, up to 25 MB each.",
+    "addDocuments": "Add files",
+    "noDrawings": "No designs or drawings yet. Clients shortlist firms that show their work.",
+    "noDocuments": "No documents yet."
   },
   "orders": {
     "orderNow": "Order now",

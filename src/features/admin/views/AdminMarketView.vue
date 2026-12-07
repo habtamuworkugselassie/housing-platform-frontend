@@ -7,6 +7,7 @@
           <p class="mt-2 text-sm text-admin-subtle">{{ $t('admin.market.subtitle') }}</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
+          <router-link to="/admin/market/listings/new" class="rounded-full bg-gold-400 px-4 py-2 text-sm font-bold text-primary-950" data-testid="new-listing">{{ $t('admin.market.newListing') }}</router-link>
           <button v-if="samplePresent === false" type="button" class="rounded-full border border-admin-line/20 px-4 py-2 text-sm font-semibold text-admin-muted disabled:opacity-50" :disabled="sampleBusy" data-testid="sample-add" @click="sampleSeed">{{ $t('admin.market.sampleAdd') }}</button>
           <button v-else-if="samplePresent === true" type="button" class="rounded-full border border-red-300/40 px-4 py-2 text-sm font-semibold text-red-300 disabled:opacity-50" :disabled="sampleBusy" data-testid="sample-remove" @click="sampleRemove">{{ $t('admin.market.sampleRemove') }}</button>
           <div class="flex gap-2" role="tablist">
@@ -57,6 +58,7 @@
               <button v-if="row.status !== 'PUBLISHED'" type="button" class="rounded-lg bg-gold-400 px-2.5 py-1 text-xs font-semibold text-primary-950" :data-testid="`approve-${row.id}`" @click="approve(row)">{{ $t('admin.market.approve') }}</button>
               <button v-if="row.status === 'PENDING_REVIEW'" type="button" class="rounded-lg border border-admin-line/20 px-2.5 py-1 text-xs font-semibold text-admin-muted" @click="reject(row)">{{ $t('admin.market.reject') }}</button>
               <button type="button" class="rounded-lg border border-admin-line/20 px-2.5 py-1 text-xs font-semibold text-admin-muted" @click="feature(row)">{{ row.featured ? $t('admin.market.unfeature') : $t('admin.market.feature') }}</button>
+              <router-link :to="`/admin/market/listings/${row.id}`" class="rounded-lg border border-admin-line/20 px-2.5 py-1 text-xs font-semibold text-admin-muted">{{ $t('common.edit') }}</router-link>
               <a v-if="row.status === 'PUBLISHED'" :href="`/marketplace/listings/${row.slug}`" target="_blank" rel="noopener" class="rounded-lg border border-admin-line/20 px-2.5 py-1 text-xs font-semibold text-admin-muted">{{ $t('seller.view') }}</a>
             </div>
           </template>
