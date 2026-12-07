@@ -1532,7 +1532,10 @@
       "sampleConfirmRemove": "ሁሉም የናሙና የገበያ ውሂብ (ሻጮች፣ ዝርዝሮች፣ ትዕዛዞች፣ ጨረታዎች) ይወገድ?",
       "sampleAdded": "ናሙና ውሂብ ታክሏል፦ {orgs} ኩባንያዎች፣ {listings} ዝርዝሮች፣ {tenders} ጨረታዎች።",
       "sampleRemoved": "ናሙና ውሂብ ተወግዷል።",
-      "newListing": "አዲስ ዝርዝር"
+      "newListing": "አዲስ ዝርዝር",
+      "sampleDeveloper": "የገንቢ ናሙና መረጃ ጨምር",
+      "sampleDeveloperConfirm": "ለድሪም ቲምስ ትሬዲንግ ኃ.የተ.የግ.ማ ፕሮጀክቶች፣ የብዛት ዝርዝሮች፣ የአቅራቢ ትዕዛዞች እና ጨረታ ይጨመሩ?",
+      "sampleDeveloperAdded": "ለድሪም ቲምስ ትሬዲንግ {projects} ፕሮጀክቶች እና {orders} የአቅራቢ ትዕዛዞች ተጨምረዋል።"
     }
   },
   "validation": {

@@ -1532,7 +1532,10 @@
       "sampleConfirmRemove": "Remove all sample marketplace data (sellers, listings, orders, tenders)?",
       "sampleAdded": "Sample data added: {orgs} companies, {listings} listings, {tenders} tenders.",
       "sampleRemoved": "Sample data removed.",
-      "newListing": "New listing"
+      "newListing": "New listing",
+      "sampleDeveloper": "Add developer sample data",
+      "sampleDeveloperConfirm": "Add projects, bills of quantities, supplier orders and a tender to Dream Teams Trading PLC?",
+      "sampleDeveloperAdded": "Added {projects} projects and {orders} supplier orders for Dream Teams Trading PLC."
     }
   },
   "validation": {

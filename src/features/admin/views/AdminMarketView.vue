@@ -9,7 +9,8 @@
         <div class="flex flex-wrap items-center gap-2">
           <router-link to="/admin/market/listings/new" class="rounded-full bg-gold-400 px-4 py-2 text-sm font-bold text-primary-950" data-testid="new-listing">{{ $t('admin.market.newListing') }}</router-link>
           <button v-if="samplePresent === false" type="button" class="rounded-full border border-admin-line/20 px-4 py-2 text-sm font-semibold text-admin-muted disabled:opacity-50" :disabled="sampleBusy" data-testid="sample-add" @click="sampleSeed">{{ $t('admin.market.sampleAdd') }}</button>
-          <button v-else-if="samplePresent === true" type="button" class="rounded-full border border-red-300/40 px-4 py-2 text-sm font-semibold text-red-300 disabled:opacity-50" :disabled="sampleBusy" data-testid="sample-remove" @click="sampleRemove">{{ $t('admin.market.sampleRemove') }}</button>
+          <button v-if="samplePresent === true && developerPresent === false" type="button" class="rounded-full border border-admin-line/20 px-4 py-2 text-sm font-semibold text-admin-muted disabled:opacity-50" :disabled="sampleBusy" data-testid="sample-developer" @click="sampleDeveloper">{{ $t('admin.market.sampleDeveloper') }}</button>
+          <button v-if="samplePresent === true" type="button" class="rounded-full border border-red-300/40 px-4 py-2 text-sm font-semibold text-red-300 disabled:opacity-50" :disabled="sampleBusy" data-testid="sample-remove" @click="sampleRemove">{{ $t('admin.market.sampleRemove') }}</button>
           <div class="flex gap-2" role="tablist">
           <button v-for="tab in ['listings', 'orders', 'tenders', 'categories']" :key="tab" type="button" role="tab" :aria-selected="activeTab === tab" class="rounded-full px-4 py-2 text-sm font-semibold" :class="activeTab === tab ? 'bg-admin-nav text-white' : 'border border-admin-line/20 text-admin-muted'" :data-testid="`tab-${tab}`" @click="activeTab = tab">{{ $t(`admin.market.tab.${tab}`) }}</button>
           </div>
@@ -204,11 +205,29 @@ const orderPage = ref(0)
 const orderTotalPages = ref(0)
 const samplePresent = ref(null)
 const sampleBusy = ref(false)
+const developerPresent = ref(null)
 async function sampleStatus() {
   try {
     samplePresent.value = await adminSampleApi.present()
+    developerPresent.value = samplePresent.value ? await adminSampleApi.developerPresent() : null
   } catch {
     samplePresent.value = null
+  }
+}
+async function sampleDeveloper() {
+  if (!window.confirm(t('admin.market.sampleDeveloperConfirm'))) return
+  sampleBusy.value = true
+  error.value = ''
+  try {
+    const r = await adminSampleApi.seedDeveloper()
+    notice.value = t('admin.market.sampleDeveloperAdded', { projects: r.projects, orders: r.orders })
+    developerPresent.value = true
+    loadOrders(0)
+    loadTenders(0)
+  } catch (e) {
+    error.value = e?.response?.data?.message || t('market.loadError')
+  } finally {
+    sampleBusy.value = false
   }
 }
 async function sampleSeed() {
@@ -219,6 +238,7 @@ async function sampleSeed() {
     const r = await adminSampleApi.seed()
     notice.value = t('admin.market.sampleAdded', { orgs: r.organizations, listings: r.listings, tenders: r.tenders })
     samplePresent.value = true
+    developerPresent.value = true
     loadListings(0)
     loadOrders(0)
     loadTenders(0)
@@ -236,6 +256,7 @@ async function sampleRemove() {
     await adminSampleApi.remove()
     notice.value = t('admin.market.sampleRemoved')
     samplePresent.value = false
+    developerPresent.value = null
     loadListings(0)
     loadOrders(0)
     loadTenders(0)

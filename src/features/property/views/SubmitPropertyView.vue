@@ -180,7 +180,7 @@
                   <button
                     type="button"
                     @click="removeCreditOfferRow(index)"
-                    class="px-3 py-2 rounded-md border border-red-300 text-xs text-red-300 hover:bg-red-500/10"
+                    class="px-3 py-2 rounded-md border border-red-300 text-xs text-red-700 hover:bg-red-500/10"
                   >
                     Remove
                   </button>
@@ -423,7 +423,7 @@
             <button
               type="submit"
               :disabled="loading"
-              class="w-full flex justify-center py-2 px-4 border border-transparent rounded-md text-sm font-medium bg-primary-600 text-gray-900 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-zinc-900 focus:ring-primary-500 disabled:opacity-50"
+              class="w-full flex justify-center py-2 px-4 border border-transparent rounded-md text-sm font-medium bg-primary-600 text-white hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 disabled:opacity-50"
             >
               <span v-if="loading">{{ $t('submitProperty.submitting') }}</span>
               <span v-else>{{ $t('submitProperty.submitProperty') }}</span>

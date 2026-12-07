@@ -80,7 +80,7 @@
         </div>
       </header>
 
-      <main class="min-w-0 flex-1 overflow-y-auto" :class="tone === 'dark' ? 'portal-dark bg-violet-950 text-white' : 'bg-admin-bg p-4 text-gray-900 lg:p-6'">
+      <main class="min-w-0 flex-1 overflow-y-auto" :class="tone === 'dark' ? 'portal-dark bg-amber-100 text-amber-800' : 'bg-admin-bg p-4 text-gray-900 lg:p-6'">
         <div :class="tone === 'dark' ? '' : 'mx-auto max-w-7xl space-y-6'">
           <slot />
         </div>

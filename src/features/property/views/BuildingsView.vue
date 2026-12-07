@@ -9,7 +9,7 @@
         <button
           v-if="isManagementMode && organization"
           @click="showCreateModal = true"
-          class="px-4 py-2 bg-primary-600 text-gray-900 rounded-lg hover:bg-primary-700 font-medium transition-colors"
+          class="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 font-medium transition-colors"
         >
           + {{ $t('building.addBuilding') }}
         </button>
@@ -141,7 +141,7 @@
           <div v-if="isManagementMode" class="mt-4 flex gap-2">
             <button
               @click.stop="editBuilding(building)"
-              class="flex-1 px-3 py-1 text-sm bg-gray-100 text-gray-900 border border-gray-300 rounded hover:bg-primary-700/20 hover:border-primary-500 transition-colors"
+              class="flex-1 px-3 py-1 text-sm bg-gray-100 text-white border border-gray-300 rounded hover:bg-primary-700/20 hover:border-primary-500 transition-colors"
             >
               {{ $t('common.edit') }}
             </button>
@@ -153,7 +153,7 @@
             </button>
             <button
               @click.stop="viewBuilding(building.id)"
-              class="flex-1 px-3 py-1 text-sm bg-primary-600 text-gray-900 rounded hover:bg-primary-700 transition-colors"
+              class="flex-1 px-3 py-1 text-sm bg-primary-600 text-white rounded hover:bg-primary-700 transition-colors"
             >
               {{ $t('building.viewUnits') }}
             </button>
@@ -163,7 +163,7 @@
           <div v-else class="mt-4">
             <button
               @click.stop="viewBuilding(building.id)"
-              class="w-full px-3 py-2 text-sm bg-primary-600 text-gray-900 rounded hover:bg-primary-700 transition-colors"
+              class="w-full px-3 py-2 text-sm bg-primary-600 text-white rounded hover:bg-primary-700 transition-colors"
             >
               {{ $t('building.viewDetails') }}
             </button>
@@ -175,7 +175,7 @@
           <button
             v-if="isManagementMode && organization"
             @click="showCreateModal = true"
-            class="mt-4 px-4 py-2 bg-primary-600 text-gray-900 rounded-lg hover:bg-primary-700 transition-colors"
+            class="mt-4 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
           >
             {{ $t('building.createFirstBuilding') }}
           </button>
@@ -407,7 +407,7 @@
                 <button
                   type="submit"
                   :disabled="submitting"
-                  class="px-4 py-2 bg-primary-600 text-gray-900 rounded-md hover:bg-primary-700 disabled:opacity-50 transition-colors"
+                  class="px-4 py-2 bg-primary-600 text-white rounded-md hover:bg-primary-700 disabled:opacity-50 transition-colors"
                 >
                   {{ submitting ? $t('common.loading') : (showEditModal ? $t('common.update') : $t('common.create')) }}
                 </button>

@@ -6,7 +6,7 @@
         <div class="flex min-w-0 items-center gap-4">
           <div class="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-gray-200 bg-gray-50">
             <img v-if="org?.logoUrl" :src="mediaUrl(org.logoUrl)" :alt="org.name" class="h-full w-full object-contain" />
-            <span v-else class="material-icons text-3xl text-gray-300" aria-hidden="true">storefront</span>
+            <span v-else class="material-icons text-3xl text-gray-600" aria-hidden="true">storefront</span>
           </div>
           <div class="min-w-0">
             <p class="text-xs font-semibold uppercase tracking-[0.2em] text-primary-700">{{ $t('workspace.eyebrow') }}</p>
@@ -67,7 +67,7 @@
               <router-link :to="localized(a.to)" class="flex items-center gap-3 py-2.5 hover:text-primary-700" :data-testid="`attention-${a.key}`">
                 <span class="material-icons !text-[20px]" :class="a.tone === 'warn' ? 'text-amber-600' : 'text-primary-600'" aria-hidden="true">{{ a.icon }}</span>
                 <span class="min-w-0 flex-1 text-sm font-medium">{{ a.label }}</span>
-                <span class="material-icons !text-[18px] text-gray-400" aria-hidden="true">chevron_right</span>
+                <span class="material-icons !text-[18px] text-gray-500" aria-hidden="true">chevron_right</span>
               </router-link>
             </li>
           </ul>
@@ -90,12 +90,12 @@
         <ul v-else class="mt-3 divide-y divide-gray-100">
           <li v-for="e in activity" :key="e.key">
             <router-link :to="localized(e.to)" class="flex items-start gap-3 py-2.5 hover:text-primary-700">
-              <span class="material-icons !text-[20px] text-gray-400" aria-hidden="true">{{ e.icon }}</span>
+              <span class="material-icons !text-[20px] text-gray-500" aria-hidden="true">{{ e.icon }}</span>
               <span class="min-w-0 flex-1">
                 <span class="block truncate text-sm font-medium">{{ e.label }}</span>
                 <span class="block text-xs text-gray-500">{{ e.meta }}</span>
               </span>
-              <time class="shrink-0 text-xs text-gray-400" :datetime="e.at">{{ relative(e.at) }}</time>
+              <time class="shrink-0 text-xs text-gray-500" :datetime="e.at">{{ relative(e.at) }}</time>
             </router-link>
           </li>
         </ul>
