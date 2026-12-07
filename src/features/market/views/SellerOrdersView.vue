@@ -11,7 +11,7 @@
       <div v-if="loading" class="h-48 animate-pulse rounded-2xl bg-white" />
       <p v-else-if="error" class="rounded-2xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700" data-testid="error">{{ error }}</p>
       <div v-else-if="!visible.length" class="rounded-2xl border border-dashed border-gray-300 bg-white p-10 text-center">
-        <span class="material-icons !text-5xl text-gray-300" aria-hidden="true">inventory</span>
+        <span class="material-icons !text-5xl text-gray-600" aria-hidden="true">inventory</span>
         <p class="mt-3 font-semibold">{{ $t('orders.boardEmpty') }}</p>
       </div>
       <template v-else>

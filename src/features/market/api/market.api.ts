@@ -627,6 +627,12 @@ export const adminSampleApi = {
   async seed(): Promise<Record<string, number>> {
     return (await api.post<Record<string, number>>('/admin/market/sample-data')).data
   },
+  async developerPresent(): Promise<boolean> {
+    return (await api.get<{ present: boolean }>('/admin/market/sample-data/developer')).data.present
+  },
+  async seedDeveloper(): Promise<Record<string, number>> {
+    return (await api.post<Record<string, number>>('/admin/market/sample-data/developer')).data
+  },
   async remove(): Promise<Record<string, number>> {
     return (await api.delete<Record<string, number>>('/admin/market/sample-data')).data
   }

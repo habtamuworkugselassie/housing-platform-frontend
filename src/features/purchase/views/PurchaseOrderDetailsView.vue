@@ -153,7 +153,7 @@
                         {{ $t('purchase.agreement.version', { version: a.templateVersion }) }} · {{ a.providerName }}
                         <template v-if="a.buyerSignedAt"> · {{ $t('purchase.agreements.signedOn', { date: formatDate(a.buyerSignedAt), name: a.buyerSignatoryName }) }}</template>
                       </p>
-                      <p class="mt-0.5 font-mono text-[10px] text-gray-400" :title="$t('purchase.agreements.fingerprint')">SHA-256 {{ a.contentHash.slice(0, 16) }}…</p>
+                      <p class="mt-0.5 font-mono text-[10px] text-gray-500" :title="$t('purchase.agreements.fingerprint')">SHA-256 {{ a.contentHash.slice(0, 16) }}…</p>
                     </div>
                     <div class="flex items-center gap-2">
                       <span class="rounded-full px-2.5 py-0.5 text-xs font-semibold" :class="agreementClass(a.status)">{{ $t(`purchase.agreementStatus.${a.status}`) }}</span>
@@ -220,7 +220,7 @@
         <div class="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl" role="dialog" aria-modal="true">
           <div class="mb-4 flex items-start justify-between">
             <h3 class="text-xl font-bold text-gray-900">{{ activeAgreement.title }}</h3>
-            <button type="button" class="text-gray-400 hover:text-gray-600" :aria-label="$t('common.close')" @click="closeAgreement">
+            <button type="button" class="text-gray-500 hover:text-gray-600" :aria-label="$t('common.close')" @click="closeAgreement">
               <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
             </button>
           </div>

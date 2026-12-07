@@ -18,7 +18,7 @@
           <div class="flex items-center gap-4">
             <div class="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-gray-200 bg-gray-50">
               <img v-if="logo" :src="mediaUrl(logo.url)" :alt="org.name" class="h-full w-full object-contain" />
-              <span v-else class="material-icons text-3xl text-gray-300" aria-hidden="true">storefront</span>
+              <span v-else class="material-icons text-3xl text-gray-600" aria-hidden="true">storefront</span>
             </div>
             <div>
               <p class="text-xs font-semibold uppercase tracking-[0.2em] text-primary-700">{{ $t('exhibitor.eyebrow') }}</p>

@@ -13,7 +13,7 @@
       <template v-else>
         <!-- Not yet an agent or a company -->
         <section v-if="!agent && !organization" class="rounded-2xl border border-dashed border-gray-300 bg-white p-8 text-center" data-testid="not-registered">
-          <span class="material-icons !text-5xl text-gray-300" aria-hidden="true">add_business</span>
+          <span class="material-icons !text-5xl text-gray-600" aria-hidden="true">add_business</span>
           <h2 class="mt-2 text-lg font-bold">{{ $t('dashboard.registerYourCompany') }}</h2>
           <p class="mt-1 text-sm text-gray-600">{{ $t('dashboard.registerCompanyDescription') }}</p>
           <div class="mt-4 flex flex-wrap justify-center gap-2">
@@ -500,7 +500,7 @@
                   <button
                     v-if="organizationForm.phoneNumbers.length > 1"
                     type="button"
-                    class="flex-shrink-0 rounded border border-gray-300 p-2 text-gray-500 transition-colors hover:border-red-400 hover:text-red-400"
+                    class="flex-shrink-0 rounded border border-gray-300 p-2 text-gray-500 transition-colors hover:border-red-400 hover:text-red-600"
                     :aria-label="$t('admin.removePhone')"
                     @click="organizationForm.phoneNumbers.splice(idx, 1)"
                   >

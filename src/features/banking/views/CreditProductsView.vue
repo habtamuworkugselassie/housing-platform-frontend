@@ -8,7 +8,7 @@
         </div>
         <button
           @click="showCreateModal = true"
-          class="px-4 py-2 bg-primary-600 text-gray-900 rounded-lg hover:bg-primary-700 font-medium transition-colors"
+          class="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 font-medium transition-colors"
         >
           + Create Credit Product
         </button>
@@ -75,7 +75,7 @@
               </button>
               <button
                 @click="deleteProduct(product.id)"
-                class="px-3 py-1 text-sm text-red-300 hover:text-primary-700 font-medium transition-colors"
+                class="px-3 py-1 text-sm text-red-700 hover:text-primary-700 font-medium transition-colors"
               >
                 Delete
               </button>
@@ -265,13 +265,13 @@
                 <button
                   type="button"
                   @click="closeModal"
-                  class="px-4 py-2 bg-primary-600 text-gray-900 rounded-md hover:bg-primary-700"
+                  class="px-4 py-2 bg-primary-600 text-white rounded-md hover:bg-primary-700"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  class="px-4 py-2 bg-primary-600 text-gray-900 rounded-md hover:bg-primary-700"
+                  class="px-4 py-2 bg-primary-600 text-white rounded-md hover:bg-primary-700"
                 >
                   {{ editingProduct ? 'Update' : 'Create' }}
                 </button>
