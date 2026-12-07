@@ -16,7 +16,10 @@
     </div>
 
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      <PageHeader :eyebrow="$t('marketplace.eyebrow')" :title="pageTitle" :subtitle="$t('marketplace.organizationsByType')" />
+      <PageHeader :eyebrow="$t('directory.eyebrow')" :title="pageTitle" :subtitle="$t('marketplace.organizationsByType')" />
+      <nav class="-mx-1 mb-6 flex gap-2 overflow-x-auto px-1 pb-1" :aria-label="$t('directory.browseByType')" data-testid="directory-chips">
+        <router-link v-for="c in directoryCategories" :key="c.slug" :to="localized(`/directory/${c.slug}`)" class="shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold" :class="config?.type === c.type ? 'border-primary-600 bg-primary-600 text-white' : 'border-gray-300 bg-white text-gray-700 hover:border-primary-300'">{{ $t(c.labelKey) }}</router-link>
+      </nav>
 
       <div v-if="!loading && !error && config?.type" class="mb-6 rounded-2xl border border-gray-200 bg-white p-4 sm:p-5">
         <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -219,13 +222,14 @@ import { useI18n } from 'vue-i18n'
 import api, { mediaUrl } from '@/shared/api/client'
 import { formatOrganizationPhones, getVerificationLevel } from '@/shared/utils'
 import { isGoldListingTier, isPremierListingTier } from '@/shared/utils/sponsorshipTier'
+import { DIRECTORY_CATEGORIES as directoryCategories } from '@/features/directory/directoryCategories'
 import { useAds } from '@/shared/composables/useAds'
 import { AdSpace, VerifiedBadge } from '@/shared/components'
 import OrganizationSocialLinks from '@/shared/components/OrganizationSocialLinks.vue'
 
 const route = useRoute()
 const router = useRouter()
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const { loadAllAds, goldSponsorBannerAdsForOrganizationType } = useAds()
 
 const categoryToType = {
@@ -234,7 +238,9 @@ const categoryToType = {
   contractors: { type: 'CONTRACTOR', titleKey: 'nav.marketplaceContractors' },
   'consultants-and-architects': { type: 'CONSULTANT_ARCHITECT', titleKey: 'nav.marketplaceConsultantsArchitects' },
   suppliers: { type: 'SUPPLIER', titleKey: 'nav.marketplaceSuppliers' },
-  'finishing-work': { type: 'FINISHING_CONTRACTOR', titleKey: 'nav.marketplaceFinishingWork' }
+  'finishing-work': { type: 'FINISHING_CONTRACTOR', titleKey: 'nav.marketplaceFinishingWork' },
+  developers: { type: 'REAL_ESTATE_COMPANY', titleKey: 'directory.types.developers' },
+  media: { type: 'MEDIA_COMPANY', titleKey: 'directory.types.media' }
 }
 
 const typeLabelKeys = {
@@ -254,12 +260,16 @@ const config = computed(() => {
   // does not match, so the category came out as the whole path and no organisation type
   // was ever queried. Every comparison against a literal route needs the prefix removed.
   const category =
-    route.params.category || stripLocale(route.path).replace(/^\/marketplace\/?/, '') || ''
+    route.params.category || stripLocale(route.path).replace(/^\/(marketplace|directory)\/?/, '') || ''
   return categoryToType[category] || null
 })
 
+function localized(p) {
+  return `${locale.value === 'am' ? '/am' : ''}${p}`
+}
+
 const pageTitle = computed(() => {
-  if (!config.value) return t('nav.marketplace')
+  if (!config.value) return t('directory.title')
   return t(config.value.titleKey)
 })
 

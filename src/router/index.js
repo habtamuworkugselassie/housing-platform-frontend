@@ -43,34 +43,19 @@ const routes = [
     meta: { canonicalPath: '/real-estate' }
   },
   {
-    path: '/marketplace/banks',
-    name: 'MarketplaceBanks',
-    component: () => import('@/features/marketplace/views/MarketplaceOrganizationsView.vue')
+    path: '/directory',
+    name: 'Directory',
+    component: () => import('@/features/directory/views/DirectoryView.vue')
   },
   {
-    path: '/marketplace/insurance',
-    name: 'MarketplaceInsurance',
+    path: '/directory/:category(developers|banks|insurance|contractors|consultants-and-architects|suppliers|finishing-work|media)',
+    name: 'DirectoryCategory',
     component: () => import('@/features/marketplace/views/MarketplaceOrganizationsView.vue')
   },
+  // The organization pages used to live under /marketplace; keep those links working.
   {
-    path: '/marketplace/contractors',
-    name: 'MarketplaceContractors',
-    component: () => import('@/features/marketplace/views/MarketplaceOrganizationsView.vue')
-  },
-  {
-    path: '/marketplace/consultants-and-architects',
-    name: 'MarketplaceConsultantsArchitects',
-    component: () => import('@/features/marketplace/views/MarketplaceOrganizationsView.vue')
-  },
-  {
-    path: '/marketplace/suppliers',
-    name: 'MarketplaceSuppliers',
-    component: () => import('@/features/marketplace/views/MarketplaceOrganizationsView.vue')
-  },
-  {
-    path: '/marketplace/finishing-work',
-    name: 'MarketplaceFinishingWork',
-    component: () => import('@/features/marketplace/views/MarketplaceOrganizationsView.vue')
+    path: '/marketplace/:category(banks|insurance|contractors|consultants-and-architects|suppliers|finishing-work)',
+    redirect: (to) => ({ path: `${to.meta?.locale === 'am' ? '/am' : ''}/directory/${to.params.category}` })
   },
   {
     path: '/marketplace',

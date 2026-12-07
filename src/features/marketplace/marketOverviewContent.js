@@ -135,8 +135,8 @@ export const MARKET_OVERVIEW = {
         'Compare offers on total cost over the full term rather than on the advertised rate alone, and confirm what happens to your instalment if the rate is variable.'
       ],
       links: [
-        { label: 'Compare banks and financing partners', to: '/marketplace/banks' },
-        { label: 'Insurance partners for property and construction', to: '/marketplace/insurance' }
+        { label: 'Compare banks and financing partners', to: '/directory/banks' },
+        { label: 'Insurance partners for property and construction', to: '/directory/insurance' }
       ]
     },
     {
@@ -147,10 +147,10 @@ export const MARKET_OVERVIEW = {
         'For anyone commissioning work, the defences are unglamorous and effective: a priced bill of quantities rather than a lump-sum handshake, an independent consultant supervising the works, retention held until defects are made good, and written agreement on who carries the risk of a material price rise.'
       ],
       links: [
-        { label: 'Find construction contractors', to: '/marketplace/contractors' },
-        { label: 'Find consultants and architects', to: '/marketplace/consultants-and-architects' },
-        { label: 'Find construction material suppliers', to: '/marketplace/suppliers' },
-        { label: 'Find finishing and interior specialists', to: '/marketplace/finishing-work' }
+        { label: 'Find construction contractors', to: '/directory/contractors' },
+        { label: 'Find consultants and architects', to: '/directory/consultants-and-architects' },
+        { label: 'Find construction material suppliers', to: '/directory/suppliers' },
+        { label: 'Find finishing and interior specialists', to: '/directory/finishing-work' }
       ]
     },
     {

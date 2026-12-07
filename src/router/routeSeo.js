@@ -61,6 +61,16 @@ export const seoByRouteName = {
     description:
       'Discover verified real estate opportunities, developers, and agents across Ethiopia.'
   },
+  Directory: {
+    title: 'Ethiopia Real Estate and Construction Business Directory - Ethio Build Connect',
+    description:
+      'Developers, banks, insurers, contractors, architects, suppliers and finishing specialists in Ethiopia, with sponsored partners of the Ethio Build Connect Expo.'
+  },
+  DirectoryCategory: {
+    title: 'Business Directory - Ethio Build Connect',
+    description:
+      'Approved companies in Ethiopia by category: developers, banks, insurers, contractors, architects, suppliers and finishing specialists.'
+  },
   MarketplaceBanks: {
     title: 'Banks and Financing Partners in Ethiopia - Ethio Build Connect',
     description:
@@ -248,6 +258,14 @@ export const amSeoByRouteName = {
   Buildings: {
     title: 'ሕንፃዎች',
     description: 'በኢትዮጵያ የሚገኙ ሕንፃዎችን እና ፕሮጀክቶችን ይመልከቱ።'
+  },
+  Directory: {
+    title: 'የቢዝነስ ማውጫ',
+    description: 'ገንቢዎች፣ ባንኮች፣ ኢንሹራንሶች፣ ኮንትራክተሮች፣ አርኪቴክቶች፣ አቅራቢዎች እና የማጠናቀቂያ ባለሙያዎች በኢትዮጵያ።'
+  },
+  DirectoryCategory: {
+    title: 'የቢዝነስ ማውጫ',
+    description: 'በምድብ የጸደቁ ኩባንያዎች።'
   },
   MarketplaceBanks: {
     title: 'ባንኮች',
