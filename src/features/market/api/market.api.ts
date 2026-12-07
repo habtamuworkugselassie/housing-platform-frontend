@@ -56,6 +56,15 @@ export interface ListingImage {
   isPrimary: boolean
 }
 
+export interface ListingDocument {
+  id: string
+  url: string
+  fileName: string
+  caption: string | null
+  contentType: string | null
+  displayOrder: number
+}
+
 export interface MarketListing {
   id: string
   slug: string
@@ -90,6 +99,12 @@ export interface MarketListing {
   ratingCount: number
   attributes: Record<string, string | number | boolean>
   images: ListingImage[]
+  documents?: ListingDocument[]
+  scopeOfWork?: string | null
+  deliverables?: string | null
+  professionalLicence?: string | null
+  yearsExperience?: number | null
+  portfolioUrl?: string | null
   seller: SellerSummary
   publishedAt: string | null
   createdAt: string
@@ -123,6 +138,13 @@ export interface ListingRequest {
   serviceArea?: string
   brand?: string
   attributes?: Record<string, string | number | boolean | null>
+  scopeOfWork?: string
+  deliverables?: string
+  professionalLicence?: string
+  yearsExperience?: number | null
+  portfolioUrl?: string
+  /** Admin only: the organization the listing is created for. */
+  organizationId?: string
   publish?: boolean
 }
 
@@ -231,6 +253,15 @@ export const sellerApi = {
   },
   async removeImage(id: string, imageId: string): Promise<MarketListing> {
     return (await api.delete<MarketListing>(`/seller/listings/${id}/images/${imageId}`)).data
+  },
+  async addDocuments(id: string, files: File[], captions: string[] = []): Promise<MarketListing> {
+    const form = new FormData()
+    files.forEach((f) => form.append('files', f))
+    captions.forEach((c) => form.append('captions', c))
+    return (await api.post<MarketListing>(`/seller/listings/${id}/documents`, form)).data
+  },
+  async removeDocument(id: string, documentId: string): Promise<MarketListing> {
+    return (await api.delete<MarketListing>(`/seller/listings/${id}/documents/${documentId}`)).data
   }
 }
 
@@ -249,6 +280,9 @@ export const adminMarketApi = {
   },
   async listings(params: { status?: ListingStatus | ''; q?: string; page?: number; size?: number } = {}): Promise<ListingPage> {
     return (await api.get<ListingPage>('/admin/market/listings', { params })).data
+  },
+  async create(body: ListingRequest): Promise<MarketListing> {
+    return (await api.post<MarketListing>('/admin/market/listings', body)).data
   },
   async approve(id: string, featured?: boolean): Promise<MarketListing> {
     return (await api.post<MarketListing>(`/admin/market/listings/${id}/approve`, featured === undefined ? {} : { featured })).data

@@ -3,8 +3,9 @@
     <div class="mx-auto max-w-4xl space-y-6">
       <div class="flex items-center justify-between gap-3">
         <div>
-          <router-link :to="localized('/seller/listings')" class="text-sm font-semibold text-primary-700 hover:underline">‹ {{ $t('seller.backToListings') }}</router-link>
+          <router-link :to="adminMode ? '/admin/market' : localized('/seller/listings')" class="text-sm font-semibold text-primary-700 hover:underline">‹ {{ adminMode ? $t('seller.backToAdmin') : $t('seller.backToListings') }}</router-link>
           <h1 class="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">{{ isNew ? $t('seller.newListing') : $t('seller.editListing') }}</h1>
+          <p v-if="adminMode" class="mt-1 text-sm text-gray-600">{{ $t('seller.adminModeHint') }}</p>
         </div>
         <span v-if="existing" class="rounded-full px-3 py-1 text-xs font-bold" :class="existing.status === 'PUBLISHED' ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-800'">{{ $t(`seller.status.${existing.status}`) }}</span>
       </div>
@@ -13,6 +14,17 @@
       <p v-if="notice" class="rounded-xl bg-green-50 px-4 py-3 text-sm font-medium text-green-800" data-testid="notice">{{ notice }}</p>
 
       <form class="space-y-6" @submit.prevent="save(false)">
+        <!-- Organization (admin only) -->
+        <section v-if="adminMode" class="rounded-2xl border border-gray-200 bg-white p-5 sm:p-6" data-testid="organization">
+          <h2 class="text-lg font-bold">{{ $t('seller.sectionOrganization') }}</h2>
+          <p class="text-sm text-gray-500">{{ $t('seller.sectionOrganizationHint') }}</p>
+          <div v-if="existing" class="mt-3 rounded-lg bg-gray-50 px-3 py-2 text-sm">
+            <span class="font-semibold text-gray-900">{{ existing.seller?.name }}</span>
+            <span class="ml-2 text-xs text-gray-500">{{ existing.seller?.type }}</span>
+          </div>
+          <OrganizationLookup v-else v-model="organizationId" class="mt-3" @select="onOrganization" />
+        </section>
+
         <!-- Category -->
         <section class="rounded-2xl border border-gray-200 bg-white p-5 sm:p-6">
           <h2 class="text-lg font-bold">{{ $t('seller.sectionCategory') }}</h2>
@@ -144,6 +156,57 @@
           </div>
         </section>
 
+        <!-- Professional details (services) -->
+        <section v-if="isService" class="rounded-2xl border border-gray-200 bg-white p-5 sm:p-6" data-testid="professional">
+          <h2 class="text-lg font-bold">{{ $t('seller.sectionProfessional') }}</h2>
+          <p class="text-sm text-gray-500">{{ $t('seller.sectionProfessionalHint') }}</p>
+          <div class="mt-4 grid gap-4 sm:grid-cols-2">
+            <label class="block">
+              <span class="text-xs font-semibold uppercase tracking-wide text-gray-500">{{ $t('seller.scopeOfWork') }}</span>
+              <textarea v-model="form.scopeOfWork" rows="4" :placeholder="$t('seller.scopeOfWorkHint')" class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5" data-testid="scope" />
+            </label>
+            <label class="block">
+              <span class="text-xs font-semibold uppercase tracking-wide text-gray-500">{{ $t('seller.deliverables') }}</span>
+              <textarea v-model="form.deliverables" rows="4" :placeholder="$t('seller.deliverablesHint')" class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5" data-testid="deliverables" />
+            </label>
+            <label class="block">
+              <span class="text-xs font-semibold uppercase tracking-wide text-gray-500">{{ $t('seller.professionalLicence') }}</span>
+              <input v-model.trim="form.professionalLicence" maxlength="100" class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5" />
+            </label>
+            <label class="block">
+              <span class="text-xs font-semibold uppercase tracking-wide text-gray-500">{{ $t('seller.yearsExperience') }}</span>
+              <input v-model.number="form.yearsExperience" type="number" min="0" max="80" class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5" />
+            </label>
+            <label class="block sm:col-span-2">
+              <span class="text-xs font-semibold uppercase tracking-wide text-gray-500">{{ $t('seller.portfolioUrl') }}</span>
+              <input v-model.trim="form.portfolioUrl" type="url" placeholder="https://" maxlength="500" class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5" />
+            </label>
+          </div>
+        </section>
+
+        <!-- Designs, drawings and documents (existing listings only) -->
+        <section v-if="existing" class="rounded-2xl border border-gray-200 bg-white p-5 sm:p-6" data-testid="documents">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-lg font-bold">{{ isService ? $t('seller.sectionDrawings') : $t('seller.sectionDocuments') }}</h2>
+              <p class="text-sm text-gray-500">{{ isService ? $t('seller.sectionDrawingsHint') : $t('seller.sectionDocumentsHint') }}</p>
+            </div>
+            <label class="cursor-pointer rounded-full border border-gray-300 px-4 py-1.5 text-xs font-semibold hover:bg-gray-50">
+              {{ uploadingDocs ? $t('admin.outreach.uploading') : $t('seller.addDocuments') }}
+              <input type="file" :accept="DOC_ACCEPT" multiple class="hidden" :disabled="uploadingDocs" data-testid="doc-input" @change="uploadDocuments" />
+            </label>
+          </div>
+          <ul v-if="documents.length" class="mt-4 divide-y divide-gray-100 rounded-xl border border-gray-200">
+            <li v-for="d in documents" :key="d.id" class="flex items-center gap-3 px-3 py-2.5 text-sm">
+              <span class="material-icons !text-xl text-primary-600" aria-hidden="true">{{ docIcon(d) }}</span>
+              <a :href="mediaUrl(d.url)" target="_blank" rel="noopener" class="min-w-0 flex-1 truncate font-medium text-gray-900 hover:underline">{{ d.caption || d.fileName }}</a>
+              <span class="hidden text-xs uppercase text-gray-400 sm:inline">{{ docExt(d) }}</span>
+              <button type="button" class="rounded-full px-2 text-xs text-gray-500 hover:text-red-600" :aria-label="$t('common.remove')" @click="removeDocument(d)">✕</button>
+            </li>
+          </ul>
+          <p v-else class="mt-3 text-sm text-gray-500">{{ isService ? $t('seller.noDrawings') : $t('seller.noDocuments') }}</p>
+        </section>
+
         <!-- Images (existing listings only) -->
         <section v-if="existing" class="rounded-2xl border border-gray-200 bg-white p-5 sm:p-6" data-testid="images">
           <div class="flex items-center justify-between gap-3">
@@ -177,13 +240,19 @@ import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { mediaUrl } from '@/shared/api/client'
-import { sellerApi } from '../api/market.api'
+import OrganizationLookup from '@/shared/components/OrganizationLookup.vue'
+import { sellerApi, adminMarketApi } from '../api/market.api'
+
+const DOC_ACCEPT = '.pdf,.dwg,.dxf,.dwf,.ifc,.rvt,.skp,.pln,.zip,.png,.jpg,.jpeg,.webp,.svg'
 
 const route = useRoute()
 const router = useRouter()
 const { t, locale } = useI18n()
 
 const isNew = computed(() => !route.params.id || route.params.id === 'new')
+/** Admin entering a listing on behalf of a company (/admin/market/listings/...). */
+const adminMode = computed(() => route.meta.adminListing === true)
+const organizationId = ref('')
 const existing = ref(null)
 const categories = ref([])
 const groupId = ref('')
@@ -191,6 +260,7 @@ const error = ref('')
 const notice = ref('')
 const saving = ref(false)
 const uploading = ref(false)
+const uploadingDocs = ref(false)
 const deliveryAreasText = ref('')
 
 const form = reactive({
@@ -209,14 +279,36 @@ const form = reactive({
   minOrderQty: null,
   leadTimeDays: null,
   serviceArea: '',
+  scopeOfWork: '',
+  deliverables: '',
+  professionalLicence: '',
+  yearsExperience: null,
+  portfolioUrl: '',
   attributes: {}
 })
+
+const documents = computed(() => existing.value?.documents || [])
 
 const groups = computed(() => categories.value)
 const groupCategories = computed(() => groups.value.find((g) => g.id === groupId.value)?.children || [])
 const category = computed(() => groups.value.flatMap((g) => g.children).find((c) => c.id === form.categoryId))
 const schema = computed(() => category.value?.attributes || [])
 const isService = computed(() => category.value?.kind === 'SERVICE')
+
+function onOrganization(o) {
+  organizationId.value = o?.id || ''
+}
+function docExt(d) {
+  const n = d.fileName || ''
+  return n.includes('.') ? n.slice(n.lastIndexOf('.') + 1) : ''
+}
+function docIcon(d) {
+  const e = docExt(d).toLowerCase()
+  if (['png', 'jpg', 'jpeg', 'webp', 'svg'].includes(e)) return 'image'
+  if (e === 'pdf') return 'picture_as_pdf'
+  if (e === 'zip') return 'folder_zip'
+  return 'architecture'
+}
 
 function localized(p) {
   return `${locale.value === 'am' ? '/am' : ''}${p}`
@@ -252,6 +344,11 @@ function payload(publish) {
     leadTimeDays: form.leadTimeDays,
     deliveryAreas: isService.value ? [] : deliveryAreasText.value.split(',').map((s) => s.trim()).filter(Boolean),
     serviceArea: isService.value ? form.serviceArea : '',
+    scopeOfWork: isService.value ? form.scopeOfWork : '',
+    deliverables: isService.value ? form.deliverables : '',
+    professionalLicence: isService.value ? form.professionalLicence : '',
+    yearsExperience: isService.value && form.yearsExperience !== '' ? form.yearsExperience : null,
+    portfolioUrl: isService.value ? form.portfolioUrl : '',
     attributes: attrs,
     publish
   }
@@ -264,13 +361,20 @@ async function save(publish) {
     error.value = t('seller.missingBasics')
     return
   }
+  if (adminMode.value && isNew.value && !organizationId.value) {
+    error.value = t('seller.organizationRequired')
+    return
+  }
   saving.value = true
   try {
     const body = payload(publish)
-    const saved = isNew.value ? await sellerApi.create(body) : await sellerApi.update(existing.value.id, body)
+    let saved
+    if (!isNew.value) saved = await sellerApi.update(existing.value.id, body)
+    else if (adminMode.value) saved = await adminMarketApi.create({ ...body, organizationId: organizationId.value })
+    else saved = await sellerApi.create(body)
     existing.value = saved
     notice.value = saved.status === 'PUBLISHED' ? t('seller.published') : saved.status === 'PENDING_REVIEW' ? t('seller.sentForReview') : t('seller.saved')
-    if (isNew.value) router.replace(localized(`/seller/listings/${saved.id}`))
+    if (isNew.value) router.replace(adminMode.value ? `/admin/market/listings/${saved.id}` : localized(`/seller/listings/${saved.id}`))
   } catch (e) {
     fail(e)
   } finally {
@@ -289,6 +393,28 @@ async function upload(ev) {
     fail(e)
   } finally {
     uploading.value = false
+  }
+}
+
+async function uploadDocuments(ev) {
+  const files = Array.from(ev.target.files || [])
+  ev.target.value = ''
+  if (!files.length || !existing.value) return
+  uploadingDocs.value = true
+  try {
+    existing.value = await sellerApi.addDocuments(existing.value.id, files)
+  } catch (e) {
+    fail(e)
+  } finally {
+    uploadingDocs.value = false
+  }
+}
+
+async function removeDocument(d) {
+  try {
+    existing.value = await sellerApi.removeDocument(existing.value.id, d.id)
+  } catch (e) {
+    fail(e)
   }
 }
 
@@ -317,6 +443,11 @@ function fill(l) {
     minOrderQty: l.minOrderQty,
     leadTimeDays: l.leadTimeDays,
     serviceArea: l.serviceArea || '',
+    scopeOfWork: l.scopeOfWork || '',
+    deliverables: l.deliverables || '',
+    professionalLicence: l.professionalLicence || '',
+    yearsExperience: l.yearsExperience ?? null,
+    portfolioUrl: l.portfolioUrl || '',
     attributes: Object.fromEntries(Object.entries(l.attributes || {}).map(([k, v]) => [k, String(v)]))
   })
   deliveryAreasText.value = (l.deliveryAreas || []).join(', ')
@@ -325,7 +456,7 @@ function fill(l) {
 
 onMounted(async () => {
   try {
-    categories.value = await sellerApi.categories()
+    categories.value = adminMode.value ? await adminMarketApi.categories() : await sellerApi.categories()
   } catch (e) {
     if (e?.response?.status === 403) error.value = e.response.data?.message || t('seller.notSeller')
     else fail(e)

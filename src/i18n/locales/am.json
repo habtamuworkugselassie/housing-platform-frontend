@@ -222,7 +222,7 @@
     "twitter": "X / Twitter",
     "youtube": "YouTube",
     "tabs": {
-      "properties": "ንብረቶች",
+      "properties": "ለሽያጭ የቀረቡ ቤቶች",
       "products": "ምርቶች",
       "services": "አገልግሎቶች",
       "tenders": "ክፍት ጨረታዎች"
@@ -1505,7 +1505,8 @@
       "sampleConfirmAdd": "የማሳያ ሻጮች፣ ምርቶች፣ አገልግሎቶች፣ ትዕዛዞችና ጨረታዎች ይጨመሩ? እንደ ናሙና ምልክት ይደረግባቸዋል፤ እዚሁ እንደገና ማስወገድ ይቻላል።",
       "sampleConfirmRemove": "ሁሉም የናሙና የገበያ ውሂብ (ሻጮች፣ ዝርዝሮች፣ ትዕዛዞች፣ ጨረታዎች) ይወገድ?",
       "sampleAdded": "ናሙና ውሂብ ታክሏል፦ {orgs} ኩባንያዎች፣ {listings} ዝርዝሮች፣ {tenders} ጨረታዎች።",
-      "sampleRemoved": "ናሙና ውሂብ ተወግዷል።"
+      "sampleRemoved": "ናሙና ውሂብ ተወግዷል።",
+      "newListing": "አዲስ ዝርዝር"
     }
   },
   "validation": {
@@ -3426,7 +3427,10 @@
       "description": "መግለጫ",
       "delivery": "አቅርቦት",
       "coverage": "ሽፋን",
-      "priceHistory": "የዋጋ ታሪክ"
+      "priceHistory": "የዋጋ ታሪክ",
+      "scope": "ወሰንና ውጤቶች",
+      "drawings": "ዲዛይኖችና ስዕሎች",
+      "documents": "ሰነዶች"
     },
     "noSpecs": "ዝርዝር መግለጫ አልተሰጠም።",
     "noDescription": "እስካሁን መግለጫ የለም።",
@@ -3465,12 +3469,19 @@
     "share": "አጋራ",
     "linkCopied": "አገናኝ ተቀድቷል",
     "tileTenders": "ከገንቢዎች የግንባታ ጨረታዎች፤ ብቁ ኮንትራክተሮች በራስ-ሰር ይጋበዛሉ።",
-    "tileDirectory": "ገንቢዎች፣ ባንኮች፣ ኮንትራክተሮች፣ አርኪቴክቶችና አቅራቢዎች፤ ስፖንሰር አጋሮች መጀመሪያ።"
+    "tileDirectory": "ገንቢዎች፣ ባንኮች፣ ኮንትራክተሮች፣ አርኪቴክቶችና አቅራቢዎች፤ ስፖንሰር አጋሮች መጀመሪያ።",
+    "scopeOfWork": "የሥራ ወሰን",
+    "deliverables": "የሚቀርቡ ውጤቶች",
+    "professionalLicence": "ፈቃድ / ምዝገባ",
+    "yearsExperience": "ልምድ",
+    "yearsValue": "{n} ዓመታት",
+    "portfolio": "ፖርትፎሊዮ",
+    "download": "ክፈት"
   },
   "seller": {
     "eyebrow": "የሻጭ ኮንሶል",
     "title": "የእኔ ምርቶችና አገልግሎቶች",
-    "subtitle": "ዝርዝሮች ከታተሙ በኋላ በገበያው ይታያሉ። የተረጋገጡ ድርጅቶች ወዲያውኑ ያትማሉ፤ ሌሎች በአንድ የስራ ቀን ውስጥ ይገመገማሉ።",
+    "subtitle": "ዝርዝሮች ከታተሙ በኋላ በገበያው ይታያሉ። ስፖንሰር አጋሮች ወዲያውኑ ያትማሉ፤ ሌሎች በአንድ የስራ ቀን ውስጥ በአስተዳዳሪ ቡድን ይገመገማሉ።",
     "newListing": "አዲስ ዝርዝር",
     "editListing": "ዝርዝር አርትዕ",
     "backToListings": "የእኔ ዝርዝሮች",
@@ -3554,7 +3565,28 @@
       "listings": "የእኔ ምርቶችና አገልግሎቶች",
       "quotes": "የዋጋ ጥያቄዎች",
       "orders": "ትዕዛዞች"
-    }
+    },
+    "backToAdmin": "የገበያ አስተዳደር",
+    "adminModeHint": "ይህን ዝርዝር በድርጅት ስም እያስገቡ ነው። ወዲያውኑ ይታተማል።",
+    "sectionOrganization": "ድርጅት",
+    "sectionOrganizationHint": "ዝርዝሩ በዚህ ድርጅት ስምና መገለጫ ስር ይታያል።",
+    "organizationRequired": "ይህ ዝርዝር የሚመለከተውን ድርጅት ይምረጡ።",
+    "sectionProfessional": "የሙያ ዝርዝሮች",
+    "sectionProfessionalHint": "ሥራው ምን እንደሚያካትትና ደንበኞች ምን እንደሚያገኙ ይግለጹ። አርክቴክቶችና መሐንዲሶች፦ ዝርዝሩ ከተቀመጠ በኋላ ናሙና ዲዛይኖችና ስዕሎችን ከታች ያክሉ።",
+    "scopeOfWork": "የሥራ ወሰን",
+    "scopeOfWorkHint": "ለምሳሌ፦ ከጽንሰ-ሐሳብ ዲዛይን እስከ የማዘጋጃ ቤት ፈቃድ ስዕሎች ለቪላና ለአፓርትመንት ህንፃዎች",
+    "deliverables": "የሚቀርቡ ውጤቶች",
+    "deliverablesHint": "ለምሳሌ፦ የወለል እቅዶች፣ የፊት ገጽታዎች፣ 3D ምስሎች፣ የመዋቅር ስሌቶች፣ የመጠን ዝርዝር",
+    "professionalLicence": "የሙያ ፈቃድ / የምዝገባ ቁጥር",
+    "yearsExperience": "የልምድ ዓመታት",
+    "portfolioUrl": "የፖርትፎሊዮ ድረ-ገጽ",
+    "sectionDrawings": "ዲዛይኖችና ስዕሎች",
+    "sectionDrawingsHint": "ናሙና እቅዶች፣ የፊት ገጽታዎች፣ ምስሎች፣ CAD እና BIM ፋይሎች። PDF, DWG, DXF, DWF, IFC, RVT, SKP, PLN, ZIP ወይም ምስሎች፣ እያንዳንዱ እስከ 25 MB።",
+    "sectionDocuments": "ብሮሹሮችና የመረጃ ወረቀቶች",
+    "sectionDocumentsHint": "የመረጃ ወረቀቶች፣ የምስክር ወረቀቶችና ብሮሹሮች። PDF, ZIP ወይም ምስሎች፣ እያንዳንዱ እስከ 25 MB።",
+    "addDocuments": "ፋይሎች ጨምር",
+    "noDrawings": "እስካሁን ዲዛይን ወይም ስዕል የለም። ደንበኞች ሥራቸውን የሚያሳዩ ድርጅቶችን ይመርጣሉ።",
+    "noDocuments": "እስካሁን ሰነድ የለም።"
   },
   "orders": {
     "orderNow": "አሁን ይዘዙ",
