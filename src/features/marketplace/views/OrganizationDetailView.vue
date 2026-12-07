@@ -737,13 +737,14 @@ const typeToLabelKey = {
 // falls back to a generic crumb rather than pointing their type label at a
 // listing page that does not list them.
 const typeToMarketplacePath = {
-  REAL_ESTATE_COMPANY: '/marketplace/real-estate',
-  BANK: '/marketplace/banks',
-  INSURANCE: '/marketplace/insurance',
-  CONTRACTOR: '/marketplace/contractors',
-  CONSULTANT_ARCHITECT: '/marketplace/consultants-and-architects',
-  SUPPLIER: '/marketplace/suppliers',
-  FINISHING_CONTRACTOR: '/marketplace/finishing-work'
+  REAL_ESTATE_COMPANY: '/directory/developers',
+  BANK: '/directory/banks',
+  INSURANCE: '/directory/insurance',
+  CONTRACTOR: '/directory/contractors',
+  CONSULTANT_ARCHITECT: '/directory/consultants-and-architects',
+  SUPPLIER: '/directory/suppliers',
+  FINISHING_CONTRACTOR: '/directory/finishing-work',
+  MEDIA_COMPANY: '/directory/media'
 }
 
 const orgTypeLabel = computed(() => {

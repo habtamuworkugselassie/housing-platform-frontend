@@ -25,7 +25,7 @@
         <div class="mt-4 flex flex-wrap gap-3">
           <router-link v-if="authStore.isAuthenticated" :to="localized('/seller/listings')" class="rounded-full bg-primary-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-primary-700">{{ $t('market.manageListings') }}</router-link>
           <router-link v-else :to="localized('/register-company')" class="rounded-full bg-primary-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-primary-700">{{ $t('market.registerToSell') }}</router-link>
-          <router-link :to="localized('/real-estate')" class="rounded-full border border-gray-300 px-5 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50">{{ $t('nav.marketplaceRealEstate') }}</router-link>
+          <router-link :to="localized('/directory')" class="rounded-full border border-gray-300 px-5 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50">{{ $t('nav.directory') }}</router-link>
         </div>
       </section>
     </div>
@@ -56,11 +56,11 @@ function localized(p) {
   return `${locale.value === 'am' ? '/am' : ''}${p}`
 }
 const tiles = computed(() => [
-  { key: 'realEstate', to: localized('/real-estate'), icon: 'apartment', title: t('nav.marketplaceRealEstate'), text: t('market.tileRealEstate'), count: '' },
+  { key: 'properties', to: localized('/real-estate'), icon: 'home_work', title: t('nav.marketplaceProperties'), text: t('market.tileRealEstate'), count: '' },
   { key: 'products', to: localized('/marketplace/products'), icon: 'inventory_2', title: t('market.products'), text: t('market.tileProducts'), count: summary.value.products },
   { key: 'services', to: localized('/marketplace/services'), icon: 'engineering', title: t('market.services'), text: t('market.tileServices'), count: summary.value.services },
   { key: 'tenders', to: localized('/marketplace/tenders'), icon: 'gavel', title: t('tender.boardTitle'), text: t('market.tileTenders'), count: tenders.value.open },
-  { key: 'sellers', to: localized('/marketplace/suppliers'), icon: 'storefront', title: t('market.sellers'), text: t('market.tileSellers'), count: summary.value.sellers }
+  { key: 'directory', to: localized('/directory'), icon: 'badge', title: t('nav.directory'), text: t('market.tileDirectory'), count: summary.value.sellers }
 ])
 
 onMounted(async () => {

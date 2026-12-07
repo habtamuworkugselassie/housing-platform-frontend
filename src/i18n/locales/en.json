@@ -197,7 +197,9 @@
     "myOrders": "My orders",
     "marketplaceTenders": "Tenders",
     "myTenders": "My tenders",
-    "myBids": "Tender bids"
+    "myBids": "Tender bids",
+    "directory": "Directory",
+    "marketplaceProperties": "Properties"
   },
   "splash": {
     "enter": "Enter",
@@ -3456,7 +3458,8 @@
     "viewAll": "View all",
     "share": "Share",
     "linkCopied": "Link copied",
-    "tileTenders": "Construction tenders from developers; eligible contractors are invited automatically."
+    "tileTenders": "Construction tenders from developers; eligible contractors are invited automatically.",
+    "tileDirectory": "Developers, banks, contractors, architects and suppliers, with sponsored partners first."
   },
   "seller": {
     "eyebrow": "Seller console",
@@ -3928,5 +3931,30 @@
     "confirmWithdraw": "Withdraw your bid?",
     "withdrawn": "Bid withdrawn.",
     "readOnly": "Your bid"
+  },
+  "directory": {
+    "eyebrow": "Business directory",
+    "title": "Directory",
+    "subtitle": "Every approved company on Ethio Build Connect, by what they do. Sponsored partners of the expo come first.",
+    "listYourCompany": "List your company",
+    "sponsoredTitle": "Sponsored partners",
+    "becomeSponsor": "Become a sponsor",
+    "browseByType": "Browse by type",
+    "ctaTitle": "Not listed yet?",
+    "ctaText": "Register your company once: it appears in the directory, can post products, services and tenders on the marketplace, and can take part in the expo.",
+    "types": {
+      "developers": "Real-estate developers",
+      "media": "Media companies"
+    },
+    "typesText": {
+      "developers": "Apartment, villa and mixed-use developers with properties on the marketplace.",
+      "banks": "Mortgage, construction finance and diaspora accounts.",
+      "insurance": "Property, construction and contractor's all-risk cover.",
+      "contractors": "General and specialised building contractors.",
+      "consultants": "Architects, engineers, surveyors and project managers.",
+      "suppliers": "Cement, steel, finishes, equipment and more.",
+      "finishing": "Tiling, painting, aluminium and interior works.",
+      "media": "Marketing, production and event media partners."
+    }
   }
 }

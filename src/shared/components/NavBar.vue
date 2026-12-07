@@ -86,6 +86,57 @@
             </Transition>
           </div>
 
+          <!-- Directory dropdown -->
+          <div
+            class="hidden lg:ml-6 lg:flex relative"
+            @mouseenter="directoryDropdownOpen = true"
+            @mouseleave="directoryDropdownOpen = false"
+          >
+            <button
+              type="button"
+              class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-all duration-200"
+              :class="directoryDropdownOpen ? 'text-black bg-violet-950/10' : 'text-gray-300 hover:text-primary-400 hover:bg-white/5'"
+              :aria-expanded="directoryDropdownOpen"
+              aria-haspopup="true"
+              @click="directoryDropdownOpen = !directoryDropdownOpen"
+              @blur="onDirectoryBlur"
+            >
+              <span class="material-icons !text-[18px] leading-none" aria-hidden="true">badge</span>
+              {{ $t('nav.directory') }}
+              <svg class="w-4 h-4 transition-transform duration-200" :class="{ 'rotate-180': directoryDropdownOpen }" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+              </svg>
+            </button>
+            <Transition
+              enter-active-class="transition ease-out duration-200"
+              enter-from-class="opacity-0 -translate-y-1 scale-[0.98]"
+              enter-to-class="opacity-100 translate-y-0 scale-100"
+              leave-active-class="transition ease-in duration-150"
+              leave-from-class="opacity-100 translate-y-0 scale-100"
+              leave-to-class="opacity-0 -translate-y-1 scale-[0.98]"
+            >
+              <div
+                v-show="directoryDropdownOpen"
+                class="absolute left-0 top-full pt-2 min-w-[240px] z-50 origin-top-left"
+              >
+                <div class="rounded-xl border border-white/10 bg-zinc-900/95 backdrop-blur-md shadow-xl shadow-black/30 py-1.5 overflow-hidden">
+                  <router-link
+                    v-for="cat in directoryCategories"
+                    :key="cat.to"
+                    :to="cat.to"
+                    class="group/item flex items-center gap-3 px-3 py-2.5 text-sm text-gray-300 hover:text-white hover:bg-white/5 transition-colors duration-150 border-l-2 border-transparent hover:border-primary-400"
+                    @click="directoryDropdownOpen = false"
+                  >
+                    <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/5 text-primary-400 ring-1 ring-white/10 transition-colors group-hover/item:bg-primary-500 group-hover/item:text-white group-hover/item:ring-primary-500">
+                      <span class="material-icons !text-[18px] leading-none" aria-hidden="true">{{ cat.icon }}</span>
+                    </span>
+                    {{ $t(cat.labelKey) }}
+                  </router-link>
+                </div>
+              </div>
+            </Transition>
+          </div>
+
           <div class="hidden lg:ml-6 lg:flex lg:items-center lg:space-x-6">
             <template v-if="isExhibitionPage">
               <router-link to="/#show-features" class="inline-flex items-center px-1 pt-1 text-sm font-medium text-gray-300 hover:text-primary-400">{{ $t('nav.showFeatures') }}</router-link>
@@ -309,6 +360,25 @@
             </div>
           </div>
 
+          <!-- Directory: one chip per organization type -->
+          <div class="px-6 pt-5">
+            <p class="text-[12px] font-bold uppercase tracking-[0.14em] text-gray-500">{{ $t('nav.directory') }}</p>
+            <div class="mt-3 grid grid-cols-2 gap-2">
+              <router-link
+                v-for="cat in directoryCategories"
+                :key="cat.to"
+                :to="cat.to"
+                class="flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-3 py-2 text-[13px] font-medium text-gray-800 transition-colors hover:border-primary-300 hover:bg-primary-50"
+                :class="isCurrent(cat.to) ? 'border-primary-300 bg-primary-50 text-primary-900' : ''"
+                :aria-current="isCurrent(cat.to) ? 'page' : undefined"
+                @click="mobileMenuOpen = false"
+              >
+                <span class="material-icons !text-[18px] leading-none text-primary-600" aria-hidden="true">{{ cat.icon }}</span>
+                <span class="min-w-0 truncate">{{ $t(cat.labelKey) }}</span>
+              </router-link>
+            </div>
+          </div>
+
           <!-- Signed-in destinations -->
           <div v-if="accountItems.length" class="px-6 pt-6">
             <p class="text-[12px] font-bold uppercase tracking-[0.14em] text-gray-500">{{ $t('nav.account') }}</p>
@@ -382,6 +452,8 @@ import UserDropdown from '@/shared/components/UserDropdown.vue'
 
 const authStore = useAuthStore()
 const router = useRouter()
+import { DIRECTORY_CATEGORIES } from '@/features/directory/directoryCategories'
+
 const route = useRoute()
 const { t, locale } = useI18n()
 const mobileMenuOpen = ref(false)
@@ -393,17 +465,18 @@ const marketplaceDropdownOpen = ref(false)
 const marketplaceCategories = [
   // `/real-estate`, not `/marketplace/real-estate`: the two render the same view and
   // the marketplace path canonicalises to this one, so internal links point here.
-  { to: '/real-estate', labelKey: 'nav.marketplaceRealEstate', icon: 'home_work' },
+  { to: '/real-estate', labelKey: 'nav.marketplaceProperties', icon: 'home_work' },
   { to: '/marketplace/products', labelKey: 'nav.marketplaceProducts', icon: 'inventory_2' },
   { to: '/marketplace/services', labelKey: 'nav.marketplaceServices', icon: 'handyman' },
-  { to: '/marketplace/tenders', labelKey: 'nav.marketplaceTenders', icon: 'gavel' },
-  { to: '/marketplace/banks', labelKey: 'nav.marketplaceBanks', icon: 'account_balance' },
-  { to: '/marketplace/insurance', labelKey: 'nav.marketplaceInsurance', icon: 'shield' },
-  { to: '/marketplace/contractors', labelKey: 'nav.marketplaceContractors', icon: 'engineering' },
-  { to: '/marketplace/consultants-and-architects', labelKey: 'nav.marketplaceConsultantsArchitects', icon: 'architecture' },
-  { to: '/marketplace/suppliers', labelKey: 'nav.marketplaceSuppliers', icon: 'inventory_2' },
-  { to: '/marketplace/finishing-work', labelKey: 'nav.marketplaceFinishingWork', icon: 'format_paint' }
+  { to: '/marketplace/tenders', labelKey: 'nav.marketplaceTenders', icon: 'gavel' }
 ]
+
+// The business directory: who is on the platform, one page per organization type.
+const directoryCategories = DIRECTORY_CATEGORIES.map((c) => ({ to: `/directory/${c.slug}`, labelKey: c.labelKey, icon: c.icon }))
+const directoryDropdownOpen = ref(false)
+const onDirectoryBlur = () => {
+  setTimeout(() => { directoryDropdownOpen.value = false }, 150)
+}
 
 const onMarketplaceBlur = () => {
   setTimeout(() => { marketplaceDropdownOpen.value = false }, 150)
