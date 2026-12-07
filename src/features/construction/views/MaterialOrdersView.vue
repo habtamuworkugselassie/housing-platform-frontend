@@ -14,26 +14,6 @@
       </button>
     </div>
 
-    <!-- Marketplace orders for the user's projects -->
-    <section class="mb-8" data-testid="supplier-orders">
-      <h2 class="mb-3 text-lg font-bold text-gray-900">{{ $t('projectOrders.title') }}</h2>
-      <p v-if="!supplierOrders.length" class="rounded-lg border border-dashed border-gray-300 bg-white p-5 text-sm text-gray-500">{{ $t('projectOrders.emptyText') }}</p>
-      <ul v-else class="space-y-3">
-        <li v-for="o in supplierOrders" :key="o.id">
-          <router-link :to="`/my/orders/${o.id}`" class="flex flex-wrap items-center gap-4 rounded-lg border border-gray-200 bg-white p-4 hover:border-primary-300">
-            <div class="min-w-0 flex-1">
-              <p class="truncate font-semibold text-gray-900">{{ o.items.map((i) => i.title).join(', ') }}</p>
-              <p class="truncate text-xs text-gray-500">{{ o.projectName }} · {{ o.seller.name }} · {{ o.orderNumber }}</p>
-            </div>
-            <div class="text-right">
-              <p class="font-extrabold text-primary-800">{{ money(o.total, o.currency) }}</p>
-              <OrderStatusBadge :status="o.status" />
-            </div>
-          </router-link>
-        </li>
-      </ul>
-    </section>
-
     <!-- Filters -->
     <div class="mb-6 bg-white p-4 rounded-lg shadow">
       <div class="grid grid-cols-1 gap-4 sm:grid-cols-4">
@@ -389,8 +369,6 @@ import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import api from '@/shared/api/client'
 import { useAuthStore } from '@/features/auth'
-import { orderApi, money } from '@/features/market/api/market.api'
-import OrderStatusBadge from '@/features/market/components/OrderStatusBadge.vue'
 import { formatPrice as formatCurrencyPrice } from '@/shared/utils'
 
 const router = useRouter()
@@ -580,9 +558,7 @@ const getOrderStatusLabel = (status) => {
   return labels[status] || status
 }
 
-const supplierOrders = ref([])
 onMounted(() => {
-  orderApi.forMyProjects().then((r) => (supplierOrders.value = r)).catch(() => {})
   loadOrders()
   loadSuppliers()
   loadProjects()

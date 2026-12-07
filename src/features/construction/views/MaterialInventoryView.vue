@@ -57,26 +57,6 @@
       <p class="text-sm text-gray-900">{{ $t('construction.lowStockItems', { count: lowStockItems.length }) }}</p>
     </div>
 
-    <!-- Delivered to site from marketplace suppliers -->
-    <section class="mb-8" data-testid="site-stock">
-      <h2 class="mb-1 text-lg font-bold text-gray-900">{{ $t('projectOrders.siteStock') }}</h2>
-      <p class="mb-3 text-sm text-gray-600">{{ $t('projectOrders.siteStockHint') }}</p>
-      <p v-if="!siteStock.length" class="rounded-lg border border-dashed border-gray-300 bg-white p-5 text-sm text-gray-500">{{ $t('projectOrders.siteStockEmpty') }}</p>
-      <div v-else class="overflow-x-auto rounded-lg border border-gray-200 bg-white">
-        <table class="w-full text-sm">
-          <thead class="bg-gray-50 text-left text-xs uppercase text-gray-500"><tr><th class="px-4 py-2">{{ $t('construction.project') }}</th><th class="px-4 py-2">{{ $t('orders.item') }}</th><th class="px-4 py-2 text-right">{{ $t('projectOrders.received') }}</th><th class="px-4 py-2 text-right">{{ $t('projectOrders.onTheWay') }}</th></tr></thead>
-          <tbody>
-            <tr v-for="r in siteStock" :key="r.projectId + r.title + r.unit" class="border-t border-gray-100">
-              <td class="px-4 py-2 text-gray-600">{{ r.projectName }}</td>
-              <td class="px-4 py-2 font-semibold text-gray-900">{{ r.title }}</td>
-              <td class="px-4 py-2 text-right font-semibold text-green-700">{{ r.received }} {{ r.unit }}</td>
-              <td class="px-4 py-2 text-right text-amber-700">{{ r.onTheWay }} {{ r.unit }}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
     <!-- Loading State -->
     <div v-if="loading" class="text-center py-12">
       <div class="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
@@ -365,7 +345,6 @@ import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import api from '@/shared/api/client'
 import { useAuthStore } from '@/features/auth'
-import { orderApi } from '@/features/market/api/market.api'
 import { formatPrice as formatCurrencyPrice } from '@/shared/utils'
 
 const { t } = useI18n()
@@ -530,9 +509,7 @@ const formatPrice = (price, currency = 'ETB') => {
   return formatCurrencyPrice(price, currency || 'ETB')
 }
 
-const siteStock = ref([])
 onMounted(() => {
-  orderApi.projectStock().then((r) => (siteStock.value = r)).catch(() => {})
   loadInventory()
 })
 </script>
