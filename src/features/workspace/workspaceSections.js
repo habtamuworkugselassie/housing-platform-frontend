@@ -50,7 +50,7 @@ export function workspaceGroups(auth, t, orgType = null) {
       label: t('workspace.groups.properties'),
       show: realtor && !auth.isAdmin,
       items: [
-        { key: 'propertiesHome', to: '/dashboard', icon: 'home_work', label: t('workspace.items.propertiesHomeLabel'), text: t('workspace.items.propertiesHome') },
+        { key: 'propertiesHome', to: '/workspace/properties', icon: 'home_work', label: t('workspace.items.propertiesHomeLabel'), text: t('workspace.items.propertiesHome') },
         { key: 'submitProperty', to: '/submit-property', icon: 'add_home_work', label: t('nav.submitProperty'), text: t('workspace.items.submitProperty') },
         { key: 'buildings', to: '/buildings', icon: 'domain', label: t('nav.buildings'), text: t('workspace.items.buildings') },
         { key: 'messages', to: '/agent/messages', icon: 'chat', label: t('workspace.items.messagesLabel'), text: t('workspace.items.messages') },
