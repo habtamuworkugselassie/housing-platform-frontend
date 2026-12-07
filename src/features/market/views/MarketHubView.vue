@@ -23,9 +23,9 @@
         <h2 class="text-xl font-bold">{{ $t('market.sellCtaTitle') }}</h2>
         <p class="mt-2 max-w-2xl text-sm text-gray-600">{{ $t('market.sellCtaText') }}</p>
         <div class="mt-4 flex flex-wrap gap-3">
-          <router-link v-if="authStore.isAuthenticated" :to="localized('/seller/listings')" class="rounded-full bg-primary-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-primary-700">{{ $t('market.manageListings') }}</router-link>
-          <router-link v-else :to="localized('/register-company')" class="rounded-full bg-primary-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-primary-700">{{ $t('market.registerToSell') }}</router-link>
-          <router-link :to="localized('/directory')" class="rounded-full border border-gray-300 px-5 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50">{{ $t('nav.directory') }}</router-link>
+          <router-link v-if="authStore.isAuthenticated" :to="localized('/seller/listings')" class="btn btn-primary">{{ $t('market.manageListings') }}</router-link>
+          <router-link v-else :to="localized('/register-company')" class="btn btn-primary">{{ $t('market.registerToSell') }}</router-link>
+          <router-link :to="localized('/directory')" class="btn btn-outline">{{ $t('nav.directory') }}</router-link>
         </div>
       </section>
     </div>

@@ -34,7 +34,8 @@
                 </li>
               </ol>
             </section>
-          </div>
+            <AccountSheet :open="accountOpen" :title="$t('accountSheet.title')" :subtitle="$t('accountSheet.subtitleTender')" @close="accountOpen = false" @authenticated="onAuthenticated" />
+  </div>
           <aside class="min-w-0 space-y-4 lg:row-span-2 lg:sticky lg:top-24 lg:self-start">
             <div class="rounded-2xl border border-gray-200 bg-white p-5" data-testid="bid-box">
               <p class="text-xs text-gray-500">{{ $t('tender.deadline') }}</p>
@@ -49,15 +50,15 @@
               </ul>
 
               <div class="mt-4 space-y-2">
-                <router-link v-if="tender.eligibility?.canBid" :to="localized(`/bids/${tender.id}`)" class="block rounded-full bg-primary-600 px-5 py-2.5 text-center text-sm font-bold text-white hover:bg-primary-700" data-testid="submit-bid">{{ tender.myBid?.status === 'SUBMITTED' || tender.myBid?.status === 'SHORTLISTED' ? $t('tender.updateBid') : $t('tender.submitBid') }}</router-link>
-                <router-link v-else-if="tender.myBid" :to="localized(`/bids/${tender.id}`)" class="block rounded-full border border-primary-600 px-5 py-2.5 text-center text-sm font-bold text-primary-700">{{ $t('tender.viewMyBid') }}</router-link>
+                <router-link v-if="tender.eligibility?.canBid" :to="localized(`/bids/${tender.id}`)" class="w-full btn btn-primary" data-testid="submit-bid"><span class="material-icons" aria-hidden="true">gavel</span>{{ tender.myBid?.status === 'SUBMITTED' || tender.myBid?.status === 'SHORTLISTED' ? $t('tender.updateBid') : $t('tender.submitBid') }}</router-link>
+                <router-link v-else-if="tender.myBid" :to="localized(`/bids/${tender.id}`)" class="w-full btn btn-secondary">{{ $t('tender.viewMyBid') }}</router-link>
                 <template v-else>
                   <button type="button" class="block w-full cursor-not-allowed rounded-full bg-gray-200 px-5 py-2.5 text-center text-sm font-bold text-gray-500" disabled data-testid="submit-bid-disabled">{{ $t('tender.submitBid') }}</button>
                   <p class="text-xs text-gray-600" data-testid="bid-reason">{{ tender.eligibility?.reason || '' }}</p>
-                  <router-link v-if="!tender.eligibility?.signedIn" :to="{ name: 'Login', query: { redirect: route.fullPath } }" class="block text-center text-xs font-semibold text-primary-700 hover:underline">{{ $t('nav.login') }}</router-link>
+                  <button v-if="!tender.eligibility?.signedIn" type="button" class="w-full btn btn-secondary" data-testid="sign-in" @click="accountOpen = true"><span class="material-icons" aria-hidden="true">login</span>{{ $t('accountSheet.signInToBid') }}</button>
                 </template>
-                <router-link v-if="tender.eligibility?.owner" :to="localized(`/developer/tenders/${tender.id}`)" class="block rounded-full border border-gray-300 px-5 py-2.5 text-center text-sm font-semibold">{{ $t('tender.manage') }}</router-link>
-                <button type="button" class="block w-full rounded-full border border-gray-300 px-5 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50" @click="share">{{ $t('market.share') }}</button>
+                <router-link v-if="tender.eligibility?.owner" :to="localized(`/developer/tenders/${tender.id}`)" class="w-full btn btn-outline">{{ $t('tender.manage') }}</router-link>
+                <button type="button" class="w-full btn btn-outline" data-testid="share" @click="share"><span class="material-icons" aria-hidden="true">ios_share</span>{{ $t('market.share') }}</button>
               </div>
             </div>
           </aside>
@@ -99,7 +100,7 @@
               <p v-else class="mt-3 text-sm text-gray-500">{{ $t('tender.noQuestions') }}</p>
               <form v-if="tender.eligibility?.canBid && tender.status === 'OPEN'" class="mt-4 flex flex-col gap-2 sm:flex-row" @submit.prevent="ask">
                 <input v-model.trim="question" type="text" required class="flex-1 rounded-lg border border-gray-300 px-3 py-2 text-sm" :placeholder="$t('tender.askPlaceholder')" data-testid="question-input" />
-                <button type="submit" class="rounded-full bg-primary-600 px-4 py-2 text-sm font-bold text-white disabled:opacity-50" :disabled="busy">{{ $t('tender.ask') }}</button>
+                <button type="submit" class="btn btn-primary" :disabled="busy">{{ $t('tender.ask') }}</button>
               </form>
             </section>
           </div>
@@ -115,6 +116,7 @@ import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { VerifiedBadge } from '@/shared/components'
 import Breadcrumbs from '@/shared/components/Breadcrumbs.vue'
+import AccountSheet from '@/features/auth/components/AccountSheet.vue'
 import { useDynamicSeo } from '@/shared/composables/useDynamicSeo'
 import { getPublicSiteUrl } from '@/utils/seo'
 import { tenderApi, bidApi, budgetLabel, daysUntil } from '../api/tender.api'
@@ -170,6 +172,11 @@ useDynamicSeo(computed(() => ({
 
 function localized(p) {
   return `${locale.value === 'am' ? '/am' : ''}${p}`
+}
+const accountOpen = ref(false)
+async function onAuthenticated() {
+  accountOpen.value = false
+  await load()
 }
 async function load() {
   loading.value = true

@@ -9,6 +9,10 @@
         <router-link :to="localized('/marketplace/products')" class="mt-4 inline-block text-sm font-semibold text-primary-700 hover:underline">{{ $t('market.backToMarket') }}</router-link>
       </div>
 
+      <div v-else-if="listing && !auth.isAuthenticated" class="mx-auto max-w-lg rounded-2xl border border-gray-200 bg-white p-5 sm:p-6" data-testid="order-account">
+        <p class="mb-4 text-sm text-gray-600">{{ $t('accountSheet.orderIntro', { title: listing.title }) }}</p>
+        <PurchaseAccountStep :title="$t('accountSheet.title')" :subtitle="$t('accountSheet.subtitleOrder')" @authenticated="onAuthenticated" />
+      </div>
       <form v-else-if="listing" class="grid gap-6 lg:grid-cols-3" data-testid="order-form" @submit.prevent="submit">
         <div class="min-w-0 space-y-5 lg:col-span-2">
           <section class="rounded-2xl border border-gray-200 bg-white p-5">
@@ -87,7 +91,7 @@
             </dl>
             <p class="mt-2 text-xs text-gray-500">{{ $t('orders.feeNote') }}</p>
             <p v-if="error" class="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm font-medium text-red-700" role="alert">{{ error }}</p>
-            <button type="submit" class="mt-4 w-full rounded-full bg-primary-600 px-5 py-3 text-sm font-bold text-white hover:bg-primary-700 disabled:opacity-50" :disabled="busy || !form.quantity" data-testid="place-order">{{ busy ? $t('common.saving') : $t('orders.placeOrder') }}</button>
+            <button type="submit" class="mt-4 w-full btn btn-primary" :disabled="busy || !form.quantity" data-testid="place-order"><span class="material-icons" aria-hidden="true">shopping_cart_checkout</span>{{ busy ? $t('common.saving') : $t('orders.placeOrder') }}</button>
             <p class="mt-2 text-center text-[11px] text-gray-500">{{ $t('orders.placeNote') }}</p>
           </div>
         </aside>
@@ -104,6 +108,7 @@ import PageHeader from '@/shared/components/PageHeader.vue'
 import { mediaUrl } from '@/shared/api/client'
 import { useAuthStore } from '@/features/auth'
 import { useDynamicSeo } from '@/shared/composables/useDynamicSeo'
+import PurchaseAccountStep from '@/features/purchase/components/PurchaseAccountStep.vue'
 import { marketApi, orderApi, canOrderNow, money } from '../api/market.api'
 
 const route = useRoute()
@@ -124,6 +129,10 @@ const estimate = computed(() => (listing.value?.vatInclusive ? goods.value : goo
 
 function localized(p) {
   return `${locale.value === 'am' ? '/am' : ''}${p}`
+}
+function onAuthenticated(details) {
+  if (!form.contactPhone) form.contactPhone = details?.phone || auth.user?.phoneNumber || ''
+  if (!form.contactEmail) form.contactEmail = details?.email || auth.user?.email || ''
 }
 async function load() {
   loading.value = true

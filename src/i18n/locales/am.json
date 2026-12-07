@@ -3476,7 +3476,8 @@
     "yearsExperience": "ልምድ",
     "yearsValue": "{n} ዓመታት",
     "portfolio": "ፖርትፎሊዮ",
-    "download": "ክፈት"
+    "download": "ክፈት",
+    "linkCopiedShort": "ተቀድቷል"
   },
   "seller": {
     "eyebrow": "የሻጭ ኮንሶል",
@@ -4028,5 +4029,13 @@
     "emptyTitle": "እስካሁን ምንም የለም",
     "emptyText": "ለመሸጥ፣ በጨረታ ለመሳተፍ ወይም ጨረታ ለማውጣት ኩባንያ ያስመዝግቡ። መግዛትና ማዘዝ በማንኛውም መለያ ይሠራል።",
     "accountTitle": "መለያ"
+  },
+  "accountSheet": {
+    "title": "ይግቡ ወይም መለያ ይፍጠሩ",
+    "subtitle": "ጥቂት ሰከንዶች ይወስዳል። የዋጋ ጥያቄዎችዎና ትዕዛዞችዎ በመለያዎ ስር ይቀመጣሉ።",
+    "subtitleOrder": "በሰከንዶች ውስጥ መለያ ይፍጠሩ ወይም ይግቡ፣ ከዚያ ትዕዛዝዎን ያጠናቅቁ።",
+    "subtitleTender": "ብቁነትዎን ለማየትና ጨረታ ለማስገባት በድርጅትዎ መለያ ይግቡ።",
+    "orderIntro": "{title} እያዘዙ ነው።",
+    "signInToBid": "ለመጫረት ይግቡ"
   }
 }

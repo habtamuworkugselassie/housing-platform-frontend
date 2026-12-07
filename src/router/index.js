@@ -126,7 +126,8 @@ const routes = [
     path: '/marketplace/orders/new',
     name: 'ProductOrderCreate',
     component: () => import('@/features/market/views/ProductOrderCreateView.vue'),
-    meta: { requiresAuth: true, noindex: true }
+    // Public on purpose: a visitor creates an account or signs in on the page itself.
+    meta: { noindex: true }
   },
   {
     path: '/my/orders',

@@ -45,7 +45,7 @@
             </ul>
             <div class="mt-2 flex flex-wrap items-center gap-2">
               <input type="file" multiple accept="application/pdf,image/*,.doc,.docx,.xls,.xlsx,.dwg,.zip" class="text-xs" data-testid="doc-files" @change="onFiles" />
-              <button type="button" class="rounded-full border border-gray-300 px-3 py-1 text-xs font-semibold disabled:opacity-50" :disabled="!files.length || busy" @click="uploadDocs">{{ $t('tender.uploadDocuments') }}</button>
+              <button type="button" class="btn btn-outline btn-sm" :disabled="!files.length || busy" @click="uploadDocs">{{ $t('tender.uploadDocuments') }}</button>
             </div>
             <p class="mt-1 text-xs text-gray-500">{{ $t('tender.documentsHint') }}</p>
           </div>
@@ -91,8 +91,8 @@
 
         <p v-if="error" class="rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700" role="alert" data-testid="error">{{ error }}</p>
         <div class="flex flex-wrap justify-end gap-2">
-          <button type="submit" class="rounded-full border border-gray-300 bg-white px-5 py-2.5 text-sm font-semibold disabled:opacity-50" :disabled="busy" data-testid="save-draft">{{ $t('tender.saveDraft') }}</button>
-          <button v-if="isNew || form.status === 'DRAFT'" type="button" class="rounded-full bg-primary-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-primary-700 disabled:opacity-50" :disabled="busy" data-testid="publish" @click="save(true)">{{ $t('tender.publish') }}</button>
+          <button type="submit" class="btn btn-outline disabled:opacity-50" :disabled="busy" data-testid="save-draft">{{ $t('tender.saveDraft') }}</button>
+          <button v-if="isNew || form.status === 'DRAFT'" type="button" class="btn btn-primary" :disabled="busy" data-testid="publish" @click="save(true)">{{ $t('tender.publish') }}</button>
         </div>
       </form>
     </div>

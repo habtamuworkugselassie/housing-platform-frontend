@@ -30,9 +30,9 @@
             <p class="text-xs text-gray-600">{{ $t(`orders.method.${o.paymentMethod}`) }} · <span class="font-semibold">{{ $t(`orders.payment.${o.paymentStatus}`) }}</span></p>
           </div>
           <div class="mt-3 flex flex-wrap gap-2">
-            <button v-if="o.actions.includes('accept')" type="button" class="rounded-full bg-primary-600 px-4 py-1.5 text-xs font-bold text-white" :disabled="busy" @click="act(o, () => sellerOrderApi.accept(o.id))">{{ $t('orders.accept') }}</button>
+            <button v-if="o.actions.includes('accept')" type="button" class="btn btn-primary btn-sm" :disabled="busy" @click="act(o, () => sellerOrderApi.accept(o.id))">{{ $t('orders.accept') }}</button>
             <button v-else-if="o.actions.includes('dispatch')" type="button" class="rounded-full bg-violet-600 px-4 py-1.5 text-xs font-bold text-white" :disabled="busy" @click="act(o, () => sellerOrderApi.dispatch(o.id))">{{ $t('orders.dispatch') }}</button>
-            <router-link :to="localized(`/seller/orders/${o.id}`)" class="rounded-full border border-gray-300 px-4 py-1.5 text-xs font-semibold">{{ $t('seller.view') }}</router-link>
+            <router-link :to="localized(`/seller/orders/${o.id}`)" class="btn btn-outline btn-sm">{{ $t('seller.view') }}</router-link>
           </div>
         </li>
       </ul>
@@ -50,7 +50,7 @@
               <td class="p-3 text-xs">{{ $t(`orders.method.${o.paymentMethod}`) }}<br /><span class="font-semibold">{{ $t(`orders.payment.${o.paymentStatus}`) }}</span></td>
               <td class="p-3"><OrderStatusBadge :status="o.status" /></td>
               <td class="p-3 text-right">
-                <button v-if="o.actions.includes('accept')" type="button" class="rounded-full bg-primary-600 px-3 py-1 text-xs font-bold text-white" :disabled="busy" :data-testid="`accept-${o.id}`" @click="act(o, () => sellerOrderApi.accept(o.id))">{{ $t('orders.accept') }}</button>
+                <button v-if="o.actions.includes('accept')" type="button" class="btn btn-primary btn-sm" :disabled="busy" :data-testid="`accept-${o.id}`" @click="act(o, () => sellerOrderApi.accept(o.id))">{{ $t('orders.accept') }}</button>
                 <button v-else-if="o.actions.includes('dispatch')" type="button" class="rounded-full bg-violet-600 px-3 py-1 text-xs font-bold text-white" :disabled="busy" @click="act(o, () => sellerOrderApi.dispatch(o.id))">{{ $t('orders.dispatch') }}</button>
                 <router-link v-else :to="localized(`/seller/orders/${o.id}`)" class="text-xs font-semibold text-primary-700 hover:underline">{{ $t('seller.view') }}</router-link>
               </td>

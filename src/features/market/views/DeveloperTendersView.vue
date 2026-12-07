@@ -3,7 +3,7 @@
     <div class="mx-auto max-w-6xl space-y-5">
       <WorkspaceNav active="myTenders" :title="$t('tender.myTenders')" :subtitle="$t('tender.myTendersSubtitle')">
         <template #aside>
-          <router-link :to="localized('/developer/tenders/new')" class="rounded-full bg-primary-600 px-5 py-2.5 text-center text-sm font-bold text-white hover:bg-primary-700" data-testid="new-tender">{{ $t('tender.postTender') }}</router-link>
+          <router-link :to="localized('/developer/tenders/new')" class="btn btn-primary" data-testid="new-tender">{{ $t('tender.postTender') }}</router-link>
         </template>
       </WorkspaceNav>
       <div v-if="loading" class="h-48 animate-pulse rounded-2xl bg-white" />

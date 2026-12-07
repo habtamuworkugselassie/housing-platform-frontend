@@ -40,8 +40,8 @@
         </label>
         <p v-if="error" class="text-sm font-medium text-red-700" role="alert">{{ error }}</p>
         <div class="flex justify-end gap-2">
-          <button type="button" class="rounded-full border border-gray-300 px-4 py-2 text-sm font-semibold" @click="$emit('close')">{{ $t('common.cancel') }}</button>
-          <button type="submit" class="rounded-full bg-primary-600 px-5 py-2 text-sm font-bold text-white hover:bg-primary-700 disabled:opacity-50" :disabled="busy" data-testid="quote-submit">{{ busy ? $t('common.saving') : $t('quotes.send') }}</button>
+          <button type="button" class="btn btn-outline" @click="$emit('close')">{{ $t('common.cancel') }}</button>
+          <button type="submit" class="btn btn-primary" :disabled="busy" data-testid="quote-submit">{{ busy ? $t('common.saving') : $t('quotes.send') }}</button>
         </div>
       </template>
     </form>

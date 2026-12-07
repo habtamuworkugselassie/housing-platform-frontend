@@ -10,7 +10,7 @@
           <option :value="null">{{ $t('orders.anyMethod') }}</option>
           <option v-for="m in order.onlineMethods" :key="m" :value="m">{{ $t(`purchase.deposit.methods.${m}.label`) }}</option>
         </select>
-        <button type="button" class="rounded-full bg-primary-600 px-5 py-2 text-sm font-bold text-white hover:bg-primary-700 disabled:opacity-50" :disabled="busy || !order.checkoutAvailable" data-testid="pay" @click="pay">{{ $t('orders.payOnline') }}</button>
+        <button type="button" class="btn btn-primary" :disabled="busy || !order.checkoutAvailable" data-testid="pay" @click="pay">{{ $t('orders.payOnline') }}</button>
         <a v-if="order.checkoutUrl" :href="order.checkoutUrl" class="text-xs font-semibold text-primary-700 hover:underline">{{ $t('purchase.deposit.resume') }}</a>
       </div>
       <p v-if="!order.checkoutAvailable" class="mt-2 text-xs text-gray-500">{{ $t('orders.onlineUnavailable') }}</p>
@@ -30,7 +30,7 @@
       <div class="mt-3 flex flex-wrap items-center gap-2">
         <input type="file" accept="application/pdf,image/jpeg,image/png" class="text-xs" data-testid="slip-file" @change="onSlip" />
         <input v-model="reference" type="text" class="rounded-lg border border-gray-300 px-3 py-1.5 text-sm" :placeholder="$t('orders.transferRefHint')" />
-        <button type="button" class="rounded-full bg-primary-600 px-4 py-1.5 text-xs font-bold text-white disabled:opacity-50" :disabled="busy || !slip" data-testid="slip-upload" @click="upload">{{ $t('orders.uploadSlip') }}</button>
+        <button type="button" class="btn btn-primary btn-sm" :disabled="busy || !slip" data-testid="slip-upload" @click="upload">{{ $t('orders.uploadSlip') }}</button>
       </div>
     </div>
 
@@ -46,11 +46,11 @@
       <p class="font-semibold">{{ $t('orders.sellerActions') }}</p>
       <textarea v-model="note" rows="2" class="mt-2 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" :placeholder="$t('orders.noteHint')" data-testid="action-note" />
       <div class="mt-2 flex flex-wrap gap-2">
-        <button v-if="has('accept')" type="button" class="rounded-full bg-primary-600 px-4 py-1.5 text-xs font-bold text-white disabled:opacity-50" :disabled="busy" data-testid="accept" @click="act(() => sellerOrderApi.accept(order.id, note))">{{ $t('orders.accept') }}</button>
+        <button v-if="has('accept')" type="button" class="btn btn-primary btn-sm" :disabled="busy" data-testid="accept" @click="act(() => sellerOrderApi.accept(order.id, note))">{{ $t('orders.accept') }}</button>
         <button v-if="has('confirmPayment')" type="button" class="rounded-full bg-indigo-600 px-4 py-1.5 text-xs font-bold text-white disabled:opacity-50" :disabled="busy" data-testid="confirm-payment" @click="act(() => (admin ? adminOrderApi : sellerOrderApi).confirmPayment(order.id, note))">{{ $t('orders.confirmPayment') }}</button>
         <button v-if="has('dispatch')" type="button" class="rounded-full bg-violet-600 px-4 py-1.5 text-xs font-bold text-white disabled:opacity-50" :disabled="busy" data-testid="dispatch" @click="act(() => sellerOrderApi.dispatch(order.id, note))">{{ $t('orders.dispatch') }}</button>
-        <button v-if="has('reject')" type="button" class="rounded-full border border-red-300 px-4 py-1.5 text-xs font-bold text-red-700 disabled:opacity-50" :disabled="busy" data-testid="reject" @click="confirmThen(() => sellerOrderApi.reject(order.id, note), $t('orders.confirmReject'))">{{ $t('orders.reject') }}</button>
-        <button v-if="has('adminCancel')" type="button" class="rounded-full border border-red-300 px-4 py-1.5 text-xs font-bold text-red-700 disabled:opacity-50" :disabled="busy" @click="confirmThen(() => adminOrderApi.cancel(order.id, note), $t('orders.confirmCancel'))">{{ $t('orders.cancel') }}</button>
+        <button v-if="has('reject')" type="button" class="btn btn-danger btn-sm" :disabled="busy" data-testid="reject" @click="confirmThen(() => sellerOrderApi.reject(order.id, note), $t('orders.confirmReject'))">{{ $t('orders.reject') }}</button>
+        <button v-if="has('adminCancel')" type="button" class="btn btn-danger btn-sm" :disabled="busy" @click="confirmThen(() => adminOrderApi.cancel(order.id, note), $t('orders.confirmCancel'))">{{ $t('orders.cancel') }}</button>
       </div>
       <a v-if="order.hasSlip" :href="slipHref" target="_blank" rel="noopener" class="mt-2 inline-block text-xs font-semibold text-primary-700 hover:underline">{{ $t('orders.viewSlip', { name: order.slipFileName || 'receipt' }) }}</a>
     </div>

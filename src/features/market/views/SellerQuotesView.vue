@@ -52,8 +52,8 @@
             <p class="text-sm">{{ $t('quotes.total') }}: <strong>{{ money((form.unitPrice || 0) * (form.quantity || 0), selected.listing.currency) }}</strong></p>
             <p v-if="actionError" class="text-sm font-medium text-red-700" role="alert">{{ actionError }}</p>
             <div class="flex flex-wrap justify-end gap-2">
-              <button type="button" class="rounded-full border border-red-300 px-4 py-2 text-sm font-semibold text-red-700" :disabled="busy" @click="decline">{{ $t('quotes.decline') }}</button>
-              <button type="submit" class="rounded-full bg-primary-600 px-5 py-2 text-sm font-bold text-white disabled:opacity-50" :disabled="busy" data-testid="send-quote">{{ $t('quotes.send') }}</button>
+              <button type="button" class="btn btn-danger" :disabled="busy" @click="decline">{{ $t('quotes.decline') }}</button>
+              <button type="submit" class="btn btn-primary" :disabled="busy" data-testid="send-quote">{{ $t('quotes.send') }}</button>
             </div>
           </form>
         </section>

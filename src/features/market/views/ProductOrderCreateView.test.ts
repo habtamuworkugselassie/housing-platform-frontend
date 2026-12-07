@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import { createI18n } from 'vue-i18n'
-import { createPinia } from 'pinia'
+import { createPinia, setActivePinia } from 'pinia'
+import { useAuthStore } from '@/features/auth'
 import { createRouter, createMemoryHistory } from 'vue-router'
 import ProductOrderCreateView from './ProductOrderCreateView.vue'
 import { marketApi, orderApi } from '../api/market.api'
@@ -15,6 +16,7 @@ vi.mock('../api/market.api', async (orig) => {
   }
 })
 vi.mock('@/shared/composables/useDynamicSeo', () => ({ useDynamicSeo: () => {} }))
+vi.mock('@/features/purchase/components/PurchaseAccountStep.vue', () => ({ default: { emits: ['authenticated'], template: '<button data-testid="fake-sign-in" @click="$emit(\'authenticated\', { phone: \'+251911000000\' })" />' } }))
 
 const i18n = createI18n({ legacy: false, globalInjection: true, locale: 'en', messages: { en: {} }, missingWarn: false, fallbackWarn: false })
 
@@ -37,10 +39,31 @@ describe('ProductOrderCreateView', () => {
     vi.mocked(orderApi.place).mockResolvedValue({ id: 'o-1' } as never)
   })
 
-  it('prefills the quantity, shows the estimate and places the order', async () => {
+  it('asks a visitor to sign in on the page, then prefills the contact from the account', async () => {
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    localStorage.removeItem('accessToken')
     const router = makeRouter()
     await router.push('/marketplace/orders/new?listing=derba-opc&qty=10')
-    const w = mount(ProductOrderCreateView, { global: { plugins: [createPinia(), i18n, router] } })
+    const w = mount(ProductOrderCreateView, { global: { plugins: [pinia, i18n, router] } })
+    await flushPromises()
+    expect(w.find('[data-testid="order-account"]').exists()).toBe(true)
+    expect(w.find('[data-testid="order-form"]').exists()).toBe(false)
+
+    useAuthStore().setAuth({ accessToken: 't', refreshToken: 'r', email: 'b@example.com', firstName: 'B', lastName: 'Uyer', roles: ['BUYER'] } as never)
+    await w.find('[data-testid="fake-sign-in"]').trigger('click')
+    await flushPromises()
+    expect(w.find('[data-testid="order-form"]').exists()).toBe(true)
+    expect((w.find('[data-testid="phone"]').element as HTMLInputElement).value).toBe('+251911000000')
+  })
+
+  it('prefills the quantity, shows the estimate and places the order', async () => {
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    localStorage.setItem('accessToken', 'test-token')
+    const router = makeRouter()
+    await router.push('/marketplace/orders/new?listing=derba-opc&qty=10')
+    const w = mount(ProductOrderCreateView, { global: { plugins: [pinia, i18n, router] } })
     await flushPromises()
     expect(w.find('[data-testid="order-form"]').exists()).toBe(true)
     expect((w.find('[data-testid="qty"]').element as HTMLInputElement).value).toBe('10')

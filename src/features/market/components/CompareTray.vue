@@ -10,8 +10,8 @@
           </div>
           <p class="ms-2 hidden text-sm text-gray-600 sm:block">{{ $t('market.compareCount', { n: tray.count.value, max: 4 }) }}</p>
         </div>
-        <button type="button" class="rounded-full border border-gray-300 px-3 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50" @click="tray.clear()">{{ $t('market.compareClear') }}</button>
-        <router-link :to="comparePath" class="rounded-full bg-primary-600 px-4 py-2 text-sm font-bold text-white hover:bg-primary-700" :class="{ 'pointer-events-none opacity-50': tray.count.value < 2 }" data-testid="compare-go">
+        <button type="button" class="btn btn-outline btn-sm" @click="tray.clear()">{{ $t('market.compareClear') }}</button>
+        <router-link :to="comparePath" class="btn btn-primary" :class="{ 'pointer-events-none opacity-50': tray.count.value < 2 }" data-testid="compare-go">
           {{ $t('market.compareNow') }}
         </router-link>
       </div>
