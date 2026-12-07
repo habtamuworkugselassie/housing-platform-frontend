@@ -1,78 +1,78 @@
 <template>
-  <WorkspaceLayout active="supplier" tone="dark">
-    <div class="min-h-screen bg-violet-950 text-white">
+  <WorkspaceLayout active="supplier">
+    <div class="text-gray-900">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div class="mb-8">
-          <h1 class="text-3xl font-bold text-white">{{ $t('construction.supplierDashboard') }}</h1>
-          <p class="mt-2 text-sm text-gray-400">{{ $t('construction.manageYourSupplies') }}</p>
+          <h1 class="text-3xl font-bold text-gray-900">{{ $t('construction.supplierDashboard') }}</h1>
+          <p class="mt-2 text-sm text-gray-500">{{ $t('construction.manageYourSupplies') }}</p>
         </div>
 
         <div v-if="loading" class="text-center py-12">
-          <div class="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-white/15"></div>
+          <div class="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-gray-200"></div>
         </div>
 
         <div v-else class="space-y-6">
           <!-- Stats Cards -->
           <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <div class="bg-zinc-900 border border-white/10 p-6 rounded-lg hover:border-primary-400 hover:bg-violet-950/10 transition-colors">
-              <label class="text-xs font-medium text-gray-400">{{ $t('construction.totalOrders') }}</label>
-              <p class="text-2xl font-bold text-white mt-2">{{ stats.totalOrders }}</p>
+            <div class="bg-white border border-gray-200 p-6 rounded-lg hover:border-primary-500 hover:bg-gray-50 transition-colors">
+              <label class="text-xs font-medium text-gray-500">{{ $t('construction.totalOrders') }}</label>
+              <p class="text-2xl font-bold text-gray-900 mt-2">{{ stats.totalOrders }}</p>
             </div>
-            <div class="bg-zinc-900 border border-white/10 p-6 rounded-lg hover:border-primary-400 hover:bg-violet-950/10 transition-colors">
-              <label class="text-xs font-medium text-gray-400">{{ $t('construction.pendingOrders') }}</label>
-              <p class="text-2xl font-bold text-white mt-2">{{ stats.pendingOrders }}</p>
+            <div class="bg-white border border-gray-200 p-6 rounded-lg hover:border-primary-500 hover:bg-gray-50 transition-colors">
+              <label class="text-xs font-medium text-gray-500">{{ $t('construction.pendingOrders') }}</label>
+              <p class="text-2xl font-bold text-gray-900 mt-2">{{ stats.pendingOrders }}</p>
             </div>
-            <div class="bg-zinc-900 border border-white/10 p-6 rounded-lg hover:border-primary-400 hover:bg-violet-950/10 transition-colors">
-              <label class="text-xs font-medium text-gray-400">{{ $t('construction.processingOrders') }}</label>
+            <div class="bg-white border border-gray-200 p-6 rounded-lg hover:border-primary-500 hover:bg-gray-50 transition-colors">
+              <label class="text-xs font-medium text-gray-500">{{ $t('construction.processingOrders') }}</label>
               <p class="text-2xl font-bold text-blue-300 mt-2">{{ stats.processingOrders }}</p>
             </div>
-            <div class="bg-zinc-900 border border-white/10 p-6 rounded-lg hover:border-primary-400 hover:bg-violet-950/10 transition-colors">
-              <label class="text-xs font-medium text-gray-400">{{ $t('construction.totalRevenue') }}</label>
+            <div class="bg-white border border-gray-200 p-6 rounded-lg hover:border-primary-500 hover:bg-gray-50 transition-colors">
+              <label class="text-xs font-medium text-gray-500">{{ $t('construction.totalRevenue') }}</label>
               <p class="text-2xl font-bold text-green-400 mt-2">{{ formatPrice(stats.totalRevenue, 'ETB') }}</p>
             </div>
           </div>
 
           <!-- Quick Actions -->
-          <div class="bg-zinc-900 border border-white/10 rounded-lg p-6">
-            <h3 class="text-lg font-semibold text-white mb-4">{{ $t('construction.quickActions') }}</h3>
+          <div class="bg-white border border-gray-200 rounded-lg p-6">
+            <h3 class="text-lg font-semibold text-gray-900 mb-4">{{ $t('construction.quickActions') }}</h3>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
               <router-link
                 to="/construction/orders"
-                class="p-4 border border-white/10 rounded-lg hover:border-primary-400 hover:bg-violet-950/20 text-center text-white transition-colors"
+                class="p-4 border border-gray-200 rounded-lg hover:border-primary-500 hover:bg-primary-50 text-center text-gray-900 transition-colors"
               >
                 <div class="text-2xl mb-2">📦</div>
-                <div class="font-medium text-white">{{ $t('construction.viewOrders') }}</div>
+                <div class="font-medium text-gray-900">{{ $t('construction.viewOrders') }}</div>
               </router-link>
               <router-link
                 to="/construction/inventory"
-                class="p-4 border border-white/10 rounded-lg hover:border-primary-400 hover:bg-violet-950/20 text-center text-white transition-colors"
+                class="p-4 border border-gray-200 rounded-lg hover:border-primary-500 hover:bg-primary-50 text-center text-gray-900 transition-colors"
               >
                 <div class="text-2xl mb-2">📋</div>
-                <div class="font-medium text-white">{{ $t('construction.manageInventory') }}</div>
+                <div class="font-medium text-gray-900">{{ $t('construction.manageInventory') }}</div>
               </router-link>
               <router-link
                 to="/construction/orders"
-                class="p-4 border border-white/10 rounded-lg hover:border-primary-400 hover:bg-violet-950/20 text-center text-white transition-colors"
+                class="p-4 border border-gray-200 rounded-lg hover:border-primary-500 hover:bg-primary-50 text-center text-gray-900 transition-colors"
               >
                 <div class="text-2xl mb-2">➕</div>
-                <div class="font-medium text-white">{{ $t('construction.createOrder') }}</div>
+                <div class="font-medium text-gray-900">{{ $t('construction.createOrder') }}</div>
               </router-link>
             </div>
           </div>
 
           <!-- Recent Orders -->
-          <div class="bg-zinc-900 border border-white/10 rounded-lg p-6">
+          <div class="bg-white border border-gray-200 rounded-lg p-6">
             <div class="flex items-center justify-between mb-4">
-              <h3 class="text-lg font-semibold text-white">{{ $t('construction.recentOrders') }}</h3>
+              <h3 class="text-lg font-semibold text-gray-900">{{ $t('construction.recentOrders') }}</h3>
               <router-link
                 to="/construction/orders"
-                class="text-sm text-white hover:text-primary-400"
+                class="text-sm text-gray-900 hover:text-primary-700"
               >
                 {{ $t('common.viewAll') }} →
               </router-link>
             </div>
 
-            <div v-if="recentOrders.length === 0" class="text-center py-8 text-gray-400">
+            <div v-if="recentOrders.length === 0" class="text-center py-8 text-gray-500">
               {{ $t('construction.noOrders') }}
             </div>
 
@@ -81,23 +81,23 @@
                 v-for="order in recentOrders"
                 :key="order.id"
                 @click="$router.push(`/construction/orders/${order.id}`)"
-                class="border border-white/10 rounded-lg p-4 hover:border-primary-400 hover:bg-violet-950/10 transition-colors cursor-pointer"
+                class="border border-gray-200 rounded-lg p-4 hover:border-primary-500 hover:bg-gray-50 transition-colors cursor-pointer"
               >
                 <div class="flex items-center justify-between">
                   <div>
                     <div class="flex items-center gap-2">
-                      <span class="font-medium text-white">{{ order.orderNumber }}</span>
+                      <span class="font-medium text-gray-900">{{ order.orderNumber }}</span>
                       <span :class="getOrderStatusColor(order.status)" class="px-2 py-1 text-xs font-medium rounded">
                         {{ getOrderStatusLabel(order.status) }}
                       </span>
                     </div>
-                    <p class="text-sm text-gray-400 mt-1">
+                    <p class="text-sm text-gray-500 mt-1">
                       {{ $t('construction.project') }}: {{ order.projectName || $t('construction.generalOrder') }}
                     </p>
                     <p class="text-xs text-gray-500 mt-1">{{ formatDate(order.orderDate) }}</p>
                   </div>
                   <div class="text-right">
-                    <p class="text-lg font-semibold text-white">
+                    <p class="text-lg font-semibold text-gray-900">
                       {{ formatPrice(order.totalAmount, order.currency || 'ETB') }}
                     </p>
                   </div>
@@ -107,18 +107,18 @@
           </div>
 
           <!-- Inventory Summary -->
-          <div class="bg-zinc-900 border border-white/10 rounded-lg p-6">
+          <div class="bg-white border border-gray-200 rounded-lg p-6">
             <div class="flex items-center justify-between mb-4">
-              <h3 class="text-lg font-semibold text-white">{{ $t('construction.inventorySummary') }}</h3>
+              <h3 class="text-lg font-semibold text-gray-900">{{ $t('construction.inventorySummary') }}</h3>
               <router-link
                 to="/construction/inventory"
-                class="text-sm text-white hover:text-primary-400"
+                class="text-sm text-gray-900 hover:text-primary-700"
               >
                 {{ $t('common.viewAll') }} →
               </router-link>
             </div>
 
-            <div v-if="inventorySummary.length === 0" class="text-center py-8 text-gray-400">
+            <div v-if="inventorySummary.length === 0" class="text-center py-8 text-gray-500">
               {{ $t('construction.noInventory') }}
             </div>
 
@@ -126,25 +126,25 @@
               <div
                 v-for="item in inventorySummary"
                 :key="item.id"
-                class="border border-white/10 rounded-lg p-4 hover:border-primary-400 hover:bg-violet-950/10 transition-colors"
+                class="border border-gray-200 rounded-lg p-4 hover:border-primary-500 hover:bg-gray-50 transition-colors"
               >
                 <div class="flex items-center justify-between mb-2">
-                  <h4 class="font-medium text-white">{{ item.materialName }}</h4>
+                  <h4 class="font-medium text-gray-900">{{ item.materialName }}</h4>
                   <span
                     v-if="item.quantityOnHand <= item.reorderLevel"
-                    class="px-2 py-1 text-xs font-medium bg-red-500/30 text-red-200 rounded"
+                    class="px-2 py-1 text-xs font-medium bg-red-50 text-red-700 rounded"
                   >
                     {{ $t('construction.lowStock') }}
                   </span>
                 </div>
-                <div class="text-sm text-gray-400">
+                <div class="text-sm text-gray-500">
                   <div class="flex justify-between">
                     <span>{{ $t('construction.quantityOnHand') }}:</span>
-                    <span class="font-medium text-white">{{ item.quantityOnHand }} {{ item.unit }}</span>
+                    <span class="font-medium text-gray-900">{{ item.quantityOnHand }} {{ item.unit }}</span>
                   </div>
                   <div class="flex justify-between mt-1">
                     <span>{{ $t('construction.unitPrice') }}:</span>
-                    <span class="font-medium text-white">{{ formatPrice(item.unitPrice, item.currency || 'ETB') }}</span>
+                    <span class="font-medium text-gray-900">{{ formatPrice(item.unitPrice, item.currency || 'ETB') }}</span>
                   </div>
                 </div>
               </div>
@@ -232,15 +232,15 @@ const formatDate = (dateString) => {
 
 const getOrderStatusColor = (status) => {
   const colors = {
-    DRAFT: 'bg-gray-500/30 text-gray-200',
-    PENDING: 'bg-violet-950/30 text-white',
-    CONFIRMED: 'bg-blue-500/30 text-blue-200',
-    PROCESSING: 'bg-purple-500/30 text-purple-200',
-    SHIPPED: 'bg-indigo-500/30 text-indigo-200',
-    DELIVERED: 'bg-green-500/30 text-green-200',
-    CANCELLED: 'bg-red-500/30 text-red-200'
+    DRAFT: 'bg-gray-100 text-gray-700',
+    PENDING: 'bg-primary-100 text-primary-800',
+    CONFIRMED: 'bg-blue-100 text-blue-800',
+    PROCESSING: 'bg-purple-100 text-purple-800',
+    SHIPPED: 'bg-indigo-100 text-indigo-800',
+    DELIVERED: 'bg-green-100 text-green-800',
+    CANCELLED: 'bg-red-100 text-red-700'
   }
-  return colors[status] || 'bg-gray-500/30 text-gray-200'
+  return colors[status] || 'bg-gray-100 text-gray-700'
 }
 
 const getOrderStatusLabel = (status) => {

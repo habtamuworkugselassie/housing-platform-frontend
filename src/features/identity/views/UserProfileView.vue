@@ -1,20 +1,20 @@
 <template>
-  <WorkspaceLayout active="profile" tone="dark">
-    <div class="min-h-screen bg-zinc-950 pt-20 pb-12">
+  <WorkspaceLayout active="profile">
+    <div class="pb-6">
       <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
         <!-- Header -->
-        <div class="mb-8 border-b border-white/10 pb-5">
-          <h1 class="text-3xl font-bold text-white">{{ $t('common.profile') || 'My Profile' }}</h1>
-          <p class="mt-2 text-sm text-gray-400">
+        <div class="mb-8 border-b border-gray-200 pb-5">
+          <h1 class="text-3xl font-bold text-gray-900">{{ $t('common.profile') || 'My Profile' }}</h1>
+          <p class="mt-2 text-sm text-gray-500">
             Manage your personal information and preferences.
           </p>
         </div>
 
         <!-- Content -->
-        <div class="bg-zinc-900 border border-white/10 rounded-xl overflow-hidden shadow-xl shadow-black/20">
+        <div class="bg-white border border-gray-200 rounded-xl overflow-hidden shadow-xl shadow-black/20">
           <!-- Avatar Section -->
-          <div class="p-6 sm:p-8 flex items-center gap-6 border-b border-white/10">
-            <div class="relative w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-violet-950 text-white flex items-center justify-center font-bold text-3xl shrink-0 overflow-hidden group border border-white/10">
+          <div class="p-6 sm:p-8 flex items-center gap-6 border-b border-gray-200">
+            <div class="relative w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-white text-gray-900 flex items-center justify-center font-bold text-3xl shrink-0 overflow-hidden group border border-gray-200">
               <template v-if="authStore.user?.profileImageUrl">
                 <img :src="mediaUrl(authStore.user.profileImageUrl)" alt="Profile" class="w-full h-full object-cover" />
               </template>
@@ -22,19 +22,19 @@
                 {{ userInitials }}
               </template>
             
-              <label class="absolute inset-0 bg-violet-950/50 hidden group-hover:flex items-center justify-center cursor-pointer transition-opacity z-10">
-                <span class="material-icons text-white text-2xl">photo_camera</span>
+              <label class="absolute inset-0 bg-white0 hidden group-hover:flex items-center justify-center cursor-pointer transition-opacity z-10">
+                <span class="material-icons text-gray-900 text-2xl">photo_camera</span>
                 <input type="file" accept="image/*" class="hidden" @change="handleImageUpload" :disabled="isUploadingImage" />
               </label>
-              <div v-if="isUploadingImage" class="absolute inset-0 bg-violet-950/50 flex items-center justify-center z-20">
-                <span class="material-icons text-white animate-spin">autorenew</span>
+              <div v-if="isUploadingImage" class="absolute inset-0 bg-white0 flex items-center justify-center z-20">
+                <span class="material-icons text-gray-900 animate-spin">autorenew</span>
               </div>
             </div>
             <div>
-              <h2 class="text-xl font-semibold text-white">{{ formData.firstName }} {{ formData.lastName }}</h2>
-              <p class="text-gray-400">{{ formData.email }}</p>
+              <h2 class="text-xl font-semibold text-gray-900">{{ formData.firstName }} {{ formData.lastName }}</h2>
+              <p class="text-gray-500">{{ formData.email }}</p>
               <div class="mt-2 text-xs divide-x divide-white/20">
-                <span v-for="(role, idx) in userRoles" :key="idx" class="px-2 first:pl-0 font-medium text-white uppercase tracking-wider">
+                <span v-for="(role, idx) in userRoles" :key="idx" class="px-2 first:pl-0 font-medium text-gray-900 uppercase tracking-wider">
                   {{ role }}
                 </span>
               </div>
@@ -53,48 +53,48 @@
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
               <div>
-                <label class="block text-sm font-medium text-gray-300 mb-1.5">{{ $t('auth.firstName') || 'First Name' }}</label>
+                <label class="block text-sm font-medium text-gray-600 mb-1.5">{{ $t('auth.firstName') || 'First Name' }}</label>
                 <input
                   v-model="formData.firstName"
                   type="text"
                   required
-                  class="block w-full rounded-lg border-0 py-2.5 px-4 bg-white/5 text-white ring-1 ring-inset ring-white/10 focus:ring-2 focus:ring-inset focus:ring-primary-400 sm:text-sm shadow-sm transition-shadow"
+                  class="block w-full rounded-lg border-0 py-2.5 px-4 bg-white text-gray-900 ring-1 ring-inset ring-gray-200 focus:ring-2 focus:ring-inset focus:ring-primary-500 sm:text-sm shadow-sm transition-shadow"
                 />
               </div>
               <div>
-                <label class="block text-sm font-medium text-gray-300 mb-1.5">{{ $t('auth.lastName') || 'Last Name' }}</label>
+                <label class="block text-sm font-medium text-gray-600 mb-1.5">{{ $t('auth.lastName') || 'Last Name' }}</label>
                 <input
                   v-model="formData.lastName"
                   type="text"
                   required
-                  class="block w-full rounded-lg border-0 py-2.5 px-4 bg-white/5 text-white ring-1 ring-inset ring-white/10 focus:ring-2 focus:ring-inset focus:ring-primary-400 sm:text-sm shadow-sm transition-shadow"
+                  class="block w-full rounded-lg border-0 py-2.5 px-4 bg-white text-gray-900 ring-1 ring-inset ring-gray-200 focus:ring-2 focus:ring-inset focus:ring-primary-500 sm:text-sm shadow-sm transition-shadow"
                 />
               </div>
               <div class="sm:col-span-2">
-                <label class="block text-sm font-medium text-gray-300 mb-1.5">{{ $t('auth.email') || 'Email Address' }}</label>
+                <label class="block text-sm font-medium text-gray-600 mb-1.5">{{ $t('auth.email') || 'Email Address' }}</label>
                 <input
                   v-model="formData.email"
                   type="email"
                   disabled
-                  class="block w-full rounded-lg border-0 py-2.5 px-4 bg-white/5 text-gray-400 ring-1 ring-inset ring-white/10 sm:text-sm opacity-70 cursor-not-allowed"
+                  class="block w-full rounded-lg border-0 py-2.5 px-4 bg-white text-gray-500 ring-1 ring-inset ring-gray-200 sm:text-sm opacity-70 cursor-not-allowed"
                 />
                 <p class="mt-1.5 text-xs text-gray-500">Email cannot be changed once registered.</p>
               </div>
               <div class="sm:col-span-2">
-                <label class="block text-sm font-medium text-gray-300 mb-1.5">{{ $t('auth.phoneNumber') }}</label>
+                <label class="block text-sm font-medium text-gray-600 mb-1.5">{{ $t('auth.phoneNumber') }}</label>
                 <input
                   v-model="formData.phoneNumber"
                   type="tel"
-                  class="block w-full rounded-lg border-0 py-2.5 px-4 bg-white/5 text-white ring-1 ring-inset ring-white/10 focus:ring-2 focus:ring-inset focus:ring-primary-400 sm:text-sm shadow-sm transition-shadow"
+                  class="block w-full rounded-lg border-0 py-2.5 px-4 bg-white text-gray-900 ring-1 ring-inset ring-gray-200 focus:ring-2 focus:ring-inset focus:ring-primary-500 sm:text-sm shadow-sm transition-shadow"
                 />
               </div>
             </div>
 
-            <div class="pt-6 border-t border-white/10 flex justify-end">
+            <div class="pt-6 border-t border-gray-200 flex justify-end">
               <button
                 type="submit"
                 :disabled="isSubmitting"
-                class="inline-flex justify-center items-center rounded-lg bg-violet-950 px-6 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-violet-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                class="btn btn-primary"
               >
                 <span v-if="isSubmitting" class="material-icons animate-spin mr-2 text-[18px]">autorenew</span>
                 {{ $t('common.save') || 'Save Changes' }}
@@ -107,15 +107,15 @@
         <ProfilePaymentCard />
 
         <!-- Danger zone: delete account -->
-        <div class="mt-6 rounded-2xl border border-red-500/30 bg-red-500/5 p-6">
-          <h2 class="text-lg font-semibold text-white">{{ $t('profile.deleteTitle') }}</h2>
-          <p class="mt-1 text-sm text-gray-400">{{ $t('profile.deleteHelp') }}</p>
+        <div class="mt-6 rounded-2xl border border-red-200 bg-red-500/5 p-6">
+          <h2 class="text-lg font-semibold text-gray-900">{{ $t('profile.deleteTitle') }}</h2>
+          <p class="mt-1 text-sm text-gray-500">{{ $t('profile.deleteHelp') }}</p>
           <p v-if="deleteError" class="mt-3 text-sm text-red-300">{{ deleteError }}</p>
           <div class="mt-4">
             <button
               type="button"
               :disabled="isDeleting"
-              class="inline-flex items-center rounded-lg border border-red-500/50 px-4 py-2 text-sm font-semibold text-red-300 hover:bg-red-500/10 disabled:opacity-50"
+              class="inline-flex items-center rounded-lg border border-red-200 px-4 py-2 text-sm font-semibold text-red-300 hover:bg-red-500/10 disabled:opacity-50"
               @click="handleDeleteAccount"
             >
               <span v-if="isDeleting" class="material-icons animate-spin mr-2 text-[18px]">autorenew</span>
