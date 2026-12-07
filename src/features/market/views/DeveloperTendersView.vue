@@ -1,6 +1,6 @@
 <template>
-  <div class="min-h-screen bg-violet-50 py-8 px-4 text-gray-900 sm:px-6">
-    <div class="mx-auto max-w-6xl space-y-5">
+  <WorkspaceLayout active="myTenders">
+    <div class="space-y-5">
       <WorkspaceNav active="myTenders" :title="$t('tender.myTenders')" :subtitle="$t('tender.myTendersSubtitle')">
         <template #aside>
           <router-link :to="localized('/developer/tenders/new')" class="btn btn-primary" data-testid="new-tender">{{ $t('tender.postTender') }}</router-link>
@@ -50,7 +50,7 @@
       </div>
       </template>
     </div>
-  </div>
+  </WorkspaceLayout>
 </template>
 
 <script setup>
@@ -59,6 +59,7 @@ import { useI18n } from 'vue-i18n'
 import { developerTenderApi } from '../api/tender.api'
 import TenderStatusBadge from '../components/TenderStatusBadge.vue'
 import WorkspaceNav from '@/features/workspace/components/WorkspaceNav.vue'
+import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
 
 const { t, locale } = useI18n()
 const rows = ref([])

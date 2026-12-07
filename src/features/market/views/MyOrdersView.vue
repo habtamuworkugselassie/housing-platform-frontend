@@ -1,6 +1,6 @@
 <template>
-  <div class="min-h-screen bg-violet-50 py-8 px-4 text-gray-900 sm:px-6">
-    <div class="mx-auto max-w-5xl space-y-5">
+  <WorkspaceLayout active="myOrders">
+    <div class="space-y-5">
       <WorkspaceNav active="myOrders" :title="$t('orders.myOrders')" :subtitle="$t('orders.myOrdersSubtitle')" />
       <div v-if="loading" class="h-48 animate-pulse rounded-2xl bg-white" />
       <p v-else-if="error" class="rounded-2xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700">{{ error }}</p>
@@ -25,13 +25,14 @@
         </li>
       </ul>
     </div>
-  </div>
+  </WorkspaceLayout>
 </template>
 
 <script setup>
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import WorkspaceNav from '@/features/workspace/components/WorkspaceNav.vue'
+import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
 import { mediaUrl } from '@/shared/api/client'
 import { orderApi, money } from '../api/market.api'
 import OrderStatusBadge from '../components/OrderStatusBadge.vue'

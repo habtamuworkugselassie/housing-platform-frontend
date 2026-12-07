@@ -19,6 +19,10 @@ vi.mock('@/features/market/api/tender.api', async (orig) => {
   return { ...actual, bidApi: { ...actual.bidApi, invitations: vi.fn(), mine: vi.fn() }, developerTenderApi: { ...actual.developerTenderApi, mine: vi.fn() } }
 })
 vi.mock('@/shared/composables/useDynamicSeo', () => ({ useDynamicSeo: () => {} }))
+vi.mock('@/shared/api/client', async (orig) => {
+  const actual = await orig<typeof import('@/shared/api/client')>()
+  return { ...actual, default: { ...actual.default, get: vi.fn(async () => ({ data: { content: [], totalElements: 0 } })) } }
+})
 
 const i18n = createI18n({
   legacy: false, globalInjection: true, locale: 'en', missingWarn: false, fallbackWarn: false,
@@ -38,7 +42,7 @@ async function mountAs(roles: string[], organizationId: string | null) {
 
 describe('WorkspaceView', () => {
   beforeEach(() => {
-    vi.mocked(exhibitorApi.myOrganization).mockResolvedValue({ id: 'o1', name: 'Lalibela Design Studio', type: 'CONSULTANT_ARCHITECT', status: 'APPROVED', description: 'Architects', logoUrl: null, media: [] } as never)
+    vi.mocked(exhibitorApi.myOrganization).mockResolvedValue({ id: 'o1', name: 'Lalibela Design Studio', type: 'SUPPLIER', status: 'APPROVED', description: 'Architects', logoUrl: null, media: [] } as never)
     vi.mocked(sellerApi.listings).mockResolvedValue([{ id: 'l1', status: 'PUBLISHED' }, { id: 'l2', status: 'PENDING_REVIEW' }] as never)
     vi.mocked(sellerOrderApi.quotes).mockResolvedValue([{ id: 'q1', status: 'OPEN', createdAt: new Date().toISOString(), listing: { title: 'Villa design' }, buyer: { name: 'Abebe' } }, { id: 'q2', status: 'QUOTED', createdAt: '2026-12-01T00:00:00', listing: { title: 'Survey' }, buyer: null }] as never)
     vi.mocked(sellerOrderApi.orders).mockResolvedValue([])

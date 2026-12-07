@@ -18,6 +18,7 @@
               <VerifiedBadge v-if="org.verificationLevel" :level="org.verificationLevel" size="sm" />
             </p>
             <p v-else class="mt-1 text-sm text-gray-600">{{ $t('workspace.subtitle') }}</p>
+            <p v-if="org" class="mt-1 text-sm text-gray-600">{{ kindIntro }}</p>
           </div>
         </div>
         <div v-if="org" class="flex flex-wrap gap-2">
@@ -101,10 +102,10 @@
       </section>
 
       <!-- Everything you can do -->
-      <section v-for="g in groups" :key="g.key" data-testid="workspace-group">
+      <section v-for="g in groups.filter((x) => x.key !== 'company')" :key="g.key" data-testid="workspace-group">
         <h2 class="text-base font-bold text-gray-700">{{ g.label }}</h2>
         <div class="mt-2 grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <router-link v-for="i in g.items.filter((x) => x.key !== 'exhibitor')" :key="i.key" :to="localized(i.to)" class="hover-lift flex items-center gap-3 rounded-2xl border border-gray-200 bg-white p-4 hover:border-primary-300" :data-testid="`ws-${i.key}`">
+          <router-link v-for="i in g.items" :key="i.key" :to="localized(i.to)" class="hover-lift flex items-center gap-3 rounded-2xl border border-gray-200 bg-white p-4 hover:border-primary-300" :data-testid="`ws-${i.key}`">
             <span class="material-icons !text-2xl text-primary-600" aria-hidden="true">{{ i.icon }}</span>
             <span class="min-w-0">
               <span class="block truncate font-semibold">{{ i.label }}</span>
@@ -122,27 +123,30 @@ import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { useAuthStore } from '@/features/auth'
-import { mediaUrl } from '@/shared/api/client'
+import api, { mediaUrl } from '@/shared/api/client'
 import { VerifiedBadge } from '@/shared/components'
 import { useDynamicSeo } from '@/shared/composables/useDynamicSeo'
-import { exhibitorApi } from '@/features/exhibitor/api/exhibitor.api'
 import { sellerApi, sellerOrderApi } from '@/features/market/api/market.api'
 import { bidApi, developerTenderApi } from '@/features/market/api/tender.api'
 import WorkspaceLayout from '../components/WorkspaceLayout.vue'
 import { workspaceGroups } from '../workspaceSections'
+import { useWorkspaceOrgStore } from '../useWorkspaceOrg'
 
 const { t, locale } = useI18n()
 const route = useRoute()
 const auth = useAuthStore()
+const store = useWorkspaceOrgStore()
 useDynamicSeo(computed(() => ({ title: `${t('workspace.title')} - Ethio Build Connect`, description: t('workspace.subtitle'), pagePath: route.path })))
 
-const groups = computed(() => workspaceGroups(auth, t))
+const org = computed(() => store.org)
+const kind = computed(() => store.kind)
+const groups = computed(() => workspaceGroups(auth, t, org.value?.type || null))
 const seller = computed(() => auth.hasRole('SUPPLIER') || auth.hasRole('REALTOR'))
 const developer = computed(() => auth.hasRole('REALTOR'))
-const bidder = computed(() => Boolean(auth.user?.organizationId) && !auth.hasRole('BANKER') && !auth.isAdmin)
+const banker = computed(() => auth.hasRole('BANKER'))
+const bidder = computed(() => Boolean(auth.user?.organizationId) && !banker.value && !auth.isAdmin)
 
 const loading = ref(true)
-const org = ref(null)
 const listings = ref([])
 const quotes = ref([])
 const orders = ref([])
@@ -150,8 +154,14 @@ const stats = ref(null)
 const invitations = ref([])
 const bids = ref([])
 const myTenders = ref([])
+const properties = ref(0)
+const purchaseOrdersPending = ref(0)
+const projects = ref(0)
+const materialOrdersPending = ref(0)
+const bank = ref({ products: 0, offers: 0, loansPending: 0 })
 
 const orgTypeLabel = computed(() => (org.value?.type ? t(`tender.orgType.${org.value.type}`) : ''))
+const kindIntro = computed(() => t(`workspace.intro.${kind.value}`))
 
 const published = computed(() => listings.value.filter((l) => l.status === 'PUBLISHED').length)
 const pendingReview = computed(() => listings.value.filter((l) => l.status === 'PENDING_REVIEW').length)
@@ -161,46 +171,71 @@ const openInvitations = computed(() => invitations.value.filter((i) => i.status 
 const submittedBids = computed(() => bids.value.filter((b) => b.status === 'SUBMITTED' || b.status === 'SHORTLISTED').length)
 const openTenders = computed(() => myTenders.value.filter((x) => x.status === 'OPEN' || x.status === 'UNDER_EVALUATION').length)
 
+/** KPI tiles per organization kind; each is a link into the portal section it counts. */
 const kpis = computed(() => {
-  const list = []
-  if (seller.value) {
-    list.push({ key: 'listings', icon: 'sell', label: t('workspace.kpi.listings'), value: published.value, to: '/seller/listings', sub: pendingReview.value ? t('workspace.kpi.pendingReview', { n: pendingReview.value }) : t('workspace.kpi.live'), subTone: pendingReview.value ? 'warn' : '' })
-    list.push({ key: 'quotes', icon: 'request_quote', label: t('workspace.kpi.quotes'), value: openQuotes.value, to: '/seller/quotes', sub: openQuotes.value ? t('workspace.kpi.awaitingReply') : t('workspace.kpi.noneOpen'), subTone: openQuotes.value ? 'warn' : '' })
-    list.push({ key: 'orders', icon: 'shopping_bag', label: t('workspace.kpi.orders'), value: ordersToAct.value, to: '/seller/orders', sub: stats.value ? t('workspace.kpi.ordersSub', { d: stats.value.dispatched || 0 }) : '', subTone: ordersToAct.value ? 'warn' : '' })
+  const tile = (key, icon, label, value, to, sub = '', warn = false) => ({ key, icon, label, value, to, sub, subTone: warn ? 'warn' : '' })
+  const listingsTile = () => tile('listings', 'sell', t('workspace.kpi.listings'), published.value, '/seller/listings', pendingReview.value ? t('workspace.kpi.pendingReview', { n: pendingReview.value }) : t('workspace.kpi.live'), pendingReview.value > 0)
+  const quotesTile = () => tile('quotes', 'request_quote', t('workspace.kpi.quotes'), openQuotes.value, '/seller/quotes', openQuotes.value ? t('workspace.kpi.awaitingReply') : t('workspace.kpi.noneOpen'), openQuotes.value > 0)
+  const ordersTile = () => tile('orders', 'shopping_bag', t('workspace.kpi.orders'), ordersToAct.value, '/seller/orders', stats.value ? t('workspace.kpi.ordersSub', { d: stats.value.dispatched || 0 }) : '', ordersToAct.value > 0)
+  const invitationsTile = () => tile('invitations', 'mark_email_unread', t('workspace.kpi.invitations'), openInvitations.value.length, '/bids', submittedBids.value ? t('workspace.kpi.bidsSub', { n: submittedBids.value }) : t('workspace.kpi.noBids'))
+  const tendersTile = () => tile('tenders', 'gavel', t('workspace.kpi.myTenders'), openTenders.value, '/developer/tenders', t('workspace.kpi.tendersSub', { n: myTenders.value.length }))
+  const propertiesTile = () => tile('properties', 'home_work', t('workspace.kpi.properties'), properties.value, '/dashboard', t('workspace.kpi.propertiesSub'))
+  const purchaseTile = () => tile('purchaseOrders', 'receipt_long', t('workspace.kpi.purchaseOrders'), purchaseOrdersPending.value, '/seller/purchase-orders', purchaseOrdersPending.value ? t('workspace.kpi.purchaseOrdersSub') : t('workspace.kpi.noneOpen'), purchaseOrdersPending.value > 0)
+  const projectsTile = () => tile('projects', 'foundation', t('workspace.kpi.projects'), projects.value, '/construction/projects', t('workspace.kpi.projectsSub'))
+  const materialTile = () => tile('materialOrders', 'move_to_inbox', t('workspace.kpi.materialOrders'), materialOrdersPending.value, '/construction/orders', materialOrdersPending.value ? t('workspace.kpi.materialOrdersSub') : t('workspace.kpi.noneOpen'), materialOrdersPending.value > 0)
+  switch (kind.value) {
+    case 'developer':
+      return [developer.value ? propertiesTile() : null, developer.value ? purchaseTile() : null, developer.value ? tendersTile() : null, seller.value ? quotesTile() : null].filter(Boolean)
+    case 'supplier':
+      return [seller.value ? listingsTile() : null, seller.value ? quotesTile() : null, seller.value ? ordersTile() : null, bidder.value ? invitationsTile() : null].filter(Boolean)
+    case 'builder':
+      return [seller.value ? listingsTile() : null, seller.value ? quotesTile() : null, bidder.value ? invitationsTile() : null, projectsTile()].filter(Boolean)
+    case 'bank':
+      return [
+        tile('creditProducts', 'credit_card', t('workspace.kpi.creditProducts'), bank.value.products, '/banking/dashboard', t('workspace.kpi.creditProductsSub')),
+        tile('financingOffers', 'local_offer', t('workspace.kpi.financingOffers'), bank.value.offers, '/banking/dashboard', t('workspace.kpi.financingOffersSub')),
+        tile('loanApplications', 'fact_check', t('workspace.kpi.loanApplications'), bank.value.loansPending, '/banking/loan-applications', bank.value.loansPending ? t('workspace.kpi.loanApplicationsSub') : t('workspace.kpi.noneOpen'), bank.value.loansPending > 0)
+      ]
+    case 'insurance':
+    case 'media':
+    case 'other':
+      return [seller.value ? listingsTile() : null, seller.value ? quotesTile() : null, bidder.value ? invitationsTile() : null].filter(Boolean)
+    default:
+      return [seller.value ? listingsTile() : null, seller.value ? quotesTile() : null, seller.value ? ordersTile() : null, bidder.value ? invitationsTile() : null].filter(Boolean)
   }
-  if (developer.value) {
-    list.push({ key: 'tenders', icon: 'gavel', label: t('workspace.kpi.myTenders'), value: openTenders.value, to: '/developer/tenders', sub: t('workspace.kpi.tendersSub', { n: myTenders.value.length }), subTone: '' })
-  }
-  if (bidder.value) {
-    list.push({ key: 'invitations', icon: 'mark_email_unread', label: t('workspace.kpi.invitations'), value: openInvitations.value.length, to: '/bids', sub: submittedBids.value ? t('workspace.kpi.bidsSub', { n: submittedBids.value }) : t('workspace.kpi.noBids'), subTone: '' })
-  }
-  return list.slice(0, 4)
 })
 
-const badges = computed(() => ({ quotes: openQuotes.value || undefined, sellerOrders: ordersToAct.value || undefined, bids: openInvitations.value.length || undefined }))
+const badges = computed(() => ({ quotes: openQuotes.value || undefined, orders: ordersToAct.value || undefined, bids: openInvitations.value.length || undefined, purchaseOrdersReceived: purchaseOrdersPending.value || undefined, loanApplications: bank.value.loansPending || undefined, materialOrders: materialOrdersPending.value || undefined }))
 
 const attention = computed(() => {
   const list = []
   if (org.value && org.value.status !== 'APPROVED') list.push({ key: 'org-review', icon: 'hourglass_top', tone: 'warn', label: t('workspace.att.orgReview'), to: '/exhibitor' })
   if (org.value && !org.value.logoUrl) list.push({ key: 'logo', icon: 'image', tone: '', label: t('workspace.att.logo'), to: '/exhibitor' })
   if (org.value && !org.value.description) list.push({ key: 'description', icon: 'edit_note', tone: '', label: t('workspace.att.description'), to: '/exhibitor' })
+  if (purchaseOrdersPending.value) list.push({ key: 'purchase', icon: 'receipt_long', tone: 'warn', label: t('workspace.att.purchase', { n: purchaseOrdersPending.value }), to: '/seller/purchase-orders' })
   if (openQuotes.value) list.push({ key: 'quotes', icon: 'request_quote', tone: 'warn', label: t('workspace.att.quotes', { n: openQuotes.value }), to: '/seller/quotes' })
   if (stats.value?.placed) list.push({ key: 'placed', icon: 'inventory', tone: 'warn', label: t('workspace.att.placed', { n: stats.value.placed }), to: '/seller/orders' })
   if (stats.value?.paid) list.push({ key: 'paid', icon: 'local_shipping', tone: 'warn', label: t('workspace.att.paid', { n: stats.value.paid }), to: '/seller/orders' })
+  if (materialOrdersPending.value) list.push({ key: 'material', icon: 'move_to_inbox', tone: 'warn', label: t('workspace.att.material', { n: materialOrdersPending.value }), to: '/construction/orders' })
+  if (bank.value.loansPending) list.push({ key: 'loans', icon: 'fact_check', tone: 'warn', label: t('workspace.att.loans', { n: bank.value.loansPending }), to: '/banking/loan-applications' })
   if (pendingReview.value) list.push({ key: 'review', icon: 'fact_check', tone: '', label: t('workspace.att.review', { n: pendingReview.value }), to: '/seller/listings' })
   for (const i of openInvitations.value.filter((x) => daysLeft(x.submissionDeadline) <= 7).slice(0, 3)) {
     list.push({ key: `inv-${i.id}`, icon: 'gavel', tone: 'warn', label: t('workspace.att.closing', { title: i.title, n: Math.max(0, Math.ceil(daysLeft(i.submissionDeadline))) }), to: `/marketplace/tenders/${i.reference}` })
   }
-  if (seller.value && !listings.value.length) list.push({ key: 'first-listing', icon: 'add_circle', tone: '', label: t('workspace.att.firstListing'), to: '/seller/listings/new' })
+  if (kind.value === 'developer' && developer.value && !properties.value) list.push({ key: 'first-property', icon: 'add_home_work', tone: '', label: t('workspace.att.firstProperty'), to: '/submit-property' })
+  if (seller.value && kind.value !== 'developer' && !listings.value.length) list.push({ key: 'first-listing', icon: 'add_circle', tone: '', label: t('workspace.att.firstListing'), to: '/seller/listings/new' })
+  if (kind.value === 'bank' && !bank.value.products) list.push({ key: 'first-product', icon: 'credit_card', tone: '', label: t('workspace.att.firstProduct'), to: '/banking/dashboard' })
   return list
 })
 
 const quickActions = computed(() => {
   const list = []
-  if (seller.value) list.push({ key: 'new-listing', icon: 'add', label: t('seller.newListing'), to: '/seller/listings/new', primary: true })
-  if (developer.value) list.push({ key: 'new-tender', icon: 'gavel', label: t('tender.postTender'), to: '/developer/tenders/new', primary: !seller.value })
+  if (kind.value === 'developer' && developer.value) list.push({ key: 'submit-property', icon: 'add_home_work', label: t('nav.submitProperty'), to: '/submit-property', primary: true })
+  if (developer.value) list.push({ key: 'new-tender', icon: 'gavel', label: t('tender.postTender'), to: '/developer/tenders/new', primary: kind.value !== 'developer' })
+  if (seller.value) list.push({ key: 'new-listing', icon: 'add', label: t('seller.newListing'), to: '/seller/listings/new', primary: kind.value !== 'developer' && !developer.value })
   if (bidder.value) list.push({ key: 'find-tenders', icon: 'search', label: t('workspace.findTenders'), to: '/marketplace/tenders', primary: false })
-  if (developer.value) list.push({ key: 'projects', icon: 'foundation', label: t('construction.projects'), to: '/construction/projects', primary: false })
+  if (kind.value === 'developer' || kind.value === 'builder') list.push({ key: 'projects', icon: 'foundation', label: t('construction.projects'), to: '/construction/projects', primary: false })
+  if (kind.value === 'bank') list.push({ key: 'banking', icon: 'account_balance', label: t('nav.banking'), to: '/banking/dashboard', primary: true })
   list.push({ key: 'profile', icon: 'badge', label: t('workspace.companyProfile'), to: '/exhibitor', primary: false })
   return list
 })
@@ -228,10 +263,12 @@ function localized(p) {
   return `${locale.value === 'am' ? '/am' : ''}${p}`
 }
 const quiet = (p, fallback) => p.catch(() => fallback)
+const count = (res) => (Array.isArray(res) ? res.length : Number(res?.totalElements ?? res?.content?.length ?? 0))
 
 onMounted(async () => {
   loading.value = true
-  const jobs = [quiet(exhibitorApi.myOrganization(), null).then((o) => (org.value = o))]
+  await store.load()
+  const jobs = []
   if (seller.value) {
     jobs.push(quiet(sellerApi.listings(), []).then((r) => (listings.value = r)))
     jobs.push(quiet(sellerOrderApi.quotes(), []).then((r) => (quotes.value = r)))
@@ -242,7 +279,27 @@ onMounted(async () => {
     jobs.push(quiet(bidApi.invitations(), []).then((r) => (invitations.value = r)))
     jobs.push(quiet(bidApi.mine(), []).then((r) => (bids.value = r)))
   }
-  if (developer.value) jobs.push(quiet(developerTenderApi.mine(), []).then((r) => (myTenders.value = r)))
+  if (developer.value) {
+    jobs.push(quiet(developerTenderApi.mine(), []).then((r) => (myTenders.value = r)))
+    jobs.push(quiet(api.get('/properties/my-organization').then((r) => r.data), []).then((r) => (properties.value = count(r))))
+    jobs.push(quiet(api.get('/purchase-orders/received', { params: { status: 'PENDING_SELLER_REVIEW', page: 0, size: 1 } }).then((r) => r.data), null).then((r) => (purchaseOrdersPending.value = count(r))))
+  }
+  if (kind.value === 'developer' || kind.value === 'builder') {
+    jobs.push(quiet(api.get('/construction-projects', { params: { page: 0, size: 1 } }).then((r) => r.data), null).then((r) => (projects.value = count(r))))
+  }
+  if (kind.value === 'supplier' && auth.hasRole('SUPPLIER')) {
+    jobs.push(quiet(api.get('/material-orders', { params: { status: 'PENDING', page: 0, size: 1 } }).then((r) => r.data), null).then((r) => (materialOrdersPending.value = count(r))))
+  }
+  if (banker.value) {
+    jobs.push(
+      quiet(api.get('/organizations/my-bank').then((r) => r.data), null).then(async (b) => {
+        if (!b?.id) return
+        const [products, offers] = await Promise.all([quiet(api.get(`/banks/${b.id}/credit-products`).then((r) => r.data), []), quiet(api.get(`/banks/${b.id}/financing-offers`).then((r) => r.data), [])])
+        bank.value = { ...bank.value, products: count(products), offers: count(offers) }
+      })
+    )
+    jobs.push(quiet(api.get('/loan-applications/my-bank-applications').then((r) => r.data), []).then((r) => { const rows = Array.isArray(r) ? r : r?.content || []; bank.value = { ...bank.value, loansPending: rows.filter((l) => !['APPROVED', 'REJECTED', 'DISBURSED', 'CANCELLED', 'WITHDRAWN'].includes(String(l.status))).length } }))
+  }
   await Promise.all(jobs)
   loading.value = false
 })

@@ -1,5 +1,5 @@
 <template>
-  <div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+  <WorkspaceLayout active="projects">
     <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div>
         <router-link :to="`/construction/projects/${projectId}`" class="text-sm font-semibold text-primary-700 hover:underline">‹ {{ project?.name || $t('construction.project') }}</router-link>
@@ -119,10 +119,11 @@
     </div>
 
     <CataloguePickerSheet v-if="pickerOpen" @close="pickerOpen = false" @pick="onPick" />
-  </div>
+  </WorkspaceLayout>
 </template>
 
 <script setup>
+import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'

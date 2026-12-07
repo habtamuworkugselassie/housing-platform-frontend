@@ -1,6 +1,6 @@
 <template>
-  <div class="min-h-screen bg-violet-50 py-8 px-4 text-gray-900 sm:px-6">
-    <div class="mx-auto max-w-6xl space-y-5">
+  <WorkspaceLayout active="bids">
+    <div class="space-y-5">
       <WorkspaceNav active="bids" :title="$t('bids.console')" :subtitle="$t('bids.consoleSubtitle')" />
       <div v-if="loading" class="h-48 animate-pulse rounded-2xl bg-white" />
       <p v-else-if="error" class="rounded-2xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700" data-testid="error">{{ error }}</p>
@@ -53,7 +53,7 @@
         </section>
       </template>
     </div>
-  </div>
+  </WorkspaceLayout>
 </template>
 
 <script setup>
@@ -63,6 +63,7 @@ import { marketApi, money } from '../api/market.api'
 import { bidApi } from '../api/tender.api'
 import TenderCard from '../components/TenderCard.vue'
 import WorkspaceNav from '@/features/workspace/components/WorkspaceNav.vue'
+import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
 
 const { t, locale } = useI18n()
 const invited = ref([])
