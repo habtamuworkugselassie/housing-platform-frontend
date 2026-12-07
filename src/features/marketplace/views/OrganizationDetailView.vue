@@ -463,61 +463,88 @@
         </div>
       </section>
 
-      <section id="properties-section" v-if="organization.type === 'REAL_ESTATE_COMPANY'" class="mt-8">
-        <div class="flex items-center justify-between mb-6">
-          <h2 class="text-2xl font-bold text-gray-900">{{ t('property.propertiesAndBuildings') || 'Properties & Buildings' }}</h2>
+      <!-- Catalog: what this company offers, one tab per kind -->
+      <section v-if="catalogTabs.length" id="catalog-section" class="mt-8" data-testid="org-catalog">
+        <div class="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+          <div role="tablist" class="flex min-w-max gap-2 border-b border-gray-200">
+            <button
+              v-for="tab in catalogTabs"
+              :key="tab.key"
+              type="button"
+              role="tab"
+              :aria-selected="activeTab === tab.key"
+              :data-testid="`catalog-tab-${tab.key}`"
+              class="-mb-px whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-semibold transition-colors"
+              :class="activeTab === tab.key ? 'border-primary-600 text-primary-700' : 'border-transparent text-gray-500 hover:text-gray-800'"
+              @click="activeTab = tab.key"
+            >
+              {{ tab.label }}
+              <span class="ml-1 rounded-full bg-gray-100 px-1.5 py-0.5 text-xs font-medium text-gray-600">{{ tab.count }}</span>
+            </button>
+          </div>
         </div>
-        
+
+        <div v-if="activeTab === 'properties'" id="properties-section" class="mt-6">
         <div v-if="loadingLinkedItems" class="flex items-center justify-center py-12">
-          <div class="inline-block h-8 w-8 animate-spin rounded-full border-b-2 border-gray-200"></div>
-        </div>
-        
-        <div v-else-if="linkedItems.length">
-          <div class="grid grid-cols-1 gap-4 sm:gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            <ListingCard
-              v-for="item in paginatedLinkedItems"
-              :key="`${item.type}-${item.id}`"
-              :item="item"
-            />
+            <div class="inline-block h-8 w-8 animate-spin rounded-full border-b-2 border-gray-200"></div>
           </div>
+          
+          <div v-else-if="linkedItems.length">
+            <div class="grid grid-cols-1 gap-4 sm:gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              <ListingCard
+                v-for="item in paginatedLinkedItems"
+                :key="`${item.type}-${item.id}`"
+                :item="item"
+              />
+            </div>
 
-        <!-- Pagination -->
-        <div v-if="linkedItemsTotalPages > 1" class="mt-8 flex justify-center">
-          <nav class="flex space-x-2">
-              <button
-                @click="changeLinkedItemsPage(linkedItemsPage - 1)"
-                :disabled="linkedItemsPage === 0"
-                class="px-4 py-2 rounded-md text-sm font-medium bg-primary-600 text-white hover:bg-primary-100 disabled:opacity-50 disabled:bg-primary-300 transition-colors"
-              >
-                {{ $t('common.previous') || 'Previous' }}
-              </button>
-              <span class="px-4 py-2 text-sm text-gray-600">
-                {{ $t('common.page') || 'Page' }} {{ linkedItemsPage + 1 }} {{ $t('common.of') || 'of' }} {{ linkedItemsTotalPages }}
-              </span>
-              <button
-                @click="changeLinkedItemsPage(linkedItemsPage + 1)"
-                :disabled="linkedItemsPage >= linkedItemsTotalPages - 1"
-                class="px-4 py-2 rounded-md text-sm font-medium bg-primary-600 text-white hover:bg-primary-100 disabled:opacity-50 disabled:bg-primary-300 transition-colors"
-              >
-                {{ $t('common.next') || 'Next' }}
-              </button>
-            </nav>
+          <!-- Pagination -->
+          <div v-if="linkedItemsTotalPages > 1" class="mt-8 flex justify-center">
+            <nav class="flex space-x-2">
+                <button
+                  @click="changeLinkedItemsPage(linkedItemsPage - 1)"
+                  :disabled="linkedItemsPage === 0"
+                  class="px-4 py-2 rounded-md text-sm font-medium bg-primary-600 text-white hover:bg-primary-100 disabled:opacity-50 disabled:bg-primary-300 transition-colors"
+                >
+                  {{ $t('common.previous') || 'Previous' }}
+                </button>
+                <span class="px-4 py-2 text-sm text-gray-600">
+                  {{ $t('common.page') || 'Page' }} {{ linkedItemsPage + 1 }} {{ $t('common.of') || 'of' }} {{ linkedItemsTotalPages }}
+                </span>
+                <button
+                  @click="changeLinkedItemsPage(linkedItemsPage + 1)"
+                  :disabled="linkedItemsPage >= linkedItemsTotalPages - 1"
+                  class="px-4 py-2 rounded-md text-sm font-medium bg-primary-600 text-white hover:bg-primary-100 disabled:opacity-50 disabled:bg-primary-300 transition-colors"
+                >
+                  {{ $t('common.next') || 'Next' }}
+                </button>
+              </nav>
+            </div>
+          </div>
+          
+          <div v-else class="rounded-2xl border border-gray-200 bg-white p-8 text-center">
+            <p class="text-gray-500">{{ t('property.noPropertiesOrBuildings') || 'No properties or buildings found.' }}</p>
           </div>
         </div>
-        
-        <div v-else class="rounded-2xl border border-gray-200 bg-white p-8 text-center">
-          <p class="text-gray-500">{{ t('property.noPropertiesOrBuildings') || 'No properties or buildings found.' }}</p>
-        </div>
-      </section>
 
-      <!-- Reviews Section -->
-      <section v-if="orgListings.length" id="listings-section" class="mt-8" data-testid="org-listings">
-        <div class="mb-4 flex items-center justify-between gap-3">
-          <h2 class="text-2xl font-bold text-gray-900">{{ t('market.orgListingsTitle') }}</h2>
-          <router-link :to="`/marketplace/products?organizationId=${organization.id}`" class="text-sm font-semibold text-primary-700 hover:underline">{{ t('market.viewAll') }}</router-link>
+        <div v-else-if="activeTab === 'products' || activeTab === 'services'" class="mt-6" data-testid="org-listings">
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <MarketListingCard v-for="l in visibleListings" :key="l.id" :listing="l" :compare="false" />
+          </div>
+          <div v-if="activeListings.length > visibleListings.length" class="mt-6 text-center">
+            <router-link
+              :to="`/marketplace/${activeTab}?organizationId=${organization.id}`"
+              class="inline-flex rounded-lg border border-primary-200 bg-white px-4 py-2 text-sm font-semibold text-primary-700 hover:bg-primary-50"
+            >
+              {{ t('market.viewAll') }} ({{ activeListings.length }})
+            </router-link>
+          </div>
         </div>
-        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <MarketListingCard v-for="l in orgListings" :key="l.id" :listing="l" :compare="false" />
+
+        <div v-else-if="activeTab === 'tenders'" class="mt-6" data-testid="org-tenders">
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <TenderCard v-for="tender in orgTenders" :key="tender.id" :tender="tender" :to="`/marketplace/tenders/${tender.reference}`" />
+          </div>
         </div>
       </section>
       <section class="mt-8">
@@ -527,7 +554,7 @@
           :target-id="organization.id" 
           :average-rating="organization.averageRating" 
           :review-count="organization.reviewCount" 
-          @review-added="fetchOrganizationDetails" 
+          @review-added="loadOrganization" 
         />
       </section>
 
@@ -643,6 +670,8 @@ import { useAuthStore } from '@/features/auth'
 import api, { mediaUrl } from '@/shared/api/client'
 import ListingEnquiryForm from '@/features/enquiry/components/ListingEnquiryForm.vue'
 import MarketListingCard from '@/features/market/components/MarketListingCard.vue'
+import TenderCard from '@/features/market/components/TenderCard.vue'
+import { tenderApi } from '@/features/market/api/tender.api'
 import { marketApi } from '@/features/market/api/market.api'
 import {
   truncateMetaDescription,
@@ -676,6 +705,9 @@ const breadcrumbs = ref([])
 
 const organization = ref(null)
 const orgListings = ref([])
+const orgTenders = ref([])
+const activeTab = ref('')
+const CATALOG_PREVIEW = 6
 const loading = ref(true)
 const error = ref(null)
 const currentMediaIndex = ref(0)
@@ -709,6 +741,28 @@ const paginatedLinkedItems = computed(() => {
 const linkedItemsTotalPages = computed(() => {
   return Math.ceil(linkedItems.value.length / linkedItemsPageSize)
 })
+
+const productListings = computed(() => orgListings.value.filter((l) => l.kind === 'PRODUCT'))
+const serviceListings = computed(() => orgListings.value.filter((l) => l.kind === 'SERVICE'))
+const activeListings = computed(() => (activeTab.value === 'services' ? serviceListings.value : productListings.value))
+const visibleListings = computed(() => activeListings.value.slice(0, CATALOG_PREVIEW))
+
+/** Tabs the profile shows: properties for developers always, the rest only when non-empty. */
+const catalogTabs = computed(() => {
+  const tabs = []
+  if (organization.value?.type === 'REAL_ESTATE_COMPANY') tabs.push({ key: 'properties', label: t('organization.tabs.properties'), count: linkedItems.value.length })
+  if (productListings.value.length) tabs.push({ key: 'products', label: t('organization.tabs.products'), count: productListings.value.length })
+  if (serviceListings.value.length) tabs.push({ key: 'services', label: t('organization.tabs.services'), count: serviceListings.value.length })
+  if (orgTenders.value.length) tabs.push({ key: 'tenders', label: t('organization.tabs.tenders'), count: orgTenders.value.length })
+  return tabs
+})
+
+watch(catalogTabs, (tabs) => {
+  if (!tabs.length) { activeTab.value = ''; return }
+  if (tabs.some((x) => x.key === activeTab.value)) return
+  // Land on the first tab that has something to show.
+  activeTab.value = (tabs.find((x) => x.count > 0) || tabs[0]).key
+}, { immediate: true })
 
 const changeLinkedItemsPage = (page) => {
   if (page >= 0 && page < linkedItemsTotalPages.value) {
@@ -1103,7 +1157,8 @@ async function loadOrganization() {
   try {
     const res = await api.get(`/organizations/${id}`)
     organization.value = res.data
-    marketApi.byOrganization(res.data.id).then((rows) => (orgListings.value = rows.slice(0, 6))).catch(() => (orgListings.value = []))
+    marketApi.byOrganization(res.data.id).then((rows) => (orgListings.value = rows)).catch(() => (orgListings.value = []))
+    tenderApi.board({ organizationId: res.data.id, status: 'OPEN', size: 12 }).then((p) => (orgTenders.value = p.content || [])).catch(() => (orgTenders.value = []))
 
     await loadSponsorshipApplications(organization.value?.id)
 

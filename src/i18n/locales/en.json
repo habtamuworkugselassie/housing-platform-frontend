@@ -220,7 +220,13 @@
     "instagram": "Instagram",
     "linkedin": "LinkedIn",
     "twitter": "X / Twitter",
-    "youtube": "YouTube"
+    "youtube": "YouTube",
+    "tabs": {
+      "properties": "Properties",
+      "products": "Products",
+      "services": "Services",
+      "tenders": "Open tenders"
+    }
   },
   "auth": {
     "login": "Login",

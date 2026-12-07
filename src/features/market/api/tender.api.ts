@@ -212,7 +212,7 @@ export interface BidPrefs {
 }
 
 export const tenderApi = {
-  async board(params: { category?: string; region?: string; q?: string; status?: TenderStatus | null; page?: number; size?: number }): Promise<TenderPage> {
+  async board(params: { category?: string; region?: string; q?: string; status?: TenderStatus | null; organizationId?: string; page?: number; size?: number }): Promise<TenderPage> {
     return (await api.get<TenderPage>('/market/tenders', { params })).data
   },
   async summary(): Promise<TenderSummary> {

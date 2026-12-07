@@ -220,7 +220,13 @@
     "linkedin": "LinkedIn",
     "socialMedia": "ማህበራዊ ሚዲያ",
     "twitter": "X / Twitter",
-    "youtube": "YouTube"
+    "youtube": "YouTube",
+    "tabs": {
+      "properties": "ንብረቶች",
+      "products": "ምርቶች",
+      "services": "አገልግሎቶች",
+      "tenders": "ክፍት ጨረታዎች"
+    }
   },
   "auth": {
     "login": "ግባ",
