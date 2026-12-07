@@ -1,5 +1,5 @@
 <template>
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+  <WorkspaceLayout active="projects">
     <div v-if="loading" class="text-center py-12">
       <div class="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
       <p class="mt-4 text-gray-600">{{ $t('common.loading') }}</p>
@@ -412,10 +412,11 @@
         </div>
       </div>
     </div>
-  </div>
+  </WorkspaceLayout>
 </template>
 
 <script setup>
+import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
 import { ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'

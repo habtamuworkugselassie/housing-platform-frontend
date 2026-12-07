@@ -1,6 +1,6 @@
 <template>
-  <div class="min-h-screen bg-violet-50 py-8 px-4 text-gray-900 sm:px-6">
-    <div class="mx-auto max-w-5xl space-y-6">
+  <WorkspaceLayout active="companyProfile">
+    <div class="space-y-6">
       <p v-if="loading" class="py-16 text-center text-sm text-gray-500" data-testid="loading">{{ $t('exhibitor.loading') }}</p>
 
       <div v-else-if="!org" class="rounded-2xl border border-gray-200 bg-white p-8 text-center shadow-sm" data-testid="no-organization">
@@ -128,11 +128,12 @@
         <p class="text-center text-xs text-gray-500">{{ $t('exhibitor.reviewNote') }}</p>
       </template>
     </div>
-  </div>
+  </WorkspaceLayout>
 </template>
 
 <script setup>
 import { computed, defineComponent, h, onMounted, ref } from 'vue'
+import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
 import { useI18n } from 'vue-i18n'
 import { exhibitorApi, ORGANIZATION_TYPES } from '../api/exhibitor.api'
 import { reservationApi } from '@/features/reservation/api/reservation.api'

@@ -193,11 +193,11 @@
               </router-link>
               <router-link
                 v-if="!authStore.isAdmin"
-                to="/workspace"
+                :to="authStore.user?.organizationId ? '/workspace' : '/dashboard'"
                 class="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-gray-300 hover:text-primary-400"
               >
-                <span class="material-icons !text-[18px] leading-none" aria-hidden="true">space_dashboard</span>
-                {{ $t('workspace.title') }}
+                <span class="material-icons !text-[18px] leading-none" aria-hidden="true">dashboard</span>
+                {{ $t('nav.dashboard') }}
               </router-link>
               
               <div class="flex items-center gap-2 pl-4 border-l border-white/20">
@@ -454,14 +454,14 @@ const jumpLinks = computed(() => {
 
 const accountItems = computed(() => {
   if (!authStore.isAuthenticated) return []
-  const isRealtor = authStore.hasRole('REALTOR')
+  const hasCompany = Boolean(authStore.user?.organizationId)
   const account = [
-    { key: 'workspace', to: '/workspace', icon: 'space_dashboard', label: t('workspace.title'), show: !authStore.isAdmin },
-    { key: 'submit-property', to: '/submit-property', icon: 'add_home_work', label: t('nav.submitProperty'), show: isRealtor },
+    // Company accounts have one portal; its sidebar carries every console (properties, listings, tenders...).
+    { key: 'workspace', to: '/workspace', icon: 'dashboard', label: t('nav.dashboard'), show: !authStore.isAdmin && hasCompany },
     { key: 'go-live', to: '/go-live', icon: 'sensors', label: t('nav.goLive'), show: authStore.isAdmin },
     { key: 'admin', to: '/admin', icon: 'admin_panel_settings', label: t('nav.adminPortal'), show: authStore.isAdmin },
     { key: 'sponsorships', to: '/admin/sponsorships', icon: 'handshake', label: t('nav.sponsorships'), show: authStore.isAdmin },
-    { key: 'dashboard', to: '/dashboard', icon: 'dashboard', label: t('nav.dashboard'), show: !authStore.isAdmin },
+    { key: 'dashboard', to: '/dashboard', icon: 'dashboard', label: t('nav.dashboard'), show: !authStore.isAdmin && !hasCompany },
     { key: 'profile', to: '/profile', icon: 'person', label: t('common.profile') || 'Profile', show: true }
   ].filter((e) => e.show)
   account.push({ key: 'logout', action: 'logout', icon: 'logout', label: t('nav.logout') })

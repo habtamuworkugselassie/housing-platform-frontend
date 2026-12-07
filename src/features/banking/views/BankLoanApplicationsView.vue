@@ -1,5 +1,5 @@
 <template>
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 text-white">
+  <WorkspaceLayout active="loanApplications">
     <div class="mb-8">
       <h1 class="text-3xl font-bold text-white">Loan Applications Review</h1>
       <p class="mt-2 text-sm text-gray-400">{{ $t('banking.reviewManageLoanApplications') }}</p>
@@ -238,10 +238,11 @@
         </div>
       </div>
     </div>
-  </div>
+  </WorkspaceLayout>
 </template>
 
 <script setup>
+import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
 import { ref, onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import api from '@/shared/api/client'

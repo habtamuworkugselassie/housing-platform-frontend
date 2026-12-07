@@ -4005,7 +4005,12 @@
       "sell": "Sell",
       "tenders": "Tenders",
       "buy": "Buy",
-      "company": "Company"
+      "company": "Company",
+      "properties": "Properties",
+      "services": "Services",
+      "construction": "Construction",
+      "supply": "Supply",
+      "banking": "Banking"
     },
     "items": {
       "listings": "Products and services you offer on the marketplace.",
@@ -4024,7 +4029,19 @@
       "construction": "Construction projects and site management.",
       "supplier": "Materials catalogue and inventory.",
       "banking": "Loan applications and financing offers.",
-      "exhibitor": "Your booth, documents and expo profile."
+      "exhibitor": "Your booth, documents and expo profile.",
+      "propertiesHomeLabel": "Properties and agents",
+      "propertiesHome": "Your listed properties, agents and company details.",
+      "purchaseOrdersReceivedLabel": "Purchase orders received",
+      "purchaseOrdersReceived": "Buyers' reservations and purchase orders on your properties.",
+      "projects": "Construction projects, phases and bills of quantities.",
+      "materialOrders": "Material orders between projects and suppliers.",
+      "inventoryLabel": "Inventory",
+      "inventory": "Stock on site and in the warehouse.",
+      "loanApplicationsLabel": "Loan applications",
+      "loanApplications": "Applications from buyers for your financing offers.",
+      "companyProfile": "Logo, description, media and expo reservations.",
+      "profile": "Your own account details and password."
     },
     "emptyTitle": "Nothing here yet",
     "emptyText": "Register a company to sell, bid on tenders or post tenders. Buying and ordering works with any account.",
@@ -4051,7 +4068,21 @@
       "tendersSub": "{n} posted in total",
       "invitations": "Open invitations",
       "bidsSub": "{n} bids submitted",
-      "noBids": "No bids submitted yet"
+      "noBids": "No bids submitted yet",
+      "properties": "Listed properties",
+      "propertiesSub": "On the marketplace",
+      "purchaseOrders": "Purchase orders to review",
+      "purchaseOrdersSub": "Waiting for your review",
+      "projects": "Construction projects",
+      "projectsSub": "Projects you run",
+      "materialOrders": "Material orders",
+      "materialOrdersSub": "Pending your confirmation",
+      "creditProducts": "Credit products",
+      "creditProductsSub": "Published products",
+      "financingOffers": "Financing offers",
+      "financingOffersSub": "Offers on properties",
+      "loanApplications": "Loan applications",
+      "loanApplicationsSub": "Waiting for a decision"
     },
     "att": {
       "orgReview": "Your company is under review; complete the profile so it goes live faster",
@@ -4062,7 +4093,12 @@
       "paid": "{n} paid orders to dispatch",
       "review": "{n} listings awaiting admin review",
       "closing": "\"{title}\" closes in {n} days",
-      "firstListing": "Add your first product or service"
+      "firstListing": "Add your first product or service",
+      "purchase": "{n} purchase orders waiting for your review",
+      "material": "{n} material orders waiting for your confirmation",
+      "loans": "{n} loan applications waiting for a decision",
+      "firstProperty": "List your first property",
+      "firstProduct": "Publish your first credit product"
     },
     "act": {
       "quote": "Quote request for {listing}",
@@ -4074,6 +4110,17 @@
       "minutes": "{n} min ago",
       "hours": "{n} h ago",
       "days": "{n} d ago"
+    },
+    "subtitleShort": "Company portal",
+    "intro": {
+      "developer": "Your properties, buyers, tenders and construction projects in one place.",
+      "supplier": "Your catalogue, quote requests, orders and tender invitations in one place.",
+      "builder": "Your services, quote requests, tender invitations and projects in one place.",
+      "bank": "Your credit products, financing offers and loan applications in one place.",
+      "insurance": "Your services, quote requests and tender invitations in one place.",
+      "media": "Your services, quote requests and expo presence in one place.",
+      "other": "Everything your company does on Ethio Build Connect, in one place.",
+      "none": "Everything your account can do on Ethio Build Connect, in one place."
     }
   },
   "accountSheet": {
