@@ -13,7 +13,7 @@
     <p v-if="notice" class="mb-4 rounded-xl bg-green-50 px-4 py-3 text-sm font-medium text-green-800" role="status" data-testid="notice">{{ notice }}</p>
 
     <!-- Editor -->
-    <form v-if="editing" class="space-y-5 rounded-2xl border border-gray-200 bg-white p-5 sm:p-6" data-testid="boq-editor" @submit.prevent="save">
+    <form v-if="editing" class="min-w-0 space-y-5 rounded-2xl border border-gray-200 bg-white p-4 sm:p-6" data-testid="boq-editor" @submit.prevent="save">
       <div class="grid gap-4 sm:grid-cols-2">
         <label class="block text-sm">
           <span class="font-semibold text-gray-700">{{ $t('boq.name') }}</span>
@@ -27,21 +27,25 @@
 
       <!-- Lines: cards on phones, a table from md -->
       <div class="space-y-3 md:hidden">
-        <div v-for="(line, i) in form.items" :key="line.key" class="rounded-xl border border-gray-200 p-3">
+        <div v-for="(line, i) in form.items" :key="line.key" class="min-w-0 rounded-xl border border-gray-200 p-3">
           <div class="flex items-start justify-between gap-2">
             <input v-model.trim="line.itemName" :placeholder="$t('boq.itemName')" class="min-w-0 flex-1 rounded-lg border border-gray-300 px-2 py-1.5 text-sm" />
             <button type="button" class="btn btn-ghost btn-sm" :aria-label="$t('common.remove')" @click="removeLine(i)"><span class="material-icons" aria-hidden="true">delete_outline</span></button>
           </div>
           <div class="mt-2 grid grid-cols-3 gap-2">
-            <input v-model.number="line.quantity" type="number" min="0.01" step="any" :placeholder="$t('boq.qty')" class="rounded-lg border border-gray-300 px-2 py-1.5 text-sm" />
-            <input v-model.trim="line.unit" :placeholder="$t('market.unit')" class="rounded-lg border border-gray-300 px-2 py-1.5 text-sm" />
-            <input v-model.number="line.unitPrice" type="number" min="0" step="0.01" :placeholder="$t('boq.unitPrice')" class="rounded-lg border border-gray-300 px-2 py-1.5 text-sm" />
+            <input v-model.number="line.quantity" type="number" min="0.01" step="any" :placeholder="$t('boq.qty')" class="w-full min-w-0 rounded-lg border border-gray-300 px-2 py-1.5 text-sm" />
+            <input v-model.trim="line.unit" :placeholder="$t('market.unit')" class="w-full min-w-0 rounded-lg border border-gray-300 px-2 py-1.5 text-sm" />
+            <input v-model.number="line.unitPrice" type="number" min="0" step="0.01" :placeholder="$t('boq.price')" class="w-full min-w-0 rounded-lg border border-gray-300 px-2 py-1.5 text-sm" />
           </div>
           <div class="mt-2 flex items-center justify-between gap-2 text-xs">
             <button type="button" class="btn btn-outline btn-sm" @click="openPicker(i)"><span class="material-icons" aria-hidden="true">storefront</span>{{ line.listingId ? $t('boq.change') : $t('boq.pickFromCatalogue') }}</button>
             <span class="font-semibold text-gray-900">{{ money(lineTotal(line), currency) }}</span>
           </div>
-          <p v-if="line.listingId" class="mt-2 truncate text-xs text-gray-600"><span class="material-icons !text-[14px] align-middle text-primary-600" aria-hidden="true">link</span> {{ line.listingTitle }} · {{ line.sellerName }}<span v-if="drift(line) != null" class="ml-1 font-semibold" :class="drift(line) > 0 ? 'text-amber-700' : 'text-green-700'">{{ $t('boq.nowPrice', { price: money(line.currentUnitPrice, currency) }) }}</span></p>
+          <p v-if="line.listingId" class="mt-2 flex min-w-0 items-center gap-1 text-xs text-gray-600">
+            <span class="material-icons shrink-0 !text-[14px] text-primary-600" aria-hidden="true">link</span>
+            <span class="min-w-0 flex-1 truncate">{{ line.listingTitle }} · {{ line.sellerName }}</span>
+            <span v-if="drift(line) != null" class="shrink-0 font-semibold" :class="drift(line) > 0 ? 'text-amber-700' : 'text-green-700'">{{ $t('boq.nowPrice', { price: money(line.currentUnitPrice, currency) }) }}</span>
+          </p>
         </div>
       </div>
       <div class="hidden overflow-x-auto md:block">
@@ -76,7 +80,7 @@
           </tfoot>
         </table>
       </div>
-      <p class="text-right text-lg font-extrabold text-primary-800 md:hidden">{{ $t('boq.estimatedTotal') }}: {{ money(grandTotal, currency) }}</p>
+      <p class="flex items-baseline justify-between gap-2 md:hidden"><span class="text-sm font-semibold text-gray-600">{{ $t('boq.estimatedTotal') }}</span><span class="text-lg font-extrabold text-primary-800">{{ money(grandTotal, currency) }}</span></p>
 
       <div class="flex flex-wrap gap-2">
         <button type="button" class="btn btn-outline" data-testid="add-line" @click="addLine()"><span class="material-icons" aria-hidden="true">add</span>{{ $t('boq.addLine') }}</button>

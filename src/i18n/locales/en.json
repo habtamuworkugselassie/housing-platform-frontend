@@ -4028,7 +4028,53 @@
     },
     "emptyTitle": "Nothing here yet",
     "emptyText": "Register a company to sell, bid on tenders or post tenders. Buying and ordering works with any account.",
-    "accountTitle": "Account"
+    "accountTitle": "Account",
+    "overview": "Overview",
+    "companyProfile": "Company profile",
+    "sponsor": "{tier} sponsor",
+    "attention": "Needs your attention",
+    "allClear": "Nothing waiting on you. Nice.",
+    "quickActions": "Quick actions",
+    "recentActivity": "Recent activity",
+    "noActivity": "Quotes, orders and bids will show up here.",
+    "findTenders": "Find tenders to bid on",
+    "kpi": {
+      "listings": "Published listings",
+      "pendingReview": "{n} awaiting admin review",
+      "live": "Live on the marketplace",
+      "quotes": "Quote requests",
+      "awaitingReply": "Waiting for your quote",
+      "noneOpen": "None open",
+      "orders": "Orders to act on",
+      "ordersSub": "{d} on the way",
+      "myTenders": "Open tenders",
+      "tendersSub": "{n} posted in total",
+      "invitations": "Open invitations",
+      "bidsSub": "{n} bids submitted",
+      "noBids": "No bids submitted yet"
+    },
+    "att": {
+      "orgReview": "Your company is under review; complete the profile so it goes live faster",
+      "logo": "Add a company logo",
+      "description": "Write a short company description",
+      "quotes": "{n} quote requests waiting for a reply",
+      "placed": "{n} new orders to accept",
+      "paid": "{n} paid orders to dispatch",
+      "review": "{n} listings awaiting admin review",
+      "closing": "\"{title}\" closes in {n} days",
+      "firstListing": "Add your first product or service"
+    },
+    "act": {
+      "quote": "Quote request for {listing}",
+      "order": "Order {code}",
+      "bid": "Bid on {title}",
+      "tender": "Tender {title}"
+    },
+    "ago": {
+      "minutes": "{n} min ago",
+      "hours": "{n} h ago",
+      "days": "{n} d ago"
+    }
   },
   "accountSheet": {
     "title": "Sign in or create an account",
@@ -4073,6 +4119,7 @@
     "driftTotal": "Catalogue prices are {direction} by {amount} since this bill was priced",
     "up": "up",
     "down": "down",
-    "projectCardHint": "Price the project's materials from the marketplace catalogue and watch for price changes."
+    "projectCardHint": "Price the project's materials from the marketplace catalogue and watch for price changes.",
+    "price": "Price"
   }
 }

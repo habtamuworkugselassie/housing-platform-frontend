@@ -107,9 +107,10 @@ const route = useRoute()
 const { t } = useI18n()
 const authStore = useAuthStore()
 
-/** Exhibitor accounts land on their portal; everyone else keeps the dashboard. */
+/** Company accounts land on the workspace dashboard; admins and plain buyers keep theirs. */
 function defaultLanding() {
-  return authStore.isExhibitor ? '/exhibitor' : '/dashboard'
+  if (authStore.user?.organizationId && !authStore.isAdmin) return '/workspace'
+  return '/dashboard'
 }
 
 const loginMode = ref('email')
