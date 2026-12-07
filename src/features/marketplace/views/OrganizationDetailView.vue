@@ -476,7 +476,7 @@
               :data-testid="`catalog-tab-${tab.key}`"
               class="-mb-px whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-semibold transition-colors"
               :class="activeTab === tab.key ? 'border-primary-600 text-primary-700' : 'border-transparent text-gray-500 hover:text-gray-800'"
-              @click="activeTab = tab.key"
+              @click="pickTab(tab.key)"
             >
               {{ tab.label }}
               <span class="ml-1 rounded-full bg-gray-100 px-1.5 py-0.5 text-xs font-medium text-gray-600">{{ tab.count }}</span>
@@ -757,10 +757,17 @@ const catalogTabs = computed(() => {
   return tabs
 })
 
+/** Set once the visitor picks a tab; until then the page follows whatever content arrives first. */
+const tabPicked = ref(false)
+function pickTab(key) {
+  tabPicked.value = true
+  activeTab.value = key
+}
+
 watch(catalogTabs, (tabs) => {
-  if (!tabs.length) { activeTab.value = ''; return }
-  if (tabs.some((x) => x.key === activeTab.value)) return
-  // Land on the first tab that has something to show.
+  if (!tabs.length) { activeTab.value = ''; tabPicked.value = false; return }
+  if (tabPicked.value && tabs.some((x) => x.key === activeTab.value)) return
+  // Land on the first tab that has something to show; an empty Properties tab is a last resort.
   activeTab.value = (tabs.find((x) => x.count > 0) || tabs[0]).key
 }, { immediate: true })
 
