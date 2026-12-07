@@ -4028,7 +4028,53 @@
     },
     "emptyTitle": "እስካሁን ምንም የለም",
     "emptyText": "ለመሸጥ፣ በጨረታ ለመሳተፍ ወይም ጨረታ ለማውጣት ኩባንያ ያስመዝግቡ። መግዛትና ማዘዝ በማንኛውም መለያ ይሠራል።",
-    "accountTitle": "መለያ"
+    "accountTitle": "መለያ",
+    "overview": "አጠቃላይ እይታ",
+    "companyProfile": "የድርጅት መገለጫ",
+    "sponsor": "{tier} ስፖንሰር",
+    "attention": "ትኩረት የሚፈልጉ",
+    "allClear": "እርስዎን የሚጠብቅ ነገር የለም።",
+    "quickActions": "ፈጣን እርምጃዎች",
+    "recentActivity": "የቅርብ ጊዜ እንቅስቃሴ",
+    "noActivity": "የዋጋ ጥያቄዎች፣ ትዕዛዞችና ጨረታዎች እዚህ ይታያሉ።",
+    "findTenders": "ለመጫረት ጨረታዎችን ያግኙ",
+    "kpi": {
+      "listings": "የታተሙ ዝርዝሮች",
+      "pendingReview": "{n} የአስተዳዳሪ ግምገማ በመጠበቅ ላይ",
+      "live": "በገበያው ላይ ቀጥታ",
+      "quotes": "የዋጋ ጥያቄዎች",
+      "awaitingReply": "የእርስዎን ዋጋ በመጠበቅ ላይ",
+      "noneOpen": "ክፍት የለም",
+      "orders": "እርምጃ የሚፈልጉ ትዕዛዞች",
+      "ordersSub": "{d} በመንገድ ላይ",
+      "myTenders": "ክፍት ጨረታዎች",
+      "tendersSub": "በአጠቃላይ {n} ተለጥፈዋል",
+      "invitations": "ክፍት ግብዣዎች",
+      "bidsSub": "{n} ጨረታዎች ገብተዋል",
+      "noBids": "እስካሁን ጨረታ አልገባም"
+    },
+    "att": {
+      "orgReview": "ድርጅትዎ በግምገማ ላይ ነው፤ በፍጥነት እንዲታይ መገለጫውን ያጠናቅቁ",
+      "logo": "የድርጅት አርማ ያክሉ",
+      "description": "አጭር የድርጅት መግለጫ ይጻፉ",
+      "quotes": "{n} የዋጋ ጥያቄዎች ምላሽ ይጠብቃሉ",
+      "placed": "{n} አዲስ ትዕዛዞች ለመቀበል",
+      "paid": "{n} የተከፈሉ ትዕዛዞች ለመላክ",
+      "review": "{n} ዝርዝሮች የአስተዳዳሪ ግምገማ ይጠብቃሉ",
+      "closing": "\"{title}\" በ{n} ቀናት ውስጥ ይዘጋል",
+      "firstListing": "የመጀመሪያ ምርትዎን ወይም አገልግሎትዎን ያክሉ"
+    },
+    "act": {
+      "quote": "ለ{listing} የዋጋ ጥያቄ",
+      "order": "ትዕዛዝ {code}",
+      "bid": "በ{title} ላይ ጨረታ",
+      "tender": "ጨረታ {title}"
+    },
+    "ago": {
+      "minutes": "ከ{n} ደቂቃ በፊት",
+      "hours": "ከ{n} ሰዓት በፊት",
+      "days": "ከ{n} ቀን በፊት"
+    }
   },
   "accountSheet": {
     "title": "ይግቡ ወይም መለያ ይፍጠሩ",
@@ -4073,6 +4119,7 @@
     "driftTotal": "ይህ ዝርዝር ከተተመነ ጀምሮ የካታሎግ ዋጋዎች በ{amount} {direction}",
     "up": "ጨምረዋል",
     "down": "ቀንሰዋል",
-    "projectCardHint": "የፕሮጀክቱን ቁሳቁሶች ከገበያው ካታሎግ ይተምኑና የዋጋ ለውጦችን ይከታተሉ።"
+    "projectCardHint": "የፕሮጀክቱን ቁሳቁሶች ከገበያው ካታሎግ ይተምኑና የዋጋ ለውጦችን ይከታተሉ።",
+    "price": "ዋጋ"
   }
 }

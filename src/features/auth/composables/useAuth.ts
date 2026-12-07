@@ -149,7 +149,8 @@ export const useAuthStore = defineStore('auth', () => {
       firstName: authData.firstName,
       lastName: authData.lastName,
       roles: authData.roles || [],
-      scopes: authData.scopes || []
+      scopes: authData.scopes || [],
+      organizationId: authData.organizationId ?? null
     }
     localStorage.setItem('accessToken', authData.accessToken)
     localStorage.setItem('refreshToken', authData.refreshToken)

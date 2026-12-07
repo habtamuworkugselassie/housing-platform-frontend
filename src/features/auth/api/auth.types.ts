@@ -29,6 +29,8 @@ export interface AuthResponse {
   lastName: string
   roles: string[]
   scopes: string[]
+  /** Organization the account belongs to, when the server includes it at sign-in. */
+  organizationId?: string | null
 }
 
 export interface RefreshTokenResponse {
