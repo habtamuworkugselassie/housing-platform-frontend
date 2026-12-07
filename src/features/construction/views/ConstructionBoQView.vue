@@ -1,0 +1,240 @@
+<template>
+  <div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+    <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <router-link :to="`/construction/projects/${projectId}`" class="text-sm font-semibold text-primary-700 hover:underline">‹ {{ project?.name || $t('construction.project') }}</router-link>
+        <h1 class="mt-1 text-3xl font-bold text-gray-900">{{ $t('boq.title') }}</h1>
+        <p class="mt-2 text-sm text-gray-600">{{ $t('boq.subtitle') }}</p>
+      </div>
+      <button v-if="!editing" type="button" class="btn btn-primary" data-testid="new-boq" @click="startNew"><span class="material-icons" aria-hidden="true">add</span>{{ $t('boq.newBill') }}</button>
+    </div>
+
+    <p v-if="error" class="mb-4 rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700" role="alert" data-testid="error">{{ error }}</p>
+    <p v-if="notice" class="mb-4 rounded-xl bg-green-50 px-4 py-3 text-sm font-medium text-green-800" role="status" data-testid="notice">{{ notice }}</p>
+
+    <!-- Editor -->
+    <form v-if="editing" class="space-y-5 rounded-2xl border border-gray-200 bg-white p-5 sm:p-6" data-testid="boq-editor" @submit.prevent="save">
+      <div class="grid gap-4 sm:grid-cols-2">
+        <label class="block text-sm">
+          <span class="font-semibold text-gray-700">{{ $t('boq.name') }}</span>
+          <input v-model.trim="form.name" required maxlength="255" class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2" data-testid="boq-name" />
+        </label>
+        <label class="block text-sm">
+          <span class="font-semibold text-gray-700">{{ $t('boq.description') }}</span>
+          <input v-model.trim="form.description" maxlength="1000" class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2" />
+        </label>
+      </div>
+
+      <!-- Lines: cards on phones, a table from md -->
+      <div class="space-y-3 md:hidden">
+        <div v-for="(line, i) in form.items" :key="line.key" class="rounded-xl border border-gray-200 p-3">
+          <div class="flex items-start justify-between gap-2">
+            <input v-model.trim="line.itemName" :placeholder="$t('boq.itemName')" class="min-w-0 flex-1 rounded-lg border border-gray-300 px-2 py-1.5 text-sm" />
+            <button type="button" class="btn btn-ghost btn-sm" :aria-label="$t('common.remove')" @click="removeLine(i)"><span class="material-icons" aria-hidden="true">delete_outline</span></button>
+          </div>
+          <div class="mt-2 grid grid-cols-3 gap-2">
+            <input v-model.number="line.quantity" type="number" min="0.01" step="any" :placeholder="$t('boq.qty')" class="rounded-lg border border-gray-300 px-2 py-1.5 text-sm" />
+            <input v-model.trim="line.unit" :placeholder="$t('market.unit')" class="rounded-lg border border-gray-300 px-2 py-1.5 text-sm" />
+            <input v-model.number="line.unitPrice" type="number" min="0" step="0.01" :placeholder="$t('boq.unitPrice')" class="rounded-lg border border-gray-300 px-2 py-1.5 text-sm" />
+          </div>
+          <div class="mt-2 flex items-center justify-between gap-2 text-xs">
+            <button type="button" class="btn btn-outline btn-sm" @click="openPicker(i)"><span class="material-icons" aria-hidden="true">storefront</span>{{ line.listingId ? $t('boq.change') : $t('boq.pickFromCatalogue') }}</button>
+            <span class="font-semibold text-gray-900">{{ money(lineTotal(line), currency) }}</span>
+          </div>
+          <p v-if="line.listingId" class="mt-2 truncate text-xs text-gray-600"><span class="material-icons !text-[14px] align-middle text-primary-600" aria-hidden="true">link</span> {{ line.listingTitle }} · {{ line.sellerName }}<span v-if="drift(line) != null" class="ml-1 font-semibold" :class="drift(line) > 0 ? 'text-amber-700' : 'text-green-700'">{{ $t('boq.nowPrice', { price: money(line.currentUnitPrice, currency) }) }}</span></p>
+        </div>
+      </div>
+      <div class="hidden overflow-x-auto md:block">
+        <table class="w-full text-sm" data-testid="lines">
+          <thead class="text-left text-xs uppercase tracking-wide text-gray-500">
+            <tr><th class="w-8 py-2">#</th><th class="py-2">{{ $t('boq.itemName') }}</th><th class="w-24 py-2">{{ $t('boq.qty') }}</th><th class="w-24 py-2">{{ $t('market.unit') }}</th><th class="w-32 py-2">{{ $t('boq.unitPrice') }}</th><th class="w-32 py-2 text-right">{{ $t('boq.total') }}</th><th class="w-10"></th></tr>
+          </thead>
+          <tbody>
+            <tr v-for="(line, i) in form.items" :key="line.key" class="border-t border-gray-100 align-top" :data-testid="`line-${i}`">
+              <td class="py-2 text-gray-400">{{ i + 1 }}</td>
+              <td class="py-2 pe-2">
+                <input v-model.trim="line.itemName" :placeholder="$t('boq.itemName')" class="w-full rounded-lg border border-gray-300 px-2 py-1.5" :data-testid="`name-${i}`" />
+                <div class="mt-1 flex flex-wrap items-center gap-2 text-xs">
+                  <button type="button" class="btn btn-outline btn-sm" :data-testid="`pick-${i}`" @click="openPicker(i)"><span class="material-icons" aria-hidden="true">storefront</span>{{ line.listingId ? $t('boq.change') : $t('boq.pickFromCatalogue') }}</button>
+                  <template v-if="line.listingId">
+                    <router-link v-if="line.listingSlug" :to="`/marketplace/listings/${line.listingSlug}`" target="_blank" class="truncate text-primary-700 hover:underline">{{ line.listingTitle }} · {{ line.sellerName }}</router-link>
+                    <span v-else class="text-gray-500">{{ line.listingTitle }}</span>
+                    <span v-if="drift(line) != null" class="rounded-full px-2 py-0.5 font-semibold" :class="drift(line) > 0 ? 'bg-amber-100 text-amber-800' : 'bg-green-100 text-green-800'" :data-testid="`drift-${i}`">{{ $t('boq.nowPrice', { price: money(line.currentUnitPrice, currency) }) }}</span>
+                    <span v-if="line.listingAvailable === false" class="rounded-full bg-gray-100 px-2 py-0.5 text-gray-600">{{ $t('boq.unavailable') }}</span>
+                  </template>
+                </div>
+              </td>
+              <td class="py-2 pe-2"><input v-model.number="line.quantity" type="number" min="0.01" step="any" required class="w-full rounded-lg border border-gray-300 px-2 py-1.5" :data-testid="`qty-${i}`" /></td>
+              <td class="py-2 pe-2"><input v-model.trim="line.unit" class="w-full rounded-lg border border-gray-300 px-2 py-1.5" :data-testid="`unit-${i}`" /></td>
+              <td class="py-2 pe-2"><input v-model.number="line.unitPrice" type="number" min="0" step="0.01" class="w-full rounded-lg border border-gray-300 px-2 py-1.5" :data-testid="`price-${i}`" /></td>
+              <td class="py-2 text-right font-semibold text-gray-900">{{ money(lineTotal(line), currency) }}</td>
+              <td class="py-2 text-right"><button type="button" class="btn btn-ghost btn-sm" :aria-label="$t('common.remove')" @click="removeLine(i)"><span class="material-icons" aria-hidden="true">delete_outline</span></button></td>
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr class="border-t border-gray-200"><td colspan="5" class="py-3 text-right text-sm font-semibold text-gray-600">{{ $t('boq.estimatedTotal') }}</td><td class="py-3 text-right text-lg font-extrabold text-primary-800" data-testid="grand-total">{{ money(grandTotal, currency) }}</td><td></td></tr>
+          </tfoot>
+        </table>
+      </div>
+      <p class="text-right text-lg font-extrabold text-primary-800 md:hidden">{{ $t('boq.estimatedTotal') }}: {{ money(grandTotal, currency) }}</p>
+
+      <div class="flex flex-wrap gap-2">
+        <button type="button" class="btn btn-outline" data-testid="add-line" @click="addLine()"><span class="material-icons" aria-hidden="true">add</span>{{ $t('boq.addLine') }}</button>
+        <button type="button" class="btn btn-secondary" data-testid="add-from-catalogue" @click="openPicker(null)"><span class="material-icons" aria-hidden="true">storefront</span>{{ $t('boq.addFromCatalogue') }}</button>
+        <span class="flex-1"></span>
+        <button type="button" class="btn btn-ghost" @click="cancel">{{ $t('common.cancel') }}</button>
+        <button type="submit" class="btn btn-primary" :disabled="saving" data-testid="save-boq"><span class="material-icons" aria-hidden="true">save</span>{{ saving ? $t('common.saving') : $t('common.save') }}</button>
+      </div>
+    </form>
+
+    <!-- List -->
+    <div v-else>
+      <div v-if="loading" class="h-40 animate-pulse rounded-2xl bg-white" />
+      <div v-else-if="!bills.length" class="rounded-2xl border border-dashed border-gray-300 bg-white p-10 text-center" data-testid="boq-empty">
+        <span class="material-icons !text-5xl text-gray-300" aria-hidden="true">receipt_long</span>
+        <p class="mt-2 font-semibold text-gray-900">{{ $t('boq.emptyTitle') }}</p>
+        <p class="mt-1 text-sm text-gray-500">{{ $t('boq.emptyText') }}</p>
+      </div>
+      <div v-else class="grid gap-4 md:grid-cols-2">
+        <article v-for="b in bills" :key="b.id" class="rounded-2xl border border-gray-200 bg-white p-5" :data-testid="`bill-${b.id}`">
+          <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0">
+              <h2 class="truncate text-lg font-bold text-gray-900">{{ b.name }}</h2>
+              <p class="text-xs text-gray-500">{{ $t('boq.lines', { n: b.items.length }) }} · {{ $t('boq.fromCatalogue', { n: b.items.filter((i) => i.listingId).length }) }}</p>
+            </div>
+            <span class="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-bold text-gray-700">{{ b.status }}</span>
+          </div>
+          <p class="mt-3 text-2xl font-extrabold text-primary-800">{{ money(b.totalEstimatedCost, currency) }}</p>
+          <p v-if="driftTotal(b) !== 0" class="mt-1 text-xs font-semibold" :class="driftTotal(b) > 0 ? 'text-amber-700' : 'text-green-700'" data-testid="bill-drift">{{ $t('boq.driftTotal', { amount: money(Math.abs(driftTotal(b)), currency), direction: driftTotal(b) > 0 ? $t('boq.up') : $t('boq.down') }) }}</p>
+          <div class="mt-4 flex gap-2">
+            <button type="button" class="btn btn-outline btn-sm" :data-testid="`edit-${b.id}`" @click="startEdit(b)"><span class="material-icons" aria-hidden="true">edit</span>{{ $t('common.edit') }}</button>
+            <button type="button" class="btn btn-danger btn-sm" @click="remove(b)"><span class="material-icons" aria-hidden="true">delete_outline</span>{{ $t('common.delete') }}</button>
+          </div>
+        </article>
+      </div>
+    </div>
+
+    <CataloguePickerSheet v-if="pickerOpen" @close="pickerOpen = false" @pick="onPick" />
+  </div>
+</template>
+
+<script setup>
+import { computed, onMounted, reactive, ref } from 'vue'
+import { useRoute } from 'vue-router'
+import { useI18n } from 'vue-i18n'
+import { boqApi, constructionApi } from '../api/construction.api'
+import { money } from '@/features/market/api/market.api'
+import CataloguePickerSheet from '../components/CataloguePickerSheet.vue'
+
+const route = useRoute()
+const { t } = useI18n()
+const projectId = computed(() => String(route.params.id))
+
+const project = ref(null)
+const bills = ref([])
+const loading = ref(true)
+const saving = ref(false)
+const error = ref('')
+const notice = ref('')
+const editing = ref(null)
+const pickerOpen = ref(false)
+const pickerTarget = ref(null)
+const form = reactive({ name: '', description: '', items: [] })
+let keySeq = 0
+
+const currency = computed(() => project.value?.currency || 'ETB')
+const grandTotal = computed(() => form.items.reduce((s, l) => s + lineTotal(l), 0))
+
+function lineTotal(l) {
+  return (Number(l.quantity) || 0) * (Number(l.unitPrice) || 0)
+}
+/** Today's catalogue price minus the line's price, when the line is linked and the listing is priced. */
+function drift(l) {
+  if (!l.listingId || l.currentUnitPrice == null || l.unitPrice == null) return null
+  const d = Math.round((l.currentUnitPrice - l.unitPrice) * 100) / 100
+  return d === 0 ? null : d
+}
+function driftTotal(b) {
+  return b.items.reduce((s, l) => s + (drift(l) || 0) * (Number(l.quantity) || 0), 0)
+}
+function blankLine(extra = {}) {
+  return { key: ++keySeq, itemName: '', description: '', unit: '', quantity: null, unitPrice: null, listingId: null, categoryId: null, materialId: null, listingTitle: '', listingSlug: '', sellerName: '', currentUnitPrice: null, listingAvailable: null, ...extra }
+}
+function addLine(extra) {
+  form.items.push(blankLine(extra))
+}
+function removeLine(i) {
+  form.items.splice(i, 1)
+}
+function openPicker(i) {
+  pickerTarget.value = i
+  pickerOpen.value = true
+}
+function onPick({ listing, unitPrice, unit, categoryId }) {
+  const patch = { listingId: listing.id, categoryId, materialId: null, itemName: listing.title, unit, unitPrice, listingTitle: listing.title, listingSlug: listing.slug, sellerName: listing.seller?.name || '', currentUnitPrice: unitPrice, listingAvailable: true }
+  if (pickerTarget.value == null) addLine(patch)
+  else Object.assign(form.items[pickerTarget.value], patch)
+  pickerOpen.value = false
+}
+function startNew() {
+  editing.value = { id: null }
+  form.name = ''
+  form.description = ''
+  form.items = [blankLine()]
+  notice.value = ''
+}
+function startEdit(b) {
+  editing.value = b
+  form.name = b.name
+  form.description = b.description || ''
+  form.items = b.items.map((l) => blankLine({ ...l }))
+  notice.value = ''
+}
+function cancel() {
+  editing.value = null
+}
+async function save() {
+  error.value = ''
+  const items = form.items.map((l, i) => ({ itemName: l.itemName || undefined, description: l.description || undefined, unit: l.unit || undefined, quantity: Number(l.quantity), unitPrice: l.unitPrice === '' || l.unitPrice == null ? null : Number(l.unitPrice), listingId: l.listingId || null, categoryId: l.categoryId || null, materialId: l.materialId || null, sequence: i + 1 }))
+  if (!items.length) {
+    error.value = t('boq.needLine')
+    return
+  }
+  saving.value = true
+  try {
+    const body = { name: form.name, description: form.description, projectId: projectId.value, items }
+    if (editing.value?.id) await boqApi.update(editing.value.id, body)
+    else await boqApi.create(body)
+    editing.value = null
+    notice.value = t('boq.saved')
+    await load()
+  } catch (e) {
+    error.value = e?.response?.data?.message || t('market.loadError')
+  } finally {
+    saving.value = false
+  }
+}
+async function remove(b) {
+  if (!window.confirm(t('boq.confirmDelete', { name: b.name }))) return
+  try {
+    await boqApi.remove(b.id)
+    await load()
+  } catch (e) {
+    error.value = e?.response?.data?.message || t('market.loadError')
+  }
+}
+async function load() {
+  loading.value = true
+  try {
+    bills.value = await boqApi.list(projectId.value)
+  } catch (e) {
+    error.value = e?.response?.data?.message || t('market.loadError')
+  } finally {
+    loading.value = false
+  }
+}
+onMounted(async () => {
+  constructionApi.getProjectById(projectId.value).then((p) => (project.value = p)).catch(() => {})
+  await load()
+})
+</script>

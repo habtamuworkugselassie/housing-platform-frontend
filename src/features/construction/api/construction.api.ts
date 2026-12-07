@@ -12,7 +12,9 @@ import type {
   MaterialInventoryRequest,
   MaterialInventoryResponse,
   MaterialUsageRequest,
-  MaterialUsageResponse
+  MaterialUsageResponse,
+  BillOfQuantitiesRequest,
+  BillOfQuantitiesResponse
 } from './construction.types'
 import type { PaginatedResponse, PageRequest } from '@/shared/types'
 
@@ -108,5 +110,24 @@ export const constructionApi = {
   updateUsage: async (id: string, usage: Partial<MaterialUsageRequest>): Promise<MaterialUsageResponse> => {
     const response = await api.put(`/material-usage/${id}`, usage)
     return response.data
+  }
+}
+
+/** Bills of quantities, with lines priced from the marketplace catalogue. */
+export const boqApi = {
+  async list(projectId: string): Promise<BillOfQuantitiesResponse[]> {
+    return (await api.get<BillOfQuantitiesResponse[]>('/bills-of-quantities', { params: { projectId } })).data
+  },
+  async one(id: string): Promise<BillOfQuantitiesResponse> {
+    return (await api.get<BillOfQuantitiesResponse>(`/bills-of-quantities/${id}`)).data
+  },
+  async create(body: BillOfQuantitiesRequest): Promise<BillOfQuantitiesResponse> {
+    return (await api.post<BillOfQuantitiesResponse>('/bills-of-quantities', body)).data
+  },
+  async update(id: string, body: BillOfQuantitiesRequest): Promise<BillOfQuantitiesResponse> {
+    return (await api.put<BillOfQuantitiesResponse>(`/bills-of-quantities/${id}`, body)).data
+  },
+  async remove(id: string): Promise<void> {
+    await api.delete(`/bills-of-quantities/${id}`)
   }
 }
