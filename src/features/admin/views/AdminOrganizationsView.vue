@@ -2294,6 +2294,7 @@ async function cancelSponsorshipApp(app) {
     }
   } catch (e) {
     console.error('Cancel sponsorship failed:', e)
+    window.alert(e?.response?.data?.message || e?.message || 'Could not cancel the sponsorship')
   }
 }
 
