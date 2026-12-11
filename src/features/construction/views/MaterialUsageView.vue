@@ -79,6 +79,7 @@
               <span v-if="usage.projectName" class="px-2 py-1 text-xs font-medium text-gray-600 bg-gray-100 rounded">
                 {{ usage.projectName }}
               </span>
+              <span class="px-2 py-1 text-xs font-medium text-amber-700 bg-amber-100 rounded">{{ $t(`construction.usageTypes.${usage.type}`) }}</span>
               <span v-if="usage.phaseName" class="px-2 py-1 text-xs font-medium text-blue-600 bg-blue-100 rounded">
                 {{ usage.phaseName }}
               </span>
@@ -113,17 +114,6 @@
               <strong>{{ $t('construction.notes') }}:</strong> {{ usage.notes }}
             </div>
 
-            <div v-if="usage.location" class="mt-2 text-xs text-gray-500">
-              <span class="material-icons !text-[15px] leading-none align-[-2px]" aria-hidden="true">location_on</span> {{ usage.location }}
-            </div>
-          </div>
-          <div v-if="authStore.hasRole('REALTOR')" class="ml-4">
-            <button
-              @click="editUsage(usage)"
-              class="px-3 py-1 text-sm text-primary-600 hover:text-primary-700"
-            >
-              {{ $t('common.edit') }}
-            </button>
           </div>
         </div>
       </div>
@@ -165,7 +155,7 @@
       <div class="relative top-20 mx-auto p-5 border w-full max-w-2xl shadow-lg rounded-md bg-white">
         <div class="mt-3">
           <h3 class="text-lg font-medium text-gray-900 mb-4">
-            {{ editingUsage ? $t('construction.editUsage') : $t('construction.recordUsage') }}
+            {{ $t('construction.recordUsage') }}
           </h3>
           
           <form @submit.prevent="saveUsage" class="space-y-4">
@@ -198,26 +188,21 @@
               </div>
             </div>
 
-            <div class="grid grid-cols-2 gap-4">
-              <div>
-                <label class="block text-sm font-medium text-gray-700">{{ $t('construction.materialName') }} *</label>
-                <input
-                  v-model="usageForm.materialName"
-                  type="text"
-                  required
-                  class="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2"
-                />
-              </div>
-
-              <div>
-                <label class="block text-sm font-medium text-gray-700">{{ $t('construction.category') }} *</label>
-                <input
-                  v-model="usageForm.category"
-                  type="text"
-                  required
-                  class="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2"
-                />
-              </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700">{{ $t('construction.materialName') }} *</label>
+              <select
+                v-model="usageForm.inventoryId"
+                required
+                :disabled="!usageForm.projectId"
+                class="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2"
+                data-testid="usage-inventory"
+              >
+                <option value="">{{ $t('construction.usageSelectStock') }}</option>
+                <option v-for="inv in projectStock" :key="inv.id" :value="inv.id">
+                  {{ inv.materialName }} · {{ $t('construction.usageAvailable', { n: inv.availableQuantity, unit: inv.unit }) }}
+                </option>
+              </select>
+              <p v-if="usageForm.projectId && !projectStock.length" class="mt-1 text-xs text-gray-500">{{ $t('construction.usageNoStock') }}</p>
             </div>
 
             <div class="grid grid-cols-3 gap-4">
@@ -226,47 +211,24 @@
                 <input
                   v-model.number="usageForm.quantity"
                   type="number"
-                  min="0"
+                  min="0.01"
+                  :max="selectedStock ? selectedStock.availableQuantity : undefined"
                   step="0.01"
                   required
                   class="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2"
                 />
+                <p v-if="selectedStock" class="mt-1 text-xs text-gray-500">{{ selectedStock.unit }}</p>
               </div>
 
               <div>
-                <label class="block text-sm font-medium text-gray-700">{{ $t('construction.unit') }} *</label>
-                <input
-                  v-model="usageForm.unit"
-                  type="text"
-                  required
-                  class="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2"
-                />
-              </div>
-
-              <div>
-                <label class="block text-sm font-medium text-gray-700">{{ $t('common.currency') }} *</label>
+                <label class="block text-sm font-medium text-gray-700">{{ $t('construction.usageType') }} *</label>
                 <select
-                  v-model="usageForm.currency"
+                  v-model="usageForm.type"
                   required
                   class="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2"
                 >
-                  <option value="ETB">{{ $t('currency.etb') }}</option>
-                  <option value="USD">{{ $t('currency.usd') }}</option>
+                  <option v-for="ty in usageTypes" :key="ty" :value="ty">{{ $t(`construction.usageTypes.${ty}`) }}</option>
                 </select>
-              </div>
-            </div>
-
-            <div class="grid grid-cols-2 gap-4">
-              <div>
-                <label class="block text-sm font-medium text-gray-700">{{ $t('construction.unitCost') }} *</label>
-                <input
-                  v-model.number="usageForm.unitCost"
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  required
-                  class="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2"
-                />
               </div>
 
               <div>
@@ -278,15 +240,6 @@
                   class="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2"
                 />
               </div>
-            </div>
-
-            <div>
-              <label class="block text-sm font-medium text-gray-700">{{ $t('construction.location') }}</label>
-              <input
-                v-model="usageForm.location"
-                type="text"
-                class="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2"
-              />
             </div>
 
             <div>
@@ -311,7 +264,7 @@
                 :disabled="submitting"
                 class="px-4 py-2 bg-primary-600 text-white rounded-md hover:bg-primary-700 disabled:opacity-50"
               >
-                {{ submitting ? $t('common.loading') : (editingUsage ? $t('common.update') : $t('common.create')) }}
+                {{ submitting ? $t('common.loading') : $t('common.create') }}
               </button>
             </div>
           </form>
@@ -323,7 +276,7 @@
 
 <script setup>
 import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
-import { ref, watch, onMounted } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import api from '@/shared/api/client'
 import { useAuthStore } from '@/features/auth'
@@ -350,44 +303,38 @@ const filters = ref({
   dateFrom: ''
 })
 
-const usageForm = ref({
+const usageTypes = ['CONSTRUCTION', 'REPAIR', 'MAINTENANCE', 'WASTE', 'RETURNED']
+const blankForm = () => ({
   projectId: '',
   phaseId: '',
-  materialName: '',
-  category: '',
+  inventoryId: '',
   quantity: 0,
-  unit: '',
-  unitCost: 0,
-  currency: 'ETB',
+  type: 'CONSTRUCTION',
   usageDate: new Date().toISOString().split('T')[0],
-  location: '',
   notes: ''
 })
+const usageForm = ref(blankForm())
+const projectStock = ref([])
+const selectedStock = computed(() => projectStock.value.find((i) => i.id === usageForm.value.inventoryId) || null)
 
+// The API lists usage per project, so gather every project the user can open and filter here.
 const loadUsage = async () => {
   loading.value = true
   error.value = ''
   try {
-    const params = {
-      page: currentPage.value,
-      size: pageSize.value
-    }
-    
-    if (filters.value.projectId) {
-      params.projectId = filters.value.projectId
-    }
-    
-    if (filters.value.materialName) {
-      params.materialName = filters.value.materialName
-    }
-    
-    if (filters.value.dateFrom) {
-      params.dateFrom = filters.value.dateFrom
-    }
-
-    const response = await api.get('/material-usage', { params })
-    usageRecords.value = response.data.content || response.data || []
-    totalPages.value = response.data.totalPages || 1
+    if (!projects.value.length) await loadProjects()
+    const wanted = filters.value.projectId ? projects.value.filter((p) => p.id === filters.value.projectId) : projects.value
+    const lists = await Promise.all(
+      wanted.map((p) => api.get(`/material-usage/project/${p.id}/all`).then((r) => (r.data || []).map((u) => ({ ...u, projectName: u.projectName || p.name }))).catch(() => []))
+    )
+    const q = (filters.value.materialName || '').toLowerCase()
+    const from = filters.value.dateFrom || ''
+    usageRecords.value = lists
+      .flat()
+      .filter((u) => !q || (u.materialName || '').toLowerCase().includes(q))
+      .filter((u) => !from || (u.usageDate || '') >= from)
+      .sort((a, b) => String(b.usageDate).localeCompare(String(a.usageDate)))
+    totalPages.value = 1
   } catch (err) {
     console.error('Failed to load usage:', err)
     error.value = err.response?.data?.message || t('construction.failedToLoadUsage')
@@ -420,12 +367,25 @@ const loadProjectPhases = async (projectId) => {
   }
 }
 
+const loadProjectStock = async (projectId) => {
+  try {
+    const response = await api.get(`/material-inventory/project/${projectId}`)
+    projectStock.value = (response.data || []).filter((i) => Number(i.availableQuantity) > 0)
+  } catch (err) {
+    console.error('Failed to load stock:', err)
+    projectStock.value = []
+  }
+}
+
 watch(() => usageForm.value.projectId, (newProjectId) => {
+  usageForm.value.phaseId = ''
+  usageForm.value.inventoryId = ''
   if (newProjectId) {
     loadProjectPhases(newProjectId)
+    loadProjectStock(newProjectId)
   } else {
     projectPhases.value = []
-    usageForm.value.phaseId = ''
+    projectStock.value = []
   }
 })
 
@@ -433,11 +393,19 @@ const saveUsage = async () => {
   submitting.value = true
   error.value = ''
   try {
-    if (editingUsage.value) {
-      await api.put(`/material-usage/${editingUsage.value.id}`, usageForm.value)
-    } else {
-      await api.post('/material-usage', usageForm.value)
-    }
+    const stock = selectedStock.value
+    await api.post('/material-usage', {
+      projectId: usageForm.value.projectId,
+      phaseId: usageForm.value.phaseId || null,
+      materialId: stock?.materialId,
+      inventoryId: stock?.id,
+      quantity: usageForm.value.quantity,
+      unit: stock?.unit,
+      unitCost: stock?.unitCost,
+      usageDate: usageForm.value.usageDate,
+      type: usageForm.value.type,
+      notes: usageForm.value.notes || null
+    })
     closeUsageModal()
     loadUsage()
   } catch (err) {
@@ -447,46 +415,12 @@ const saveUsage = async () => {
   }
 }
 
-const editUsage = (usage) => {
-  editingUsage.value = usage
-  usageForm.value = {
-    projectId: usage.projectId || '',
-    phaseId: usage.phaseId || '',
-    materialName: usage.materialName,
-    category: usage.category,
-    quantity: usage.quantity,
-    unit: usage.unit,
-    unitCost: usage.unitCost,
-    currency: usage.currency || 'ETB',
-    usageDate: usage.usageDate ? usage.usageDate.split('T')[0] : new Date().toISOString().split('T')[0],
-    location: usage.location || '',
-    notes: usage.notes || ''
-  }
-  
-  if (usage.projectId) {
-    loadProjectPhases(usage.projectId)
-  }
-  
-  showCreateModal.value = true
-}
-
 const closeUsageModal = () => {
   showCreateModal.value = false
   editingUsage.value = null
-  usageForm.value = {
-    projectId: '',
-    phaseId: '',
-    materialName: '',
-    category: '',
-    quantity: 0,
-    unit: '',
-    unitCost: 0,
-    currency: 'ETB',
-    usageDate: new Date().toISOString().split('T')[0],
-    location: '',
-    notes: ''
-  }
+  usageForm.value = blankForm()
   projectPhases.value = []
+  projectStock.value = []
 }
 
 const clearFilters = () => {
@@ -509,8 +443,5 @@ const formatDate = (dateString) => {
   return new Date(dateString).toLocaleDateString()
 }
 
-onMounted(() => {
-  loadUsage()
-  loadProjects()
-})
+onMounted(loadUsage)
 </script>
