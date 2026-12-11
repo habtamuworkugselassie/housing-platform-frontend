@@ -4,7 +4,9 @@ import { createPinia } from 'pinia'
 import { createHead } from '@unhead/vue'
 import App from './App.vue'
 import router from './router'
-import i18n from './i18n'
+import i18n, { ensureLocaleMessages } from './i18n'
+import { localeFromPath } from './i18n/localeRoutes'
+import { normalizeLocale } from './i18n/localeConfig'
 import { initAnalytics } from './utils/analytics'
 import { analyticsAllowed, onConsentChange, CONSENT_GRANTED } from './utils/cookieConsent'
 import './style.css'
@@ -33,13 +35,22 @@ onConsentChange((choice) => {
   if (choice === CONSENT_GRANTED) initAnalytics()
 })
 
-const app = createApp(App)
-const head = createHead()
+async function start() {
+  // The language of the first screen is loaded before anything renders: the address decides
+  // (`/am` is Amharic), otherwise the reader's stored choice.
+  const fromUrl = localeFromPath(window.location.pathname)
+  await ensureLocaleMessages(fromUrl !== 'en' ? fromUrl : normalizeLocale(localStorage.getItem('locale')))
 
-app.use(createPinia())
-app.use(head)
-app.use(router)
-app.use(i18n)
-installReveal(app)
+  const app = createApp(App)
+  const head = createHead()
 
-app.mount('#app')
+  app.use(createPinia())
+  app.use(head)
+  app.use(router)
+  app.use(i18n)
+  installReveal(app)
+
+  app.mount('#app')
+}
+
+start()

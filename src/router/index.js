@@ -792,7 +792,7 @@ router.afterEach((to) => {
   }
 })
 
-router.beforeEach((to, from, next) => {
+router.beforeEach(async (to, from, next) => {
   const authStore = useAuthStore()
   const localeStore = useLocaleStore()
 
@@ -834,7 +834,7 @@ router.beforeEach((to, from, next) => {
       : urlLocale === DEFAULT_URL_LOCALE
         ? localeStore.currentLocale
         : urlLocale
-  if (localeStore.currentLocale !== wanted) localeStore.setLocale(wanted)
+  if (localeStore.currentLocale !== wanted) await localeStore.setLocale(wanted)
 
   if (to.meta.requiresAuth && !authStore.isAuthenticated) {
     next({ name: 'Login', query: { redirect: to.fullPath } })
