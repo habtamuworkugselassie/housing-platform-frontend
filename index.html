@@ -12,6 +12,38 @@
     <!-- Roboto is self-hosted: the Google Fonts stylesheet was the largest render-blocking
          request on a phone. The font is preloaded so text renders in it from the first paint. -->
     <link rel="preload" href="/fonts/roboto-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <!-- The wordmark is the splash screen's and the nav's logo; without this it is only requested after the app has started. -->
+    <link rel="preload" href="/images/branding/ethio-build-connect-wordmark.png" as="image" fetchpriority="high">
+    <!-- Home page only: ask for the sponsors now, while the app's script is still downloading, and
+         warm the first two sponsor photos. The app (useAds) picks the answers up from
+         window.__ebcPrefetch and falls back to its own request if they are missing or failed.
+         Without this the sponsor band, the page's biggest picture, waited for the script, the first
+         render and two API round trips in a row. -->
+    <script>
+      (function () {
+        try {
+          var p = location.pathname
+          if (p !== '/' && p !== '/am') return
+          var w = (window.__ebcPrefetch = {})
+          function get(u) {
+            return (w[u] = fetch('/api/v1' + u, { headers: { Accept: 'application/json' } }).then(function (r) {
+              if (!r.ok) throw new Error(String(r.status))
+              return r.json()
+            }))
+          }
+          get('/sponsorships/active').catch(function () {})
+          get('/sponsorships/sponsored-organizations')
+            .then(function (orgs) {
+              ;(Array.isArray(orgs) ? orgs : [])
+                .filter(function (o) { return o && o.splashImageUrl })
+                .sort(function (a, b) { return (b.basePrice || 0) - (a.basePrice || 0) })
+                .slice(0, 2)
+                .forEach(function (o) { new Image().src = o.splashImageUrl })
+            })
+            .catch(function () {})
+        } catch (e) {}
+      })()
+    </script>
     <style>
       @font-face {
         font-family: 'Roboto';

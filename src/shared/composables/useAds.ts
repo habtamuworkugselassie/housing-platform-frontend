@@ -196,6 +196,20 @@ const dedupeOrganizationAds = (ads: AdContent[]): AdContent[] => {
   return [...map.values()]
 }
 
+/**
+ * The home page starts these two requests from index.html, before the app has loaded. Use that
+ * answer once if it is there; otherwise (other pages, a failed early request) ask normally.
+ */
+function prefetched<T = any>(url: string): Promise<{ data: T }> {
+  const store = typeof window !== 'undefined' ? (window as any).__ebcPrefetch : undefined
+  const early: Promise<T> | undefined = store?.[url]
+  if (early) {
+    delete store[url]
+    return early.then((data) => ({ data })).catch(() => api.get<T>(url))
+  }
+  return api.get<T>(url)
+}
+
 export function useAds() {
   const enrichOrganizationAdsMedia = async (orgAds: AdContent[]): Promise<void> => {
     if (!orgAds.length) return
@@ -280,7 +294,7 @@ export function useAds() {
    */
   const loadSponsorships = async (): Promise<void> => {
     try {
-      const response = await api.get('/sponsorships/active')
+      const response = await prefetched('/sponsorships/active')
       const activeSponsorships = Array.isArray(response.data) ? response.data : []
 
       // Sort by basePrice descending
@@ -318,7 +332,7 @@ export function useAds() {
       try {
         const [_, orgResponse] = await Promise.all([
           loadSponsorships(),
-          api.get<SponsoredOrganizationResponse[]>('/sponsorships/sponsored-organizations')
+          prefetched<SponsoredOrganizationResponse[]>('/sponsorships/sponsored-organizations')
         ])
         const orgs = Array.isArray(orgResponse.data) ? orgResponse.data : []
         orgAds = orgs.map((org: any) => {
