@@ -22,7 +22,7 @@
             draggable="false"
           />
         </div>
-        <h1 class="sr-only">{{ appTitle }}</h1>
+        <p class="sr-only">{{ appTitle }}</p>
 
         <!-- Exclusive sponsors: all orgs displayed horizontally -->
         <div

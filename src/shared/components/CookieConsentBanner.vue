@@ -83,7 +83,7 @@ function choose(choice) {
 .cookie-consent__copy { min-width: min(100%, 18rem); flex: 1 1 28rem; }
 .cookie-consent__title { margin: 0 0 0.2rem; font-size: 0.9rem; font-weight: 700; }
 .cookie-consent__body { margin: 0; font-size: 0.85rem; line-height: 1.55; color: rgba(245, 243, 255, 0.82); }
-.cookie-consent__link { color: #fff; text-decoration: underline; }
+.cookie-consent__link { color: #fff; text-decoration: underline; display: inline-block; padding: 0.7rem 0.25rem; margin: -0.7rem 0; }
 .cookie-consent__link:hover { text-decoration: none; }
 .cookie-consent__actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }
 .cookie-consent__button {

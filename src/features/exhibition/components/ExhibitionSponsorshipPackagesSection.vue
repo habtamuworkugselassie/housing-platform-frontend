@@ -94,7 +94,7 @@
                 <button
                   v-if="hasTruncatedFeatures(pkg)"
                   type="button"
-                  class="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-primary-700 underline-offset-4 transition-colors hover:text-primary-900 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-400 rounded-sm"
+                  class="mt-3 inline-flex min-h-[44px] items-center gap-1 text-sm font-semibold text-primary-700 underline-offset-4 transition-colors hover:text-primary-900 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-400 rounded-sm"
                   @click="openDetailsModal(pkg)"
                 >
                   {{ $t('exhibition.sponsorshipPackages.seeMore') }}
@@ -126,7 +126,7 @@
               </button>
               <button
                 type="button"
-                class="mt-2 inline-flex w-full items-center justify-center text-xs font-semibold text-primary-700 underline-offset-4 hover:underline"
+                class="mt-2 inline-flex min-h-[44px] w-full items-center justify-center text-xs font-semibold text-primary-700 underline-offset-4 hover:underline"
                 @click="openRegisterModal(pkg)"
               >
                 {{ $t('exhibition.sponsorshipPackages.enquireCta') }}
