@@ -2,6 +2,7 @@
   <WorkspaceLayout active="listings">
     <div class="space-y-6">
       <WorkspaceNav active="listings" :title="$t('seller.title')" :subtitle="$t('seller.subtitle')" />
+      <ReturnPolicyCard />
       <div class="flex justify-end">
         <router-link :to="localized('/seller/listings/new')" class="btn btn-primary" data-testid="new-listing">{{ $t('seller.newListing') }}</router-link>
       </div>
@@ -114,6 +115,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { mediaUrl } from '@/shared/api/client'
 import { sellerApi, priceLabel } from '../api/market.api'
+import ReturnPolicyCard from '../components/ReturnPolicyCard.vue'
 import WorkspaceNav from '@/features/workspace/components/WorkspaceNav.vue'
 import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
 

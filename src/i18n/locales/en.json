@@ -3517,7 +3517,11 @@
     "yearsValue": "{n} years",
     "portfolio": "Portfolio",
     "download": "Open",
-    "linkCopiedShort": "Copied"
+    "linkCopiedShort": "Copied",
+    "returns": "Returns",
+    "returnsNone": "Not accepted",
+    "returnsFree": "Accepted within {n} days (free return)",
+    "returnsPaid": "Accepted within {n} days (buyer pays return shipping)"
   },
   "seller": {
     "eyebrow": "Seller console",
@@ -3627,7 +3631,22 @@
     "sectionDocumentsHint": "Datasheets, certificates and brochures. PDF, ZIP or images, up to 25 MB each.",
     "addDocuments": "Add files",
     "noDrawings": "No designs or drawings yet. Clients shortlist firms that show their work.",
-    "noDocuments": "No documents yet."
+    "noDocuments": "No documents yet.",
+    "returns": {
+      "title": "Return policy",
+      "hint": "Shown on your product pages and to search engines. Without a choice here, buyers are told returns are not accepted.",
+      "type": {
+        "NOT_PERMITTED": "No returns",
+        "FINITE_WINDOW": "Accept returns within a set time"
+      },
+      "days": "Days to return (1 to 90)",
+      "fees": "Return shipping",
+      "feesCustomer": "Buyer pays",
+      "feesFree": "Free for the buyer",
+      "notes": "Conditions for buyers (optional)",
+      "notesHint": "For example: unopened bags only, with the delivery note.",
+      "saved": "Return policy saved."
+    }
   },
   "orders": {
     "orderNow": "Order now",

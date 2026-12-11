@@ -91,6 +91,8 @@
                   <p v-if="listing.kind === 'PRODUCT'"><strong>{{ $t('market.deliveryAreas') }}:</strong> {{ listing.deliveryAreas.length ? listing.deliveryAreas.join(', ') : $t('market.deliveryAsk') }}</p>
                   <p v-else><strong>{{ $t('market.serviceArea') }}:</strong> {{ listing.serviceArea || $t('market.deliveryAsk') }}</p>
                   <p v-if="listing.leadTimeDays != null"><strong>{{ $t('market.leadTime') }}:</strong> {{ $t('market.leadDays', { n: listing.leadTimeDays }) }}</p>
+                  <p v-if="listing.kind === 'PRODUCT' && listing.returnPolicy" data-testid="return-line"><strong>{{ $t('market.returns') }}:</strong> {{ returnText }}</p>
+                  <p v-if="listing.kind === 'PRODUCT' && listing.returnPolicy?.notes" class="text-gray-500">{{ listing.returnPolicy.notes }}</p>
                   <p v-if="listing.minOrderQty"><strong>{{ $t('market.minOrder') }}:</strong> {{ listing.minOrderQty }} {{ listing.unit }}</p>
                   <p><strong>{{ $t('market.vat') }}:</strong> {{ listing.vatInclusive ? $t('market.vatIncl') : $t('market.vatExcl') }}</p>
                 </div>
@@ -301,12 +303,38 @@ useHead(computed(() => ({
           brand: listing.value.brand ? { '@type': 'Brand', name: listing.value.brand } : undefined,
           [listing.value.kind === 'SERVICE' ? 'provider' : 'manufacturer']: { '@type': 'Organization', name: listing.value.seller.name },
           offers: listing.value.unitPrice || listing.value.priceFrom
-            ? { '@type': 'Offer', priceCurrency: listing.value.currency, price: listing.value.unitPrice ?? listing.value.priceFrom, availability: listing.value.stockQty === 0 ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock', url: `${getPublicSiteUrl()}${route.path}` }
+            ? { '@type': 'Offer', priceCurrency: listing.value.currency, price: listing.value.unitPrice ?? listing.value.priceFrom, availability: listing.value.stockQty === 0 ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock', url: `${getPublicSiteUrl()}${route.path}`, ...productOfferExtras(listing.value) }
             : undefined
         })
       }]
     : []
 })))
+
+/** Return policy and delivery details, product offers only; mirrors what the crawler page publishes. */
+function productOfferExtras(l) {
+  if (l.kind === 'SERVICE') return {}
+  const rp = l.returnPolicy
+  const finite = rp?.type === 'FINITE_WINDOW' && rp.windowDays
+  const out = {
+    hasMerchantReturnPolicy: finite
+      ? { '@type': 'MerchantReturnPolicy', applicableCountry: 'ET', returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow', merchantReturnDays: rp.windowDays, returnFees: rp.fees === 'FREE' ? 'https://schema.org/FreeReturn' : 'https://schema.org/ReturnShippingFees' }
+      : { '@type': 'MerchantReturnPolicy', applicableCountry: 'ET', returnPolicyCategory: 'https://schema.org/MerchantReturnNotPermitted' }
+  }
+  if (l.deliveryAreas?.length || l.leadTimeDays != null) {
+    out.shippingDetails = {
+      '@type': 'OfferShippingDetails',
+      shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'ET' },
+      ...(l.leadTimeDays != null ? { deliveryTime: { '@type': 'ShippingDeliveryTime', handlingTime: { '@type': 'QuantitativeValue', minValue: 0, maxValue: l.leadTimeDays, unitCode: 'DAY' } } } : {})
+    }
+  }
+  return out
+}
+
+const returnText = computed(() => {
+  const rp = listing.value?.returnPolicy
+  if (rp?.type === 'FINITE_WINDOW' && rp.windowDays) return t(rp.fees === 'FREE' ? 'market.returnsFree' : 'market.returnsPaid', { n: rp.windowDays })
+  return t('market.returnsNone')
+})
 
 async function load() {
   loading.value = true
