@@ -231,7 +231,7 @@
     >
       <div
         v-if="showHint"
-        class="pointer-events-auto flex max-w-[calc(100vw-2rem)] items-center gap-2 rounded-full border border-gray-200 bg-white py-1.5 pl-3.5 pr-1.5 shadow-lg sm:py-2 sm:pl-4 sm:pr-2"
+        class="pointer-events-auto absolute bottom-[5.25rem] right-4 flex max-w-[calc(100vw-2rem)] items-center gap-2 rounded-full border border-gray-200 bg-white py-1.5 pl-3.5 pr-1.5 shadow-lg sm:bottom-[6.5rem] sm:right-6 sm:py-2 sm:pl-4 sm:pr-2 md:bottom-[7rem] md:right-8"
       >
         <button type="button" class="text-[13px] font-medium text-gray-800 sm:text-sm" @click="toggleOpen">
           {{ $t('common.supportChat.hint') }}

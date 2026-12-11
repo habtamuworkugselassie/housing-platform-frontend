@@ -1,0 +1,37 @@
+# Ethio Build Connect
+
+> Ethiopia's real estate and construction marketplace and expo (9-13 January 2027, Addis Convention Center, Addis Ababa). Buyers and developers find construction products, contractor and design services and open tenders, browse property listings, and look up approved companies in a directory.
+
+Pages are available in English and, where marked, Amharic (the same path prefixed with /am).
+
+## Marketplace
+
+- [Construction products](https://ethiobuildconnect.et/marketplace/products): cement, steel, tiles, paint, plumbing and electrical materials from verified suppliers, with prices and delivery areas
+- [Construction and design services](https://ethiobuildconnect.et/marketplace/services): contractors, architects, engineers and finishing specialists who quote on request
+- [Tenders](https://ethiobuildconnect.et/marketplace/tenders): open tenders from real estate developers for structural, finishing, MEP and design works
+
+## Real estate
+
+- [Property listings](https://ethiobuildconnect.et/properties): apartments, villas and houses for sale or rent
+- [Real estate search](https://ethiobuildconnect.et/real-estate): search properties across Addis Ababa and Ethiopia
+- [Buildings and developments](https://ethiobuildconnect.et/buildings): buildings and projects by developer
+- [Ethiopia real estate market overview](https://ethiobuildconnect.et/ethiopia-real-estate-market): how the market works, prices, financing and construction costs
+
+## Directory of companies
+
+- [Directory](https://ethiobuildconnect.et/directory): approved developers, banks, insurers, contractors, architects, suppliers and finishing specialists
+- [Contractors](https://ethiobuildconnect.et/directory/contractors)
+- [Suppliers](https://ethiobuildconnect.et/directory/suppliers)
+- [Consultants and architects](https://ethiobuildconnect.et/directory/consultants-and-architects)
+- [Banks](https://ethiobuildconnect.et/directory/banks)
+- [Insurance](https://ethiobuildconnect.et/directory/insurance)
+
+## Expo
+
+- [Expo home](https://ethiobuildconnect.et/): dates, exhibitors and sponsors of the 2027 expo
+- [Register to visit](https://ethiobuildconnect.et/register-visitor): free visitor registration
+
+## Optional
+
+- [Sitemap](https://ethiobuildconnect.et/sitemap.xml)
+- [Amharic edition](https://ethiobuildconnect.et/am)
