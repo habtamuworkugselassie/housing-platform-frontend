@@ -1825,7 +1825,18 @@
     },
     "selectType": "አይነት ይምረጡ",
     "currency": "ምንዛሪ",
-    "phase": "ደረጃ"
+    "phase": "ደረጃ",
+    "usageSelectStock": "ከቦታው ክምችት ቁሳቁስ ይምረጡ",
+    "usageAvailable": "{n} {unit} ይገኛል",
+    "usageNoStock": "ይህ ፕሮጀክት እስካሁን ክምችት የለውም። የአቅራቢ ትዕዛዞች ሲደርሱ ወይም በክምችት ውስጥ ሲጨመር ቁሳቁስ እዚህ ይታያል።",
+    "usageType": "የአጠቃቀም ዓይነት",
+    "usageTypes": {
+      "CONSTRUCTION": "ግንባታ",
+      "REPAIR": "ጥገና",
+      "MAINTENANCE": "እንክብካቤ",
+      "WASTE": "ብክነት",
+      "RETURNED": "ወደ ክምችት የተመለሰ"
+    }
   },
   "exhibition": {
     "tiktok": {

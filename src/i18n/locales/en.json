@@ -1825,7 +1825,18 @@
     },
     "selectType": "Select type",
     "currency": "Currency",
-    "phase": "Phase"
+    "phase": "Phase",
+    "usageSelectStock": "Select material from site stock",
+    "usageAvailable": "{n} {unit} available",
+    "usageNoStock": "This project has no stock yet. Materials appear here once supplier orders are delivered or stock is added in inventory.",
+    "usageType": "Usage type",
+    "usageTypes": {
+      "CONSTRUCTION": "Construction",
+      "REPAIR": "Repair",
+      "MAINTENANCE": "Maintenance",
+      "WASTE": "Waste",
+      "RETURNED": "Returned to stock"
+    }
   },
   "exhibition": {
     "tiktok": {
