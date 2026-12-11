@@ -400,12 +400,12 @@ export default function prerenderMarketingPages() {
       }
       const EXTRA_SEO = {
         DirectoryDevelopers: {
-          title: 'Real Estate Developers in Ethiopia - Ethio Build Connect',
+          title: 'Real Estate Developers Directory in Ethiopia - Ethio Build Connect',
           description:
             'Approved real estate developers in Ethiopia building apartments, villas and mixed-use projects, with their listings and sponsored expo partners.'
         },
         DirectoryMedia: {
-          title: 'Media and Marketing Partners for Real Estate in Ethiopia - Ethio Build Connect',
+          title: 'Media and Marketing Partners Directory - Ethio Build Connect',
           description:
             'Media companies and marketing partners promoting real estate, construction and the Ethio Build Connect Expo in Ethiopia.'
         }
