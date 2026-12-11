@@ -18,7 +18,7 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       <PageHeader :eyebrow="$t('directory.eyebrow')" :title="pageTitle" :subtitle="$t('marketplace.organizationsByType')" />
       <nav class="-mx-1 mb-6 flex gap-2 overflow-x-auto px-1 pb-1" :aria-label="$t('directory.browseByType')" data-testid="directory-chips">
-        <router-link v-for="c in directoryCategories" :key="c.slug" :to="localized(`/directory/${c.slug}`)" class="shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold" :class="config?.type === c.type ? 'border-primary-600 bg-primary-600 text-white' : 'border-gray-300 bg-white text-gray-700 hover:border-primary-300'">{{ $t(c.labelKey) }}</router-link>
+        <router-link v-for="c in directoryCategories" :key="c.slug" :to="localized(`/directory/${c.slug}`)" class="shrink-0 rounded-full border px-4 py-2.5 text-xs font-semibold" :class="config?.type === c.type ? 'border-primary-600 bg-primary-600 text-white' : 'border-gray-300 bg-white text-gray-700 hover:border-primary-300'">{{ $t(c.labelKey) }}</router-link>
       </nav>
 
       <div v-if="!loading && !error && config?.type" class="mb-6 rounded-2xl border border-gray-200 bg-white p-4 sm:p-5">

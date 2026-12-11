@@ -10,7 +10,7 @@
   >
     <!-- Image -->
     <div class="relative aspect-[4/3] w-full overflow-hidden bg-gray-100">
-      <div v-if="!item.images && !item.imageUrls" class="flex h-full w-full items-center justify-center">
+      <div v-if="(!item.images && !item.imageUrls) || imageFailed" class="flex h-full w-full items-center justify-center">
         <span class="material-icons !text-5xl text-gray-300" aria-hidden="true">{{ item.type === 'property' ? 'home' : 'apartment' }}</span>
       </div>
       <img
@@ -18,6 +18,7 @@
         :src="mediaUrl(item.images?.[0]?.imageUrl || item.imageUrls?.[0])"
         :alt="item.title || item.name"
         class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+        @error="imageFailed = true"
       />
       <!-- Sponsored overlay gradient -->
       <div
@@ -146,11 +147,15 @@
 </template>
 
 <script setup>
+import { ref } from 'vue'
 import SampleBadge from '@/shared/components/SampleBadge.vue'
 import { mediaUrl } from '@/shared/api/client'
 import { formatPrice as formatCurrencyPrice, getVerificationLevel } from '@/shared/utils'
 import { VerifiedBadge } from '@/shared/components'
 import { isPremierListingTier, isGoldListingTier } from '@/shared/utils/sponsorshipTier'
+
+// A photo that no longer loads (moved or deleted file) falls back to the placeholder icon.
+const imageFailed = ref(false)
 
 /**
  * Premium listing card: a photo-forward card with tier/type/status badges on

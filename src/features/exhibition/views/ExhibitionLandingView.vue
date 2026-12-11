@@ -291,10 +291,11 @@
           >
             <div class="relative aspect-[4/3] flex-shrink-0 overflow-hidden bg-gray-100">
               <img
-                v-if="item?.images?.[0]?.imageUrl || item?.imageUrls?.[0]"
+                v-if="(item?.images?.[0]?.imageUrl || item?.imageUrls?.[0]) && !failedImages[item?.id]"
                 :src="mediaUrl(item.images?.[0]?.imageUrl || item.imageUrls?.[0])"
                 :alt="item?.title ? `${item.title} — property listing` : 'Property listing on Ethio Build Connect and Expo'"
                 class="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                @error="failedImages[item?.id] = true"
               />
               <div v-else class="flex h-full items-center justify-center text-4xl text-gray-500">🏠</div>
               <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" aria-hidden="true" />
@@ -557,6 +558,8 @@ async function submitInterest() {
 
 // Paged properties list (max 9 per page) + simple search
 const propertiesList = ref([])
+// Property photos that failed to load, by property id: those cards show the placeholder instead.
+const failedImages = ref({})
 const propertiesLoading = ref(false)
 const propertiesPage = ref(0)
 const propertiesTotalPages = ref(0)

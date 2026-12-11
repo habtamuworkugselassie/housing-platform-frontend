@@ -158,7 +158,7 @@
             <svg class="h-5 w-5 shrink-0 text-gray-400 transition-all group-hover:translate-x-0.5 group-hover:text-primary-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 6l6 6-6 6" /></svg>
           </router-link>
         </div>
-        <router-link to="/properties" class="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-primary-700 hover:text-primary-900 hover:underline">
+        <router-link to="/properties" class="mt-2 inline-flex min-h-[44px] items-center gap-1 text-sm font-semibold text-primary-700 hover:text-primary-900 hover:underline">
           {{ $t('home.expoMarketplaceLink') }} →
         </router-link>
       </div>
