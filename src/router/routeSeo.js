@@ -10,7 +10,7 @@
 export const defaultSeo = {
   title: 'Ethio Build Connect - Ethiopia Real Estate and Construction Marketplace',
   description:
-    'Find Addis Ababa real estate, betoch, apartments, developers, contractors, and suppliers in one Ethiopia marketplace.'
+    'Buy construction materials, hire contractors and architects, follow tenders and find property in one Ethiopia marketplace, with a directory of verified companies.'
 }
 
 export const seoByRouteName = {
@@ -57,49 +57,49 @@ export const seoByRouteName = {
       'Find contractors, architects, engineers, quantity surveyors and finishing specialists in Ethiopia. Request quotes and compare providers.'
   },
   MarketplaceRealEstate: {
-    title: 'Ethiopia Real Estate Marketplace - Ethio Build Connect',
+    title: 'Real Estate for Sale and Rent in Ethiopia - Ethio Build Connect Marketplace',
     description:
-      'Discover verified real estate opportunities, developers, and agents across Ethiopia.'
+      'Property listings, developers and agents in the Ethio Build Connect marketplace: apartments, villas and houses for sale or rent across Ethiopia.'
   },
   Directory: {
     title: 'Ethiopia Real Estate and Construction Business Directory - Ethio Build Connect',
     description:
-      'Developers, banks, insurers, contractors, architects, suppliers and finishing specialists in Ethiopia, with sponsored partners of the Ethio Build Connect Expo.'
+      'Directory of verified developers, banks, insurers, contractors, architects, suppliers and finishing specialists in Ethiopia. Looking to buy or hire? Browse products, services and tenders in the marketplace.'
   },
   DirectoryCategory: {
     title: 'Business Directory - Ethio Build Connect',
     description:
-      'Approved companies in Ethiopia by category: developers, banks, insurers, contractors, architects, suppliers and finishing specialists.'
+      'Directory of approved companies in Ethiopia by category: developers, banks, insurers, contractors, architects, suppliers and finishing specialists.'
   },
   MarketplaceBanks: {
-    title: 'Banks and Financing Partners in Ethiopia - Ethio Build Connect',
+    title: 'Banks and Financing Partners Directory in Ethiopia - Ethio Build Connect',
     description:
-      'Find banks and financing partners for property and construction projects in Addis Ababa and Ethiopia.'
+      'Directory of banks and financing partners for property and construction projects in Addis Ababa and across Ethiopia, with company profiles and contacts.'
   },
   MarketplaceInsurance: {
-    title: 'Insurance Partners for Property and Construction - Ethio Build Connect',
+    title: 'Insurance Companies Directory for Property and Construction - Ethio Build Connect',
     description:
-      'Connect with insurance providers for real estate and construction coverage in Ethiopia.'
+      'Directory of insurance providers for real estate and construction cover in Ethiopia, with company profiles and contacts.'
   },
   MarketplaceContractors: {
-    title: 'Construction Contractors in Ethiopia - Ethio Build Connect',
+    title: 'Construction Contractors Directory in Ethiopia - Ethio Build Connect',
     description:
-      'Find construction contractors and project partners for residential and commercial development.'
+      'Directory of construction contractors for residential and commercial projects in Ethiopia. To request quotes or follow open tenders, use the marketplace.'
   },
   MarketplaceConsultantsArchitects: {
-    title: 'Consultants and Architects in Ethiopia - Ethio Build Connect',
+    title: 'Consultants and Architects Directory in Ethiopia - Ethio Build Connect',
     description:
-      'Hire architects, engineers, and consultants for design and project delivery in Ethiopia.'
+      'Directory of architects, engineers and consultants for design and project delivery in Ethiopia. Design services can be quoted in the marketplace.'
   },
   MarketplaceSuppliers: {
-    title: 'Construction Material Suppliers in Ethiopia - Ethio Build Connect',
+    title: 'Construction Material Suppliers Directory in Ethiopia - Ethio Build Connect',
     description:
-      'Connect with trusted construction suppliers and material partners in Addis Ababa and beyond.'
+      'Directory of construction material suppliers in Addis Ababa and across Ethiopia. Compare their products and prices in the marketplace.'
   },
   MarketplaceFinishingWork: {
-    title: 'Finishing and Interior Work in Ethiopia - Ethio Build Connect',
+    title: 'Finishing and Interior Contractors Directory in Ethiopia - Ethio Build Connect',
     description:
-      'Find finishing contractors and interior specialists for homes and commercial spaces in Ethiopia.'
+      'Directory of finishing contractors and interior specialists for homes and commercial spaces in Ethiopia.'
   },
   Properties: {
     title: 'Property Listings Ethiopia - Houses, Betoch and Apartments',
@@ -261,34 +261,34 @@ export const amSeoByRouteName = {
   },
   Directory: {
     title: 'የቢዝነስ ማውጫ',
-    description: 'ገንቢዎች፣ ባንኮች፣ ኢንሹራንሶች፣ ኮንትራክተሮች፣ አርኪቴክቶች፣ አቅራቢዎች እና የማጠናቀቂያ ባለሙያዎች በኢትዮጵያ።'
+    description: 'የተረጋገጡ ገንቢዎች፣ ባንኮች፣ ኢንሹራንሶች፣ ኮንትራክተሮች፣ አርኪቴክቶች፣ አቅራቢዎች እና የማጠናቀቂያ ባለሙያዎች ማውጫ። ምርቶችን፣ አገልግሎቶችን እና ጨረታዎችን በገበያው ውስጥ ያግኙ።'
   },
   DirectoryCategory: {
     title: 'የቢዝነስ ማውጫ',
-    description: 'በምድብ የጸደቁ ኩባንያዎች።'
+    description: 'በምድብ የጸደቁ ኩባንያዎች ማውጫ።'
   },
   MarketplaceBanks: {
-    title: 'ባንኮች',
-    description: 'ለንብረት እና ለግንባታ ፕሮጀክቶች ባንኮችን እና የፋይናንስ አጋሮችን ያግኙ።'
+    title: 'የባንኮች ማውጫ',
+    description: 'ለንብረት እና ለግንባታ ፕሮጀክቶች የባንኮች እና የፋይናንስ አጋሮች ማውጫ።'
   },
   MarketplaceInsurance: {
-    title: 'ኢንሹራንስ',
-    description: 'ለንብረት እና ለግንባታ የኢንሹራንስ አገልግሎት ሰጪዎችን ያግኙ።'
+    title: 'የኢንሹራንስ ኩባንያዎች ማውጫ',
+    description: 'ለንብረት እና ለግንባታ የኢንሹራንስ አገልግሎት ሰጪዎች ማውጫ።'
   },
   MarketplaceContractors: {
-    title: 'ኮንትራክተሮች',
-    description: 'በኢትዮጵያ የግንባታ ኮንትራክተሮችን እና ተቋራጮችን ያግኙ።'
+    title: 'የኮንትራክተሮች ማውጫ',
+    description: 'በኢትዮጵያ የግንባታ ኮንትራክተሮች እና ተቋራጮች ማውጫ።'
   },
   MarketplaceConsultantsArchitects: {
-    title: 'ጠባቂዎች እና ሀንደበት ባለሙያዎች',
-    description: 'በኢትዮጵያ አርኪቴክቶችን፣ መሐንዲሶችን እና ኮንሳልታንቶችን ያግኙ።'
+    title: 'የአርኪቴክቶች እና ኮንሳልታንቶች ማውጫ',
+    description: 'በኢትዮጵያ የአርኪቴክቶች፣ መሐንዲሶች እና ኮንሳልታንቶች ማውጫ።'
   },
   MarketplaceSuppliers: {
-    title: 'የግንባታ ቁሳቁስ አቅራቢዎች',
-    description: 'በአዲስ አበባ እና በኢትዮጵያ የግንባታ ቁሳቁስ አቅራቢዎችን ያግኙ።'
+    title: 'የግንባታ ቁሳቁስ አቅራቢዎች ማውጫ',
+    description: 'በአዲስ አበባ እና በኢትዮጵያ የግንባታ ቁሳቁስ አቅራቢዎች ማውጫ።'
   },
   MarketplaceFinishingWork: {
-    title: 'የመጨረሻ ስራ',
-    description: 'በኢትዮጵያ የመጨረሻ ስራ ተቋራጮችን እና የውስጥ ማስዋቢያ ባለሙያዎችን ያግኙ።'
+    title: 'የማጠናቀቂያ ሥራ ተቋራጮች ማውጫ',
+    description: 'በኢትዮጵያ የማጠናቀቂያ ሥራ ተቋራጮች እና የውስጥ ማስዋቢያ ባለሙያዎች ማውጫ።'
   }
 }
