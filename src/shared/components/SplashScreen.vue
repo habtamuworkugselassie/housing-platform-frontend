@@ -17,7 +17,8 @@
           <img
             src="/images/branding/ethio-build-connect-wordmark.png"
             alt="Ethio Build Connect"
-            width="360"
+            width="352"
+            height="217"
             class="mx-auto w-full max-w-[280px] h-auto object-contain select-none sm:max-w-[340px]"
             draggable="false"
           />

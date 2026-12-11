@@ -13,6 +13,9 @@ import { normalizeSponsorshipType } from '../utils/sponsorshipTier'
 
 // Shared state so PublicLayout, SponsorCarouselSection and ExhibitionLandingView see the same ads
 const loading = ref(false)
+// True once the first load has finished. Until then the sponsor band is reserved, not absent, so
+// the page below it does not jump down when the request starts.
+const loaded = ref(false)
 const error = ref<unknown>(null)
 const allAds = ref<AdContent[]>([])
 const sponsorships = ref<SponsorshipResponse[]>([])
@@ -353,6 +356,7 @@ export function useAds() {
         loadResolve()
       } finally {
         loading.value = false
+        loaded.value = true
       }
 
       // Enrich organization ads media in background to support sidebar media shuffling.
@@ -426,6 +430,7 @@ export function useAds() {
       error.value = err
       allAds.value = []
       loading.value = false
+      loaded.value = true
       loadResolve()
     }
   }
@@ -535,6 +540,7 @@ export function useAds() {
 
   return {
     loading,
+    loaded,
     error,
     allAds,
     sponsorships,

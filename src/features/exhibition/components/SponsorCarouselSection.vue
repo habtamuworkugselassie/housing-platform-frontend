@@ -2,7 +2,7 @@
   <!-- on-dark: this is a deliberately dark band, so its text-white must NOT be inverted to dark
        ink by the light theme (see src/styles/light-app.css). Without it the featured-partner name
        and eyebrow render dark-on-dark and are invisible. -->
-  <section v-if="slides.length > 0 || loading" class="on-dark relative flex w-full flex-col overflow-hidden m-0 bg-primary-950 shadow-[inset_0_-1px_0_0_rgba(255,255,255,0.06),inset_0_-30px_30px_-20px_rgba(255,255,255,0.04)]">
+  <section v-if="slides.length > 0 || (reserveBand && !loaded)" class="on-dark relative flex w-full flex-col overflow-hidden m-0 bg-primary-950 shadow-[inset_0_-1px_0_0_rgba(255,255,255,0.06),inset_0_-30px_30px_-20px_rgba(255,255,255,0.04)]">
     <!-- Carousel area: inset blur border (visible inside overflow) -->
     <!-- No z-index lift: sponsor strip (z-10) stays above carousel edge on all breakpoints -->
     <div class="relative w-full overflow-hidden flex-shrink-0 rounded-b-lg shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1),inset_0_0_40px_rgba(255,255,255,0.04)]" :class="heightClass">
@@ -216,7 +216,7 @@ const props = defineProps({
 })
 
 const { settings } = useDisplaySettings()
-const { premiumSponsorSlides, loading } = useAds()
+const { premiumSponsorSlides, loading, loaded } = useAds()
 
 const effectiveAutoplayMs = computed(() => {
   if (props.autoplayMs !== undefined && props.autoplayMs !== null) return props.autoplayMs
@@ -227,6 +227,28 @@ const currentIndex = ref(0)
 let autoplayTimer = null
 
 const slides = computed(() => premiumSponsorSlides.value)
+
+// While sponsors load, the band's space is kept unless this browser saw no band last time. A band
+// that appears late pushes the whole page down, and one that was held open and then removed pulls
+// it back up; both count as layout shift. With no sponsors there is nothing to reserve.
+const BAND_FLAG = 'ebc.sponsorBand'
+function hadBand() {
+  try {
+    // A first visit reserves the band: the site is built around its sponsors.
+    return localStorage.getItem(BAND_FLAG) !== '0'
+  } catch {
+    return true
+  }
+}
+const reserveBand = hadBand()
+watch([loaded, () => slides.value.length], ([done, n]) => {
+  if (!done) return
+  try {
+    localStorage.setItem(BAND_FLAG, n > 0 ? '1' : '0')
+  } catch {
+    /* private mode: just no reservation next time */
+  }
+}, { immediate: true })
 
 const slideMediaIndexes = ref({})
 
