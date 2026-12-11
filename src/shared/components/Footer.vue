@@ -83,7 +83,7 @@
             target="_blank"
             rel="noopener noreferrer"
             class="hidden lg:inline-flex w-fit items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.06] p-2.5 transition-colors hover:border-gold-400/60"
-            aria-label="Open Ethio Build Connect portal"
+            :aria-label="`Scan to visit ${website} (opens the Ethio Build Connect portal)`"
           >
             <img
               src="https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=https%3A%2F%2Fethiobuildconnect.et%2F"

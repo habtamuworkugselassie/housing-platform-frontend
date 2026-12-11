@@ -6,7 +6,7 @@
       :class="open ? 'text-white bg-violet-950/10 border-white/15' : 'text-gray-300 border-white/20 hover:text-primary-400 hover:bg-violet-950/10 hover:border-primary-400/40'"
       :aria-expanded="open"
       aria-haspopup="listbox"
-      :aria-label="$t('nav.language')"
+      :aria-label="`${current.shortLabel} - ${$t('nav.language')}`"
       @click.stop="toggleOpen"
     >
       <svg class="w-4 h-4 shrink-0 opacity-90" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">

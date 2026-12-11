@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
-import i18n from '@/i18n'
+import i18n, { ensureLocaleMessages } from '@/i18n'
 import { normalizeLocale, applyDocumentLocale } from '@/i18n/localeConfig'
 
 export const useLocaleStore = defineStore('locale', () => {
@@ -9,8 +9,10 @@ export const useLocaleStore = defineStore('locale', () => {
   i18n.global.locale.value = currentLocale.value
   applyDocumentLocale(currentLocale.value)
 
-  const setLocale = (locale) => {
+  const setLocale = async (locale) => {
     const next = normalizeLocale(locale)
+    // Fetch the language before switching to it, so the page never flashes untranslated.
+    await ensureLocaleMessages(next)
     currentLocale.value = next
     i18n.global.locale.value = next
     localStorage.setItem('locale', next)
