@@ -384,13 +384,62 @@ export default function prerenderMarketingPages() {
           image: MARKETPLACE_CARD }
       ]
 
+      // The directory, the marketplace browse pages, the tender board and the visitor form.
+      // They are in the sitemap, but without these Google was served the same SPA shell for
+      // every one of them (same title, same description, no canonical) and listed them as
+      // "Crawled - currently not indexed". Each gets its own title, description and canonical
+      // plus a short heading and intro that names what the page is; the app replaces it on load.
+      // Amharic twins exist only where routeSeo.js has an Amharic entry for the route.
+      const CATEGORY_ROUTES = {
+        banks: 'MarketplaceBanks',
+        insurance: 'MarketplaceInsurance',
+        contractors: 'MarketplaceContractors',
+        'consultants-and-architects': 'MarketplaceConsultantsArchitects',
+        suppliers: 'MarketplaceSuppliers',
+        'finishing-work': 'MarketplaceFinishingWork'
+      }
+      const EXTRA_SEO = {
+        DirectoryDevelopers: {
+          title: 'Real Estate Developers in Ethiopia - Ethio Build Connect',
+          description:
+            'Approved real estate developers in Ethiopia building apartments, villas and mixed-use projects, with their listings and sponsored expo partners.'
+        },
+        DirectoryMedia: {
+          title: 'Media and Marketing Partners for Real Estate in Ethiopia - Ethio Build Connect',
+          description:
+            'Media companies and marketing partners promoting real estate, construction and the Ethio Build Connect Expo in Ethiopia.'
+        }
+      }
+      const stubBody = (seo) =>
+        `\n      <h1>${esc(seo.title.replace(/ - Ethio Build Connect.*$/, ''))}</h1>\n      <p>${esc(seo.description)}</p>\n      <p><a href="/">Ethio Build Connect</a></p>`
+      const addStub = (urlPath, seoEN, seoAM, hasAm) => {
+        const file = urlPath.replace(/^\//, '')
+        const alternates = hasAm ? { en: urlPath, am: `/am${urlPath}` } : null
+        pages.push({ file: `${file}.html`, routeName: null, seo: seoEN, canonical: urlPath,
+          image: MARKETPLACE_CARD, alternates, body: stubBody(seoEN) })
+        if (hasAm) {
+          pages.push({ file: `am/${file}.html`, routeName: null, seo: seoAM, canonical: `/am${urlPath}`,
+            locale: 'am', image: MARKETPLACE_CARD, alternates, body: stubBody(seoAM) })
+        }
+      }
+      addStub('/directory', seoByRouteName.Directory, amSeoByRouteName.Directory, true)
+      for (const [slug, route] of Object.entries(CATEGORY_ROUTES)) {
+        addStub(`/directory/${slug}`, seoByRouteName[route], amSeoByRouteName[route], Boolean(amSeoByRouteName[route]))
+      }
+      addStub('/directory/developers', EXTRA_SEO.DirectoryDevelopers, null, false)
+      addStub('/directory/media', EXTRA_SEO.DirectoryMedia, null, false)
+      addStub('/marketplace/products', seoByRouteName.MarketProducts, null, false)
+      addStub('/marketplace/services', seoByRouteName.MarketServices, null, false)
+      addStub('/marketplace/tenders', seoByRouteName.TenderBoard, null, false)
+      addStub('/register-visitor', seoByRouteName.RegisterVisitor, amSeoByRouteName.RegisterVisitor, Boolean(amSeoByRouteName.RegisterVisitor))
+
       const dir = path.join(outDir, 'prerender')
       await fs.mkdir(dir, { recursive: true })
 
       for (const page of pages) {
         const locale = page.locale || 'en'
         const seo =
-          locale === 'am' ? amSeoByRouteName[page.routeName] : seoByRouteName[page.routeName]
+          page.seo || (locale === 'am' ? amSeoByRouteName[page.routeName] : seoByRouteName[page.routeName])
         if (!seo) {
           throw new Error(
             `prerender: no ${locale} SEO entry for "${page.routeName}" — a prerendered page ` +
@@ -503,6 +552,7 @@ export default function prerenderMarketingPages() {
           )
         }
 
+        await fs.mkdir(path.dirname(path.join(dir, page.file)), { recursive: true })
         await fs.writeFile(path.join(dir, page.file), html, 'utf8')
       }
 
