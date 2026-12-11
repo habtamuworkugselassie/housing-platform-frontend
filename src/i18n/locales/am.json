@@ -3517,7 +3517,11 @@
     "yearsValue": "{n} ዓመታት",
     "portfolio": "ፖርትፎሊዮ",
     "download": "ክፈት",
-    "linkCopiedShort": "ተቀድቷል"
+    "linkCopiedShort": "ተቀድቷል",
+    "returns": "መመለስ",
+    "returnsNone": "አይቀበልም",
+    "returnsFree": "በ{n} ቀናት ውስጥ ይቀበላል (ነፃ መመለስ)",
+    "returnsPaid": "በ{n} ቀናት ውስጥ ይቀበላል (ገዢው የመመለሻ ማጓጓዣ ይከፍላል)"
   },
   "seller": {
     "eyebrow": "የሻጭ ኮንሶል",
@@ -3627,7 +3631,22 @@
     "sectionDocumentsHint": "የመረጃ ወረቀቶች፣ የምስክር ወረቀቶችና ብሮሹሮች። PDF, ZIP ወይም ምስሎች፣ እያንዳንዱ እስከ 25 MB።",
     "addDocuments": "ፋይሎች ጨምር",
     "noDrawings": "እስካሁን ዲዛይን ወይም ስዕል የለም። ደንበኞች ሥራቸውን የሚያሳዩ ድርጅቶችን ይመርጣሉ።",
-    "noDocuments": "እስካሁን ሰነድ የለም።"
+    "noDocuments": "እስካሁን ሰነድ የለም።",
+    "returns": {
+      "title": "የመመለስ ፖሊሲ",
+      "hint": "በምርት ገጾችዎ ላይ እና ለፍለጋ ሞተሮች ይታያል። እዚህ ካልመረጡ ለገዢዎች ዕቃ መመለስ እንደማይቻል ይነገራል።",
+      "type": {
+        "NOT_PERMITTED": "መመለስ አይቻልም",
+        "FINITE_WINDOW": "በተወሰነ ጊዜ ውስጥ መመለስ ይቻላል"
+      },
+      "days": "የመመለሻ ቀናት (ከ1 እስከ 90)",
+      "fees": "የመመለሻ ማጓጓዣ",
+      "feesCustomer": "ገዢው ይከፍላል",
+      "feesFree": "ለገዢው ነፃ",
+      "notes": "ለገዢዎች ሁኔታዎች (አማራጭ)",
+      "notesHint": "ለምሳሌ፦ ያልተከፈቱ ከረጢቶች ብቻ፣ ከማስረከቢያ ደረሰኝ ጋር።",
+      "saved": "የመመለስ ፖሊሲ ተቀምጧል።"
+    }
   },
   "orders": {
     "orderNow": "አሁን ይዘዙ",

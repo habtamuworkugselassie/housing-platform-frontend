@@ -106,6 +106,7 @@ export interface MarketListing {
   yearsExperience?: number | null
   portfolioUrl?: string | null
   seller: SellerSummary
+  returnPolicy?: ReturnPolicy | null
   publishedAt: string | null
   createdAt: string
   updatedAt: string
@@ -218,7 +219,20 @@ export const marketApi = {
   }
 }
 
+export interface ReturnPolicy {
+  type: 'NOT_PERMITTED' | 'FINITE_WINDOW'
+  windowDays: number | null
+  fees: 'FREE' | 'CUSTOMER_PAYS' | null
+  notes: string | null
+}
+
 export const sellerApi = {
+  async returnPolicy(): Promise<ReturnPolicy> {
+    return (await api.get<ReturnPolicy>('/seller/return-policy')).data
+  },
+  async saveReturnPolicy(body: ReturnPolicy): Promise<ReturnPolicy> {
+    return (await api.put<ReturnPolicy>('/seller/return-policy', body)).data
+  },
   async categories(): Promise<MarketCategory[]> {
     return (await api.get<MarketCategory[]>('/seller/categories')).data
   },
