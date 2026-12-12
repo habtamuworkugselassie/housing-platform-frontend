@@ -1,6 +1,7 @@
 /**
  * Purchase Order API Service
  */
+import type { CancellationOutcome } from '@/features/sales/sales.api'
 import api from '@/shared/api/client'
 import type { Currency, PaginatedResponse } from '@/shared/types'
 import type {
@@ -130,6 +131,21 @@ export const purchaseApi = {
     const response = await api.put<PurchaseOrderResponse>(`/purchase-orders/${id}/financing`, request)
     return response.data
   },
+
+  /** What the buyer would get back by cancelling now; nothing is changed. */
+  cancellationPreview: async (id: string): Promise<CancellationOutcome> =>
+    (await api.get<CancellationOutcome>(`/purchase-orders/${id}/cancellation-preview`)).data,
+
+  /** Seller pulls out of an accepted sale; everything the buyer paid is refunded. */
+  withdraw: async (id: string, reason: string): Promise<PurchaseOrderResponse> =>
+    (await api.post<PurchaseOrderResponse>(`/purchase-orders/${id}/withdraw`, { reason })).data,
+
+  setRefundAccount: async (id: string, account: string): Promise<PurchaseOrderResponse> =>
+    (await api.put<PurchaseOrderResponse>(`/purchase-orders/${id}/refund-account`, { account })).data,
+
+  /** Buyer or seller asks the platform to review a completed sale. */
+  openDispute: async (id: string, reason: string): Promise<PurchaseOrderResponse> =>
+    (await api.post<PurchaseOrderResponse>(`/purchase-orders/${id}/dispute`, { reason })).data,
 
   cancel: async (id: string, notes?: string): Promise<PurchaseOrderResponse> => {
     const response = await api.post<PurchaseOrderResponse>(`/purchase-orders/${id}/cancel`, { notes })

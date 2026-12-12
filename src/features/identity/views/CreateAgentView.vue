@@ -1,7 +1,7 @@
 <template>
-  <WorkspaceLayout active="propertiesHome">
+  <component :is="modal ? 'div' : WorkspaceLayout" v-bind="modal ? {} : { active: 'propertiesHome' }">
     <div class="text-gray-900">
-      <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+      <div class="max-w-3xl mx-auto" :class="modal ? '' : 'px-4 sm:px-6 lg:px-8 py-12'">
         <div class="w-full rounded-3xl border border-gray-200 bg-white p-8 shadow-[0_24px_60px_-30px_rgba(46,16,101,0.35)] sm:p-10">
           <p class="mb-3 inline-flex items-center gap-2 rounded-full border border-primary-100 bg-primary-50 px-3 py-1 text-[12px] font-bold uppercase tracking-[0.12em] text-primary-700"><span class="h-1.5 w-1.5 rounded-full bg-gold-500" aria-hidden="true" />{{ $t('auth.registerEyebrow') }}</p><h2 class="mb-6 text-3xl font-extrabold tracking-tight text-gray-900">Create New Agent</h2>
           <p class="text-sm text-gray-500 mb-6">
@@ -120,7 +120,7 @@
               </button>
               <button
                 type="button"
-                @click="$router.push('/dashboard')"
+                @click="leave"
                 class="flex-1 flex justify-center py-2 px-4 rounded-md text-sm font-medium text-black bg-white hover:bg-primary-700"
               >
                 Cancel
@@ -130,7 +130,7 @@
         </div>
       </div>
     </div>
-  </WorkspaceLayout>
+  </component>
 </template>
 
 <script setup>
@@ -142,6 +142,10 @@ import CountryCodePhoneInput from '@/shared/components/CountryCodePhoneInput.vue
 import { DEFAULT_COUNTRY_CODE } from '@/shared/data/countryCodes'
 
 const router = useRouter()
+/** Shown as a pop-up over the properties page: closing returns there. */
+const props = defineProps({ modal: Boolean })
+const emit = defineEmits(['close'])
+const leave = () => (props.modal ? emit('close') : router.push('/dashboard'))
 
 const form = ref({
   firstName: '',
@@ -171,7 +175,7 @@ const handleSubmit = async () => {
     await api.post('/real-estate-agents/create', { ...rest, phoneNumber: combinedPhone })
     success.value = 'Agent created successfully!'
     setTimeout(() => {
-      router.push('/dashboard')
+      leave()
     }, 2000)
   } catch (err) {
     // Handle validation errors with fieldErrors

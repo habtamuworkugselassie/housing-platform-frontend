@@ -1,6 +1,7 @@
 import { accountHome } from '@/features/workspace/accountHome'
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/features/auth'
+import { portalPathFor } from './portalLinks'
 import { useLocaleStore } from '@/stores/locale'
 import { trackPageView } from '@/utils/analytics'
 import {
@@ -95,14 +96,14 @@ const routes = [
   {
     path: '/seller/listings',
     name: 'SellerListings',
-    component: () => import('@/features/market/views/SellerListingsView.vue'),
-    meta: { requiresAuth: true, noindex: true, hideLayout: true }
+    component: () => import('@/shared/components/FormModalHost.vue'),
+    meta: { requiresAuth: true, noindex: true, hideLayout: true, formHost: 'sellerListings' }
   },
   {
     path: '/seller/listings/:id',
     name: 'SellerListingForm',
-    component: () => import('@/features/market/views/SellerListingFormView.vue'),
-    meta: { requiresAuth: true, noindex: true, hideLayout: true }
+    component: () => import('@/shared/components/FormModalHost.vue'),
+    meta: { requiresAuth: true, noindex: true, hideLayout: true, formHost: 'sellerListings', formOpen: true }
   },
   {
     path: '/seller/quotes',
@@ -161,20 +162,20 @@ const routes = [
   {
     path: '/developer/tenders',
     name: 'DeveloperTenders',
-    component: () => import('@/features/market/views/DeveloperTendersView.vue'),
-    meta: { requiresAuth: true, noindex: true, hideLayout: true }
+    component: () => import('@/shared/components/FormModalHost.vue'),
+    meta: { requiresAuth: true, noindex: true, hideLayout: true, formHost: 'developerTenders' }
   },
   {
     path: '/developer/tenders/new',
     name: 'DeveloperTenderNew',
-    component: () => import('@/features/market/views/DeveloperTenderFormView.vue'),
-    meta: { requiresAuth: true, noindex: true, hideLayout: true }
+    component: () => import('@/shared/components/FormModalHost.vue'),
+    meta: { requiresAuth: true, noindex: true, hideLayout: true, formHost: 'developerTenders', formOpen: true }
   },
   {
     path: '/developer/tenders/:id/edit',
     name: 'DeveloperTenderEdit',
-    component: () => import('@/features/market/views/DeveloperTenderFormView.vue'),
-    meta: { requiresAuth: true, noindex: true, hideLayout: true }
+    component: () => import('@/shared/components/FormModalHost.vue'),
+    meta: { requiresAuth: true, noindex: true, hideLayout: true, formHost: 'developerTenders', formOpen: true }
   },
   {
     path: '/developer/tenders/:id',
@@ -185,20 +186,20 @@ const routes = [
   {
     path: '/bids',
     name: 'BidderConsole',
-    component: () => import('@/features/market/views/BidderConsoleView.vue'),
-    meta: { requiresAuth: true, noindex: true, hideLayout: true }
+    component: () => import('@/shared/components/FormModalHost.vue'),
+    meta: { requiresAuth: true, noindex: true, hideLayout: true, formHost: 'bids' }
   },
   {
     path: '/bids/:tenderId',
     name: 'BidForm',
-    component: () => import('@/features/market/views/BidFormView.vue'),
-    meta: { requiresAuth: true, noindex: true, hideLayout: true }
+    component: () => import('@/shared/components/FormModalHost.vue'),
+    meta: { requiresAuth: true, noindex: true, hideLayout: true, formHost: 'bids', formOpen: true }
   },
   {
     path: '/admin/market/listings/:id',
     name: 'AdminMarketListingForm',
-    component: () => import('@/features/market/views/SellerListingFormView.vue'),
-    meta: { requiresAuth: true, requiresAdmin: true, noindex: true, adminListing: true }
+    component: () => import('@/shared/components/FormModalHost.vue'),
+    meta: { requiresAuth: true, requiresAdmin: true, noindex: true, adminListing: true, hideLayout: true, formHost: 'adminMarket', formOpen: true }
   },
   {
     path: '/admin/market/orders/:id',
@@ -303,8 +304,8 @@ const routes = [
   {
     path: '/create-agent',
     name: 'CreateAgent',
-    component: () => import('@/features/identity/views/CreateAgentView.vue'),
-    meta: { requiresAuth: true, requiresRealtor: true, noindex: true, hideLayout: true }
+    component: () => import('@/shared/components/FormModalHost.vue'),
+    meta: { requiresAuth: true, requiresRealtor: true, noindex: true, hideLayout: true, formHost: 'agents', formOpen: true }
   },
   {
     path: '/submit-property',
@@ -367,10 +368,46 @@ const routes = [
     meta: { requiresAuth: true, noindex: true, hideLayout: true, frame: 'tender' }
   },
   {
+    path: '/workspace/organizations/:id',
+    name: 'PortalOrganization',
+    component: () => import('@/features/workspace/views/PortalFrameView.vue'),
+    meta: { requiresAuth: true, noindex: true, hideLayout: true, frame: 'organization' }
+  },
+  {
+    path: '/admin/view/properties/:id',
+    name: 'AdminPropertyView',
+    component: () => import('@/features/admin/views/AdminFrameView.vue'),
+    meta: { requiresAuth: true, requiresAdmin: true, noindex: true, hideLayout: true, frame: 'property' }
+  },
+  {
+    path: '/admin/view/buildings/:id',
+    name: 'AdminBuildingView',
+    component: () => import('@/features/admin/views/AdminFrameView.vue'),
+    meta: { requiresAuth: true, requiresAdmin: true, noindex: true, hideLayout: true, frame: 'building' }
+  },
+  {
+    path: '/admin/view/listings/:slug',
+    name: 'AdminListingView',
+    component: () => import('@/features/admin/views/AdminFrameView.vue'),
+    meta: { requiresAuth: true, requiresAdmin: true, noindex: true, hideLayout: true, frame: 'listing' }
+  },
+  {
+    path: '/admin/view/tenders/:reference',
+    name: 'AdminTenderView',
+    component: () => import('@/features/admin/views/AdminFrameView.vue'),
+    meta: { requiresAuth: true, requiresAdmin: true, noindex: true, hideLayout: true, frame: 'tender' }
+  },
+  {
+    path: '/admin/view/organizations/:id',
+    name: 'AdminOrganizationView',
+    component: () => import('@/features/admin/views/AdminFrameView.vue'),
+    meta: { requiresAuth: true, requiresAdmin: true, noindex: true, hideLayout: true, frame: 'organization' }
+  },
+  {
     path: '/workspace/properties',
     name: 'PropertiesHome',
-    component: () => import('@/features/dashboard/views/PropertiesHomeView.vue'),
-    meta: { requiresAuth: true, requiresRealtor: true, noindex: true, hideLayout: true }
+    component: () => import('@/shared/components/FormModalHost.vue'),
+    meta: { requiresAuth: true, requiresRealtor: true, noindex: true, hideLayout: true, formHost: 'agents' }
   },
   {
     path: '/dashboard',
@@ -464,6 +501,12 @@ const routes = [
     meta: { requiresAuth: true, requiresAdmin: true, noindex: true, hideLayout: true }
   },
   {
+    path: '/admin/refunds',
+    name: 'AdminRefunds',
+    component: () => import('@/features/admin/views/AdminRefundsView.vue'),
+    meta: { requiresAuth: true, requiresAdmin: true, noindex: true, hideLayout: true }
+  },
+  {
     path: '/admin/purchase-orders',
     name: 'AdminPurchaseOrders',
     component: () => import('@/features/admin/views/AdminPurchaseOrdersView.vue'),
@@ -502,8 +545,8 @@ const routes = [
   {
     path: '/admin/market',
     name: 'AdminMarket',
-    component: () => import('@/features/admin/views/AdminMarketView.vue'),
-    meta: { requiresAuth: true, requiresAdmin: true, noindex: true, hideLayout: true }
+    component: () => import('@/shared/components/FormModalHost.vue'),
+    meta: { requiresAuth: true, requiresAdmin: true, noindex: true, hideLayout: true, formHost: 'adminMarket' }
   },
   {
     path: '/admin/enquiries',
@@ -855,6 +898,13 @@ router.beforeEach(async (to, from, next) => {
         ? localeStore.currentLocale
         : urlLocale
   if (localeStore.currentLocale !== wanted) await localeStore.setLocale(wanted)
+
+  // A card inside the admin portal or the workspace opens inside it, not on the public site.
+  const inside = portalPathFor(to, from, authStore)
+  if (inside) {
+    next({ path: inside, query: to.query, hash: to.hash })
+    return
+  }
 
   if (to.meta.requiresAuth && !authStore.isAuthenticated) {
     next({ name: 'Login', query: { redirect: to.fullPath } })

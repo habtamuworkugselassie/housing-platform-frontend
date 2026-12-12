@@ -60,7 +60,7 @@
               <button v-if="row.status === 'PENDING_REVIEW'" type="button" class="rounded-lg border border-admin-line/20 px-2.5 py-1 text-xs font-semibold text-admin-muted" @click="reject(row)">{{ $t('admin.market.reject') }}</button>
               <button type="button" class="rounded-lg border border-admin-line/20 px-2.5 py-1 text-xs font-semibold text-admin-muted" @click="feature(row)">{{ row.featured ? $t('admin.market.unfeature') : $t('admin.market.feature') }}</button>
               <router-link :to="`/admin/market/listings/${row.id}`" class="rounded-lg border border-admin-line/20 px-2.5 py-1 text-xs font-semibold text-admin-muted">{{ $t('common.edit') }}</router-link>
-              <a v-if="row.status === 'PUBLISHED'" :href="`/marketplace/listings/${row.slug}`" target="_blank" rel="noopener" class="rounded-lg border border-admin-line/20 px-2.5 py-1 text-xs font-semibold text-admin-muted">{{ $t('seller.view') }}</a>
+              <router-link v-if="row.status === 'PUBLISHED'" :to="`/admin/view/listings/${row.slug}`" class="rounded-lg border border-admin-line/20 px-2.5 py-1 text-xs font-semibold text-admin-muted">{{ $t('seller.view') }}</router-link>
             </div>
           </template>
         </AdminDataTable>
@@ -120,7 +120,7 @@
           <template #cell-status="{ row }"><span class="rounded-full bg-admin-sunken/60 px-2 py-0.5 text-[11px] font-bold text-admin-fg">{{ $t(`tender.status.${row.status}`) }}</span></template>
           <template #cell-actions="{ row }">
             <div class="flex flex-wrap gap-1">
-              <a v-if="row.status !== 'DRAFT'" :href="`/marketplace/tenders/${row.reference}`" target="_blank" rel="noopener" class="rounded-lg border border-admin-line/20 px-2.5 py-1 text-xs font-semibold text-admin-muted">{{ $t('seller.view') }}</a>
+              <router-link v-if="row.status !== 'DRAFT'" :to="`/admin/view/tenders/${row.reference}`" class="rounded-lg border border-admin-line/20 px-2.5 py-1 text-xs font-semibold text-admin-muted">{{ $t('seller.view') }}</router-link>
               <button v-if="row.status !== 'AWARDED' && row.status !== 'CANCELLED'" type="button" class="rounded-lg border border-admin-line/20 px-2.5 py-1 text-xs font-semibold text-admin-muted" @click="cancelTender(row)">{{ $t('tender.cancelTender') }}</button>
             </div>
           </template>

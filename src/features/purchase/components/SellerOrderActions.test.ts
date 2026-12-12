@@ -5,7 +5,7 @@ import SellerOrderActions from './SellerOrderActions.vue'
 import { purchaseApi } from '../api/purchase.api'
 
 vi.mock('../api/purchase.api', () => ({
-  purchaseApi: { accept: vi.fn(), reject: vi.fn(), complete: vi.fn() }
+  purchaseApi: { accept: vi.fn(), reject: vi.fn(), complete: vi.fn(), withdraw: vi.fn() }
 }))
 
 const i18n = createI18n({ legacy: false, globalInjection: true, locale: 'en', messages: { en: {} }, missingWarn: false, fallbackWarn: false })
@@ -85,8 +85,34 @@ describe('SellerOrderActions', () => {
     expect(wrapper.emitted('updated')).toBeUndefined()
   })
 
-  it('renders nothing actionable for statuses the seller cannot act on', () => {
+  it('renders nothing actionable once the order is closed', () => {
+    for (const status of ['COMPLETED', 'CANCELLED', 'REJECTED', 'EXPIRED']) {
+      expect(mountActions(order({ status })).find('button').exists()).toBe(false)
+    }
+  })
+
+  it('lets the seller withdraw from an accepted sale, with a reason, and reports the updated order', async () => {
+    const cancelled = order({ status: 'CANCELLED', cancelledBy: 'SELLER' })
+    vi.mocked(purchaseApi.withdraw).mockResolvedValue(cancelled as any)
     const wrapper = mountActions(order({ status: 'AWAITING_FINANCING' }))
-    expect(wrapper.find('button').exists()).toBe(false)
+    // While the bank is deciding, withdrawing is the only thing the seller can do.
+    expect(wrapper.findAll('button')).toHaveLength(1)
+    await wrapper.find('[data-testid="withdraw"]').trigger('click')
+
+    // No reason, no withdrawal.
+    await wrapper.find('form').trigger('submit')
+    expect(purchaseApi.withdraw).not.toHaveBeenCalled()
+    expect(wrapper.text()).toContain('sales.withdraw.reasonRequired')
+
+    await wrapper.find('[data-testid="withdraw-reason"]').setValue(' Unit sold off-plan by mistake ')
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+    expect(purchaseApi.withdraw).toHaveBeenCalledWith('o1', 'Unit sold off-plan by mistake')
+    expect(wrapper.emitted('updated')?.[0]).toEqual([cancelled])
+  })
+
+  it('offers withdrawal next to completing a sale that is awaiting payment, but not on a new order', async () => {
+    expect(mountActions(order({ status: 'AWAITING_PAYMENT' })).find('[data-testid="withdraw"]').exists()).toBe(true)
+    expect(mountActions(order({ status: 'PENDING_SELLER_REVIEW' })).find('[data-testid="withdraw"]').exists()).toBe(false)
   })
 })

@@ -1,4 +1,5 @@
 /** Products & services marketplace: public browse, seller console, admin moderation. */
+import type { CancellationOutcome } from '@/features/sales/sales.api'
 import api from '@/shared/api/client'
 
 export type ListingKind = 'PRODUCT' | 'SERVICE'
@@ -528,6 +529,27 @@ export interface ProductOrder {
   items: OrderItem[]
   history: OrderHistory[]
   actions: string[]
+  /** Who cancelled the order. */
+  cancelledBy?: 'BUYER' | 'SELLER' | 'ADMIN' | null
+  cancelRefundPercent?: number | null
+  coolingOffDays?: number | null
+  refundStatus?: 'NONE' | 'PENDING' | 'REFUNDED'
+  refundAmount?: number | null
+  retainedAmount?: number | null
+  refundReference?: string | null
+  refundedAt?: string | null
+  refundAccount?: string | null
+  /** The seller's return policy as it applies to this order. */
+  returnPermitted?: boolean
+  returnWindowDays?: number | null
+  returnWindowEndsAt?: string | null
+  returnStatus?: 'REQUESTED' | 'APPROVED' | 'DECLINED' | 'RECEIVED' | null
+  returnReason?: string | null
+  returnDecisionNote?: string | null
+  disputeStatus?: 'OPEN' | 'RESOLVED' | null
+  disputeReason?: string | null
+  disputeOpenedBy?: 'BUYER' | 'SELLER' | 'ADMIN' | null
+  disputeResolution?: string | null
   createdAt: string
   updatedAt: string
 }
@@ -582,6 +604,21 @@ export const orderApi = {
   },
   async mine(): Promise<ProductOrder[]> {
     return (await api.get<ProductOrder[]>('/market/orders')).data
+  },
+  /** What the buyer would get back by cancelling now; nothing is changed. */
+  async cancellationPreview(id: string): Promise<CancellationOutcome> {
+    return (await api.get<CancellationOutcome>(`/market/orders/${id}/cancellation-preview`)).data
+  },
+  /** Ask to send delivered goods back, within the seller's return window. */
+  async requestReturn(id: string, reason: string): Promise<ProductOrder> {
+    return (await api.post<ProductOrder>(`/market/orders/${id}/return`, { reason })).data
+  },
+  /** Buyer or seller asks the platform to review a delivered order. */
+  async openDispute(id: string, reason: string): Promise<ProductOrder> {
+    return (await api.post<ProductOrder>(`/market/orders/${id}/dispute`, { reason })).data
+  },
+  async setRefundAccount(id: string, account: string): Promise<ProductOrder> {
+    return (await api.post<ProductOrder>(`/market/orders/${id}/refund-account`, { reason: account })).data
   },
   /** Orders the bill-of-quantities lines from their suppliers: one order per supplier. */
   async fromBoq(body: BoqOrderRequest): Promise<{ orders: ProductOrder[]; total: number }> {
@@ -649,6 +686,16 @@ export const sellerOrderApi = {
   },
   async confirmPayment(id: string, reference?: string): Promise<ProductOrder> {
     return (await api.post<ProductOrder>(`/seller/orders/${id}/confirm-payment`, { reference })).data
+  },
+  async approveReturn(id: string, note?: string): Promise<ProductOrder> {
+    return (await api.post<ProductOrder>(`/seller/orders/${id}/return/approve`, { reason: note })).data
+  },
+  async declineReturn(id: string, reason: string): Promise<ProductOrder> {
+    return (await api.post<ProductOrder>(`/seller/orders/${id}/return/decline`, { reason })).data
+  },
+  /** The goods are back with the seller; the buyer's full refund becomes due. */
+  async returnReceived(id: string): Promise<ProductOrder> {
+    return (await api.post<ProductOrder>(`/seller/orders/${id}/return/received`)).data
   },
   async dispatch(id: string, note?: string): Promise<ProductOrder> {
     return (await api.post<ProductOrder>(`/seller/orders/${id}/dispatch`, { note })).data

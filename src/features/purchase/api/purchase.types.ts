@@ -207,6 +207,7 @@ export type DepositStatus =
   | 'WAIVED'
   | 'REFUND_PENDING'
   | 'REFUNDED'
+  | 'FORFEITED'
 
 /** Reservation deposit owed to the provider after seller acceptance. */
 export interface PurchaseDepositResponse {
@@ -232,6 +233,9 @@ export interface PurchaseDepositResponse {
   checkoutAvailable: boolean
   refundReference: string | null
   refundedAt: string | null
+  /** After a cancellation: what is owed back and what is kept. */
+  refundAmount?: number | null
+  retainedAmount?: number | null
   waiveReason: string | null
 }
 
@@ -264,6 +268,19 @@ export interface PurchaseOrderResponse {
   expiresAt: string | null
   cancellationReason: string | null
   rejectionReason: string | null
+  /** Who closed a cancelled order. */
+  cancelledBy?: 'BUYER' | 'SELLER' | 'ADMIN' | 'SYSTEM' | null
+  acceptedAt?: string | null
+  /** The cancellation terms this order was placed under. */
+  cancelRefundPercent?: number | null
+  coolingOffDays?: number | null
+  refundAccount?: string | null
+  disputeStatus?: 'OPEN' | 'RESOLVED' | null
+  disputeReason?: string | null
+  disputeOpenedBy?: 'BUYER' | 'SELLER' | 'ADMIN' | 'SYSTEM' | null
+  disputeOpenedAt?: string | null
+  disputeResolution?: string | null
+  disputeResolvedAt?: string | null
   paymentReference: string | null
   warnings: string[]
   agreements: PurchaseAgreementResponse[]

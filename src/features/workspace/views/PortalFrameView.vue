@@ -18,6 +18,7 @@ const FRAMES = {
   property: { active: 'propertiesHome', view: defineAsyncComponent(() => import('@/features/property/views/PropertyDetailsView.vue')) },
   listing: { active: 'listings', view: defineAsyncComponent(() => import('@/features/market/views/MarketListingDetailView.vue')) },
   tender: { active: 'bids', view: defineAsyncComponent(() => import('@/features/market/views/TenderDetailView.vue')) },
+  organization: { active: 'home', view: defineAsyncComponent(() => import('@/features/marketplace/views/OrganizationDetailView.vue')) },
   building: { active: 'buildings', view: defineAsyncComponent(() => import('@/features/property/views/BuildingDetailsView.vue')) }
 }
 const route = useRoute()

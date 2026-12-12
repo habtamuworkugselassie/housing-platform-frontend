@@ -1,10 +1,10 @@
 <template>
-  <component :is="adminMode ? 'div' : WorkspaceLayout" active="listings">
-    <div class="min-h-screen bg-violet-50 py-8 px-4 text-gray-900 sm:px-6">
+  <component :is="adminMode || modal ? 'div' : WorkspaceLayout" v-bind="adminMode || modal ? {} : { active: 'listings' }">
+    <div class="rounded-2xl bg-violet-50 px-4 text-gray-900 sm:px-6" :class="modal ? 'py-6' : 'min-h-screen py-8'">
       <div class="mx-auto max-w-4xl space-y-6">
         <div class="flex items-center justify-between gap-3">
           <div>
-            <router-link :to="adminMode ? '/admin/market' : localized('/seller/listings')" class="text-sm font-semibold text-primary-700 hover:underline">‹ {{ adminMode ? $t('seller.backToAdmin') : $t('seller.backToListings') }}</router-link>
+            <router-link v-if="!modal" :to="adminMode ? '/admin/market' : localized('/seller/listings')" class="text-sm font-semibold text-primary-700 hover:underline">‹ {{ adminMode ? $t('seller.backToAdmin') : $t('seller.backToListings') }}</router-link>
             <h1 class="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">{{ isNew ? $t('seller.newListing') : $t('seller.editListing') }}</h1>
             <p v-if="adminMode" class="mt-1 text-sm text-gray-600">{{ $t('seller.adminModeHint') }}</p>
           </div>
@@ -260,6 +260,9 @@ import { sellerApi, adminMarketApi } from '../api/market.api'
 
 const DOC_ACCEPT = '.pdf,.dwg,.dxf,.dwf,.ifc,.rvt,.skp,.pln,.zip,.png,.jpg,.jpeg,.webp,.svg'
 
+/** Shown as a pop-up over the list: no page chrome of its own. */
+defineProps({ modal: Boolean })
+defineEmits(['close'])
 const route = useRoute()
 const router = useRouter()
 const { t, locale } = useI18n()

@@ -2773,7 +2773,8 @@
         "CANCELLED": "Cancelled",
         "WAIVED": "Waived",
         "REFUND_PENDING": "Refund pending",
-        "REFUNDED": "Refunded"
+        "REFUNDED": "Refunded",
+        "FORFEITED": "Not refunded"
       },
       "outcome": {
         "paid": "Your reservation deposit has been received. Thank you!",
@@ -4282,5 +4283,144 @@
     "siteStockEmpty": "Nothing ordered from suppliers yet. Order from a project's bill of quantities.",
     "received": "Received",
     "onTheWay": "On the way"
+  },
+  "sales": {
+    "party": {
+      "BUYER": "the buyer",
+      "SELLER": "the seller",
+      "ADMIN": "the platform",
+      "SYSTEM": "the platform"
+    },
+    "cancelledBy": {
+      "BUYER": "Cancelled by the buyer",
+      "SELLER": "Cancelled by the seller",
+      "ADMIN": "Cancelled by the platform",
+      "SYSTEM": "Closed automatically"
+    },
+    "cancel": {
+      "title": "Cancel this order?",
+      "paid": "You paid",
+      "refund": "You get back",
+      "retained": "Not refunded",
+      "reason": "Reason (optional)",
+      "reasonHint": "Tell the seller why you are cancelling.",
+      "keep": "Keep the order",
+      "confirm": "Cancel the order",
+      "basis": {
+        "NOTHING_PAID": "You have not paid anything on this order, so there is nothing to refund.",
+        "BEFORE_ACCEPTANCE": "The seller has not accepted yet, so everything you paid is refunded.",
+        "COOLING_OFF": "You are within the cooling-off period (until {date}), so everything you paid is refunded.",
+        "AFTER_COOLING_OFF": "The seller has accepted and the cooling-off period is over. Under this order's terms {percent}% of what you paid is refunded.",
+        "SELLER_CANCELLED": "Everything you paid is refunded."
+      }
+    },
+    "withdraw": {
+      "action": "Withdraw from the sale",
+      "title": "Withdraw from this sale?",
+      "help": "You accepted this order. Withdrawing cancels it, releases the property and refunds everything the buyer paid. The buyer will see your reason.",
+      "reason": "Reason for withdrawing",
+      "reasonRequired": "Please give a reason.",
+      "confirm": "Withdraw and refund the buyer",
+      "back": "Back"
+    },
+    "refund": {
+      "title": "Refund",
+      "amount": "Refund amount",
+      "retained": "Not refunded",
+      "reference": "Refund reference",
+      "account": "Where should we send your refund?",
+      "accountHint": "Bank and account number, or a wallet number",
+      "accountSaved": "Saved",
+      "sentTo": "Refund account: {account}",
+      "state": {
+        "PENDING": "Refund on its way",
+        "REFUNDED": "Refunded",
+        "FORFEITED": "Not refundable"
+      },
+      "help": {
+        "PENDING": "The platform team sends refunds by hand. Tell us where to send it and we will record the reference here.",
+        "REFUNDED": "The refund has been sent.",
+        "FORFEITED": "Under the terms of this order nothing is refunded when the buyer cancels at this stage."
+      }
+    },
+    "return": {
+      "title": "Return",
+      "policy": "This seller accepts returns for {days} days after delivery. You can ask until {date}.",
+      "noReturns": "This seller does not accept returns. If something is wrong with the order, report a problem.",
+      "request": "Return this order",
+      "reason": "Why are you returning it?",
+      "submit": "Ask to return",
+      "approve": "Approve the return",
+      "decline": "Decline",
+      "declineReason": "Reason for declining",
+      "received": "I have the goods back",
+      "receivedHelp": "Confirming this makes the buyer's full refund due.",
+      "buyerReason": "Buyer's reason",
+      "sellerNote": "Seller's note",
+      "state": {
+        "REQUESTED": "Return requested",
+        "APPROVED": "Return approved: send the goods back",
+        "DECLINED": "Return declined",
+        "RECEIVED": "Goods returned"
+      }
+    },
+    "dispute": {
+      "title": "Problem with this sale",
+      "help": "A completed sale cannot be cancelled. If something went wrong, tell us and the platform team will review it with both sides.",
+      "open": "Report a problem",
+      "reason": "What went wrong?",
+      "submit": "Send to the platform team",
+      "reportedBy": "Reported by {who}",
+      "decision": "Decision",
+      "waiting": "The platform team is reviewing this.",
+      "state": {
+        "OPEN": "Under review",
+        "RESOLVED": "Resolved"
+      }
+    },
+    "admin": {
+      "title": "Refunds and disputes",
+      "subtitle": "Money owed back to buyers, problems waiting for a decision, and the cancellation terms.",
+      "nav": "Refunds and disputes",
+      "terms": {
+        "title": "Cancellation terms",
+        "help": "What a buyer gets back when the buyer cancels after the seller has accepted. Applies to property, product and service orders placed from now on; existing orders keep the terms they were placed under. A seller who cancels always refunds in full.",
+        "percent": "Refund to the buyer (%)",
+        "days": "Cooling-off period (days)",
+        "daysHelp": "Days after acceptance during which the buyer still gets everything back. 0 for none.",
+        "superOnly": "Only a super admin can change these.",
+        "saved": "Saved"
+      },
+      "refunds": {
+        "title": "Refunds to send",
+        "empty": "Nothing is owed back to anyone.",
+        "order": "Order",
+        "kind": "For",
+        "amount": "Amount",
+        "buyer": "Buyer",
+        "account": "Send to",
+        "noAccount": "Not given yet",
+        "reference": "Transfer reference",
+        "markSent": "Mark as sent",
+        "kinds": {
+          "PROPERTY_DEPOSIT": "Property deposit",
+          "PROPERTY_BALANCE": "Property balance payment",
+          "MARKET_ORDER": "Marketplace order"
+        }
+      },
+      "disputes": {
+        "title": "Problems to decide",
+        "empty": "No open disputes.",
+        "openedBy": "Reported by {who}",
+        "resolution": "What was decided",
+        "refund": "Refund to the buyer (optional)",
+        "refundHelp": "Marketplace orders only.",
+        "resolve": "Record the decision",
+        "kinds": {
+          "PROPERTY_ORDER": "Property order",
+          "MARKET_ORDER": "Marketplace order"
+        }
+      }
+    }
   }
 }

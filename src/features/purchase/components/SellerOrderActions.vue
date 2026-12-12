@@ -41,13 +41,30 @@
       <button v-if="mode === 'idle'" type="button" class="inline-flex w-full items-center justify-center rounded-xl bg-green-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-green-700 disabled:opacity-50" :disabled="busy || blocked" data-testid="complete" @click="mode = 'complete'">
         {{ $t('purchase.seller.complete') }}
       </button>
-      <form v-else class="space-y-2 rounded-xl border border-green-200 bg-green-50 p-3" @submit.prevent="complete">
+      <form v-else-if="mode === 'complete'" class="space-y-2 rounded-xl border border-green-200 bg-green-50 p-3" @submit.prevent="complete">
         <p class="text-xs text-green-900">{{ $t('purchase.seller.completeHelp') }}</p>
         <label :for="`${uid}-ref`" class="block text-xs font-medium text-gray-700">{{ $t('purchase.seller.paymentReference') }}</label>
         <input :id="`${uid}-ref`" v-model="paymentReference" type="text" maxlength="255" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" :placeholder="$t('purchase.seller.paymentReferencePlaceholder')" />
         <div class="flex gap-2">
           <button type="submit" class="rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white hover:bg-green-700 disabled:opacity-50" :disabled="busy" data-testid="complete-confirm">{{ $t('purchase.seller.confirm') }}</button>
           <button type="button" class="rounded-lg px-4 py-2 text-sm font-semibold text-gray-600 hover:bg-white" :disabled="busy" @click="reset">{{ $t('purchase.seller.back') }}</button>
+        </div>
+      </form>
+    </template>
+
+    <!-- Accepted and still open: the seller can pull out, with a reason and a full refund. -->
+    <template v-if="canWithdraw">
+      <button v-if="mode === 'idle'" type="button" class="w-full rounded-xl border border-red-300 px-4 py-2.5 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50" :disabled="busy" data-testid="withdraw" @click="mode = 'withdraw'">
+        {{ $t('sales.withdraw.action') }}
+      </button>
+      <form v-else-if="mode === 'withdraw'" class="space-y-2 rounded-xl border border-red-200 bg-red-50 p-3" novalidate @submit.prevent="withdraw">
+        <p class="text-xs text-red-900">{{ $t('sales.withdraw.help') }}</p>
+        <label :for="`${uid}-withdraw`" class="block text-xs font-medium text-gray-700">{{ $t('sales.withdraw.reason') }} <span class="text-red-600">*</span></label>
+        <textarea :id="`${uid}-withdraw`" v-model="reason" rows="2" maxlength="2000" required class="w-full rounded-lg border px-3 py-2 text-sm" :class="reasonError ? 'border-red-400' : 'border-gray-300'" data-testid="withdraw-reason" />
+        <p v-if="reasonError" class="text-xs text-red-600">{{ $t('sales.withdraw.reasonRequired') }}</p>
+        <div class="flex flex-wrap gap-2">
+          <button type="submit" class="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50" :disabled="busy" data-testid="withdraw-confirm">{{ $t('sales.withdraw.confirm') }}</button>
+          <button type="button" class="rounded-lg px-4 py-2 text-sm font-semibold text-gray-600 hover:bg-white" :disabled="busy" @click="reset">{{ $t('sales.withdraw.back') }}</button>
         </div>
       </form>
     </template>
@@ -76,7 +93,7 @@ const emit = defineEmits<{ updated: [order: PurchaseOrderResponse] }>()
 const { t } = useI18n()
 
 const uid = `so-${Math.random().toString(36).slice(2, 8)}`
-const mode = ref<'idle' | 'accept' | 'reject' | 'complete'>('idle')
+const mode = ref<'idle' | 'accept' | 'reject' | 'complete' | 'withdraw'>('idle')
 const notes = ref('')
 const reason = ref('')
 const reasonError = ref(false)
@@ -123,6 +140,19 @@ function reject() {
   }
   reasonError.value = false
   return run(() => purchaseApi.reject(props.order.id, reason.value.trim()))
+}
+
+/** Any accepted order that is still open; a new order is declined instead. */
+const WITHDRAWABLE = ['AWAITING_FINANCING', 'FINANCING_APPROVED', 'FINANCING_PARTIALLY_APPROVED', 'FINANCING_REJECTED', 'AWAITING_PAYMENT']
+const canWithdraw = computed(() => WITHDRAWABLE.includes(props.order.status))
+
+function withdraw() {
+  if (!reason.value.trim()) {
+    reasonError.value = true
+    return
+  }
+  reasonError.value = false
+  return run(() => purchaseApi.withdraw(props.order.id, reason.value.trim()))
 }
 
 function complete() {

@@ -1,8 +1,8 @@
 <template>
-  <WorkspaceLayout active="myTenders">
-    <div class="min-h-screen bg-violet-50 py-8 px-4 text-gray-900 sm:px-6">
+  <component :is="modal ? 'div' : WorkspaceLayout" v-bind="modal ? {} : { active: 'myTenders' }">
+    <div class="rounded-2xl bg-violet-50 px-4 text-gray-900 sm:px-6" :class="modal ? 'py-6' : 'min-h-screen py-8'">
       <div class="mx-auto max-w-4xl space-y-5">
-        <router-link :to="localized('/developer/tenders')" class="inline-flex items-center gap-1 text-sm font-medium text-gray-600 hover:text-primary-700">← {{ $t('tender.myTenders') }}</router-link>
+        <router-link v-if="!modal" :to="localized('/developer/tenders')" class="inline-flex items-center gap-1 text-sm font-medium text-gray-600 hover:text-primary-700">← {{ $t('tender.myTenders') }}</router-link>
         <div class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
           <p class="text-xs font-semibold uppercase tracking-[0.2em] text-primary-700">{{ $t('tender.devEyebrow') }}</p>
           <h1 class="text-2xl font-extrabold tracking-tight">{{ isNew ? $t('tender.postTender') : $t('tender.editTender') }}</h1>
@@ -98,7 +98,7 @@
         </form>
       </div>
     </div>
-  </WorkspaceLayout>
+  </component>
 </template>
 
 <script setup>
@@ -109,6 +109,9 @@ import { useI18n } from 'vue-i18n'
 import { marketApi } from '../api/market.api'
 import { developerTenderApi, ORG_TYPES } from '../api/tender.api'
 
+/** Shown as a pop-up over the list: no page chrome of its own. */
+defineProps({ modal: Boolean })
+defineEmits(['close'])
 const route = useRoute()
 const router = useRouter()
 const { t, locale } = useI18n()

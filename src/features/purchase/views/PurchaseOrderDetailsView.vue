@@ -89,6 +89,25 @@
                 </div>
               </section>
 
+              <!-- A cancelled order says who cancelled and why. -->
+              <section v-if="order.status === 'CANCELLED' && (order.cancelledBy || order.cancellationReason)" class="rounded-2xl border border-gray-200 bg-gray-50 p-5 text-sm" data-testid="cancelled-note">
+                <p v-if="order.cancelledBy" class="font-semibold text-gray-900">{{ $t(`sales.cancelledBy.${order.cancelledBy}`) }}</p>
+                <p v-if="order.cancellationReason" class="mt-1 whitespace-pre-line text-gray-700">{{ order.cancellationReason }}</p>
+              </section>
+
+              <!-- Money owed back on the deposit after the order closed -->
+              <RefundCard
+                v-if="depositRefundState"
+                :state="depositRefundState"
+                :refund-amount="order.deposit!.refundAmount ?? (depositRefundState === 'FORFEITED' ? 0 : order.deposit!.amount)"
+                :retained-amount="order.deposit!.retainedAmount"
+                :currency="order.deposit!.currency"
+                :reference="order.deposit!.refundReference"
+                :account="isSeller && !auth.isAdmin ? null : order.refundAccount"
+                :can-set-account="isBuyer"
+                :save-account="saveRefundAccount"
+              />
+
               <!-- Reservation deposit -->
               <section v-if="order.deposit" class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm" data-testid="deposit-card">
                 <div class="mb-3 flex flex-wrap items-start justify-between gap-3">
@@ -216,12 +235,23 @@
                 </ul>
               </div>
               <SellerOrderActions v-if="isSeller" :order="order" :balance-remaining="balanceRemaining" @updated="order = $event" />
+              <!-- A finished sale is not cancelled; a problem with it goes to the platform. -->
+              <DisputeCard
+                v-if="order.status === 'COMPLETED' || order.disputeStatus"
+                :status="order.disputeStatus"
+                :reason="order.disputeReason"
+                :opened-by="order.disputeOpenedBy"
+                :resolution="order.disputeResolution"
+                :can-open="order.status === 'COMPLETED' && (isBuyer || (isSeller && !auth.isAdmin))"
+                :open="openDispute"
+              />
               <button
                 v-if="canCancel"
                 type="button"
                 class="w-full rounded-xl border border-red-300 px-4 py-2.5 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
                 :disabled="acting"
-                @click="cancelOrder"
+                data-testid="cancel-order"
+                @click="cancelling = true"
               >
                 {{ $t('purchase.actions.cancel') }}
               </button>
@@ -230,6 +260,14 @@
           </div>
         </template>
       </div>
+
+      <CancelOrderDialog
+        v-if="cancelling && order"
+        :load-preview="() => purchaseApi.cancellationPreview(order!.id)"
+        :cancel="cancelWithReason"
+        :currency="order.deposit?.currency || order.pricing.currency"
+        @close="cancelling = false"
+      />
 
       <!-- Agreement modal -->
       <div v-if="activeAgreement" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" @click.self="closeAgreement">
@@ -299,6 +337,9 @@ import PropertyDocumentsList from '../components/PropertyDocumentsList.vue'
 import BalanceCard from '../components/BalanceCard.vue'
 import { documentsApi, type PropertyDocument } from '@/features/property/api/documents.api'
 import AgreementReviewPanel from '../components/AgreementReviewPanel.vue'
+import CancelOrderDialog from '@/shared/components/sales/CancelOrderDialog.vue'
+import RefundCard from '@/shared/components/sales/RefundCard.vue'
+import DisputeCard from '@/shared/components/sales/DisputeCard.vue'
 
 const route = useRoute()
 const { t, te, locale } = useI18n()
@@ -447,10 +488,29 @@ async function act(fn: () => Promise<PurchaseOrderResponse>) {
   }
 }
 
-function cancelOrder() {
-  if (!order.value) return
-  if (!window.confirm(t('purchase.actions.cancelConfirm'))) return
-  act(() => purchaseApi.cancel(order.value!.id))
+// ---- cancelling, refunds and disputes
+const cancelling = ref(false)
+async function cancelWithReason(reason: string) {
+  order.value = await purchaseApi.cancel(order.value!.id, reason || undefined)
+}
+/** What the closed order did with a paid deposit; null while there is nothing to show. */
+const depositRefundState = computed<'PENDING' | 'REFUNDED' | 'FORFEITED' | null>(() => {
+  switch (order.value?.deposit?.status) {
+    case 'REFUND_PENDING':
+      return 'PENDING'
+    case 'REFUNDED':
+      return 'REFUNDED'
+    case 'FORFEITED':
+      return 'FORFEITED'
+    default:
+      return null
+  }
+})
+async function saveRefundAccount(account: string) {
+  order.value = await purchaseApi.setRefundAccount(order.value!.id, account)
+}
+async function openDispute(reason: string) {
+  order.value = await purchaseApi.openDispute(order.value!.id, reason)
 }
 
 // ---- agreement modal

@@ -45,7 +45,46 @@
                 <p v-if="order.sellerNote" class="mt-3 rounded-lg bg-blue-50 px-3 py-2 text-sm text-blue-800">{{ $t('orders.sellerNote') }}: {{ order.sellerNote }}</p>
               </section>
 
+              <!-- A cancelled order says who cancelled it. -->
+              <p v-if="order.status === 'CANCELLED' && order.cancelledBy" class="rounded-xl bg-gray-100 px-4 py-3 text-sm font-semibold text-gray-800" data-testid="cancelled-by">{{ $t(`sales.cancelledBy.${order.cancelledBy}`) }}</p>
+
+              <!-- Where a return stands, for both sides -->
+              <section v-if="order.returnStatus" class="rounded-2xl border border-gray-200 bg-white p-5" data-testid="return-card">
+                <h2 class="font-bold">{{ $t('sales.return.title') }}</h2>
+                <p class="mt-2 text-sm font-semibold">{{ $t(`sales.return.state.${order.returnStatus}`) }}</p>
+                <p class="mt-2 text-xs uppercase tracking-wide text-gray-500">{{ $t('sales.return.buyerReason') }}</p>
+                <p class="whitespace-pre-line text-sm text-gray-700">{{ order.returnReason }}</p>
+                <template v-if="order.returnDecisionNote">
+                  <p class="mt-2 text-xs uppercase tracking-wide text-gray-500">{{ $t('sales.return.sellerNote') }}</p>
+                  <p class="whitespace-pre-line text-sm text-gray-700">{{ order.returnDecisionNote }}</p>
+                </template>
+              </section>
+              <p v-else-if="!seller && !admin && delivered && order.returnPermitted === false" class="rounded-xl bg-gray-50 px-4 py-3 text-xs text-gray-600" data-testid="no-returns">{{ $t('sales.return.noReturns') }}</p>
+
+              <RefundCard
+                v-if="order.refundStatus && order.refundStatus !== 'NONE'"
+                :state="order.refundStatus"
+                :refund-amount="order.refundAmount"
+                :retained-amount="order.retainedAmount"
+                :currency="order.currency"
+                :reference="order.refundReference"
+                :account="order.refundAccount"
+                :can-set-account="!seller && !admin"
+                :save-account="saveRefundAccount"
+              />
+              <RefundCard v-else-if="order.status === 'CANCELLED' && Number(order.retainedAmount) > 0" state="FORFEITED" :refund-amount="0" :retained-amount="order.retainedAmount" :currency="order.currency" />
+
               <OrderActionBar :order="order" :admin="admin" @updated="onUpdated" />
+
+              <DisputeCard
+                v-if="delivered || order.disputeStatus"
+                :status="order.disputeStatus"
+                :reason="order.disputeReason"
+                :opened-by="order.disputeOpenedBy"
+                :resolution="order.disputeResolution"
+                :can-open="order.actions?.includes('openDispute')"
+                :open="openDispute"
+              />
 
               <section class="rounded-2xl border border-gray-200 bg-white p-5">
                 <h2 class="font-bold">{{ $t('orders.sectionDelivery') }}</h2>
@@ -100,6 +139,8 @@ import { orderApi, sellerOrderApi, money } from '../api/market.api'
 import OrderStatusBadge from '../components/OrderStatusBadge.vue'
 import OrderTotals from '../components/OrderTotals.vue'
 import OrderActionBar from '../components/OrderActionBar.vue'
+import RefundCard from '@/shared/components/sales/RefundCard.vue'
+import DisputeCard from '@/shared/components/sales/DisputeCard.vue'
 
 const props = defineProps({ seller: { type: Boolean, default: false }, admin: { type: Boolean, default: false } })
 const route = useRoute()
@@ -114,6 +155,13 @@ const backLabel = computed(() => (props.admin ? 'admin.market.title' : props.sel
 
 function localized(p) {
   return `${locale.value === 'am' ? '/am' : ''}${p}`
+}
+const delivered = computed(() => order.value?.status === 'DELIVERED' || order.value?.status === 'COMPLETED')
+async function saveRefundAccount(account) {
+  order.value = await orderApi.setRefundAccount(order.value.id, account)
+}
+async function openDispute(reason) {
+  order.value = await orderApi.openDispute(order.value.id, reason)
 }
 function onUpdated(o) {
   order.value = o

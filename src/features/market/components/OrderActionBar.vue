@@ -41,6 +41,46 @@
       <button type="button" class="mt-3 rounded-full bg-teal-600 px-5 py-2 text-sm font-bold text-white hover:bg-teal-700 disabled:opacity-50" :disabled="busy" data-testid="confirm-delivery" @click="act(() => orderApi.confirmDelivery(order.id))">{{ $t('orders.confirmDelivery') }}</button>
     </div>
 
+    <!-- Buyer: return delivered goods, inside the seller's return window -->
+    <div v-if="has('requestReturn')" class="rounded-xl border border-gray-200 bg-white p-4" data-testid="return-request">
+      <p class="font-semibold">{{ $t('sales.return.title') }}</p>
+      <p class="mt-1 text-xs text-gray-600">{{ $t('sales.return.policy', { days: order.returnWindowDays, date: day(order.returnWindowEndsAt) }) }}</p>
+      <button v-if="!returning" type="button" class="mt-3 rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50" data-testid="return-open" @click="returning = true">{{ $t('sales.return.request') }}</button>
+      <form v-else class="mt-3 space-y-2" novalidate @submit.prevent="reason.trim() && act(() => orderApi.requestReturn(order.id, reason.trim()))">
+        <label for="return-reason" class="block text-xs font-medium text-gray-700">{{ $t('sales.return.reason') }}</label>
+        <textarea id="return-reason" v-model="reason" rows="2" maxlength="2000" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" data-testid="return-reason" />
+        <button type="submit" class="btn btn-primary btn-sm" :disabled="busy || !reason.trim()" data-testid="return-submit">{{ $t('sales.return.submit') }}</button>
+      </form>
+    </div>
+
+    <!-- Seller: decide a return, then confirm the goods are back -->
+    <div v-if="has('decideReturn')" class="rounded-xl border border-amber-200 bg-amber-50 p-4" data-testid="return-decide">
+      <p class="font-semibold">{{ $t('sales.return.state.REQUESTED') }}</p>
+      <p class="mt-1 text-xs uppercase tracking-wide text-gray-500">{{ $t('sales.return.buyerReason') }}</p>
+      <p class="whitespace-pre-line text-sm text-gray-800">{{ order.returnReason }}</p>
+      <textarea v-model="reason" rows="2" maxlength="2000" class="mt-2 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" :placeholder="$t('sales.return.declineReason')" data-testid="return-note" />
+      <div class="mt-2 flex flex-wrap gap-2">
+        <button type="button" class="btn btn-primary btn-sm" :disabled="busy" data-testid="return-approve" @click="act(() => sellerOrderApi.approveReturn(order.id, reason.trim() || undefined))">{{ $t('sales.return.approve') }}</button>
+        <button type="button" class="btn btn-danger btn-sm" :disabled="busy || !reason.trim()" data-testid="return-decline" @click="act(() => sellerOrderApi.declineReturn(order.id, reason.trim()))">{{ $t('sales.return.decline') }}</button>
+      </div>
+    </div>
+    <div v-if="has('confirmReturnReceived')" class="rounded-xl border border-teal-200 bg-teal-50 p-4">
+      <p class="font-semibold">{{ $t('sales.return.state.APPROVED') }}</p>
+      <p class="mt-1 text-xs text-gray-600">{{ $t('sales.return.receivedHelp') }}</p>
+      <button type="button" class="mt-3 rounded-full bg-teal-600 px-5 py-2 text-sm font-bold text-white hover:bg-teal-700 disabled:opacity-50" :disabled="busy" data-testid="return-received" @click="act(() => sellerOrderApi.returnReceived(order.id))">{{ $t('sales.return.received') }}</button>
+    </div>
+
+    <!-- Seller: cancel an order the buyer already paid for; everything is refunded -->
+    <div v-if="has('sellerCancel')" class="rounded-xl border border-red-200 bg-red-50 p-4" data-testid="seller-cancel">
+      <button v-if="!withdrawing" type="button" class="text-sm font-semibold text-red-700 hover:underline" data-testid="seller-cancel-open" @click="withdrawing = true">{{ $t('sales.withdraw.action') }}</button>
+      <form v-else class="space-y-2" novalidate @submit.prevent="reason.trim() && act(() => sellerOrderApi.reject(order.id, reason.trim()))">
+        <p class="text-xs text-red-900">{{ $t('sales.withdraw.help') }}</p>
+        <label for="seller-cancel-reason" class="block text-xs font-medium text-gray-700">{{ $t('sales.withdraw.reason') }} <span class="text-red-600">*</span></label>
+        <textarea id="seller-cancel-reason" v-model="reason" rows="2" maxlength="500" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" data-testid="seller-cancel-reason" />
+        <button type="submit" class="btn btn-danger btn-sm" :disabled="busy || !reason.trim()" data-testid="seller-cancel-confirm">{{ $t('sales.withdraw.confirm') }}</button>
+      </form>
+    </div>
+
     <!-- Seller -->
     <div v-if="has('accept') || has('reject') || has('dispatch') || has('confirmPayment') || has('adminCancel')" class="rounded-xl border border-gray-200 bg-white p-4">
       <p class="font-semibold">{{ $t('orders.sellerActions') }}</p>
@@ -57,8 +97,10 @@
 
     <!-- Buyer: cancel -->
     <div v-if="has('cancel')" class="text-right">
-      <button type="button" class="text-xs font-semibold text-gray-500 hover:text-red-600" :disabled="busy" data-testid="cancel" @click="confirmThen(() => orderApi.cancel(order.id), $t('orders.confirmCancel'))">{{ $t('orders.cancelOrder') }}</button>
+      <button type="button" class="text-xs font-semibold text-gray-500 hover:text-red-600" :disabled="busy" data-testid="cancel" @click="cancelling = true">{{ $t('orders.cancelOrder') }}</button>
     </div>
+    <!-- Cancelling shows what comes back before anything is confirmed. -->
+    <CancelOrderDialog v-if="cancelling" :load-preview="() => orderApi.cancellationPreview(order.id)" :cancel="cancelWithReason" :currency="order.currency" @close="cancelling = false" />
 
     <p v-if="error" class="rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700" role="alert">{{ error }}</p>
   </div>
@@ -68,6 +110,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { orderApi, sellerOrderApi, adminOrderApi, money } from '../api/market.api'
+import CancelOrderDialog from '@/shared/components/sales/CancelOrderDialog.vue'
 
 const props = defineProps({
   order: { type: Object, required: true },
@@ -82,6 +125,15 @@ const note = ref('')
 const reference = ref('')
 const slip = ref(null)
 const method = ref(null)
+const reason = ref('')
+const returning = ref(false)
+const withdrawing = ref(false)
+const cancelling = ref(false)
+
+const day = (iso) => (iso ? new Date(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : '')
+async function cancelWithReason(why) {
+  emit('updated', await orderApi.cancel(props.order.id, why || undefined))
+}
 
 const slipHref = computed(() => (props.admin ? `/api/v1/admin/market/orders/${props.order.id}/slip` : sellerOrderApi.slipUrl(props.order.id)))
 
@@ -94,6 +146,9 @@ async function act(fn) {
   try {
     const updated = await fn()
     note.value = ''
+    reason.value = ''
+    returning.value = false
+    withdrawing.value = false
     emit('updated', updated)
   } catch (e) {
     error.value = e?.response?.data?.message || t('market.loadError')
