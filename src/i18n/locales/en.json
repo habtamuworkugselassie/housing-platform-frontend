@@ -4128,6 +4128,7 @@
     },
     "emptyTitle": "Nothing here yet",
     "emptyText": "Register a company to sell, bid on tenders or post tenders. Buying and ordering works with any account.",
+    "buyer": {"purchases": "Property purchase orders", "purchasesSub": "Your orders and reservations", "orders": "Marketplace orders", "ordersSub": "Products and services you ordered", "quotes": "Quote requests", "quotesSub": "Prices you asked sellers for", "inProgress": "{n} in progress", "quotesAnswered": "{n} quote requests have an offer to review", "payDeposit": "Pay the reservation deposit for {title}", "sign": "Sign the agreement for {title}", "browseProperties": "Browse properties", "browseMarketplace": "Browse the marketplace", "actPurchase": "Purchase order for {title}", "actOrder": "Order {code}"},
     "accountTitle": "Account",
     "overview": "Overview",
     "companyProfile": "Company profile",

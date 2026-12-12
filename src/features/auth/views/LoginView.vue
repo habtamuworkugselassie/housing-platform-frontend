@@ -102,16 +102,16 @@ import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/features/auth'
 import CountryCodePhoneInput from '@/shared/components/CountryCodePhoneInput.vue'
 import { joinPhone, normalizePhone } from '@/features/purchase/utils/phone'
+import { accountHome } from '@/features/workspace/accountHome'
 
 const router = useRouter()
 const route = useRoute()
 const { t } = useI18n()
 const authStore = useAuthStore()
 
-/** Company accounts land on the workspace dashboard; admins and plain buyers keep theirs. */
+/** Company accounts and buyers land on their workspace; admins keep the dashboard. */
 function defaultLanding() {
-  if (authStore.user?.organizationId && !authStore.isAdmin) return '/workspace'
-  return '/dashboard'
+  return accountHome(authStore)
 }
 
 const loginMode = ref('email')

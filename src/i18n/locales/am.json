@@ -4128,6 +4128,7 @@
     },
     "emptyTitle": "እስካሁን ምንም የለም",
     "emptyText": "ለመሸጥ፣ በጨረታ ለመሳተፍ ወይም ጨረታ ለማውጣት ኩባንያ ያስመዝግቡ። መግዛትና ማዘዝ በማንኛውም መለያ ይሠራል።",
+    "buyer": {"purchases": "የንብረት ግዢ ትዕዛዞች", "purchasesSub": "የእርስዎ ትዕዛዞች እና ማስያዣዎች", "orders": "የገበያ ትዕዛዞች", "ordersSub": "ያዘዟቸው ምርቶች እና አገልግሎቶች", "quotes": "የዋጋ ጥያቄዎች", "quotesSub": "ከሻጮች የጠየቋቸው ዋጋዎች", "inProgress": "{n} በሂደት ላይ", "quotesAnswered": "{n} የዋጋ ጥያቄዎች የሚታይ ዋጋ ደርሷቸዋል", "payDeposit": "ለ{title} የማስያዣ ክፍያውን ይክፈሉ", "sign": "ለ{title} ስምምነቱን ይፈርሙ", "browseProperties": "ንብረቶችን ይመልከቱ", "browseMarketplace": "ገበያውን ይመልከቱ", "actPurchase": "ለ{title} የግዢ ትዕዛዝ", "actOrder": "ትዕዛዝ {code}"},
     "accountTitle": "መለያ",
     "overview": "አጠቃላይ እይታ",
     "companyProfile": "የድርጅት መገለጫ",

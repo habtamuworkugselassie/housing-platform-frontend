@@ -6,19 +6,21 @@ import { createRouter, createMemoryHistory } from 'vue-router'
 import WorkspaceView from './WorkspaceView.vue'
 import { useAuthStore } from '@/features/auth'
 import { exhibitorApi } from '@/features/exhibitor/api/exhibitor.api'
-import { sellerApi, sellerOrderApi } from '@/features/market/api/market.api'
+import { orderApi, sellerApi, sellerOrderApi } from '@/features/market/api/market.api'
+import { purchaseApi } from '@/features/purchase/api/purchase.api'
 import { bidApi, developerTenderApi } from '@/features/market/api/tender.api'
 
 vi.mock('@/features/exhibitor/api/exhibitor.api', () => ({ exhibitorApi: { myOrganization: vi.fn() } }))
 vi.mock('@/features/market/api/market.api', async (orig) => {
   const actual = await orig<typeof import('@/features/market/api/market.api')>()
-  return { ...actual, sellerApi: { ...actual.sellerApi, listings: vi.fn() }, sellerOrderApi: { ...actual.sellerOrderApi, quotes: vi.fn(), orders: vi.fn(), stats: vi.fn() } }
+  return { ...actual, orderApi: { ...actual.orderApi, mine: vi.fn(async () => []), myQuotes: vi.fn(async () => []) }, sellerApi: { ...actual.sellerApi, listings: vi.fn() }, sellerOrderApi: { ...actual.sellerOrderApi, quotes: vi.fn(), orders: vi.fn(), stats: vi.fn() } }
 })
 vi.mock('@/features/market/api/tender.api', async (orig) => {
   const actual = await orig<typeof import('@/features/market/api/tender.api')>()
   return { ...actual, bidApi: { ...actual.bidApi, invitations: vi.fn(), mine: vi.fn() }, developerTenderApi: { ...actual.developerTenderApi, mine: vi.fn() } }
 })
 vi.mock('@/shared/composables/useDynamicSeo', () => ({ useDynamicSeo: () => {} }))
+vi.mock('@/features/purchase/api/purchase.api', () => ({ purchaseApi: { mine: vi.fn(async () => ({ content: [] })) } }))
 vi.mock('@/shared/api/client', async (orig) => {
   const actual = await orig<typeof import('@/shared/api/client')>()
   return { ...actual, default: { ...actual.default, get: vi.fn(async () => ({ data: { content: [], totalElements: 0 } })) } }
@@ -71,11 +73,24 @@ describe('WorkspaceView', () => {
     expect(w.find('[data-testid="workspace-sidebar"]').exists()).toBe(true)
   })
 
-  it('invites a user without a company to register one', async () => {
+  it('gives a buyer without a company a workspace of its own orders, quotes and purchases', async () => {
     vi.mocked(exhibitorApi.myOrganization).mockResolvedValue(null)
+    vi.mocked(orderApi.mine).mockResolvedValue([{ id: 'mo1', orderNumber: 'ORD-1', status: 'PLACED', createdAt: new Date().toISOString(), seller: { name: 'Abay Steel' } }] as never)
+    vi.mocked(orderApi.myQuotes).mockResolvedValue([] as never)
+    vi.mocked(purchaseApi.mine).mockResolvedValue({
+      content: [{ id: 'po1', orderNumber: 'PPO-1', status: 'PENDING_SELLER_REVIEW', property: { title: 'Bole 3BR' }, deposit: { status: 'DUE' }, pendingSignatures: 0, createdAt: new Date().toISOString() }]
+    } as never)
     const w = await mountAs(['BUYER'], null)
+
+    // The invitation to register a company is still there, but no longer the whole page.
     expect(w.find('[data-testid="no-org"]').exists()).toBe(true)
-    expect(w.find('[data-testid="kpis"]').exists()).toBe(false)
+    expect(w.find('[data-testid="kpi-myPurchases"] [data-testid="kpi-value"]').text()).toBe('1')
+    expect(w.find('[data-testid="kpi-myOrders"] [data-testid="kpi-value"]').text()).toBe('1')
+    expect(w.find('[data-testid="kpi-myQuotes"] [data-testid="kpi-value"]').text()).toBe('0')
+    expect(w.find('[data-testid="attention-deposit-po1"]').attributes('href')).toBe('/purchase-orders/po1')
+    expect(w.find('[data-testid="activity"]').text()).toContain('PPO-1')
+    expect(w.find('[data-testid="activity"]').text()).toContain('Abay Steel')
+    expect(w.find('[data-testid="quick-actions"]').html()).toContain('/properties')
     expect(sellerApi.listings).not.toHaveBeenCalled()
   })
 })

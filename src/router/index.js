@@ -1,3 +1,4 @@
+import { accountHome } from '@/features/workspace/accountHome'
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/features/auth'
 import { useLocaleStore } from '@/stores/locale'
@@ -375,7 +376,8 @@ const routes = [
     path: '/dashboard',
     name: 'Dashboard',
     component: () => import('@/features/dashboard/views/DashboardView.vue'),
-    meta: { requiresAuth: true, noindex: true }
+    // A buyer's home is its workspace; this page showed it only its name and role.
+    meta: { requiresAuth: true, noindex: true, buyerHome: true }
   },
   {
     path: '/exhibitor',
@@ -856,6 +858,8 @@ router.beforeEach(async (to, from, next) => {
 
   if (to.meta.requiresAuth && !authStore.isAuthenticated) {
     next({ name: 'Login', query: { redirect: to.fullPath } })
+  } else if (to.meta.buyerHome && authStore.isAuthenticated && accountHome(authStore) === '/workspace') {
+    next({ path: '/workspace' })
   } else if (to.meta.requiresRealtor && !authStore.hasRole('REALTOR')) {
     next(to.meta.realtorElse ? { path: to.meta.realtorElse } : { name: 'Dashboard' })
   } else if (to.meta.requiresAdmin && !authStore.isAdmin) {

@@ -196,7 +196,7 @@
               </router-link>
               <router-link
                 v-if="!authStore.isAdmin"
-                :to="authStore.user?.organizationId ? '/workspace' : '/dashboard'"
+                :to="accountHome(authStore)"
                 class="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-gray-300 hover:text-primary-400"
               >
                 <span class="material-icons !text-[18px] leading-none" aria-hidden="true">dashboard</span>
@@ -392,6 +392,7 @@ import { useRouter, useRoute } from 'vue-router'
 import { stripLocale } from '@/i18n/localeRoutes'
 import LocaleSwitcher from '@/shared/components/LocaleSwitcher.vue'
 import UserDropdown from '@/shared/components/UserDropdown.vue'
+import { accountHome } from '@/features/workspace/accountHome'
 
 const authStore = useAuthStore()
 const router = useRouter()
@@ -466,7 +467,7 @@ const accountItems = computed(() => {
     { key: 'go-live', to: '/go-live', icon: 'sensors', label: t('nav.goLive'), show: authStore.isAdmin },
     { key: 'admin', to: '/admin', icon: 'admin_panel_settings', label: t('nav.adminPortal'), show: authStore.isAdmin },
     { key: 'sponsorships', to: '/admin/sponsorships', icon: 'handshake', label: t('nav.sponsorships'), show: authStore.isAdmin },
-    { key: 'dashboard', to: '/dashboard', icon: 'dashboard', label: t('nav.dashboard'), show: !authStore.isAdmin && !hasCompany },
+    { key: 'dashboard', to: accountHome(authStore), icon: 'dashboard', label: t('nav.dashboard'), show: !authStore.isAdmin && !hasCompany },
     { key: 'profile', to: '/profile', icon: 'person', label: t('common.profile') || 'Profile', show: true }
   ].filter((e) => e.show)
   account.push({ key: 'logout', action: 'logout', icon: 'logout', label: t('nav.logout') })

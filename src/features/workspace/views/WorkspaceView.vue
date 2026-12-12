@@ -28,17 +28,14 @@
       </div>
     </section>
 
-    <!-- No organization -->
-    <section v-if="!org && !loading" class="rounded-2xl border border-dashed border-gray-300 bg-white p-10 text-center" data-testid="no-org">
-      <p class="font-semibold">{{ $t('workspace.emptyTitle') }}</p>
-      <p class="mt-1 text-sm text-gray-500">{{ $t('workspace.emptyText') }}</p>
-      <div class="mt-4 flex flex-wrap justify-center gap-2">
-        <router-link :to="localized('/register-company')" class="btn btn-primary"><span class="material-icons" aria-hidden="true">add_business</span>{{ $t('directory.listYourCompany') }}</router-link>
-        <router-link :to="localized('/dashboard')" class="btn btn-outline">{{ $t('nav.dashboard') }}</router-link>
-      </div>
+    <!-- An account with no company is a buyer's workspace: its orders, quotes and purchases
+         below, and a quiet invitation to register a company for those who also sell. -->
+    <section v-if="!org && !loading" class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-dashed border-gray-300 bg-white px-5 py-4" data-testid="no-org">
+      <p class="min-w-0 flex-1 text-sm text-gray-600">{{ $t('workspace.emptyText') }}</p>
+      <router-link :to="localized('/register-company')" class="btn btn-outline"><span class="material-icons" aria-hidden="true">add_business</span>{{ $t('directory.listYourCompany') }}</router-link>
     </section>
 
-    <template v-else>
+    <template v-if="org || personal || loading">
       <!-- KPI tiles -->
       <section class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4" data-testid="kpis">
         <router-link v-for="k in kpis" :key="k.key" :to="localized(k.to)" class="hover-lift rounded-2xl border border-gray-200 bg-white p-4 hover:border-primary-300 sm:p-5" :data-testid="`kpi-${k.key}`">
@@ -126,7 +123,8 @@ import { useAuthStore } from '@/features/auth'
 import api, { mediaUrl } from '@/shared/api/client'
 import { VerifiedBadge } from '@/shared/components'
 import { useDynamicSeo } from '@/shared/composables/useDynamicSeo'
-import { sellerApi, sellerOrderApi } from '@/features/market/api/market.api'
+import { orderApi, sellerApi, sellerOrderApi } from '@/features/market/api/market.api'
+import { purchaseApi } from '@/features/purchase/api/purchase.api'
 import { bidApi, developerTenderApi } from '@/features/market/api/tender.api'
 import WorkspaceLayout from '../components/WorkspaceLayout.vue'
 import { workspaceGroups } from '../workspaceSections'
@@ -145,8 +143,19 @@ const seller = computed(() => auth.hasRole('SUPPLIER') || auth.hasRole('REALTOR'
 const developer = computed(() => auth.hasRole('REALTOR'))
 const banker = computed(() => auth.hasRole('BANKER'))
 const bidder = computed(() => Boolean(auth.user?.organizationId) && !banker.value && !auth.isAdmin)
+/** No company behind the account: the workspace shows what the person buys, not what a company sells. */
+const personal = computed(() => !auth.user?.organizationId && !auth.isAdmin)
 
 const loading = ref(true)
+// What a buyer has going on: marketplace orders and quote requests, property purchase orders.
+const myOrders = ref([])
+const myQuotes = ref([])
+const myPurchases = ref([])
+const OPEN_ORDER = ['PLACED', 'ACCEPTED', 'PAID', 'DISPATCHED']
+const OPEN_PURCHASE = ['PENDING_SELLER_REVIEW', 'AWAITING_FINANCING', 'FINANCING_APPROVED', 'FINANCING_PARTIALLY_APPROVED', 'FINANCING_REJECTED', 'AWAITING_PAYMENT']
+const openMyOrders = computed(() => myOrders.value.filter((o) => OPEN_ORDER.includes(o.status)).length)
+const openMyPurchases = computed(() => myPurchases.value.filter((o) => OPEN_PURCHASE.includes(o.status)).length)
+const quotesWithOffers = computed(() => myQuotes.value.filter((q) => q.status === 'QUOTED' || (q.quotes || []).some((x) => x.status === 'SENT')).length)
 const listings = ref([])
 const quotes = ref([])
 const orders = ref([])
@@ -183,6 +192,13 @@ const kpis = computed(() => {
   const purchaseTile = () => tile('purchaseOrders', 'receipt_long', t('workspace.kpi.purchaseOrders'), purchaseOrdersPending.value, '/seller/purchase-orders', purchaseOrdersPending.value ? t('workspace.kpi.purchaseOrdersSub') : t('workspace.kpi.noneOpen'), purchaseOrdersPending.value > 0)
   const projectsTile = () => tile('projects', 'foundation', t('workspace.kpi.projects'), projects.value, '/construction/projects', t('workspace.kpi.projectsSub'))
   const materialTile = () => tile('materialOrders', 'move_to_inbox', t('workspace.kpi.materialOrders'), materialOrdersPending.value, '/construction/orders', materialOrdersPending.value ? t('workspace.kpi.materialOrdersSub') : t('workspace.kpi.noneOpen'), materialOrdersPending.value > 0)
+  if (personal.value) {
+    return [
+      tile('myPurchases', 'receipt_long', t('workspace.buyer.purchases'), myPurchases.value.length, '/purchase-orders', openMyPurchases.value ? t('workspace.buyer.inProgress', { n: openMyPurchases.value }) : t('workspace.buyer.purchasesSub'), openMyPurchases.value > 0),
+      tile('myOrders', 'shopping_bag', t('workspace.buyer.orders'), myOrders.value.length, '/my/orders', openMyOrders.value ? t('workspace.buyer.inProgress', { n: openMyOrders.value }) : t('workspace.buyer.ordersSub'), openMyOrders.value > 0),
+      tile('myQuotes', 'forum', t('workspace.buyer.quotes'), myQuotes.value.length, '/my/quotes', quotesWithOffers.value ? t('workspace.buyer.quotesAnswered', { n: quotesWithOffers.value }) : t('workspace.buyer.quotesSub'), quotesWithOffers.value > 0)
+    ]
+  }
   switch (kind.value) {
     case 'developer':
       return [developer.value ? propertiesTile() : null, developer.value ? purchaseTile() : null, developer.value ? tendersTile() : null, seller.value ? quotesTile() : null].filter(Boolean)
@@ -209,6 +225,13 @@ const badges = computed(() => ({ quotes: openQuotes.value || undefined, orders: 
 
 const attention = computed(() => {
   const list = []
+  // A buyer's next steps on its property orders: pay the deposit, sign what is waiting.
+  for (const o of myPurchases.value.filter((x) => OPEN_PURCHASE.includes(x.status))) {
+    const title = o.property?.title || o.orderNumber
+    if (o.deposit && ['DUE', 'FAILED'].includes(o.deposit.status)) list.push({ key: `deposit-${o.id}`, icon: 'payments', tone: 'warn', label: t('workspace.buyer.payDeposit', { title }), to: `/purchase-orders/${o.id}` })
+    else if (o.pendingSignatures > 0) list.push({ key: `sign-${o.id}`, icon: 'draw', tone: 'warn', label: t('workspace.buyer.sign', { title }), to: `/purchase-orders/${o.id}` })
+  }
+  if (quotesWithOffers.value) list.push({ key: 'my-quotes', icon: 'forum', tone: '', label: t('workspace.buyer.quotesAnswered', { n: quotesWithOffers.value }), to: '/my/quotes' })
   if (org.value && org.value.status !== 'APPROVED') list.push({ key: 'org-review', icon: 'hourglass_top', tone: 'warn', label: t('workspace.att.orgReview'), to: '/exhibitor' })
   if (org.value && !org.value.logoUrl) list.push({ key: 'logo', icon: 'image', tone: '', label: t('workspace.att.logo'), to: '/exhibitor' })
   if (org.value && !org.value.description) list.push({ key: 'description', icon: 'edit_note', tone: '', label: t('workspace.att.description'), to: '/exhibitor' })
@@ -229,6 +252,13 @@ const attention = computed(() => {
 })
 
 const quickActions = computed(() => {
+  if (personal.value) {
+    return [
+      { key: 'browse-properties', icon: 'home_work', label: t('workspace.buyer.browseProperties'), to: '/properties', primary: true },
+      { key: 'browse-market', icon: 'storefront', label: t('workspace.buyer.browseMarketplace'), to: '/marketplace', primary: false },
+      { key: 'my-profile', icon: 'person', label: t('common.profile'), to: '/profile', primary: false }
+    ]
+  }
   const list = []
   if (kind.value === 'developer' && developer.value) list.push({ key: 'submit-property', icon: 'add_home_work', label: t('nav.submitProperty'), to: '/submit-property', primary: true })
   if (developer.value) list.push({ key: 'new-tender', icon: 'gavel', label: t('tender.postTender'), to: '/developer/tenders/new', primary: kind.value !== 'developer' })
@@ -242,6 +272,8 @@ const quickActions = computed(() => {
 
 const activity = computed(() => {
   const list = []
+  for (const o of myPurchases.value) list.push({ key: `mp-${o.id}`, icon: 'receipt_long', at: o.createdAt, label: t('workspace.buyer.actPurchase', { title: o.property?.title || o.orderNumber }), meta: o.orderNumber || '', to: `/purchase-orders/${o.id}` })
+  for (const o of myOrders.value) list.push({ key: `mo-${o.id}`, icon: 'shopping_bag', at: o.createdAt, label: t('workspace.buyer.actOrder', { code: o.orderNumber || '' }), meta: o.seller?.name || '', to: `/my/orders/${o.id}` })
   for (const q of quotes.value) list.push({ key: `q-${q.id}`, icon: 'request_quote', at: q.createdAt, label: t('workspace.act.quote', { listing: q.listing?.title || '' }), meta: `${q.buyer?.name || ''} · ${t(`quotes.status.${q.status}`)}`, to: `/seller/quotes?open=${q.id}` })
   for (const o of orders.value) list.push({ key: `o-${o.id}`, icon: 'shopping_bag', at: o.createdAt, label: t('workspace.act.order', { code: o.orderNumber || '' }), meta: `${o.buyer?.name || ''} · ${t(`orders.status.${o.status}`)}`, to: `/seller/orders/${o.id}` })
   for (const b of bids.value) list.push({ key: `b-${b.id}`, icon: 'gavel', at: b.submittedAt || b.updatedAt, label: t('workspace.act.bid', { title: b.tenderTitle }), meta: t(`tender.bidStatus.${b.status}`), to: `/bids/${b.tenderId}` })
@@ -269,6 +301,11 @@ onMounted(async () => {
   loading.value = true
   await store.load()
   const jobs = []
+  if (personal.value) {
+    jobs.push(quiet(orderApi.mine(), []).then((r) => (myOrders.value = r || [])))
+    jobs.push(quiet(orderApi.myQuotes(), []).then((r) => (myQuotes.value = r || [])))
+    if (auth.hasRole('BUYER')) jobs.push(quiet(purchaseApi.mine({ page: 0, size: 50 }), null).then((r) => (myPurchases.value = r?.content || [])))
+  }
   if (seller.value) {
     jobs.push(quiet(sellerApi.listings(), []).then((r) => (listings.value = r)))
     jobs.push(quiet(sellerOrderApi.quotes(), []).then((r) => (quotes.value = r)))
