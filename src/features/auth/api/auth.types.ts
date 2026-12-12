@@ -83,7 +83,8 @@ export interface PaymentPreferencesRequest {
 /** Minimal buyer sign-up used from the purchase flow: name + phone, the rest optional. */
 export interface QuickRegisterRequest {
   fullName: string
-  phoneNumber: string
+  /** Optional when an email is given: the account needs one of the two. */
+  phoneNumber?: string
   email?: string
   password?: string
 }

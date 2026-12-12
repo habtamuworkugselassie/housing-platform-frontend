@@ -272,8 +272,12 @@
           <p v-if="row.reminderCount" class="text-[11px] text-admin-subtle">{{ $t('admin.reservations.reminders', { n: row.reminderCount }) }}</p>
         </template>
         <template #cell-amountPaid="{ row }">
-          <p class="font-semibold" :class="Number(row.amountPaid) >= Number(row.amount) && Number(row.amount) > 0 ? 'text-emerald-700' : 'text-admin-fg'">{{ money(row.amountPaid) }}</p>
-          <p class="text-[11px] text-admin-subtle">/ {{ money(row.amount) }}</p>
+          <!-- Granted by an admin: no amount, no payments, so say so instead of "0 / 0". -->
+          <p v-if="row.complimentary" class="text-xs font-semibold text-admin-fg" data-testid="complimentary">{{ $t('admin.reservations.complimentary') }}</p>
+          <template v-else>
+            <p class="font-semibold" :class="Number(row.amountPaid) >= Number(row.amount) && Number(row.amount) > 0 ? 'text-emerald-700' : 'text-admin-fg'">{{ money(row.amountPaid) }}</p>
+            <p class="text-[11px] text-admin-subtle">/ {{ money(row.amount) }}</p>
+          </template>
         </template>
         <template #cell-assignedTo="{ row }"><span class="text-admin-fg">{{ row.assignedTo || '—' }}</span></template>
         <template #cell-actions="{ row }">

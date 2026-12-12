@@ -1,7 +1,7 @@
 <template>
-  <section class="mt-6 rounded-xl border border-white/10 bg-zinc-900 p-6 sm:p-8" data-testid="profile-payment">
-    <h2 class="text-lg font-semibold text-white">{{ $t('profile.payment.title') }}</h2>
-    <p class="mt-1 text-sm text-gray-400">{{ $t('profile.payment.help') }}</p>
+  <section class="mt-6 rounded-xl border border-gray-200 bg-white p-6 shadow-xl shadow-black/20 sm:p-8" data-testid="profile-payment">
+    <h2 class="text-lg font-semibold text-gray-900">{{ $t('profile.payment.title') }}</h2>
+    <p class="mt-1 text-sm text-gray-500">{{ $t('profile.payment.help') }}</p>
 
     <form class="mt-5 space-y-4" novalidate @submit.prevent="save">
       <DepositMethodPicker v-model="method" :methods="METHODS" name="profile-payment-method" :disabled="busy" />
@@ -9,15 +9,15 @@
         {{ $t('profile.payment.clear') }}
       </button>
       <div>
-        <label for="payment-phone" class="mb-1.5 block text-sm font-medium text-gray-300">{{ $t('profile.payment.phone') }}</label>
-        <input id="payment-phone" v-model="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="09…" class="block w-full rounded-lg border-0 py-2.5 px-4 bg-white/5 text-white ring-1 ring-inset ring-white/10 focus:ring-2 focus:ring-inset focus:ring-primary-400 sm:text-sm" />
+        <label for="payment-phone" class="mb-1.5 block text-sm font-medium text-gray-600">{{ $t('profile.payment.phone') }}</label>
+        <input id="payment-phone" v-model="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="09…" class="block w-full rounded-lg border-0 py-2.5 px-4 bg-white text-gray-900 ring-1 ring-inset ring-gray-200 focus:ring-2 focus:ring-inset focus:ring-primary-500 sm:text-sm shadow-sm transition-shadow" />
         <p class="mt-1.5 text-xs text-gray-500">{{ $t('profile.payment.phoneHelp') }}</p>
       </div>
       <p class="text-xs text-gray-500">{{ $t('profile.payment.noCardsStored') }}</p>
-      <p v-if="error" class="text-sm text-red-500" role="alert" data-testid="profile-payment-error">{{ error }}</p>
-      <p v-if="done" class="text-sm text-green-500" role="status" data-testid="profile-payment-done">{{ $t('profile.payment.saved') }}</p>
+      <p v-if="error" class="text-sm text-red-600" role="alert" data-testid="profile-payment-error">{{ error }}</p>
+      <p v-if="done" class="text-sm text-green-700" role="status" data-testid="profile-payment-done">{{ $t('profile.payment.saved') }}</p>
       <div class="flex justify-end">
-        <button type="submit" :disabled="busy" class="inline-flex items-center rounded-lg bg-violet-950 px-6 py-2.5 text-sm font-semibold text-white disabled:opacity-50" data-testid="profile-payment-submit">
+        <button type="submit" :disabled="busy" class="btn btn-primary disabled:opacity-50" data-testid="profile-payment-submit">
           {{ $t('profile.payment.save') }}
         </button>
       </div>

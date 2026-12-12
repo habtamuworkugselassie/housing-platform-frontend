@@ -12,6 +12,8 @@
           </span>
         </div>
 
+        <SellerOrderTabs active="property" />
+
         <!-- Status filter tabs -->
         <div class="mb-4 flex flex-wrap gap-2" role="tablist">
           <button
@@ -43,7 +45,7 @@
                   <PurchaseOrderStatusBadge :status="o.status" />
                   <span class="rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-semibold text-gray-700">{{ $t(`purchase.types.${o.purchaseType}`) }}</span>
                 </div>
-                <router-link :to="`/properties/${o.property.id}`" class="mt-1 block text-base font-bold text-gray-900 hover:text-primary-700">{{ o.property.title }}</router-link>
+                <router-link :to="{ name: 'SellerPurchaseOrderDetails', params: { id: o.id } }" class="mt-1 block text-base font-bold text-gray-900 hover:text-primary-700" data-testid="order-title">{{ o.property.title }}</router-link>
                 <p class="text-sm text-gray-500">
                   {{ formatPrice(o.pricing.listedPrice, o.pricing.currency) }}
                   <template v-if="o.property.city"> · {{ o.property.city }}</template>
@@ -80,8 +82,14 @@
                 <p class="mt-3 text-xs text-gray-500">
                   {{ $t('purchase.seller.placed', { date: formatDate(o.createdAt) }) }}
                   <template v-if="o.status === 'PENDING_SELLER_REVIEW' && o.expiresAt"> · {{ $t('purchase.seller.respondBy', { date: formatDate(o.expiresAt) }) }}</template>
-                  · <router-link :to="{ name: 'PurchaseOrderDetails', params: { id: o.id } }" class="font-semibold text-primary-700 hover:underline">{{ $t('purchase.seller.view') }}</router-link>
                 </p>
+                <div class="mt-3 flex flex-wrap items-center gap-3">
+                  <router-link :to="{ name: 'SellerPurchaseOrderDetails', params: { id: o.id } }" class="inline-flex items-center gap-1.5 rounded-lg border border-primary-200 bg-primary-50 px-3 py-1.5 text-sm font-semibold text-primary-800 hover:bg-primary-100" data-testid="order-details-link">
+                    {{ $t('purchase.seller.view') }}
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
+                  </router-link>
+                  <router-link :to="`/properties/${o.property.id}`" class="text-sm font-medium text-gray-600 hover:text-primary-700 hover:underline">{{ $t('purchase.viewProperty') }}</router-link>
+                </div>
               </div>
 
               <div class="w-full sm:w-72">
@@ -113,6 +121,7 @@ import { purchaseApi } from '../api/purchase.api'
 import type { PurchaseOrderResponse, PurchaseOrderStatus } from '../api/purchase.types'
 import PurchaseOrderStatusBadge from '../components/PurchaseOrderStatusBadge.vue'
 import SellerOrderActions from '../components/SellerOrderActions.vue'
+import SellerOrderTabs from '../components/SellerOrderTabs.vue'
 
 type FilterKey = 'all' | 'review' | 'inProgress' | 'awaitingPayment' | 'completed' | 'closed'
 /** Each tab maps to the statuses it shows; the API takes one status, so tabs with several filter client-side. */

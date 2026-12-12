@@ -311,12 +311,30 @@ const routes = [
     component: () => import('@/features/property/views/SubmitPropertyView.vue'),
     meta: { requiresAuth: true, requiresRealtor: true, noindex: true, hideLayout: true }
   },
+  // The seller's side of property purchase orders lives under /seller, next to the seller's
+  // marketplace orders and quotes. A seller is any company that sells here: a real-estate
+  // company, a supplier, a contractor, an architect. Only companies that list properties
+  // receive property purchase orders, so any other seller is taken to the orders it does
+  // receive (products and services) instead of being turned away.
   {
-    path: '/dashboard/purchase-orders',
+    path: '/seller/purchase-orders',
     name: 'SellerPurchaseOrders',
     component: () => import('@/features/purchase/views/SellerPurchaseOrdersView.vue'),
-    meta: { requiresAuth: true, requiresRealtor: true, noindex: true, hideLayout: true }
+    meta: { requiresAuth: true, requiresRealtor: true, realtorElse: '/seller/orders', noindex: true, hideLayout: true }
   },
+  {
+    // The same order page as the buyer's, at the seller's own address so its menu and
+    // "back" stay with the orders it received.
+    path: '/seller/purchase-orders/:id',
+    name: 'SellerPurchaseOrderDetails',
+    component: () => import('@/features/purchase/views/PurchaseOrderDetailsView.vue'),
+    // No role gate: the API decides who may read an order, and the page shows the seller's
+    // side to the company the order belongs to.
+    meta: { requiresAuth: true, noindex: true, hideLayout: true }
+  },
+  // Where these pages used to be; old bookmarks and links keep working.
+  { path: '/dashboard/purchase-orders', redirect: '/seller/purchase-orders' },
+  { path: '/dashboard/purchase-orders/:id', redirect: (to) => ({ path: `/seller/purchase-orders/${to.params.id}` }) },
   {
     path: '/agent/messages',
     name: 'AgentMessages',
@@ -839,7 +857,7 @@ router.beforeEach(async (to, from, next) => {
   if (to.meta.requiresAuth && !authStore.isAuthenticated) {
     next({ name: 'Login', query: { redirect: to.fullPath } })
   } else if (to.meta.requiresRealtor && !authStore.hasRole('REALTOR')) {
-    next({ name: 'Dashboard' })
+    next(to.meta.realtorElse ? { path: to.meta.realtorElse } : { name: 'Dashboard' })
   } else if (to.meta.requiresAdmin && !authStore.isAdmin) {
     next({ name: 'Dashboard' })
   } else if (to.meta.requiresBanker && !authStore.hasRole('BANKER')) {

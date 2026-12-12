@@ -168,6 +168,8 @@ export interface ExhibitorReservation {
   boothsIncluded: number
   email: string
   paidAt: string | null
+  /** Granted by an admin: nothing is owed and nothing was paid. */
+  complimentary?: boolean
 }
 
 export interface AdminReservationPage {

@@ -101,6 +101,7 @@ import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/features/auth'
 import CountryCodePhoneInput from '@/shared/components/CountryCodePhoneInput.vue'
+import { joinPhone, normalizePhone } from '@/features/purchase/utils/phone'
 
 const router = useRouter()
 const route = useRoute()
@@ -130,13 +131,17 @@ const handleLogin = async () => {
   error.value = ''
 
   if (loginMode.value === 'phone') {
-    const number = (loginPhoneNumber.value || '').trim().replace(/\s/g, '')
-    if (!number) {
+    // 9…, 09…, 2519… and a pasted +2519… all become +2519…: the trunk zero is dropped, so
+    // nobody has to know whether to type it.
+    const phone =
+      (loginPhoneCountryCode.value === '+251' && normalizePhone(loginPhoneNumber.value)) ||
+      joinPhone(loginPhoneCountryCode.value, loginPhoneNumber.value)
+    if (!phone) {
       error.value = t('auth.enterPhoneNumber')
       loading.value = false
       return
     }
-    form.value.username = loginPhoneCountryCode.value + number
+    form.value.username = phone
   }
 
   try {

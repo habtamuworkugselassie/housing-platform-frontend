@@ -1,11 +1,15 @@
 <template>
-  <WorkspaceLayout active="profile">
+  <!-- Admins have no company workspace: their profile opens inside the admin portal, the
+       shell they came from, and everyone else's inside the company portal. -->
+  <component :is="authStore.isAdmin ? AdminLayout : WorkspaceLayout" v-bind="authStore.isAdmin ? {} : { active: 'profile' }">
     <div class="pb-6">
       <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
         <!-- Header -->
-        <div class="mb-8 border-b border-gray-200 pb-5">
-          <h1 class="text-3xl font-bold text-gray-900">{{ $t('common.profile') || 'My Profile' }}</h1>
-          <p class="mt-2 text-sm text-gray-500">
+        <!-- The header sits straight on the shell background, which is dark in the admin
+             portal's dark theme, so it takes the portal's own text colours there. -->
+        <div class="mb-8 border-b pb-5" :class="authStore.isAdmin ? 'border-admin-line/10' : 'border-gray-200'">
+          <h1 class="text-3xl font-bold" :class="authStore.isAdmin ? 'text-admin-fg' : 'text-gray-900'">{{ $t('common.profile') || 'My Profile' }}</h1>
+          <p class="mt-2 text-sm" :class="authStore.isAdmin ? 'text-admin-subtle' : 'text-gray-500'">
             Manage your personal information and preferences.
           </p>
         </div>
@@ -125,11 +129,12 @@
         </div>
       </div>
     </div>
-  </WorkspaceLayout>
+  </component>
 </template>
 
 <script setup>
 import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
+import AdminLayout from '@/features/admin/components/AdminLayout.vue'
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'

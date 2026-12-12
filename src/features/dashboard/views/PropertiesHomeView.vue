@@ -75,7 +75,7 @@
               </dl>
               <div class="mt-4 flex flex-wrap gap-2">
                 <router-link to="/agent/messages" class="btn btn-primary btn-sm"><span class="material-icons" aria-hidden="true">chat</span>{{ $t('workspace.items.messagesLabel') }}</router-link>
-                <router-link to="/dashboard/purchase-orders" class="btn btn-outline btn-sm"><span class="material-icons" aria-hidden="true">receipt_long</span>{{ $t('purchase.seller.dashboardLink') }}</router-link>
+                <router-link to="/seller/purchase-orders" class="btn btn-outline btn-sm"><span class="material-icons" aria-hidden="true">receipt_long</span>{{ $t('purchase.seller.dashboardLink') }}</router-link>
               </div>
             </section>
           </div>

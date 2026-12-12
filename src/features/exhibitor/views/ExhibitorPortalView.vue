@@ -37,22 +37,40 @@
         <p v-if="notice" class="rounded-xl bg-green-50 px-4 py-3 text-sm font-medium text-green-800" data-testid="notice">{{ notice }}</p>
         <p v-if="error" class="rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700" data-testid="error">{{ error }}</p>
 
+        <!-- Sponsorship the team granted (a separate record from a reserved package). Only the
+             current ones: a cancelled or rejected application is history, not status. -->
+        <section v-if="sponsorships.length" class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6" data-testid="sponsorships">
+          <h2 class="text-lg font-bold">{{ $t('exhibitor.sponsorshipTitle') }}</h2>
+          <div class="mt-3 grid gap-3 md:grid-cols-2">
+            <div v-for="s in sponsorships" :key="s.id" class="rounded-xl border border-gray-200 p-4">
+              <div class="flex items-start justify-between gap-2">
+                <p class="text-sm font-semibold">{{ s.sponsorshipName }}</p>
+                <span class="rounded-full px-2 py-0.5 text-[11px] font-bold" :class="s.status === 'APPROVED' ? 'bg-green-100 text-green-800' : 'bg-gold-400 text-primary-950'">{{ $t(`exhibitor.sponsorshipStatus.${s.status}`) }}</span>
+              </div>
+              <p v-if="s.startDate && s.endDate" class="mt-2 text-sm text-gray-600">{{ $t('exhibitor.sponsorshipPeriod', { from: day(s.startDate), to: day(s.endDate) }) }}</p>
+            </div>
+          </div>
+        </section>
+
         <!-- Reservations -->
         <section v-if="reservations.length" class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6" data-testid="reservations">
           <h2 class="text-lg font-bold">{{ $t('exhibitor.reservationsTitle') }}</h2>
           <div class="mt-3 grid gap-3 md:grid-cols-2">
-            <div v-for="r in reservations" :key="r.reference" class="rounded-xl border border-gray-200 p-4">
+            <div v-for="r in reservations" :key="r.reference" class="rounded-xl border border-gray-200 p-4" :class="r.status === 'CANCELLED' ? 'opacity-70' : ''" :data-testid="`reservation-${r.reference}`">
               <div class="flex items-start justify-between gap-2">
                 <div>
                   <p class="font-extrabold tracking-[0.1em] text-primary-900">{{ r.reference }}</p>
                   <p class="text-sm font-semibold">{{ r.packageName }}</p>
                   <p v-if="r.boothCodes.length" class="text-sm text-primary-800">{{ $t('booth.picked', { codes: r.boothCodes.join(', ') }) }}</p>
-                  <p v-else-if="r.boothsIncluded > 0" class="text-sm text-amber-700">{{ $t('exhibitor.boothsPending') }}</p>
+                  <p v-else-if="r.boothsIncluded > 0 && r.status !== 'CANCELLED'" class="text-sm text-amber-700">{{ $t('exhibitor.boothsPending') }}</p>
                 </div>
                 <span class="rounded-full px-2 py-0.5 text-[11px] font-bold" :class="statusCls(r.status)">{{ $t(`admin.reservations.status.${r.status}`) }}</span>
               </div>
-              <p class="mt-2 text-sm text-gray-600">{{ $t('exhibitor.paidOf', { paid: money(r.amountPaid), total: money(r.amount) }) }}</p>
-              <router-link :to="`/reserve/${r.reference}?email=${encodeURIComponent(r.email)}`" class="mt-2 inline-block text-sm font-semibold text-primary-700 hover:underline">{{ r.status === 'PAID' ? $t('exhibitor.viewReservation') : $t('exhibitor.payBalance') }}</router-link>
+              <!-- A package the team granted has no amount and no payments to show. -->
+              <p v-if="r.complimentary" class="mt-2 text-sm text-gray-600" data-testid="complimentary">{{ $t('exhibitor.complimentary') }}</p>
+              <p v-else class="mt-2 text-sm text-gray-600">{{ $t('exhibitor.paidOf', { paid: money(r.amountPaid), total: money(r.amount) }) }}</p>
+              <!-- A cancelled reservation has nothing left to pay or pick. -->
+              <router-link v-if="r.status !== 'CANCELLED'" :to="`/reserve/${r.reference}?email=${encodeURIComponent(r.email)}`" class="mt-2 inline-block text-sm font-semibold text-primary-700 hover:underline">{{ r.status === 'PAID' ? $t('exhibitor.viewReservation') : $t('exhibitor.payBalance') }}</router-link>
             </div>
           </div>
         </section>
@@ -145,6 +163,7 @@ const loading = ref(true)
 const busy = ref(false)
 const org = ref(null)
 const reservations = ref([])
+const sponsorships = ref([])
 const notice = ref('')
 const error = ref('')
 const form = ref(emptyForm())
@@ -202,9 +221,16 @@ async function load() {
   loading.value = true
   error.value = ''
   try {
-    const [o, rs] = await Promise.all([exhibitorApi.myOrganization(), reservationApi.mine().catch(() => [])])
+    const [o, rs, apps] = await Promise.all([
+      exhibitorApi.myOrganization(),
+      reservationApi.mine().catch(() => []),
+      // Not every portal user may read applications; the page works without them.
+      Promise.resolve().then(() => exhibitorApi.mySponsorships()).catch(() => [])
+    ])
     org.value = o
-    reservations.value = rs || []
+    // Open reservations first, cancelled ones last; newest first within each (server order).
+    reservations.value = [...(rs || [])].sort((a, b) => Number(a.status === 'CANCELLED') - Number(b.status === 'CANCELLED'))
+    sponsorships.value = (apps || []).filter((a) => a.status === 'APPROVED' || a.status === 'PENDING')
     if (o) fill(o)
   } catch (e) {
     error.value = e?.response?.data?.message || e?.message || t('exhibitor.loadFailed')
@@ -281,6 +307,10 @@ async function remove(item) {
   }
 }
 
+function day(v) {
+  const d = new Date(v)
+  return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
+}
 function money(v) {
   const n = Number(v)
   return Number.isNaN(n) ? '—' : n.toLocaleString(undefined, { maximumFractionDigits: 0 }) + ' ETB'

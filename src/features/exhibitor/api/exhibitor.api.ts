@@ -69,7 +69,20 @@ export const ORGANIZATION_TYPES = [
   'MEDIA_COMPANY'
 ]
 
+/** A sponsorship the team granted the organization, as opposed to a package it reserved. */
+export interface MySponsorship {
+  id: string
+  sponsorshipName: string | null
+  status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED'
+  startDate: string | null
+  endDate: string | null
+  isActive?: boolean | null
+}
+
 export const exhibitorApi = {
+  /** Every sponsorship application of the signed-in user's organization, current or not. */
+  mySponsorships: async (): Promise<MySponsorship[]> => (await api.get<MySponsorship[]>('/sponsorships/applications/my-organization')).data,
+
   /** Null when the signed-in user manages no organization. */
   async myOrganization(): Promise<MyOrganization | null> {
     try {

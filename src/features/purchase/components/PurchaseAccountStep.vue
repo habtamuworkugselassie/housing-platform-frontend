@@ -32,8 +32,11 @@
         <p v-if="attempted && registerErrors.fullName" class="mt-1 text-xs text-red-600">{{ $t(registerErrors.fullName) }}</p>
       </div>
       <div>
-        <label for="acc-phone" class="block text-sm font-medium text-gray-700">{{ $t('purchase.contact.phone') }} <span class="text-red-600" aria-hidden="true">*</span></label>
-        <CountryCodePhoneInput id="acc-phone" v-model:country-code="registerCountryCode" v-model:number="registerNational" variant="light" class="mt-1" required :invalid="Boolean(attempted && registerErrors.phone)" :placeholder="registerCountryCode === '+251' ? $t('purchase.contact.nationalPlaceholderEt') : $t('purchase.contact.phone')" :button-label="$t('purchase.contact.countryCode')" :search-placeholder="$t('purchase.contact.searchCountry')" :no-match-label="$t('purchase.contact.noCountryMatch', { query: '{query}' })" />
+        <!-- A phone number or an email: either one opens the account. Email is what a sign-in
+             code can always reach, so nobody is turned away for lack of a textable number. -->
+        <p class="mb-3 rounded-lg bg-primary-50 px-3 py-2 text-xs text-primary-900" data-testid="contact-rule">{{ $t('purchase.account.phoneOrEmail') }}</p>
+        <label for="acc-phone" class="block text-sm font-medium text-gray-700">{{ $t('purchase.contact.phone') }}</label>
+        <CountryCodePhoneInput id="acc-phone" v-model:country-code="registerCountryCode" v-model:number="registerNational" variant="light" class="mt-1" :invalid="Boolean(attempted && registerErrors.phone)" :placeholder="registerCountryCode === '+251' ? $t('purchase.contact.nationalPlaceholderEt') : $t('purchase.contact.phone')" :button-label="$t('purchase.contact.countryCode')" :search-placeholder="$t('purchase.contact.searchCountry')" :no-match-label="$t('purchase.contact.noCountryMatch', { query: '{query}' })" />
         <p class="mt-1 text-xs" :class="attempted && registerErrors.phone ? 'text-red-600' : 'text-gray-500'">
           <template v-if="attempted && registerErrors.phone">{{ $t(registerErrors.phone) }}</template>
           <template v-else-if="normalizedPhone">{{ $t('purchase.contact.phoneStoredAs', { phone: normalizedPhone }) }}</template>
@@ -41,9 +44,9 @@
         </p>
       </div>
       <div>
-        <label for="acc-email" class="block text-sm font-medium text-gray-700">{{ $t('purchase.contact.email') }} <span class="ml-1 text-xs font-normal text-gray-400">({{ $t('purchase.optional') }})</span></label>
+        <label for="acc-email" class="block text-sm font-medium text-gray-700">{{ $t('purchase.contact.email') }}</label>
         <input id="acc-email" v-model="register.email" type="email" autocomplete="email" class="mt-1 w-full rounded-xl border px-4 py-3 text-gray-900 shadow-sm focus:outline-none focus:ring-2 focus:ring-primary-400" :class="attempted && registerErrors.email ? 'border-red-400' : 'border-gray-300'" />
-        <p v-if="attempted && registerErrors.email" class="mt-1 text-xs text-red-600">{{ $t(registerErrors.email) }}</p>
+        <p class="mt-1 text-xs" :class="attempted && registerErrors.email ? 'text-red-600' : 'text-gray-500'">{{ attempted && registerErrors.email ? $t(registerErrors.email) : $t('purchase.account.emailHelp') }}</p>
       </div>
       <details class="rounded-xl border border-dashed border-gray-300 p-3 text-sm">
         <summary class="cursor-pointer font-medium text-gray-700">{{ $t('purchase.account.passwordOptional') }}</summary>
@@ -61,16 +64,24 @@
 
     <!-- Sign in with a WhatsApp code -->
     <form v-else class="space-y-4" novalidate @submit.prevent="codeSent ? confirmCode() : sendCode()">
-      <div>
+      <div v-if="loginBy === 'email'">
+        <label for="login-email" class="block text-sm font-medium text-gray-700">{{ $t('purchase.contact.email') }}</label>
+        <input id="login-email" v-model="login.email" type="email" autocomplete="email" :disabled="codeSent" class="mt-1 w-full rounded-xl border px-4 py-3 text-gray-900 shadow-sm focus:outline-none focus:ring-2 focus:ring-primary-400 disabled:bg-gray-50" :class="attempted && loginErrors.email ? 'border-red-400' : 'border-gray-300'" />
+        <p v-if="attempted && loginErrors.email" class="mt-1 text-xs text-red-600">{{ $t(loginErrors.email) }}</p>
+      </div>
+      <div v-else>
         <label for="login-phone" class="block text-sm font-medium text-gray-700">{{ $t('purchase.contact.phone') }}</label>
         <CountryCodePhoneInput id="login-phone" v-model:country-code="loginCountryCode" v-model:number="loginNational" variant="light" class="mt-1" :disabled="codeSent" :invalid="Boolean(attempted && loginErrors.phone)" :placeholder="loginCountryCode === '+251' ? $t('purchase.contact.nationalPlaceholderEt') : $t('purchase.contact.phone')" :button-label="$t('purchase.contact.countryCode')" :search-placeholder="$t('purchase.contact.searchCountry')" :no-match-label="$t('purchase.contact.noCountryMatch', { query: '{query}' })" />
         <p v-if="attempted && loginErrors.phone" class="mt-1 text-xs text-red-600">{{ $t(loginErrors.phone) }}</p>
       </div>
+      <button v-if="!codeSent" type="button" class="text-xs font-semibold text-primary-700 hover:underline" data-testid="login-by-toggle" @click="switchLoginBy(loginBy === 'email' ? 'phone' : 'email')">
+        {{ loginBy === 'email' ? $t('purchase.account.usePhoneInstead') : $t('purchase.account.useEmailInstead') }}
+      </button>
       <div v-if="codeSent">
         <label for="login-code" class="block text-sm font-medium text-gray-700">{{ $t('purchase.account.code') }}</label>
         <input id="login-code" v-model="login.code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" class="mt-1 w-full rounded-xl border px-4 py-3 text-center text-2xl tracking-[0.5em] text-gray-900 shadow-sm focus:outline-none focus:ring-2 focus:ring-primary-400" :class="attempted && loginErrors.code ? 'border-red-400' : 'border-gray-300'" />
-        <p class="mt-1 text-xs text-gray-500">{{ $t('purchase.account.codeHelp') }}</p>
-        <button type="button" class="mt-1 text-xs font-semibold text-primary-700 hover:underline" :disabled="busy" @click="codeSent = false; login.code = ''">{{ $t('purchase.account.changePhone') }}</button>
+        <p class="mt-1 text-xs text-gray-500">{{ loginBy === 'email' ? $t('purchase.account.codeHelpEmail') : $t('purchase.account.codeHelp') }}</p>
+        <button type="button" class="mt-1 text-xs font-semibold text-primary-700 hover:underline" :disabled="busy" @click="codeSent = false; login.code = ''">{{ loginBy === 'email' ? $t('purchase.account.changeEmail') : $t('purchase.account.changePhone') }}</button>
       </div>
       <p v-if="error" class="rounded-lg bg-red-50 p-3 text-sm text-red-700" role="alert">{{ error }}</p>
       <button type="submit" class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-primary-600 px-5 py-3 text-sm font-semibold text-white hover:bg-primary-700 disabled:opacity-60" :disabled="busy" :aria-busy="busy ? 'true' : 'false'">
@@ -99,8 +110,8 @@ import { useGoogleIdentity } from '../composables/useGoogleIdentity'
 
 /**
  * Step 0 of the wizard for visitors. Three doors, all ending in a signed-in BUYER:
- * Google (verified email), a quick sign-up (name + phone), or a WhatsApp code for an existing
- * phone. On success the parent receives what we learned so later steps are pre-filled.
+ * Google (verified email), a quick sign-up (name + a phone number or an email), or a sign-in
+ * code for an existing account, asked for by phone or by email. On success the parent receives what we learned so later steps are pre-filled.
  */
 export interface AccountDetails {
   fullName?: string
@@ -125,7 +136,9 @@ const error = ref<string | null>(null)
 const codeSent = ref(false)
 
 const register = reactive({ fullName: '', phone: '', email: '', password: '' })
-const login = reactive({ phone: '', code: '' })
+const login = reactive({ phone: '', email: '', code: '' })
+/** Which contact the returning buyer asks their code by. */
+const loginBy = ref<'phone' | 'email'>('phone')
 /** Country-code selector + national number for each form, kept in sync with the single string. */
 const { countryCode: registerCountryCode, national: registerNational } = usePhoneParts(toRef(register, 'phone'))
 const { countryCode: loginCountryCode, national: loginNational } = usePhoneParts(toRef(login, 'phone'))
@@ -136,9 +149,15 @@ const normalizedPhone = computed(() => normalizePhone(register.phone))
 const registerErrors = computed(() => {
   const errors: Record<string, string> = {}
   if (register.fullName.trim().length < 2) errors.fullName = 'purchase.account.errors.nameRequired'
-  if (!register.phone.trim()) errors.phone = 'purchase.errors.phoneRequired'
-  else if (!isValidPhone(register.phone)) errors.phone = 'purchase.errors.phoneInvalid'
-  if (register.email.trim() && !isValidEmail(register.email)) errors.email = 'validation.email'
+  const hasPhone = Boolean(register.phone.trim())
+  const hasEmail = Boolean(register.email.trim())
+  // One way to reach the buyer is enough; both boxes flag while there is neither.
+  if (!hasPhone && !hasEmail) {
+    errors.phone = 'purchase.account.errors.phoneOrEmailRequired'
+    errors.email = 'purchase.account.errors.phoneOrEmailRequired'
+  }
+  if (hasPhone && !isValidPhone(register.phone)) errors.phone = 'purchase.errors.phoneInvalid'
+  if (hasEmail && !isValidEmail(register.email)) errors.email = 'validation.email'
   if (register.password && !/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/.test(register.password)) {
     errors.password = 'purchase.account.errors.passwordWeak'
   }
@@ -146,7 +165,9 @@ const registerErrors = computed(() => {
 })
 const loginErrors = computed(() => {
   const errors: Record<string, string> = {}
-  if (!login.phone.trim()) errors.phone = 'purchase.errors.phoneRequired'
+  if (loginBy.value === 'email') {
+    if (!login.email.trim() || !isValidEmail(login.email)) errors.email = 'validation.email'
+  } else if (!login.phone.trim()) errors.phone = 'purchase.errors.phoneRequired'
   else if (!isValidPhone(login.phone)) errors.phone = 'purchase.errors.phoneInvalid'
   if (codeSent.value && !/^\d{6}$/.test(login.code.trim())) errors.code = 'purchase.account.errors.codeInvalid'
   return errors
@@ -155,9 +176,11 @@ const loginErrors = computed(() => {
 function fail(err: any, fallbackKey: string) {
   const message = err?.response?.data?.message
   error.value = typeof message === 'string' && message ? message : t(fallbackKey)
-  // A phone that already has an account: steer to the sign-in tab with the number kept.
+  // A phone or email that already has an account: steer to the sign-in tab with it kept.
   if (err?.response?.status === 409 && mode.value === 'register') {
     login.phone = register.phone
+    login.email = register.email.trim()
+    loginBy.value = register.phone.trim() ? 'phone' : 'email'
     mode.value = 'login'
   }
 }
@@ -173,7 +196,7 @@ async function submitRegister() {
   if (Object.keys(registerErrors.value).length) return
   busy.value = true
   try {
-    const phone = normalizePhone(register.phone)!
+    const phone = normalizePhone(register.phone) || undefined
     const auth = await authApi.quickRegister({
       fullName: register.fullName.trim(),
       phoneNumber: phone,
@@ -188,14 +211,25 @@ async function submitRegister() {
   }
 }
 
+/** What the code is asked by: the email as typed, or the phone in its stored form. */
+function loginContact(): string {
+  return loginBy.value === 'email' ? login.email.trim().toLowerCase() : normalizePhone(login.phone)!
+}
+
+function switchLoginBy(next: 'phone' | 'email') {
+  loginBy.value = next
+  error.value = null
+  attempted.value = false
+}
+
 async function sendCode() {
   attempted.value = true
   error.value = null
-  if (loginErrors.value.phone) return
+  if (loginErrors.value.phone || loginErrors.value.email) return
   busy.value = true
   try {
     await authApi.requestOtpLogin(
-      normalizePhone(login.phone)!,
+      loginContact(),
       String(locale.value || 'en').toLowerCase().startsWith('am') ? 'am' : 'en'
     )
     codeSent.value = true
@@ -213,8 +247,9 @@ async function confirmCode() {
   if (Object.keys(loginErrors.value).length) return
   busy.value = true
   try {
-    const phone = normalizePhone(login.phone)!
-    const auth = await authApi.confirmOtpLogin(phone, login.code.trim())
+    const byEmail = loginBy.value === 'email'
+    const phone = byEmail ? undefined : normalizePhone(login.phone)!
+    const auth = await authApi.confirmOtpLogin(loginContact(), login.code.trim())
     finish(auth, { phone, email: auth.email || undefined, fullName: [auth.firstName, auth.lastName].filter(Boolean).join(' ') || undefined })
   } catch (err) {
     fail(err, 'purchase.account.errors.codeInvalid')
@@ -250,6 +285,6 @@ function switchMode(next: 'register' | 'login') {
   attempted.value = false
 }
 
-defineExpose({ mode, registerErrors, loginErrors })
+defineExpose({ mode, loginBy, registerErrors, loginErrors })
 void te
 </script>

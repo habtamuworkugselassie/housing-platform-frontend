@@ -2,6 +2,7 @@
   <WorkspaceLayout active="orders">
     <div class="space-y-5">
       <WorkspaceNav active="orders" :title="$t('seller.nav.orders')" />
+      <SellerOrderTabs active="market" />
       <div v-if="stats" class="grid grid-cols-2 gap-3 sm:grid-cols-5" data-testid="stats">
         <button v-for="s in statCards" :key="s.key" type="button" class="rounded-2xl border bg-white p-4 text-left" :class="filter === s.key ? 'border-primary-400' : 'border-gray-200'" @click="filter = filter === s.key ? null : s.key">
           <p class="text-2xl font-extrabold text-primary-800">{{ s.value }}</p>
@@ -70,6 +71,7 @@ import { sellerOrderApi, money } from '../api/market.api'
 import OrderStatusBadge from '../components/OrderStatusBadge.vue'
 import WorkspaceNav from '@/features/workspace/components/WorkspaceNav.vue'
 import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
+import SellerOrderTabs from '@/features/purchase/components/SellerOrderTabs.vue'
 
 const { t, locale } = useI18n()
 const rows = ref([])

@@ -87,7 +87,7 @@
               Buyer messages
             </router-link>
             <router-link
-              to="/dashboard/purchase-orders"
+              to="/seller/purchase-orders"
               class="mdc-button mdc-button--outlined mt-5 ml-2 inline-flex items-center"
             >
               <span class="material-icons mr-2" style="font-size: 18px;">receipt_long</span>

@@ -8,7 +8,7 @@ import { reservationApi } from '@/features/reservation/api/reservation.api'
 
 vi.mock('../api/exhibitor.api', async (orig) => {
   const actual = await orig<typeof import('../api/exhibitor.api')>()
-  return { ...actual, exhibitorApi: { myOrganization: vi.fn(), updateProfile: vi.fn(), upload: vi.fn(), remove: vi.fn(), pendingMedia: vi.fn(), review: vi.fn() } }
+  return { ...actual, exhibitorApi: { myOrganization: vi.fn(), mySponsorships: vi.fn(), updateProfile: vi.fn(), upload: vi.fn(), remove: vi.fn(), pendingMedia: vi.fn(), review: vi.fn() } }
 })
 vi.mock('@/features/reservation/api/reservation.api', async (orig) => {
   const actual = await orig<typeof import('@/features/reservation/api/reservation.api')>()
@@ -49,6 +49,45 @@ describe('ExhibitorPortalView', () => {
     expect(w.find('[data-testid="media-m1"] [data-testid="review-chip"]').text()).toBe('exhibitor.review.PENDING')
     expect(w.find('[data-testid="media-m2"]').text()).toContain('Too blurry')
     expect((w.find('[data-testid="description"]').element as HTMLTextAreaElement).value).toBe('Steel for builders')
+  })
+
+  it('shows the current sponsorship and offers nothing to pay on a cancelled reservation', async () => {
+    vi.mocked(exhibitorApi.myOrganization).mockResolvedValue(org() as any)
+    vi.mocked(reservationApi.mine).mockResolvedValue([
+      { reference: 'RSV-OLD001', packageName: 'Exclusive Sponsor', packageType: 'EXCLUSIVE', amount: 5000000, amountPaid: 0, currency: 'ETB', status: 'CANCELLED', boothCodes: [], boothsIncluded: 6, email: 'hana@abay.et', paidAt: null },
+      { reference: 'RSV-NEW002', packageName: 'Tier 3 · Silver', packageType: 'SILVER', amount: 450000, amountPaid: 0, currency: 'ETB', status: 'SIGNED', boothCodes: [], boothsIncluded: 1, email: 'hana@abay.et', paidAt: null }
+    ])
+    vi.mocked(exhibitorApi.mySponsorships).mockResolvedValue([
+      { id: 'a1', sponsorshipName: 'Exclusive Sponsor', status: 'CANCELLED', startDate: '2026-12-01T00:00:00', endDate: '2026-12-31T23:59:59' },
+      { id: 'a2', sponsorshipName: 'Exclusive Sponsor', status: 'APPROVED', startDate: '2026-12-07T00:00:00', endDate: '2027-01-31T23:59:59' }
+    ] as any)
+    const w = mountView()
+    await flushPromises()
+
+    const current = w.find('[data-testid="sponsorships"]')
+    expect(current.text()).toContain('exhibitor.sponsorshipStatus.APPROVED')
+    expect(current.findAll('.rounded-xl')).toHaveLength(1) // the cancelled application is not listed
+
+    const cards = w.findAll('[data-testid^="reservation-RSV-"]')
+    expect(cards.map((c) => c.attributes('data-testid'))).toEqual(['reservation-RSV-NEW002', 'reservation-RSV-OLD001'])
+    const cancelled = w.find('[data-testid="reservation-RSV-OLD001"]')
+    expect(cancelled.find('a').exists()).toBe(false)
+    expect(cancelled.text()).not.toContain('exhibitor.boothsPending')
+    expect(w.find('[data-testid="reservation-RSV-NEW002"] a').exists()).toBe(true)
+  })
+
+  it('shows a package the team granted as complimentary, with no payment line', async () => {
+    vi.mocked(exhibitorApi.myOrganization).mockResolvedValue(org() as any)
+    vi.mocked(reservationApi.mine).mockResolvedValue([
+      { reference: 'RSV-FREE01', packageName: 'Exclusive Sponsor', packageType: 'EXCLUSIVE', amount: 0, amountPaid: 0, currency: 'ETB', status: 'PAID', boothCodes: [], boothsIncluded: 6, email: 'hana@abay.et', paidAt: null, complimentary: true }
+    ] as any)
+    const w = mountView()
+    await flushPromises()
+    const card = w.find('[data-testid="reservation-RSV-FREE01"]')
+    expect(card.find('[data-testid="complimentary"]').text()).toBe('exhibitor.complimentary')
+    expect(card.text()).not.toContain('exhibitor.paidOf')
+    expect(card.text()).toContain('exhibitor.boothsPending')
+    expect(card.find('a').exists()).toBe(true)
   })
 
   it('saves the profile with the phone wrapped the way the API expects', async () => {

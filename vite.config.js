@@ -1,7 +1,13 @@
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import path from 'path'
 import prerenderMarketingPages from './vite/prerender.js'
+
+// Optional, dev server only: where to fetch uploaded files (logos, photos) from. Set
+// DEV_UPLOADS_ORIGIN in .env.development.local when the local backend runs against a copy of
+// production data, whose files live on the production server and not in the local uploads
+// folder. Unset, uploads come from the local backend like every other /api call.
+const devUploadsOrigin = loadEnv('development', process.cwd(), '').DEV_UPLOADS_ORIGIN
 
 export default defineConfig({
   define: {
@@ -29,6 +35,10 @@ export default defineConfig({
   server: {
     port: 3000,
     proxy: {
+      // Listed before '/api': the first matching prefix wins.
+      ...(devUploadsOrigin
+        ? { '/api/v1/uploads': { target: devUploadsOrigin, changeOrigin: true } }
+        : {}),
       '/api': {
         target: 'http://localhost:8080',
         changeOrigin: true

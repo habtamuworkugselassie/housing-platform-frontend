@@ -1,10 +1,13 @@
 <template>
-  <WorkspaceLayout active="purchases">
+  <!-- One page for both sides of the order. The seller (and an admin) gets the seller's
+       framing: its own sidebar entry, a way back to the orders it received, status text
+       written for it and the buyer's details; the buyer keeps "My purchase orders". -->
+  <WorkspaceLayout :active="sellerView ? 'purchaseOrdersReceived' : 'purchases'">
     <div class="min-h-screen bg-gray-50 py-8">
       <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-        <router-link to="/purchase-orders" class="mb-4 inline-flex items-center gap-1 text-sm font-medium text-gray-600 hover:text-primary-700">
+        <router-link :to="backTo.path" class="mb-4 inline-flex items-center gap-1 text-sm font-medium text-gray-600 hover:text-primary-700" data-testid="back-link">
           <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" /></svg>
-          {{ $t('purchase.myOrders') }}
+          {{ backTo.label }}
         </router-link>
 
         <div v-if="loading" class="py-20 text-center">
@@ -43,7 +46,8 @@
                     </span>
                   </div>
                 </div>
-                <p class="mt-4 text-sm text-gray-700">{{ $t(`purchase.statusHelp.${order.status}`) }}</p>
+                <p class="mt-4 text-sm text-gray-700" data-testid="status-help">{{ $t(`${sellerView ? 'purchase.seller.statusHelp' : 'purchase.statusHelp'}.${order.status}`) }}</p>
+                <p v-if="sellerView" class="mt-1 text-xs text-gray-500">{{ $t('purchase.seller.placed', { date: formatDate(order.createdAt) }) }}</p>
                 <p v-if="order.expiresAt && order.status === 'PENDING_SELLER_REVIEW'" class="mt-1 text-xs text-gray-500">{{ $t('purchase.expiresOn', { date: formatDate(order.expiresAt) }) }}</p>
               </section>
 
@@ -188,7 +192,19 @@
                 <p class="text-xs text-gray-500">{{ order.property.realEstateCompanyName }}</p>
                 <router-link :to="`/properties/${order.property.id}`" class="mt-3 inline-block text-sm font-semibold text-primary-700 hover:underline">{{ $t('purchase.viewProperty') }}</router-link>
               </div>
-              <div class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+              <!-- The seller needs to know who is buying and how to reach them. -->
+              <div v-if="sellerView" class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm" data-testid="buyer-card">
+                <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">{{ $t('purchase.seller.buyer') }}</p>
+                <p class="mt-2 text-base font-bold text-gray-900">{{ order.buyer.fullName || '—' }}</p>
+                <a :href="`tel:${order.buyer.contactPhone}`" class="mt-1 block text-sm font-semibold text-primary-700 hover:underline">{{ order.buyer.contactPhone }}</a>
+                <a v-if="order.buyer.contactEmail" :href="`mailto:${order.buyer.contactEmail}`" class="block break-all text-sm text-primary-700 hover:underline">{{ order.buyer.contactEmail }}</a>
+                <p v-else class="text-sm text-gray-500">{{ $t('purchase.review.noEmail') }}</p>
+                <template v-if="order.buyerMessage">
+                  <p class="mt-4 text-xs font-semibold uppercase tracking-wide text-gray-500">{{ $t('purchase.seller.message') }}</p>
+                  <p class="mt-1 whitespace-pre-line text-sm text-gray-700">{{ order.buyerMessage }}</p>
+                </template>
+              </div>
+              <div v-else class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
                 <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">{{ $t('purchase.review.contact') }}</p>
                 <p class="mt-2 text-sm font-semibold text-gray-900">{{ order.buyer.contactPhone }}</p>
                 <p class="text-sm text-gray-600">{{ order.buyer.contactEmail || $t('purchase.review.noEmail') }}</p>
@@ -343,7 +359,29 @@ async function checkDeposit() {
 const OPEN = new Set(['PENDING_SELLER_REVIEW', 'AWAITING_FINANCING', 'FINANCING_APPROVED', 'FINANCING_PARTIALLY_APPROVED', 'FINANCING_REJECTED', 'AWAITING_PAYMENT'])
 const canCancel = computed(() => isBuyer.value && order.value !== null && OPEN.has(order.value.status))
 /** Realtors and agents see accept / reject / complete here, and platform admins may act on the seller's behalf; the backend checks both. */
-const isSeller = computed(() => !!order.value && !isBuyer.value && (auth.hasRole('REALTOR') || auth.isAdmin))
+/**
+ * The seller is the company the ordered property belongs to, whatever kind of company it is.
+ * Older responses carry no company id; then the role that lists properties decides, as before.
+ */
+const isSeller = computed(() => {
+  if (!order.value || isBuyer.value) return false
+  if (auth.isAdmin) return true
+  const sellerCompany = order.value.property?.realEstateCompanyId
+  const mine = auth.user?.organizationId
+  if (sellerCompany && mine) return sellerCompany === mine
+  return auth.hasRole('REALTOR')
+})
+/**
+ * Whose page this is. Decided by the order once it is loaded; until then by the address, so a
+ * seller arriving from the orders it received never sees the buyer's menu flash by.
+ */
+const sellerView = computed(() => (order.value ? isSeller.value : route.name === 'SellerPurchaseOrderDetails'))
+const backTo = computed(() => {
+  if (!sellerView.value) return { path: '/purchase-orders', label: t('purchase.myOrders') }
+  // An admin has no "received" list of its own; it came from the admin order list.
+  if (auth.isAdmin) return { path: '/admin/purchase-orders', label: t('purchase.seller.backToAll') }
+  return { path: '/seller/purchase-orders', label: t('purchase.seller.title') }
+})
 
 function translate(message: string | null) {
   if (!message) return ''

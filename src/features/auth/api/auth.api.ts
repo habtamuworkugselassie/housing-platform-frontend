@@ -56,6 +56,7 @@ export const authApi = {
    * Send a sign-in code for a phone number. The backend texts it (Brevo SMS) and emails it to the
    * address on the account, using whichever channels are configured.
    */
+  // `phoneNumber` is the account's phone number or its email address; the API field keeps its name.
   requestOtpLogin: async (phoneNumber: string, lang?: 'en' | 'am'): Promise<void> => {
     await api.post('/auth/login/otp/send', lang ? { phoneNumber, lang } : { phoneNumber })
   },
@@ -63,6 +64,7 @@ export const authApi = {
   /**
    * Exchange a sign-in code for tokens.
    */
+  // `phoneNumber` is the account's phone number or its email address; the API field keeps its name.
   confirmOtpLogin: async (phoneNumber: string, code: string): Promise<AuthResponse> => {
     const response = await api.post<AuthResponse>('/auth/login/otp/confirm', { phoneNumber, code })
     return response.data
