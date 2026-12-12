@@ -87,6 +87,10 @@ export interface MarketListing {
   minOrderQty: number | null
   stockQty: number | null
   leadTimeDays: number | null
+  /** Flat charge per order; 0 is free delivery, null is quoted per order. */
+  deliveryFee?: number | null
+  /** Days in transit after dispatch. */
+  deliveryDays?: number | null
   deliveryAreas: string[]
   serviceArea: string | null
   brand: string | null
@@ -135,6 +139,8 @@ export interface ListingRequest {
   minOrderQty?: number | null
   stockQty?: number | null
   leadTimeDays?: number | null
+  deliveryFee?: number | null
+  deliveryDays?: number | null
   deliveryAreas?: string[]
   serviceArea?: string
   brand?: string

@@ -146,6 +146,18 @@
                 <span class="text-xs font-semibold uppercase tracking-wide text-gray-500">{{ $t('seller.leadTimeDays') }}</span>
                 <input v-model.number="form.leadTimeDays" type="number" min="0" class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5" />
               </label>
+              <!-- Optional. Left empty, delivery stays "quoted per order" and the product page
+                   publishes no shipping rate or transit time. -->
+              <label v-if="!isService" class="block">
+                <span class="text-xs font-semibold uppercase tracking-wide text-gray-500">{{ $t('seller.deliveryFee') }}</span>
+                <input v-model.number="form.deliveryFee" type="number" min="0" step="0.01" data-testid="delivery-fee" class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5" />
+                <span class="mt-1 block text-xs text-gray-500">{{ $t('seller.deliveryFeeHint') }}</span>
+              </label>
+              <label v-if="!isService" class="block">
+                <span class="text-xs font-semibold uppercase tracking-wide text-gray-500">{{ $t('seller.deliveryDays') }}</span>
+                <input v-model.number="form.deliveryDays" type="number" min="0" step="1" data-testid="delivery-days" class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5" />
+                <span class="mt-1 block text-xs text-gray-500">{{ $t('seller.deliveryDaysHint') }}</span>
+              </label>
               <label v-if="!isService" class="block sm:col-span-3">
                 <span class="text-xs font-semibold uppercase tracking-wide text-gray-500">{{ $t('seller.deliveryAreas') }}</span>
                 <input v-model.trim="deliveryAreasText" :placeholder="$t('seller.deliveryAreasHint')" class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5" />
@@ -281,6 +293,8 @@ const form = reactive({
   stockQty: null,
   minOrderQty: null,
   leadTimeDays: null,
+  deliveryFee: null,
+  deliveryDays: null,
   serviceArea: '',
   scopeOfWork: '',
   deliverables: '',
@@ -345,6 +359,9 @@ function payload(publish) {
     stockQty: isService.value ? null : form.stockQty,
     minOrderQty: isService.value ? null : form.minOrderQty,
     leadTimeDays: form.leadTimeDays,
+    // v-model.number yields '' for a cleared input; the API wants a number or nothing.
+    deliveryFee: isService.value || typeof form.deliveryFee !== 'number' ? null : form.deliveryFee,
+    deliveryDays: isService.value || typeof form.deliveryDays !== 'number' ? null : form.deliveryDays,
     deliveryAreas: isService.value ? [] : deliveryAreasText.value.split(',').map((s) => s.trim()).filter(Boolean),
     serviceArea: isService.value ? form.serviceArea : '',
     scopeOfWork: isService.value ? form.scopeOfWork : '',
@@ -445,6 +462,8 @@ function fill(l) {
     stockQty: l.stockQty,
     minOrderQty: l.minOrderQty,
     leadTimeDays: l.leadTimeDays,
+    deliveryFee: l.deliveryFee ?? null,
+    deliveryDays: l.deliveryDays ?? null,
     serviceArea: l.serviceArea || '',
     scopeOfWork: l.scopeOfWork || '',
     deliverables: l.deliverables || '',

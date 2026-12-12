@@ -91,6 +91,8 @@
                   <p v-if="listing.kind === 'PRODUCT'"><strong>{{ $t('market.deliveryAreas') }}:</strong> {{ listing.deliveryAreas.length ? listing.deliveryAreas.join(', ') : $t('market.deliveryAsk') }}</p>
                   <p v-else><strong>{{ $t('market.serviceArea') }}:</strong> {{ listing.serviceArea || $t('market.deliveryAsk') }}</p>
                   <p v-if="listing.leadTimeDays != null"><strong>{{ $t('market.leadTime') }}:</strong> {{ $t('market.leadDays', { n: listing.leadTimeDays }) }}</p>
+                  <p v-if="listing.kind === 'PRODUCT' && listing.deliveryFee != null" data-testid="delivery-fee-line"><strong>{{ $t('market.deliveryFee') }}:</strong> {{ Number(listing.deliveryFee) === 0 ? $t('market.deliveryFree') : `${Number(listing.deliveryFee).toLocaleString()} ${listing.currency}` }}</p>
+                  <p v-if="listing.kind === 'PRODUCT' && listing.deliveryDays != null" data-testid="delivery-days-line"><strong>{{ $t('market.deliveryTime') }}:</strong> {{ $t('market.deliveryUpTo', { n: listing.deliveryDays }) }}</p>
                   <p v-if="listing.kind === 'PRODUCT' && listing.returnPolicy" data-testid="return-line"><strong>{{ $t('market.returns') }}:</strong> {{ returnText }}</p>
                   <p v-if="listing.kind === 'PRODUCT' && listing.returnPolicy?.notes" class="text-gray-500">{{ listing.returnPolicy.notes }}</p>
                   <p v-if="listing.minOrderQty"><strong>{{ $t('market.minOrder') }}:</strong> {{ listing.minOrderQty }} {{ listing.unit }}</p>
@@ -320,11 +322,17 @@ function productOfferExtras(l) {
       ? { '@type': 'MerchantReturnPolicy', applicableCountry: 'ET', returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow', merchantReturnDays: rp.windowDays, returnFees: rp.fees === 'FREE' ? 'https://schema.org/FreeReturn' : 'https://schema.org/ReturnShippingFees' }
       : { '@type': 'MerchantReturnPolicy', applicableCountry: 'ET', returnPolicyCategory: 'https://schema.org/MerchantReturnNotPermitted' }
   }
-  if (l.deliveryAreas?.length || l.leadTimeDays != null) {
+  // A rate and a transit time are published only when the seller stated them; otherwise
+  // delivery is quoted per order and the markup says nothing about it.
+  const days = (max) => ({ '@type': 'QuantitativeValue', minValue: 0, maxValue: max, unitCode: 'DAY' })
+  if (l.deliveryAreas?.length || l.leadTimeDays != null || l.deliveryFee != null || l.deliveryDays != null) {
     out.shippingDetails = {
       '@type': 'OfferShippingDetails',
+      ...(l.deliveryFee != null ? { shippingRate: { '@type': 'MonetaryAmount', value: String(Number(l.deliveryFee)), currency: l.currency } } : {}),
       shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'ET' },
-      ...(l.leadTimeDays != null ? { deliveryTime: { '@type': 'ShippingDeliveryTime', handlingTime: { '@type': 'QuantitativeValue', minValue: 0, maxValue: l.leadTimeDays, unitCode: 'DAY' } } } : {})
+      ...(l.leadTimeDays != null || l.deliveryDays != null
+        ? { deliveryTime: { '@type': 'ShippingDeliveryTime', ...(l.leadTimeDays != null ? { handlingTime: days(l.leadTimeDays) } : {}), ...(l.deliveryDays != null ? { transitTime: days(l.deliveryDays) } : {}) } }
+        : {})
     }
   }
   return out
