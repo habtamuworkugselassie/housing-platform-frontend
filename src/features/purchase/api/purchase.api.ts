@@ -194,6 +194,13 @@ export const purchaseApi = {
   recordBalancePayment: async (orderId: string, input: { amount: number; reference: string; paidOn?: string | null; note?: string; purpose?: BalancePurpose }): Promise<PurchaseBalanceResponse> =>
     (await api.post<PurchaseBalanceResponse>(`/purchase-orders/${orderId}/balance/payments`, input)).data,
 
+  /** Admin: the least a reservation deposit may be; 0 = no minimum, the percentage alone. */
+  getDepositMinimum: async (): Promise<{ minEtb: number; minUsd: number }> =>
+    (await api.get<{ minEtb: number; minUsd: number }>('/admin/purchase-settings/deposit-minimum')).data,
+
+  setDepositMinimum: async (minimum: { minEtb: number | null; minUsd: number | null }): Promise<{ minEtb: number; minUsd: number }> =>
+    (await api.put<{ minEtb: number; minUsd: number }>('/admin/purchase-settings/deposit-minimum', minimum)).data,
+
   /** Admin: the most one online (Chapa) payment may be; null = no limit. */
   getOnlineLimits: async (): Promise<{ maxEtb: number | null; maxUsd: number | null }> =>
     (await api.get<{ maxEtb: number | null; maxUsd: number | null }>('/admin/purchase-settings/online-limits')).data,

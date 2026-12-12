@@ -7,6 +7,7 @@
       </div>
 
       <AdminFeeRatesCard />
+      <AdminDepositMinimumCard />
       <AdminOnlineLimitsCard />
       <AdminUsdRateCard />
       <AdminBankAccountCard />
@@ -182,6 +183,7 @@ import AdminLayout from '../components/AdminLayout.vue'
 import AdminUsdRateCard from '../components/AdminUsdRateCard.vue'
 import AdminFeeRatesCard from '../components/AdminFeeRatesCard.vue'
 import AdminOnlineLimitsCard from '../components/AdminOnlineLimitsCard.vue'
+import AdminDepositMinimumCard from '../components/AdminDepositMinimumCard.vue'
 import AdminBankAccountCard from '../components/AdminBankAccountCard.vue'
 import { formatPrice } from '@/shared/utils'
 import type { PaginatedResponse } from '@/shared/types'
