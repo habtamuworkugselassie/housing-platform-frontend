@@ -6,10 +6,16 @@ import { purchaseApi } from '../api/purchase.api'
 
 vi.mock('../api/purchase.api', () => ({ purchaseApi: { getById: vi.fn(), cancel: vi.fn(), getAgreement: vi.fn(), signAgreement: vi.fn() } }))
 vi.mock('@/features/property/api/documents.api', () => ({ documentsApi: { forOrder: vi.fn().mockResolvedValue([]) } }))
-vi.mock('../composables/useDepositCheckout', () => ({
-  isDepositReturn: () => false,
-  useDepositCheckout: () => ({ starting: { value: false }, error: { value: null }, start: vi.fn(), verify: vi.fn(), resume: vi.fn() })
-}))
+const { depositConfirm, depositOutcome } = vi.hoisted(() => ({ depositConfirm: vi.fn(), depositOutcome: { value: null as string | null } }))
+vi.mock('../composables/useDepositCheckout', async () => {
+  const { ref } = await import('vue')
+  const outcome = ref<string | null>(null)
+  Object.defineProperty(depositOutcome, 'value', { get: () => outcome.value, set: (v) => (outcome.value = v) })
+  return {
+    isDepositReturn: (q: Record<string, string>) => q.deposit === 'return',
+    useDepositCheckout: () => ({ starting: ref(false), confirming: ref(false), busy: ref(false), error: ref(null), outcome, pay: vi.fn(), confirmOnReturn: depositConfirm })
+  }
+})
 
 const auth = { user: { id: 'seller-1' }, isAdmin: false, hasRole: (r: string) => r === 'REALTOR' }
 vi.mock('@/features/auth', () => ({ useAuthStore: () => auth }))
@@ -126,6 +132,29 @@ describe('PurchaseOrderDetailsView', () => {
     const other = mountView()
     await flushPromises()
     expect(other.find('[data-testid="seller-actions"]').exists()).toBe(false)
+  })
+
+  it('confirms a deposit once when the buyer returns from the payment page, without reloading in a loop', async () => {
+    auth.user = { id: 'buyer-1' }
+    auth.hasRole = (r: string) => r === 'BUYER'
+    route.name = 'PurchaseOrderDetails'
+    route.query = { deposit: 'return' }
+    const deposit = { id: 'd1', amount: 1200, currency: 'ETB', status: 'PAID', methods: [] }
+    vi.mocked(purchaseApi.getById).mockResolvedValue(order({ deposit: { ...deposit, status: 'PENDING' } }) as any)
+    depositConfirm.mockReset()
+    depositConfirm.mockImplementation(async () => {
+      depositOutcome.value = 'paid'
+      return deposit
+    })
+    const w = mountView()
+    await flushPromises()
+    await flushPromises()
+
+    expect(depositConfirm).toHaveBeenCalledTimes(1)
+    // One load to show the order, one quiet refresh after the payment is confirmed. No more.
+    expect(purchaseApi.getById).toHaveBeenCalledTimes(2)
+    expect(w.text()).toContain('purchase.deposit.outcome.paid')
+    route.query = {}
   })
 
   it('sends an admin back to the admin order list', async () => {

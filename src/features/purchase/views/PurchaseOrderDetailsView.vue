@@ -402,8 +402,16 @@ function agreementClass(status: AgreementStatus) {
       : 'bg-amber-100 text-amber-800'
 }
 
-async function load() {
-  loading.value = true
+/**
+ * Back from the payment provider, the result is confirmed exactly once per visit. The address
+ * keeps its `?deposit=return` afterwards, so without this the page confirmed, reloaded, saw the
+ * marker again and confirmed again without end, blinking between the spinner and the order.
+ */
+let depositReturnHandled = false
+
+/** `quiet` refreshes the order in place, without swapping the page for the loading spinner. */
+async function load(quiet = false) {
+  if (!quiet) loading.value = true
   error.value = null
   try {
     order.value = await purchaseApi.getById(String(route.params.id))
@@ -418,10 +426,12 @@ async function load() {
   } finally {
     loading.value = false
   }
-  // Back from the payment provider: confirm the result and refresh the deposit block.
-  if (order.value?.deposit && isDepositReturn(route.query)) {
+  // Back from the payment provider: confirm the result once, then refresh what the payment
+  // changed (order status, agreements, balance) without blanking the page.
+  if (order.value?.deposit && isDepositReturn(route.query) && !depositReturnHandled) {
+    depositReturnHandled = true
     await checkDeposit()
-    if (depositOutcome.value === 'paid') await load()
+    if (depositOutcome.value === 'paid') await load(true)
   }
 }
 
@@ -484,8 +494,11 @@ async function signActive() {
   }
 }
 
-watch(() => route.params.id, load)
-onMounted(load)
+watch(() => route.params.id, () => {
+  depositReturnHandled = false
+  load()
+})
+onMounted(() => load())
 </script>
 
 <style scoped>
