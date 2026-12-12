@@ -23,27 +23,27 @@
           
           <router-link
             to="/"
-            class="flex items-center gap-2 px-2 py-2 text-lg sm:text-xl font-bold text-white hover:text-primary-400"
+            class="flex shrink-0 items-center gap-2 px-2 py-2 text-lg sm:text-xl font-bold text-white hover:text-primary-400"
           >
             <img
               src="/images/branding/ethio-build-connect-wordmark.png"
               alt=""
               width="65"
               height="40"
-              class="h-9 w-auto sm:h-10 object-contain shrink-0"
+              class="h-9 w-auto max-w-none sm:h-10 object-contain shrink-0"
             />
             <span class="sr-only">{{ $t('common.appName') }}</span>
           </router-link>
           
           <!-- Marketplace dropdown (fluid, hover + click) -->
           <div
-            class="hidden lg:ml-6 lg:flex relative"
+            class="hidden lg:ml-2 lg:flex xl:ml-4 relative"
             @mouseenter="marketplaceDropdownOpen = true"
             @mouseleave="marketplaceDropdownOpen = false"
           >
             <button
               type="button"
-              class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-all duration-200"
+              class="inline-flex items-center gap-1.5 whitespace-nowrap px-2 py-2 xl:px-3 rounded-lg text-sm font-medium transition-all duration-200"
               :class="marketplaceDropdownOpen ? 'text-black bg-violet-950/10' : 'text-gray-300 hover:text-primary-400 hover:bg-white/5'"
               :aria-expanded="marketplaceDropdownOpen"
               aria-haspopup="true"
@@ -88,13 +88,13 @@
 
           <!-- Directory dropdown -->
           <div
-            class="hidden lg:ml-6 lg:flex relative"
+            class="hidden lg:ml-2 lg:flex xl:ml-4 relative"
             @mouseenter="directoryDropdownOpen = true"
             @mouseleave="directoryDropdownOpen = false"
           >
             <button
               type="button"
-              class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-all duration-200"
+              class="inline-flex items-center gap-1.5 whitespace-nowrap px-2 py-2 xl:px-3 rounded-lg text-sm font-medium transition-all duration-200"
               :class="directoryDropdownOpen ? 'text-black bg-violet-950/10' : 'text-gray-300 hover:text-primary-400 hover:bg-white/5'"
               :aria-expanded="directoryDropdownOpen"
               aria-haspopup="true"
@@ -137,10 +137,13 @@
             </Transition>
           </div>
 
-          <div class="hidden lg:ml-6 lg:flex lg:items-center lg:space-x-6">
+          <!-- Nothing in the bar may wrap or shrink: a two-line label or a squeezed logo is what
+               an over-full bar used to look like. The two landing-page anchors are the first
+               to go when it is tight (lg), and come back at xl. -->
+          <div class="hidden whitespace-nowrap lg:ml-3 lg:flex lg:items-center lg:gap-4 xl:ml-5 xl:gap-5">
             <template v-if="isExhibitionPage">
-              <router-link to="/#show-features" class="inline-flex items-center px-1 pt-1 text-sm font-medium text-gray-300 hover:text-primary-400">{{ $t('nav.showFeatures') }}</router-link>
-              <router-link to="/#who-attends" class="inline-flex items-center px-1 pt-1 text-sm font-medium text-gray-300 hover:text-primary-400">{{ $t('nav.whoAttends') }}</router-link>
+              <router-link to="/#show-features" class="hidden xl:inline-flex items-center px-1 pt-1 text-sm font-medium text-gray-300 hover:text-primary-400">{{ $t('nav.showFeatures') }}</router-link>
+              <router-link to="/#who-attends" class="hidden xl:inline-flex items-center px-1 pt-1 text-sm font-medium text-gray-300 hover:text-primary-400">{{ $t('nav.whoAttends') }}</router-link>
             </template>
             <!-- Live is a site-wide entry point, not exhibition-landing-only, so viewers can
                  always find an in-progress stream from any page. -->
@@ -165,9 +168,9 @@
           {{ $t('nav.getAppShort') }}
         </a>
 
-        <div class="flex items-center space-x-2 sm:space-x-4">
+        <div class="flex shrink-0 items-center space-x-2 sm:space-x-3">
           <!-- Desktop Navigation -->
-          <div class="hidden lg:flex items-center space-x-4">
+          <div class="hidden whitespace-nowrap lg:flex items-center space-x-2 xl:space-x-3">
             <template v-if="authStore.isAuthenticated">
               <router-link
                 v-if="authStore.isAdmin"
@@ -200,8 +203,10 @@
                 {{ $t('nav.dashboard') }}
               </router-link>
               
-              <div class="flex items-center gap-2 pl-4 border-l border-white/20">
-                <UserDropdown />
+              <!-- An admin's bar already carries three extra links, so there is no room for the
+                   name and email beside the avatar; everyone else gets them from xl up. -->
+              <div class="flex items-center gap-2 pl-3 border-l border-white/20">
+                <UserDropdown :show-name="!authStore.isAdmin" name-visibility-class="hidden xl:block" />
               </div>
             </template>
           </div>

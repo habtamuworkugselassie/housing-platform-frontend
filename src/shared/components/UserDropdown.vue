@@ -12,9 +12,9 @@
       @click="dropdownOpen = !dropdownOpen"
       @blur="onBlur"
     >
-      <div v-if="showName" class="text-right hidden md:block">
-        <div class="text-sm font-medium" :class="nameClass">{{ authStore.user?.firstName || $t('common.user') }}</div>
-        <div class="text-xs" :class="subtitleClass">{{ authStore.user?.phoneNumber || authStore.user?.email || '' }}</div>
+      <div v-if="showName" class="max-w-[12rem] text-right" :class="nameVisibilityClass">
+        <div class="truncate text-sm font-medium" :class="nameClass">{{ authStore.user?.firstName || $t('common.user') }}</div>
+        <div class="truncate text-xs" :class="subtitleClass">{{ authStore.user?.phoneNumber || authStore.user?.email || '' }}</div>
       </div>
       <div 
         class="rounded-full flex items-center justify-center font-semibold shrink-0"
@@ -73,6 +73,11 @@ const props = defineProps({
   showName: {
     type: Boolean,
     default: true
+  },
+  // Breakpoint at which the name block appears; the host bar knows how much room it has.
+  nameVisibilityClass: {
+    type: String,
+    default: 'hidden md:block'
   },
   nameClass: {
     type: String,
