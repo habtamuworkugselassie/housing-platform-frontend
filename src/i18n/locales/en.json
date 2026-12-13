@@ -713,7 +713,7 @@
         "approve": "Approve the listed organizations (make them public)",
         "approveHelp": "Organizations on the list still waiting for approval are approved. Rejected or suspended ones are left alone.",
         "excelTitle": "Load from Excel",
-        "excelHelp": "Download the current list as a workbook, edit or add rows (sheets: Companies, Offers, Projects), then upload it. Nothing is loaded if any row is wrong; the message names the sheet and row.",
+        "excelHelp": "Download the current list as a workbook, edit or add rows (sheets: Companies, Offers, Projects), then upload it. The Instructions sheet explains every column, and the fixed-value columns have dropdowns. Nothing is loaded if any row is wrong; the message names the sheet and row.",
         "template": "Download Excel template",
         "chooseFile": "Excel file (.xlsx)",
         "upload": "Upload and load",
