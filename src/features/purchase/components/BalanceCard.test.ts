@@ -51,6 +51,10 @@ const BALANCE: PurchaseBalanceResponse = {
 function mountCard(props: Record<string, unknown> = {}) {
   return mount(BalanceCard, { props: { orderId: 'o1', isBuyer: true, ...props }, global: { plugins: [i18n] } })
 }
+/** The payment form is not in the page: the buyer opens it in a pop-up. */
+async function openPay(w: ReturnType<typeof mountCard>) {
+  await w.find('[data-testid="balance-pay-open"]').trigger('click')
+}
 
 describe('BalanceCard', () => {
   beforeEach(() => {
@@ -65,6 +69,10 @@ describe('BalanceCard', () => {
     await flushPromises()
     expect(w.find('[data-testid="balance-due"]').text()).toContain('3,168,000')
     expect(w.text()).toContain('On signing')
+    // The form is not in the page until the buyer opens it.
+    expect(w.find('[data-testid="balance-amount"]').exists()).toBe(false)
+    await openPay(w)
+    expect(w.find('[data-testid="balance-pay-popup"]').exists()).toBe(true)
     expect((w.find('[data-testid="balance-amount"]').element as HTMLInputElement).value).toBe('1168000')
     expect(w.text()).not.toContain('Cash')
   })
@@ -74,6 +82,7 @@ describe('BalanceCard', () => {
     const navigate = vi.fn()
     const w = mountCard({ navigate })
     await flushPromises()
+    await openPay(w)
     await w.find('[data-testid="balance-amount"]').setValue(150000)
     await w.find('[data-testid="deposit-method-TELEBIRR"] input').setValue(true)
     await w.find('[data-testid="balance-pay-online"]').trigger('click')
@@ -86,6 +95,7 @@ describe('BalanceCard', () => {
     vi.mocked(purchaseApi.reportBalanceTransfer).mockResolvedValue({ ...BALANCE, inProgress: 1_168_000 } as any)
     const w = mountCard()
     await flushPromises()
+    await openPay(w)
     await w.find('[data-testid="balance-tab-transfer"]').trigger('click')
     expect(w.find('[data-testid="bank-account"]').text()).toContain('1000123456789')
     expect(w.text()).toContain('PPO-2026-1F99D681-BAL')
@@ -97,6 +107,22 @@ describe('BalanceCard', () => {
     await w.find('[data-testid="transfer-submit"]').trigger('click')
     await flushPromises()
     expect(purchaseApi.reportBalanceTransfer).toHaveBeenCalledWith('o1', expect.objectContaining({ amount: 1168000, reference: 'FT26092512', slip }))
+    // Sent: the pop-up closes.
+    expect(w.find('[data-testid="balance-pay-popup"]').exists()).toBe(false)
+  })
+
+  it('shows a failed payment inside the pop-up, which stays open', async () => {
+    vi.mocked(purchaseApi.payBalanceOnline).mockRejectedValue({ response: { data: { message: 'Wallet limit reached' } } })
+    const w = mountCard({ navigate: vi.fn() })
+    await flushPromises()
+    await openPay(w)
+    await w.find('[data-testid="deposit-method-TELEBIRR"] input').setValue(true)
+    await w.find('[data-testid="balance-pay-online"]').trigger('click')
+    await flushPromises()
+    const popup = w.find('[data-testid="balance-pay-popup"]')
+    expect(popup.exists()).toBe(true)
+    expect(popup.find('[data-testid="balance-pay-error"]').text()).toBe('Wallet limit reached')
+    expect(w.findAll('[role="alert"]')).toHaveLength(1)
   })
 
   it('confirms online payments when coming back from Chapa', async () => {
@@ -156,6 +182,7 @@ describe('BalanceCard', () => {
     const w = mountCard({ navigate })
     await flushPromises()
     expect(w.find('[data-testid="fees-total"]').text()).toContain('553,600')
+    await openPay(w)
     expect((w.find('[data-testid="balance-amount"]').element as HTMLInputElement).value).toBe('553600')
     await w.find('[data-testid="deposit-method-CBE_BIRR"] input').setValue(true)
     await w.find('[data-testid="balance-pay-online"]').trigger('click')
@@ -174,6 +201,7 @@ describe('BalanceCard', () => {
     })
     const w = mountCard()
     await flushPromises()
+    await openPay(w)
     expect((w.find('[data-testid="balance-amount"]').element as HTMLInputElement).value).toBe('75000')
     expect(w.find('[data-testid="online-limit"]').text()).toContain('75,000')
     await w.find('[data-testid="balance-amount"]').setValue(80000)
@@ -189,6 +217,7 @@ describe('BalanceCard', () => {
     useAuthStore().user = { id: 'b', email: 'b@x.et', firstName: 'B', lastName: 'B', roles: ['BUYER'], scopes: [], preferredPaymentMethod: 'MPESA' }
     const w = mountCard()
     await flushPromises()
+    await openPay(w)
     expect((w.find('[data-testid="deposit-method-MPESA"] input').element as HTMLInputElement).checked).toBe(true)
   })
 })

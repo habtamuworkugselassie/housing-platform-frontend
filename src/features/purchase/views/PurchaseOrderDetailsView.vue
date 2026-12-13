@@ -80,11 +80,19 @@
                   <p class="font-semibold">{{ $t('purchase.rejectedFinancing.title') }}</p>
                   <p class="mt-1">{{ $t('purchase.rejectedFinancing.body') }}</p>
                   <div class="mt-3 flex flex-wrap items-end gap-2">
-                    <div>
-                      <label class="block text-xs font-medium" for="reapply-amount">{{ $t('purchase.rejectedFinancing.newAmount') }}</label>
-                      <input id="reapply-amount" v-model.number="reapplyAmount" type="number" class="mt-1 w-44 rounded-lg border border-gray-300 px-3 py-2 text-gray-900" :max="order.financing.financedAmount - 1" :min="order.financing.minFinanceableAmount" />
-                    </div>
-                    <button type="button" class="rounded-lg bg-primary-600 px-4 py-2 text-xs font-semibold text-white hover:bg-primary-700 disabled:opacity-50" :disabled="acting || !reapplyAmount" @click="act(() => purchaseApi.updateFinancing(order!.id, { financedAmount: reapplyAmount! }))">{{ $t('purchase.rejectedFinancing.reapply') }}</button>
+                    <!-- The new amount is asked in a pop-up; a failure is shown there. -->
+                    <PopUpForm :label="$t('purchase.rejectedFinancing.reapply')" :title="$t('purchase.rejectedFinancing.reapply')" testid="reapply" size="sm" button-class="rounded-lg bg-primary-600 px-4 py-2 text-xs font-semibold text-white hover:bg-primary-700 disabled:opacity-50" :disabled="acting" :closeable="!acting" @open="reapplyError = null" @close="reapplyError = null">
+                      <template #default="{ close }">
+                        <form class="space-y-3 text-sm" novalidate @submit.prevent="reapply(close)">
+                          <div>
+                            <label class="block text-xs font-medium text-gray-700" for="reapply-amount">{{ $t('purchase.rejectedFinancing.newAmount') }}</label>
+                            <input id="reapply-amount" v-model.number="reapplyAmount" type="number" class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-gray-900" :max="order.financing.financedAmount - 1" :min="order.financing.minFinanceableAmount" data-testid="reapply-amount" />
+                          </div>
+                          <button type="submit" class="rounded-lg bg-primary-600 px-4 py-2 text-xs font-semibold text-white hover:bg-primary-700 disabled:opacity-50" :disabled="acting || !reapplyAmount" data-testid="reapply-submit">{{ $t('purchase.rejectedFinancing.reapply') }}</button>
+                          <p v-if="reapplyError" class="text-xs text-red-600" role="alert" data-testid="reapply-error">{{ reapplyError }}</p>
+                        </form>
+                      </template>
+                    </PopUpForm>
                     <button type="button" class="rounded-lg border border-gray-300 bg-white px-4 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50" :disabled="acting" @click="act(() => purchaseApi.convertToCash(order!.id))">{{ $t('purchase.actions.convertToCash') }}</button>
                   </div>
                 </div>
@@ -342,6 +350,7 @@ import AgreementReviewPanel from '../components/AgreementReviewPanel.vue'
 import CancelOrderDialog from '@/shared/components/sales/CancelOrderDialog.vue'
 import RefundCard from '@/shared/components/sales/RefundCard.vue'
 import DisputeCard from '@/shared/components/sales/DisputeCard.vue'
+import PopUpForm from '@/shared/components/PopUpForm.vue'
 
 const route = useRoute()
 const { t, te, locale } = useI18n()
@@ -485,6 +494,22 @@ async function act(fn: () => Promise<PurchaseOrderResponse>) {
     order.value = await fn()
   } catch (err: any) {
     actionError.value = err?.response?.data?.message || t('purchase.errors.actionFailed')
+  } finally {
+    acting.value = false
+  }
+}
+
+/** Re-applying for a smaller loan happens in a pop-up: it closes on success and keeps its own failure. */
+const reapplyError = ref<string | null>(null)
+async function reapply(close: () => void) {
+  if (!order.value || !reapplyAmount.value) return
+  acting.value = true
+  reapplyError.value = null
+  try {
+    order.value = await purchaseApi.updateFinancing(order.value.id, { financedAmount: reapplyAmount.value })
+    close()
+  } catch (err: any) {
+    reapplyError.value = err?.response?.data?.message || t('purchase.errors.actionFailed')
   } finally {
     acting.value = false
   }

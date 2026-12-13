@@ -4,7 +4,7 @@ import { createI18n } from 'vue-i18n'
 import PurchaseOrderDetailsView from './PurchaseOrderDetailsView.vue'
 import { purchaseApi } from '../api/purchase.api'
 
-vi.mock('../api/purchase.api', () => ({ purchaseApi: { getById: vi.fn(), cancel: vi.fn(), getAgreement: vi.fn(), signAgreement: vi.fn() } }))
+vi.mock('../api/purchase.api', () => ({ purchaseApi: { getById: vi.fn(), cancel: vi.fn(), getAgreement: vi.fn(), signAgreement: vi.fn(), updateFinancing: vi.fn() } }))
 vi.mock('@/features/property/api/documents.api', () => ({ documentsApi: { forOrder: vi.fn().mockResolvedValue([]) } }))
 const { depositConfirm, depositOutcome } = vi.hoisted(() => ({ depositConfirm: vi.fn(), depositOutcome: { value: null as string | null } }))
 vi.mock('../composables/useDepositCheckout', async () => {
@@ -166,5 +166,30 @@ describe('PurchaseOrderDetailsView', () => {
     const w = mountView()
     await flushPromises()
     expect(w.find('[data-testid="back-link"]').attributes('data-to')).toBe('/admin/purchase-orders')
+  })
+  it('asks the new financed amount in a pop-up and shows a failure inside it', async () => {
+    auth.user = { id: 'buyer-1' }
+    auth.hasRole = () => false
+    route.name = 'PurchaseOrderDetails'
+    const financing = { bankName: 'CBE', creditProductName: 'Home loan', financingStatus: 'REJECTED', financedAmount: 5000000, cashPortionAmount: 3500000, financingCoverageRatio: 0.6, financingMode: 'PARTIAL', appliedInterestRate: 12, tenureMonths: 120, estimatedMonthlyInstallment: 70000, minFinanceableAmount: 1000000 }
+    const rejected = order({ status: 'FINANCING_REJECTED', purchaseType: 'BANK_FINANCED', financing })
+    vi.mocked(purchaseApi.getById).mockResolvedValue(rejected as any)
+    vi.mocked(purchaseApi.updateFinancing).mockReset()
+    vi.mocked(purchaseApi.updateFinancing).mockRejectedValueOnce({ response: { data: { message: 'Below the minimum' } } }).mockResolvedValueOnce(order({ status: 'AWAITING_FINANCING', purchaseType: 'BANK_FINANCED', financing }) as any)
+    const w = mountView()
+    await flushPromises()
+    // The input is not in the page until the buyer opens it.
+    expect(w.find('#reapply-amount').exists()).toBe(false)
+    await w.find('[data-testid="reapply-open"]').trigger('click')
+    expect((w.find('#reapply-amount').element as HTMLInputElement).value).toBe('4000000')
+    await w.find('#reapply-amount').setValue(3000000)
+    await w.find('[data-testid="reapply-popup"] form').trigger('submit')
+    await flushPromises()
+    expect(purchaseApi.updateFinancing).toHaveBeenCalledWith('o1', { financedAmount: 3000000 })
+    expect(w.find('[data-testid="reapply-popup"] [data-testid="reapply-error"]').text()).toBe('Below the minimum')
+    expect(w.findAll('[role="alert"]')).toHaveLength(1)
+    await w.find('[data-testid="reapply-popup"] form').trigger('submit')
+    await flushPromises()
+    expect(w.find('[data-testid="reapply-popup"]').exists()).toBe(false)
   })
 })

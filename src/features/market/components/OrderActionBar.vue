@@ -27,10 +27,17 @@
       </dl>
       <p v-else class="mt-1 text-xs text-gray-500">{{ $t('orders.transferNoAccount') }}</p>
       <p v-if="order.paymentStatus === 'SUBMITTED'" class="mt-2 text-xs font-semibold text-amber-700">{{ $t('orders.slipSubmitted') }}</p>
-      <div class="mt-3 flex flex-wrap items-center gap-2">
-        <input type="file" accept="application/pdf,image/jpeg,image/png" class="text-xs" data-testid="slip-file" @change="onSlip" />
-        <input v-model="reference" type="text" class="rounded-lg border border-gray-300 px-3 py-1.5 text-sm" :placeholder="$t('orders.transferRefHint')" />
-        <button type="button" class="btn btn-primary btn-sm" :disabled="busy || !slip" data-testid="slip-upload" @click="upload">{{ $t('orders.uploadSlip') }}</button>
+      <!-- The receipt is sent from a pop-up; a failure is shown there. -->
+      <div class="mt-3">
+        <PopUpForm ref="slipForm" :label="$t('orders.uploadSlip')" :title="$t('orders.uploadSlip')" testid="slip" size="md" button-class="btn btn-primary btn-sm" :disabled="busy" :closeable="!busy" @open="formOpened('slip')" @close="formClosed">
+          <form class="space-y-3" novalidate @submit.prevent="slip && upload()">
+            <p class="text-xs text-gray-600">{{ $t('orders.transferReference') }}: <span class="font-semibold">{{ order.transferReference }}</span></p>
+            <input type="file" accept="application/pdf,image/jpeg,image/png" class="block w-full text-xs" data-testid="slip-file" @change="onSlip" />
+            <input v-model="reference" type="text" class="w-full rounded-lg border border-gray-300 px-3 py-1.5 text-sm" :placeholder="$t('orders.transferRefHint')" :aria-label="$t('orders.transferRefHint')" data-testid="slip-reference" />
+            <button type="submit" class="btn btn-primary btn-sm" :disabled="busy || !slip" data-testid="slip-upload">{{ $t('orders.uploadSlip') }}</button>
+            <p v-if="error" class="text-xs text-red-600" role="alert" data-testid="slip-error">{{ error }}</p>
+          </form>
+        </PopUpForm>
       </div>
     </div>
 
@@ -61,10 +68,18 @@
       <p class="font-semibold">{{ $t('sales.return.state.REQUESTED') }}</p>
       <p class="mt-1 text-xs uppercase tracking-wide text-gray-500">{{ $t('sales.return.buyerReason') }}</p>
       <p class="whitespace-pre-line text-sm text-gray-800">{{ order.returnReason }}</p>
-      <textarea v-model="reason" rows="2" maxlength="2000" class="mt-2 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" :placeholder="$t('sales.return.declineReason')" data-testid="return-note" />
-      <div class="mt-2 flex flex-wrap gap-2">
-        <button type="button" class="btn btn-primary btn-sm" :disabled="busy" data-testid="return-approve" @click="act(() => sellerOrderApi.approveReturn(order.id, reason.trim() || undefined))">{{ $t('sales.return.approve') }}</button>
-        <button type="button" class="btn btn-danger btn-sm" :disabled="busy || !reason.trim()" data-testid="return-decline" @click="act(() => sellerOrderApi.declineReturn(order.id, reason.trim()))">{{ $t('sales.return.decline') }}</button>
+      <!-- Approving or declining happens in a pop-up; a failure is shown there. -->
+      <div class="mt-2">
+        <PopUpForm ref="decideForm" :label="$t('sales.return.decide')" :title="$t('sales.return.state.REQUESTED')" testid="return-decide" size="md" button-class="btn btn-primary btn-sm" :disabled="busy" :closeable="!busy" @open="formOpened('decide')" @close="formClosed">
+          <p class="text-xs uppercase tracking-wide text-gray-500">{{ $t('sales.return.buyerReason') }}</p>
+          <p class="whitespace-pre-line text-sm text-gray-800">{{ order.returnReason }}</p>
+          <textarea v-model="reason" rows="3" maxlength="2000" class="mt-2 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" :placeholder="$t('sales.return.declineReason')" :aria-label="$t('sales.return.declineReason')" data-testid="return-note" />
+          <div class="mt-2 flex flex-wrap gap-2">
+            <button type="button" class="btn btn-primary btn-sm" :disabled="busy" data-testid="return-approve" @click="act(() => sellerOrderApi.approveReturn(order.id, reason.trim() || undefined))">{{ $t('sales.return.approve') }}</button>
+            <button type="button" class="btn btn-danger btn-sm" :disabled="busy || !reason.trim()" data-testid="return-decline" @click="act(() => sellerOrderApi.declineReturn(order.id, reason.trim()))">{{ $t('sales.return.decline') }}</button>
+          </div>
+          <p v-if="error" class="mt-2 text-xs text-red-600" role="alert" data-testid="return-decide-error">{{ error }}</p>
+        </PopUpForm>
       </div>
     </div>
     <div v-if="has('confirmReturnReceived')" class="rounded-xl border border-teal-200 bg-teal-50 p-4">
@@ -90,8 +105,17 @@
     <!-- Seller -->
     <div v-if="has('accept') || has('reject') || has('dispatch') || has('confirmPayment') || has('adminCancel')" class="rounded-xl border border-gray-200 bg-white p-4">
       <p class="font-semibold">{{ $t('orders.sellerActions') }}</p>
-      <textarea v-model="note" rows="2" class="mt-2 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" :placeholder="$t('orders.noteHint')" data-testid="action-note" />
+      <!-- The note that goes with the action is written in a pop-up; the bar shows it read-only. -->
+      <p v-if="note.trim()" class="mt-2 whitespace-pre-line text-sm text-gray-700" data-testid="action-note-text">{{ note }}</p>
       <div class="mt-2 flex flex-wrap gap-2">
+        <PopUpForm :label="$t('orders.addNote')" :title="$t('orders.addNote')" testid="action-note" size="md" button-class="rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50" :disabled="busy" @open="formOpened('note')" @close="formClosed">
+          <template #default="{ close }">
+            <form class="space-y-2" novalidate @submit.prevent="saveNote(close)">
+              <textarea v-model="noteDraft" rows="3" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" :placeholder="$t('orders.noteHint')" :aria-label="$t('orders.noteHint')" data-testid="action-note" />
+              <button type="submit" class="btn btn-primary btn-sm" data-testid="action-note-save">{{ $t('common.save') }}</button>
+            </form>
+          </template>
+        </PopUpForm>
         <button v-if="has('accept')" type="button" class="btn btn-primary btn-sm" :disabled="busy" data-testid="accept" @click="act(() => sellerOrderApi.accept(order.id, note))">{{ $t('orders.accept') }}</button>
         <button v-if="has('confirmPayment')" type="button" class="rounded-full bg-indigo-600 px-4 py-1.5 text-xs font-bold text-white disabled:opacity-50" :disabled="busy" data-testid="confirm-payment" @click="act(() => (admin ? adminOrderApi : sellerOrderApi).confirmPayment(order.id, note))">{{ $t('orders.confirmPayment') }}</button>
         <button v-if="has('dispatch')" type="button" class="rounded-full bg-violet-600 px-4 py-1.5 text-xs font-bold text-white disabled:opacity-50" :disabled="busy" data-testid="dispatch" @click="act(() => sellerOrderApi.dispatch(order.id, note))">{{ $t('orders.dispatch') }}</button>
@@ -108,7 +132,8 @@
     <!-- Cancelling shows what comes back before anything is confirmed. -->
     <CancelOrderDialog v-if="cancelling" :load-preview="() => orderApi.cancellationPreview(order.id)" :cancel="cancelWithReason" :currency="order.currency" @close="cancelling = false" />
 
-    <p v-if="error" class="rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700" role="alert">{{ error }}</p>
+    <!-- A failure inside a pop-up is shown in that pop-up, not on the bar behind it. -->
+    <p v-if="error && !inPopUp" class="rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700" role="alert">{{ error }}</p>
   </div>
 </template>
 
@@ -119,6 +144,7 @@ import { useI18n } from 'vue-i18n'
 import { orderApi, sellerOrderApi, adminOrderApi, money } from '../api/market.api'
 import CancelOrderDialog from '@/shared/components/sales/CancelOrderDialog.vue'
 import PopUp from '@/shared/components/PopUp.vue'
+import PopUpForm from '@/shared/components/PopUpForm.vue'
 
 const props = defineProps({
   order: { type: Object, required: true },
@@ -137,6 +163,27 @@ const reason = ref('')
 const returning = ref(false)
 const withdrawing = ref(false)
 const cancelling = ref(false)
+// The forms that open in a pop-up: receipt upload ('slip'), return decision ('decide'), action note ('note').
+const openForm = ref('')
+const slipForm = ref(null)
+const decideForm = ref(null)
+const noteDraft = ref('')
+const inPopUp = computed(() => !!openForm.value || returning.value || withdrawing.value)
+function formOpened(name) {
+  error.value = ''
+  openForm.value = name
+  // The file field starts empty each time, so the chosen file must too.
+  if (name === 'slip') slip.value = null
+  if (name === 'note') noteDraft.value = note.value
+}
+function formClosed() {
+  error.value = ''
+  openForm.value = ''
+}
+function saveNote(close) {
+  note.value = noteDraft.value.trim()
+  close()
+}
 
 const day = (iso) => (iso ? new Date(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : '')
 async function cancelWithReason(why) {
@@ -157,6 +204,9 @@ async function act(fn) {
     reason.value = ''
     returning.value = false
     withdrawing.value = false
+    slipForm.value?.close()
+    decideForm.value?.close()
+    openForm.value = ''
     emit('updated', updated)
   } catch (e) {
     error.value = e?.response?.data?.message || t('market.loadError')

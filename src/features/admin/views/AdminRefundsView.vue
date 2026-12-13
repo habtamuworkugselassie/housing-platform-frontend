@@ -40,12 +40,22 @@
             <router-link :to="orderLink(d.kind, d.orderId)" class="font-semibold text-admin-fg hover:underline">{{ d.orderNumber }}</router-link>
             <p class="text-xs text-admin-subtle">{{ $t(`sales.admin.disputes.kinds.${d.kind}`) }} · {{ $t('sales.admin.disputes.openedBy', { who: $t(`sales.party.${d.openedBy}`) }) }}</p>
             <p class="mt-1 whitespace-pre-line text-sm text-admin-fg">{{ d.reason }}</p>
-            <textarea v-model="resolutions[d.orderId]" rows="2" maxlength="2000" class="mt-2 w-full rounded-lg border border-admin-line/30 bg-transparent px-3 py-2 text-sm text-admin-fg" :placeholder="$t('sales.admin.disputes.resolution')" :aria-label="$t('sales.admin.disputes.resolution')" />
-            <div class="mt-2 flex flex-wrap items-center gap-2">
-              <label v-if="d.kind === 'MARKET_ORDER'" class="text-xs text-admin-subtle">{{ $t('sales.admin.disputes.refund') }}
-                <input v-model.number="disputeRefunds[d.orderId]" type="number" min="0" step="1" class="ml-2 w-32 rounded-lg border border-admin-line/30 bg-transparent px-3 py-1.5 text-sm text-admin-fg" />
-              </label>
-              <button type="button" class="rounded-lg bg-admin-accent px-3 py-1.5 text-sm font-semibold text-admin-accent-fg disabled:opacity-60" :disabled="busy || !(resolutions[d.orderId] || '').trim()" data-testid="dispute-resolve" @click="resolve(d)">{{ $t('sales.admin.disputes.resolve') }}</button>
+            <!-- The decision is written in a pop-up; a failure is shown there. -->
+            <div class="mt-2">
+              <PopUpForm :label="$t('sales.admin.disputes.resolve')" :title="`${$t('sales.admin.disputes.resolve')} · ${d.orderNumber}`" testid="dispute-resolve" tone="admin" size="md" button-class="rounded-lg bg-admin-accent px-3 py-1.5 text-sm font-semibold text-admin-accent-fg disabled:opacity-60" :disabled="busy" :closeable="!busy" @open="resolveError = null" @close="resolveError = null">
+                <template #default="{ close }">
+                  <form novalidate @submit.prevent="resolve(d, close)">
+                    <textarea v-model="resolutions[d.orderId]" rows="3" maxlength="2000" class="w-full rounded-lg border border-admin-line/30 bg-transparent px-3 py-2 text-sm text-admin-fg" :placeholder="$t('sales.admin.disputes.resolution')" :aria-label="$t('sales.admin.disputes.resolution')" />
+                    <div class="mt-2 flex flex-wrap items-center gap-2">
+                      <label v-if="d.kind === 'MARKET_ORDER'" class="text-xs text-admin-subtle">{{ $t('sales.admin.disputes.refund') }}
+                        <input v-model.number="disputeRefunds[d.orderId]" type="number" min="0" step="1" class="ml-2 w-32 rounded-lg border border-admin-line/30 bg-transparent px-3 py-1.5 text-sm text-admin-fg" />
+                      </label>
+                      <button type="submit" class="rounded-lg bg-admin-accent px-3 py-1.5 text-sm font-semibold text-admin-accent-fg disabled:opacity-60" :disabled="busy || !(resolutions[d.orderId] || '').trim()" data-testid="dispute-resolve">{{ $t('sales.admin.disputes.resolve') }}</button>
+                    </div>
+                    <p v-if="resolveError" class="mt-2 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700" role="alert" data-testid="dispute-resolve-error">{{ resolveError }}</p>
+                  </form>
+                </template>
+              </PopUpForm>
             </div>
           </li>
         </ul>
@@ -59,6 +69,7 @@ import { onMounted, reactive, ref } from 'vue'
 import { formatPrice } from '@/shared/utils'
 import AdminLayout from '../components/AdminLayout.vue'
 import { salesAdminApi, type OpenDispute, type RefundOwed } from '@/features/sales/sales.api'
+import PopUpForm from '@/shared/components/PopUpForm.vue'
 
 
 const refunds = ref<RefundOwed[]>([])
@@ -101,7 +112,24 @@ async function act(fn: () => Promise<void>) {
   }
 }
 const markSent = (r: RefundOwed) => act(() => salesAdminApi.refundSent(r, references[key(r)].trim()))
-const resolve = (d: OpenDispute) => act(() => salesAdminApi.resolveDispute(d, resolutions[d.orderId].trim(), disputeRefunds[d.orderId]))
+/** Deciding a dispute happens in a pop-up: it closes on success and keeps its own failure. */
+const resolveError = ref<string | null>(null)
+async function resolve(d: OpenDispute, close: () => void) {
+  const decision = (resolutions[d.orderId] || '').trim()
+  if (!decision) return
+  busy.value = true
+  resolveError.value = null
+  try {
+    await salesAdminApi.resolveDispute(d, decision, disputeRefunds[d.orderId])
+  } catch (e: any) {
+    resolveError.value = e?.response?.data?.message || 'The action could not be completed'
+    busy.value = false
+    return
+  }
+  busy.value = false
+  close()
+  await load()
+}
 
 onMounted(load)
 </script>

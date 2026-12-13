@@ -48,11 +48,30 @@ describe('AdminRefundsView', () => {
     await flushPromises()
     const row = w.find('[data-testid="dispute-PO-2"]')
     expect(row.text()).toContain('Bags arrived wet')
+    // The form is not in the row until the admin opens it.
+    expect(row.find('textarea').exists()).toBe(false)
+    await row.find('[data-testid="dispute-resolve-open"]').trigger('click')
     await row.find('textarea').setValue('Half refunded by agreement')
     await row.find('input[type="number"]').setValue(4000)
-    await row.find('[data-testid="dispute-resolve"]').trigger('click')
+    await row.find('[data-testid="dispute-resolve"]').trigger('submit')
     await flushPromises()
     expect(salesAdminApi.resolveDispute).toHaveBeenCalledWith(DISPUTE, 'Half refunded by agreement', 4000)
+    expect(salesAdminApi.disputes).toHaveBeenCalledTimes(2) // the list is refreshed
+    expect(w.find('[data-testid="dispute-resolve-popup"]').exists()).toBe(false)
+  })
+
+  it('shows a failed decision inside the pop-up, which stays open', async () => {
+    vi.mocked(salesAdminApi.resolveDispute).mockRejectedValue({ response: { data: { message: 'Refund exceeds what was paid' } } })
+    const w = mountView()
+    await flushPromises()
+    const row = w.find('[data-testid="dispute-PO-2"]')
+    await row.find('[data-testid="dispute-resolve-open"]').trigger('click')
+    await row.find('textarea').setValue('Refund everything')
+    await row.find('[data-testid="dispute-resolve"]').trigger('submit')
+    await flushPromises()
+    const popup = w.find('[data-testid="dispute-resolve-popup"]')
+    expect(popup.find('[data-testid="dispute-resolve-error"]').text()).toBe('Refund exceeds what was paid')
+    expect(w.findAll('[role="alert"]')).toHaveLength(1)
   })
 
   it('points to the central Settings page for the cancellation terms', async () => {
