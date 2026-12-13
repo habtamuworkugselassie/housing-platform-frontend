@@ -122,6 +122,7 @@
       <!-- Page Content -->
       <main class="flex-1 min-w-0 overflow-y-auto bg-admin-bg text-admin-fg p-4 lg:p-6">
         <slot />
+        <AdminVersionFooter />
       </main>
     </div>
 
@@ -140,6 +141,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { stripLocale } from '@/i18n/localeRoutes'
 import { useI18n } from 'vue-i18n'
 import LocaleSwitcher from '@/shared/components/LocaleSwitcher.vue'
+import AdminVersionFooter from './AdminVersionFooter.vue'
 import { useAuthStore } from '@/features/auth'
 import { useAdmin } from '../composables/useAdmin'
 import { useAdminTheme } from '../composables/useAdminTheme'
@@ -203,7 +205,8 @@ const navGroups = computed(() => [
       { name: t('admin.nav.construction'), path: '/admin/construction', badge: null, iconPath: 'M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10' },
       { name: t('admin.nav.market'), path: '/admin/market', badge: null, iconPath: 'M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z' },
       { name: t('admin.nav.purchaseOrders'), path: '/admin/purchase-orders', badge: null, iconPath: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h4m-4 4h4m-6-4h.01M9 16h.01' },
-      { name: t('sales.admin.nav'), path: '/admin/refunds', badge: null, iconPath: 'M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6' }
+      { name: t('sales.admin.nav'), path: '/admin/refunds', badge: null, iconPath: 'M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6' },
+      { name: t('admin.nav.seedData'), path: '/admin/seed-data', badge: null, iconPath: 'M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4' }
     ]
   },
   {

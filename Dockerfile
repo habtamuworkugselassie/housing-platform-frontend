@@ -12,6 +12,11 @@ ENV VITE_API_BASE_URL=${VITE_API_BASE_URL}
 # indexes them as two separate copies of the whole site.
 ARG VITE_PUBLIC_SITE_URL=https://ethiobuildconnect.et
 ENV VITE_PUBLIC_SITE_URL=${VITE_PUBLIC_SITE_URL}
+# The release this build is; shown in the admin portal footer. A local build says "dev".
+ARG VITE_APP_VERSION=dev
+ARG VITE_GIT_SHA=
+ARG VITE_BUILD_TIME=
+ENV VITE_APP_VERSION=${VITE_APP_VERSION} VITE_GIT_SHA=${VITE_GIT_SHA} VITE_BUILD_TIME=${VITE_BUILD_TIME}
 
 COPY package*.json ./
 RUN npm ci
