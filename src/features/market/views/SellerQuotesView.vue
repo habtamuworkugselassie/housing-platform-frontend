@@ -66,6 +66,7 @@
 </template>
 
 <script setup>
+import { promptDialog } from '@/shared/dialogs'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { sellerOrderApi, money } from '../api/market.api'
@@ -111,7 +112,7 @@ async function send() {
   }
 }
 async function decline() {
-  const reason = window.prompt(t('quotes.declineReason'))
+  const reason = await promptDialog(t('quotes.declineReason'))
   if (reason === null) return
   busy.value = true
   try {

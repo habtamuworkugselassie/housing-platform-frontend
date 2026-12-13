@@ -133,6 +133,7 @@
 </template>
 
 <script setup>
+import { confirmDialog } from '@/shared/dialogs'
 import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
 import AdminLayout from '@/features/admin/components/AdminLayout.vue'
 import { ref, computed, onMounted } from 'vue'
@@ -150,7 +151,7 @@ const isDeleting = ref(false)
 const deleteError = ref('')
 
 async function handleDeleteAccount() {
-  if (!window.confirm(t('profile.deleteConfirm'))) return
+  if (!await confirmDialog(t('profile.deleteConfirm'))) return
   isDeleting.value = true
   deleteError.value = ''
   try {

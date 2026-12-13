@@ -171,6 +171,7 @@
 </template>
 
 <script setup>
+import { confirmDialog, notify } from '@/shared/dialogs'
 import { ref, watch, onMounted, computed } from 'vue'
 import { useAuthStore } from '@/features/auth'
 import api, { mediaUrl } from '@/shared/api/client'
@@ -307,7 +308,7 @@ const saveEdit = async (reviewId) => {
 }
 
 const confirmDelete = async (reviewId) => {
-  if (!window.confirm('Delete this review? This cannot be undone.')) return
+  if (!await confirmDialog('Delete this review? This cannot be undone.')) return
   deletingId.value = reviewId
   try {
     await api.delete(`${reviewsBasePath()}/${reviewId}`)
@@ -315,7 +316,7 @@ const confirmDelete = async (reviewId) => {
     if (editingId.value === reviewId) cancelEdit()
     emit('review-added')
   } catch (err) {
-    window.alert(err.response?.data?.message || 'Failed to delete review')
+    notify(err.response?.data?.message || 'Failed to delete review')
   } finally {
     deletingId.value = null
   }

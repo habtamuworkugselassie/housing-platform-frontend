@@ -798,6 +798,7 @@
 </template>
 
 <script setup>
+import { notify } from '@/shared/dialogs'
 import { ref, computed, onMounted } from 'vue'
 import { Combobox, ComboboxButton, ComboboxInput, ComboboxOption, ComboboxOptions } from '@headlessui/vue'
 import { mediaUrl } from '@/shared/api/client'
@@ -941,7 +942,7 @@ const openLoanModal = (property) => {
 }
 
 const handleLoanCreated = () => {
-  alert('Credit product offer created for property successfully')
+  notify('Credit product offer created for property successfully')
   showLoanDialog.value = false
 }
 

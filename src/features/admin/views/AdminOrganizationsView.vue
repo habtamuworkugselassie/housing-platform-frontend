@@ -1527,6 +1527,7 @@
 </template>
 
 <script setup>
+import { confirmDialog } from '@/shared/dialogs'
 import { useRoute } from 'vue-router'
 import { reservationApi } from '@/features/reservation/api/reservation.api'
 import { ref, computed, onMounted, watch, nextTick } from 'vue'
@@ -2105,7 +2106,7 @@ async function saveCatalogRow(row) {
 }
 
 async function deleteCatalogRow(row) {
-  if (!confirm('Delete this subcategory? Organizations must be unassigned first.')) return
+  if (!await confirmDialog('Delete this subcategory? Organizations must be unassigned first.')) return
   try {
     subcategoryCatalogError.value = ''
     await adminApi.deleteSupplierSubcategory(row.id)

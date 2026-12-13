@@ -244,6 +244,7 @@
 </template>
 
 <script setup>
+import { confirmDialog } from '@/shared/dialogs'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AdminLayout from '../components/AdminLayout.vue'
@@ -373,7 +374,7 @@ async function onImport(ev) {
 }
 
 async function queueAll() {
-  if (!window.confirm(t('admin.outreach.queueAllConfirm', { n: stats.value?.byStatus.NEW || 0 }))) return
+  if (!await confirmDialog(t('admin.outreach.queueAllConfirm', { n: stats.value?.byStatus.NEW || 0 }))) return
   try {
     const n = await outreachApi.queueAll()
     notice.value = t('admin.outreach.queued', { n })
@@ -483,7 +484,7 @@ async function uploadAttachment(event) {
 
 async function removeAttachment(u) {
   if (!drawer.value) return
-  if (!window.confirm(t('admin.outreach.confirmRemoveUpload', { name: u.fileName }))) return
+  if (!await confirmDialog(t('admin.outreach.confirmRemoveUpload', { name: u.fileName }))) return
   drawerError.value = ''
   try {
     await outreachApi.deleteAttachment(drawer.value.id, u.id)
@@ -563,7 +564,7 @@ async function loadPreview(step) {
 
 async function sendNow() {
   if (!drawer.value || !preview.value) return
-  if (!window.confirm(t('admin.outreach.confirmSend', { to: preview.value.to }))) return
+  if (!await confirmDialog(t('admin.outreach.confirmSend', { to: preview.value.to }))) return
   sending.value = true
   drawerError.value = ''
   try {

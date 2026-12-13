@@ -1535,6 +1535,7 @@
 </template>
 
 <script setup>
+import { confirmDialog, notify } from '@/shared/dialogs'
 import { ref, onMounted, nextTick } from 'vue'
 import PropertyDocumentsPanel from '@/features/property/components/PropertyDocumentsPanel.vue'
 import { useI18n } from 'vue-i18n'
@@ -1875,18 +1876,18 @@ const submitSponsorshipApplication = async () => {
     sponsorshipForm.value = { sponsorshipId: '', startDate: '', endDate: '', notes: '' }
     await loadSponsorshipApplications()
   } catch (err) {
-    alert(err.response?.data?.message || 'Failed to submit application')
+    notify(err.response?.data?.message || 'Failed to submit application')
   }
 }
 
 const cancelApplication = async (id) => {
-  if (!confirm('Are you sure you want to cancel this application?')) return
+  if (!await confirmDialog('Are you sure you want to cancel this application?')) return
   
   try {
     await api.put(`/sponsorships/applications/${id}/cancel`)
     await loadSponsorshipApplications()
   } catch (err) {
-    alert(err.response?.data?.message || 'Failed to cancel application')
+    notify(err.response?.data?.message || 'Failed to cancel application')
   }
 }
 
@@ -1955,7 +1956,7 @@ const onUploadOrgDocument = async (ev, documentType, formKey) => {
     organization.value = data
     organizationForm.value[formKey] = data[formKey] ?? ''
   } catch (err) {
-    alert(err.response?.data?.message || 'Failed to upload document')
+    notify(err.response?.data?.message || 'Failed to upload document')
   } finally {
     orgDocUploading.value[formKey] = false
     ev.target.value = ''
@@ -1999,7 +2000,7 @@ const updateOrganization = async () => {
     })
     organization.value = response.data
     showEditOrganizationModal.value = false
-    alert('Organization updated successfully')
+    notify('Organization updated successfully')
   } catch (err) {
     organizationFormError.value = err.response?.data?.message || err.message || 'Failed to update organization'
   } finally {
@@ -2025,9 +2026,9 @@ const updateAgent = async () => {
     await loadAgents()
     showEditAgentModal.value = false
     editingAgent.value = null
-    alert('Agent updated successfully')
+    notify('Agent updated successfully')
   } catch (err) {
-    alert(err.response?.data?.message || 'Failed to update agent')
+    notify(err.response?.data?.message || 'Failed to update agent')
   }
 }
 
@@ -2069,7 +2070,7 @@ const handleFileSelect = (event) => {
   const files = Array.from(event.target.files || [])
   files.forEach(file => {
     if (file.size > 10 * 1024 * 1024) {
-      alert(`File ${file.name} exceeds 10MB limit`)
+      notify(`File ${file.name} exceeds 10MB limit`)
       return
     }
     
@@ -2091,7 +2092,7 @@ const removeSelectedFile = (index) => {
 }
 
 const deletePropertyImage = async (propertyId, imageId) => {
-  if (!confirm('Are you sure you want to delete this image?')) return
+  if (!await confirmDialog('Are you sure you want to delete this image?')) return
   
   try {
     const res = await api.delete(`/properties/${propertyId}/images/${imageId}`)
@@ -2104,9 +2105,9 @@ const deletePropertyImage = async (propertyId, imageId) => {
     if (inList && updated?.images) {
       inList.images = updated.images
     }
-    alert('Image deleted successfully')
+    notify('Image deleted successfully')
   } catch (err) {
-    alert(err.response?.data?.message || 'Failed to delete image')
+    notify(err.response?.data?.message || 'Failed to delete image')
   }
 }
 
@@ -2116,7 +2117,7 @@ const updateProperty = async () => {
   try {
     const { validOffers: validEditOffers, validationError } = validateEditCreditOffers()
     if (validationError) {
-      alert(validationError)
+      notify(validationError)
       return
     }
 
@@ -2144,7 +2145,7 @@ const updateProperty = async () => {
     
     // Validate that at least one price is provided
     if (!payload.priceETB && !payload.priceUSD) {
-      alert('Please provide at least one price (ETB or USD)')
+      notify('Please provide at least one price (ETB or USD)')
       return
     }
     
@@ -2188,13 +2189,13 @@ const updateProperty = async () => {
     if (fileInput.value) {
       fileInput.value.value = ''
     }
-    alert(
+    notify(
       failedOffersCount > 0
         ? `Property updated, but ${failedOffersCount} credit offer(s) failed to save.`
         : 'Property updated successfully'
     )
   } catch (err) {
-    alert(err.response?.data?.message || 'Failed to update property')
+    notify(err.response?.data?.message || 'Failed to update property')
   }
 }
 

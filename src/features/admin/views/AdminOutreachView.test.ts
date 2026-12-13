@@ -5,6 +5,13 @@ import { createI18n } from 'vue-i18n'
 import AdminOutreachView from './AdminOutreachView.vue'
 import { outreachApi } from '@/features/outreach/api/outreach.api'
 
+// The app's own confirm/prompt pop-ups, answered here through the browser spies the tests set up.
+vi.mock('@/shared/dialogs', () => ({
+  confirmDialog: vi.fn(async (m: string) => window.confirm(m)),
+  promptDialog: vi.fn(async (m: string) => window.prompt(m)),
+  notify: vi.fn()
+}))
+
 vi.mock('@/features/outreach/api/outreach.api', () => ({
   outreachApi: {
     attachments: vi.fn(), uploadAttachment: vi.fn(), deleteAttachment: vi.fn(),

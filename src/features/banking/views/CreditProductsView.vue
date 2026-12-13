@@ -286,6 +286,7 @@
 </template>
 
 <script setup>
+import { confirmDialog } from '@/shared/dialogs'
 import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
 import { ref, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -376,7 +377,7 @@ const editProduct = (product) => {
 }
 
 const deleteProduct = async (productId) => {
-  if (!confirm('Are you sure you want to delete this credit product?')) {
+  if (!await confirmDialog('Are you sure you want to delete this credit product?')) {
     return
   }
 

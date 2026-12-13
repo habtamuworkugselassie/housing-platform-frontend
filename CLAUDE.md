@@ -1,0 +1,31 @@
+# Ethio Build Connect: frontend
+
+Vue 3, Vite, Tailwind, vitest. Deployed to production on every merge to `main`.
+
+## Read first: docs/BOUNDARIES.md
+
+The owner's rules for the public site, the admin portal and the workspace. In short:
+
+- A public page shows a signed-in user what it shows a visitor: **no management buttons on public
+  pages**, even for an admin or the owner. They live in the portals (`useInPortal()` guards the shared
+  detail views).
+- Every signed-in page is inside a portal. An admin stays in the admin portal.
+- Inside a portal, **view, create, edit and delete open as a closeable pop-up** (`router/portalDetail.js`,
+  `FormModalHost.vue`, `PopUp.vue`). Never the public page, never a new tab.
+- A failure is shown **inside the pop-up** it happened in. No `alert`, `confirm` or `prompt`: use
+  `shared/dialogs.js`.
+- Every admin setting, templates included, is on `/admin/settings`.
+- The colour theme is not changed. Reuse what exists before building.
+
+`src/router/boundaries.test.js` enforces these. If it fails, fix the code, not the test; a real exception
+goes in its allow-list with a reason.
+
+## How to work here
+
+- **Research before changing.** Find every place a rule or a fault applies and report it before editing.
+  Do not fix only the screen that was reported.
+- Run `npx vitest run` and `npm run build` before pushing.
+- Amharic text written by anyone who is not a native reader is flagged for one in the PR.
+- Do not open a pull request unless asked, and never merge one: the owner merges.
+- Releases: see `docs/RELEASING.md` (a merge is a patch release unless the PR carries `release:minor` or
+  `release:major`).

@@ -1092,6 +1092,7 @@
 </template>
 
 <script setup>
+import { confirmDialog, notify } from '@/shared/dialogs'
 import { ref, computed, onMounted, nextTick, watch } from 'vue'
 import PropertyDocumentsPanel from '@/features/property/components/PropertyDocumentsPanel.vue'
 import { useI18n } from 'vue-i18n'
@@ -1444,7 +1445,7 @@ const submitSponsorshipApplication = async () => {
 }
 
 const cancelApplication = async (id) => {
-  if (!confirm('Are you sure you want to cancel this application?')) return
+  if (!await confirmDialog('Are you sure you want to cancel this application?')) return
   
   error.value = ''
   try {
@@ -1565,7 +1566,7 @@ const updateOrganization = async () => {
     })
     organization.value = response.data
     showEditOrganizationModal.value = false
-    alert('Organization updated successfully')
+    notify('Organization updated successfully')
   } catch (err) {
     organizationFormError.value = err.response?.data?.message || err.message || 'Failed to update organization'
   } finally {
@@ -1593,7 +1594,7 @@ const updateAgent = async () => {
     await loadAgents()
     showEditAgentModal.value = false
     editingAgent.value = null
-    alert('Agent updated successfully')
+    notify('Agent updated successfully')
   } catch (err) {
     agentError.value = err?.response?.data?.message || 'Failed to update agent'
   }
@@ -1661,7 +1662,7 @@ const removeSelectedFile = (index) => {
 }
 
 const deletePropertyImage = async (propertyId, imageId) => {
-  if (!confirm('Are you sure you want to delete this image?')) return
+  if (!await confirmDialog('Are you sure you want to delete this image?')) return
   
   propertyError.value = ''
   try {
@@ -1675,7 +1676,7 @@ const deletePropertyImage = async (propertyId, imageId) => {
     if (inList && updated?.images) {
       inList.images = updated.images
     }
-    alert('Image deleted successfully')
+    notify('Image deleted successfully')
   } catch (err) {
     propertyError.value = err?.response?.data?.message || 'Failed to delete image'
   }
@@ -1775,7 +1776,7 @@ const updateProperty = async () => {
     if (fileInput.value) {
       fileInput.value.value = ''
     }
-    alert('Property updated successfully')
+    notify('Property updated successfully')
   } catch (err) {
     propertyError.value = err?.response?.data?.message || 'Failed to update property'
   }

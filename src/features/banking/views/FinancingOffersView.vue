@@ -435,6 +435,7 @@
 </template>
 
 <script setup>
+import { confirmDialog, notify } from '@/shared/dialogs'
 import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
 import { ref, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
@@ -554,7 +555,7 @@ const saveOffer = async () => {
         buildingId: linkType.value === 'building' ? offerForm.value.buildingId : null
       }
       await api.put(`/banks/${bankId.value}/financing-offers/${editingOffer.value.id}`, payload)
-      alert(t('banking.financingOfferUpdatedSuccessfully'))
+      notify(t('banking.financingOfferUpdatedSuccessfully'))
     } else {
       // For creating, create multiple offers if multiple properties/buildings selected
       let createdCount = 0
@@ -589,9 +590,9 @@ const saveOffer = async () => {
       }
       
       if (createdCount > 1) {
-        alert(t('banking.successfullyCreatedFinancingOffers', { count: createdCount }))
+        notify(t('banking.successfullyCreatedFinancingOffers', { count: createdCount }))
       } else {
-        alert(t('banking.financingOfferCreatedSuccessfully'))
+        notify(t('banking.financingOfferCreatedSuccessfully'))
       }
     }
     closeModal()
@@ -641,7 +642,7 @@ const editOffer = async (offer) => {
 }
 
 const deleteOffer = async (offerId) => {
-  if (!confirm(t('banking.areYouSureDeleteFinancingOffer'))) {
+  if (!await confirmDialog(t('banking.areYouSureDeleteFinancingOffer'))) {
     return
   }
 

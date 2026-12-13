@@ -6,6 +6,13 @@ import { createRouter, createMemoryHistory } from 'vue-router'
 import DeveloperTenderDetailView from './DeveloperTenderDetailView.vue'
 import { developerTenderApi } from '../api/tender.api'
 
+// The app's own confirm/prompt pop-ups, answered here through the browser spies the tests set up.
+vi.mock('@/shared/dialogs', () => ({
+  confirmDialog: vi.fn(async (m: string) => window.confirm(m)),
+  promptDialog: vi.fn(async (m: string) => window.prompt(m)),
+  notify: vi.fn()
+}))
+
 vi.mock('../api/tender.api', async (orig) => {
   const actual = await orig<typeof import('../api/tender.api')>()
   return { ...actual, developerTenderApi: { ...actual.developerTenderApi, one: vi.fn(), bids: vi.fn(), invitations: vi.fn(), award: vi.fn() } }

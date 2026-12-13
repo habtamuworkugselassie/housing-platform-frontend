@@ -113,6 +113,7 @@
 </template>
 
 <script setup>
+import { confirmDialog } from '@/shared/dialogs'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { orderApi, sellerOrderApi, adminOrderApi, money } from '../api/market.api'
@@ -163,8 +164,8 @@ async function act(fn) {
     busy.value = false
   }
 }
-function confirmThen(fn, msg) {
-  if (window.confirm(msg)) act(fn)
+async function confirmThen(fn, msg) {
+  if (await confirmDialog(msg)) act(fn)
 }
 function onSlip(e) {
   slip.value = e.target.files?.[0] || null

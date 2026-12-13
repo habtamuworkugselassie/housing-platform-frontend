@@ -436,6 +436,7 @@
 </template>
 
 <script setup>
+import { notify } from '@/shared/dialogs'
 import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
 import { ref, onMounted, onUnmounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
@@ -600,7 +601,7 @@ const handleFileSelect = (event) => {
   const files = Array.from(event.target.files || [])
   files.forEach(file => {
     if (file.size > 10 * 1024 * 1024) {
-      alert(`File ${file.name} exceeds 10MB limit`)
+      notify(`File ${file.name} exceeds 10MB limit`)
       return
     }
     

@@ -169,6 +169,7 @@
 </template>
 
 <script setup>
+import { confirmDialog, promptDialog } from '@/shared/dialogs'
 import PopUp from '@/shared/components/PopUp.vue'
 import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
@@ -224,11 +225,11 @@ async function act(fn) {
     busy.value = false
   }
 }
-function confirmThen(fn, msg) {
-  if (window.confirm(msg)) act(fn)
+async function confirmThen(fn, msg) {
+  if (await confirmDialog(msg)) act(fn)
 }
-function cancel() {
-  const reason = window.prompt(t('tender.cancelReason'))
+async function cancel() {
+  const reason = await promptDialog(t('tender.cancelReason'))
   if (reason === null) return
   act(() => developerTenderApi.cancel(tender.value.id, reason || undefined))
 }
@@ -251,13 +252,13 @@ function score(b) {
   const s = scores[b.id]
   actBid(() => developerTenderApi.score(tender.value.id, b.id, { experience: s.experience, duration: s.duration, quality: s.quality }))
 }
-function award(b) {
-  const reason = window.prompt(t('tender.awardReason', { name: b.bidder.name }))
+async function award(b) {
+  const reason = await promptDialog(t('tender.awardReason', { name: b.bidder.name }))
   if (reason === null) return
   act(() => developerTenderApi.award(tender.value.id, b.id, reason || undefined))
 }
-function rejectBid(b) {
-  const reason = window.prompt(t('tender.rejectReason'))
+async function rejectBid(b) {
+  const reason = await promptDialog(t('tender.rejectReason'))
   if (reason === null) return
   actBid(() => developerTenderApi.rejectBid(tender.value.id, b.id, reason || undefined))
 }

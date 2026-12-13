@@ -333,6 +333,7 @@
 </template>
 
 <script setup>
+import { confirmDialog, notify } from '@/shared/dialogs'
 import { ref, onMounted } from 'vue'
 import AdminLayout from '../components/AdminLayout.vue'
 import { OsmMapPicker } from '@/shared/components'
@@ -424,12 +425,12 @@ const editBuilding = (building) => {
 }
 
 const confirmDelete = async (building) => {
-  if (confirm(`Are you sure you want to delete the building "${building.name}"?`)) {
+  if (await confirmDialog(`Are you sure you want to delete the building "${building.name}"?`)) {
     try {
       await adminApi.deleteBuilding(building.realEstateCompanyId, building.id)
       loadBuildings()
     } catch (err) {
-      alert(err?.response?.data?.message || 'Failed to delete building')
+      notify(err?.response?.data?.message || 'Failed to delete building')
     }
   }
 }

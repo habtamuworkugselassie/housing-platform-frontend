@@ -115,6 +115,7 @@
 </template>
 
 <script setup>
+import { confirmDialog } from '@/shared/dialogs'
 import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'
@@ -170,7 +171,7 @@ async function saveDraft() {
   }
 }
 async function submit() {
-  if (!window.confirm(t('bids.confirmSubmit'))) return
+  if (!await confirmDialog(t('bids.confirmSubmit'))) return
   busy.value = true
   error.value = ''
   try {
@@ -184,7 +185,7 @@ async function submit() {
   }
 }
 async function withdraw() {
-  if (!window.confirm(t('bids.confirmWithdraw'))) return
+  if (!await confirmDialog(t('bids.confirmWithdraw'))) return
   busy.value = true
   try {
     fill(await bidApi.withdraw(tender.value.id))

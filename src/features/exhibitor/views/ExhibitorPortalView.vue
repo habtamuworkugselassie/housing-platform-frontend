@@ -150,6 +150,7 @@
 </template>
 
 <script setup>
+import { confirmDialog } from '@/shared/dialogs'
 import { computed, defineComponent, h, onMounted, ref } from 'vue'
 import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
 import { useI18n } from 'vue-i18n'
@@ -295,7 +296,7 @@ async function onPick(event, kind) {
 }
 
 async function remove(item) {
-  if (typeof window !== 'undefined' && window.confirm && !window.confirm(t('exhibitor.removeConfirm'))) return
+  if (!(await confirmDialog(t('exhibitor.removeConfirm')))) return
   busy.value = true
   try {
     org.value = await exhibitorApi.remove(org.value.id, item.id)

@@ -111,6 +111,7 @@
 </template>
 
 <script setup>
+import { confirmDialog } from '@/shared/dialogs'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { mediaUrl } from '@/shared/api/client'
@@ -194,7 +195,7 @@ async function pause(l) {
   }
 }
 async function archive(l) {
-  if (!window.confirm(t('seller.confirmArchive', { title: l.title }))) return
+  if (!await confirmDialog(t('seller.confirmArchive', { title: l.title }))) return
   busy.value = true
   try {
     await sellerApi.archive(l.id)

@@ -180,6 +180,7 @@
 </template>
 
 <script setup>
+import { confirmDialog, promptDialog } from '@/shared/dialogs'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AdminLayout from '../components/AdminLayout.vue'
@@ -221,7 +222,7 @@ async function sampleStatus() {
   }
 }
 async function sampleDeveloper() {
-  if (!window.confirm(t('admin.market.sampleDeveloperConfirm'))) return
+  if (!await confirmDialog(t('admin.market.sampleDeveloperConfirm'))) return
   sampleBusy.value = true
   error.value = ''
   try {
@@ -237,7 +238,7 @@ async function sampleDeveloper() {
   }
 }
 async function sampleSeed() {
-  if (!window.confirm(t('admin.market.sampleConfirmAdd'))) return
+  if (!await confirmDialog(t('admin.market.sampleConfirmAdd'))) return
   sampleBusy.value = true
   error.value = ''
   try {
@@ -255,7 +256,7 @@ async function sampleSeed() {
   }
 }
 async function sampleRemove() {
-  if (!window.confirm(t('admin.market.sampleConfirmRemove'))) return
+  if (!await confirmDialog(t('admin.market.sampleConfirmRemove'))) return
   sampleBusy.value = true
   error.value = ''
   try {
@@ -302,7 +303,7 @@ async function loadTenders(p = 0) {
   }
 }
 async function cancelTender(row) {
-  const reason = window.prompt(t('tender.cancelReason'))
+  const reason = await promptDialog(t('tender.cancelReason'))
   if (reason === null) return
   try {
     const u = await adminTenderApi.cancel(row.id, reason || undefined)
@@ -340,7 +341,7 @@ function replaceOrder(o) {
   if (i >= 0) orderRows.value[i] = o
 }
 async function confirmOrderPayment(row) {
-  const ref = window.prompt(t('orders.transferRefHint'))
+  const ref = await promptDialog(t('orders.transferRefHint'))
   if (ref === null) return
   try {
     replaceOrder(await adminOrderApi.confirmPayment(row.id, ref || undefined))
@@ -350,7 +351,7 @@ async function confirmOrderPayment(row) {
   }
 }
 async function cancelOrder(row) {
-  const reason = window.prompt(t('orders.confirmCancel'))
+  const reason = await promptDialog(t('orders.confirmCancel'))
   if (reason === null) return
   try {
     replaceOrder(await adminOrderApi.cancel(row.id, reason || undefined))
@@ -403,7 +404,7 @@ async function approve(row) {
   }
 }
 async function reject(row) {
-  const reason = window.prompt(t('admin.market.rejectReason'))
+  const reason = await promptDialog(t('admin.market.rejectReason'))
   if (reason === null) return
   try {
     replace(await adminMarketApi.reject(row.id, reason))
@@ -482,7 +483,7 @@ async function saveCategory() {
   }
 }
 async function deleteCategory(c) {
-  if (!window.confirm(t('admin.market.confirmDelete', { name: c.nameEn }))) return
+  if (!await confirmDialog(t('admin.market.confirmDelete', { name: c.nameEn }))) return
   try {
     await adminMarketApi.deleteCategory(c.id)
     await loadCategories()
