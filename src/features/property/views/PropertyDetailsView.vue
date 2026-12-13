@@ -60,7 +60,6 @@
             {{ property.status }}
           </span>
           <button
-            v-if="!adminView"
             @click="toggleFavorite"
             :class="['flex h-9 w-9 items-center justify-center rounded-full border transition-colors', isFavorite ? 'border-red-200 bg-red-50' : 'border-gray-200 bg-white hover:border-primary-300']"
             :aria-label="isFavorite ? 'Remove from favorites' : 'Add to favorites'"
@@ -292,7 +291,6 @@
               <p v-if="!property.priceETB && !property.priceUSD" class="text-base text-gray-500">{{ $t('property.priceNotSet') }}</p>
 
               <button
-                v-if="!adminView"
                 @click="showContactModal = true"
                 class="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-primary-600 px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-primary-700"
               >
@@ -307,14 +305,6 @@
                 <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z" /></svg>
                 {{ financingOffers.length ? $t('purchase.cta.withFinancing') : $t('purchase.cta.cash') }}
               </router-link>
-              <button
-                v-if="canCreatePropertyLoan"
-                @click="showLoanModal = true"
-                class="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-primary-300 px-4 py-3 text-sm font-semibold text-primary-700 transition-colors hover:bg-primary-50"
-              >
-                <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-                Create Property Credit
-              </button>
               <a
                 v-if="companyPhones.length"
                 :href="`tel:${companyPhones[0]}`"
@@ -326,7 +316,7 @@
             </div>
 
             <!-- Ask about this property (desktop; phones use the contact sheet) -->
-            <div v-if="!adminView" id="enquire" class="hidden rounded-2xl border border-gray-200 bg-white p-6 shadow-sm lg:block">
+            <div id="enquire" class="hidden rounded-2xl border border-gray-200 bg-white p-6 shadow-sm lg:block">
               <p class="text-xs font-semibold uppercase tracking-wide text-primary-600">{{ $t('enquiry.eyebrow') }}</p>
               <h2 class="mt-1 text-lg font-bold text-gray-900">{{ $t('enquiry.propertyTitle') }}</h2>
               <p class="mt-1 text-sm text-gray-500">{{ $t('enquiry.propertySubtitle') }}</p>
@@ -604,14 +594,6 @@
       </div>
     </div>
 
-    <PropertyLoanLinkModal
-      :show="showLoanModal"
-      :property-id="property?.id || String(route.params.id || '')"
-      :property-label="property ? `${property.title} (${property.city}, ${property.country})` : ''"
-      title="Create Property Credit"
-      @close="showLoanModal = false"
-      @created="handlePropertyLoanCreated"
-    />
 
     <!-- Sticky mobile contact bar -->
     <Transition
@@ -621,7 +603,7 @@
       leave-to-class="translate-y-full"
     >
       <div
-        v-if="property && showStickyCta && !adminView"
+        v-if="property && showStickyCta"
         class="lg:hidden fixed inset-x-0 bottom-0 z-[55] border-t border-gray-200 bg-white/95 backdrop-blur-sm shadow-[0_-4px_16px_rgba(0,0,0,0.08)] pb-[env(safe-area-inset-bottom)]"
       >
         <div class="flex items-center gap-3 px-4 py-3 pe-[5.5rem]">
@@ -642,7 +624,6 @@
             <span class="material-icons !text-[20px] leading-none" aria-hidden="true">call</span>
           </a>
           <button
-            v-if="!adminView"
             type="button"
             class="inline-flex h-11 shrink-0 items-center justify-center rounded-xl bg-primary-600 px-4 text-sm font-semibold text-white hover:bg-primary-700"
             @click="showContactModal = true"
@@ -658,7 +639,6 @@
 <script setup>
 import { ref, onMounted, onUnmounted, computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useAdminView, useInPortal } from '@/shared/composables/useInPortal'
 import { useI18n } from 'vue-i18n'
 import api, { mediaUrl } from '@/shared/api/client'
 import ListingEnquiryForm from '@/features/enquiry/components/ListingEnquiryForm.vue'
@@ -678,7 +658,6 @@ import { VerifiedBadge, OsmMap, Breadcrumbs } from '@/shared/components'
 import OrganizationSocialLinks from '@/shared/components/OrganizationSocialLinks.vue'
 import { useAuthStore } from '@/features/auth'
 import ReviewSection from '@/shared/components/ReviewSection.vue'
-import PropertyLoanLinkModal from '@/features/banking/components/PropertyLoanLinkModal.vue'
 
 const route = useRoute()
 // Injected, not the global $router: inside the portal pop-up "back" steps back within the pop-up.
@@ -852,7 +831,6 @@ function watchContactCard() {
   contactCardObserver.observe(el)
 }
 const showGalleryModal = ref(false)
-const showLoanModal = ref(false)
 
 /**
  * A buyer (or a visitor, who the route guard sends to login) can order a property that is for
@@ -860,23 +838,11 @@ const showLoanModal = ref(false)
  */
 const canPlacePurchaseOrder = computed(() => {
   if (!property.value || property.value.category !== 'FOR_SALE' || property.value.status !== 'AVAILABLE') return false
-  if (adminView.value) return false
-  if (!authStore.isAuthenticated) return true
-  return authStore.hasRole('BUYER')
+  // The same for everyone: the purchase page itself tells an account that cannot buy why not.
+  return true
 })
 const galleryIndex = ref(0)
 const isFavorite = ref(false)
-// A management action: offered in the admin portal and the workspace only, never on the public
-// page, even to a signed-in seller or admin.
-const inPortal = useInPortal()
-// An admin reading the record in the admin portal: no enquiry, order, bid, contact or review form.
-const adminView = useAdminView()
-const canCreatePropertyLoan = computed(
-  () =>
-    inPortal &&
-    authStore.isAuthenticated &&
-    (authStore.hasRole('REALTOR') || authStore.isAdmin)
-)
 
 const propertyPageMediaUrlsForWarmup = computed(() => {
   const urls = []
@@ -1017,10 +983,6 @@ const previousGalleryImage = () => {
   }
 }
 
-const handlePropertyLoanCreated = async () => {
-  showLoanModal.value = false
-  await loadProperty()
-}
 
 // Keyboard navigation for gallery
 const handleKeyPress = (e) => {

@@ -4551,5 +4551,72 @@
         }
       }
     }
+  },
+  "record": {
+    "kinds": {
+      "property": "Property",
+      "building": "Building",
+      "product": "Product",
+      "service": "Service",
+      "tender": "Tender",
+      "organization": "Organization"
+    },
+    "description": "Description",
+    "company": "Company",
+    "seller": "Seller",
+    "developer": "Posted by",
+    "openCompany": "Open the company",
+    "scope": "Scope of work",
+    "documents": "Documents",
+    "links": "Links",
+    "units": "Units ({n})",
+    "noUnits": "No units listed yet.",
+    "days": "{n} days",
+    "loadFailed": "Could not load this record.",
+    "fields": {
+      "priceEtb": "Price (ETB)",
+      "priceUsd": "Price (USD)",
+      "price": "Price",
+      "category": "Category",
+      "type": "Type",
+      "bedrooms": "Bedrooms",
+      "bathrooms": "Bathrooms",
+      "area": "Area",
+      "floor": "Floor",
+      "construction": "Construction",
+      "amenities": "Amenities",
+      "totalFloors": "Floors",
+      "totalUnits": "Units",
+      "availableUnits": "Available units",
+      "yearBuilt": "Year built",
+      "unit": "Unit",
+      "brand": "Brand",
+      "minOrder": "Minimum order",
+      "stock": "In stock",
+      "leadTime": "Lead time",
+      "serviceArea": "Service or delivery area",
+      "deadline": "Submission deadline",
+      "location": "Location",
+      "budget": "Budget",
+      "evaluation": "Evaluation",
+      "bids": "Bids received",
+      "awardedTo": "Awarded to",
+      "verification": "Verification",
+      "email": "Email",
+      "phone": "Phone",
+      "joined": "Joined"
+    },
+    "actions": {
+      "manageInAdmin": "Manage in admin",
+      "manageMine": "Manage my properties",
+      "buy": "Buy this property",
+      "propertyCredit": "Create property credit",
+      "addUnit": "Add a unit",
+      "requestQuote": "Request a quote",
+      "order": "Order",
+      "manageTender": "Manage this tender",
+      "placeBid": "Place a bid",
+      "viewMyBid": "View my bid"
+    }
   }
 }

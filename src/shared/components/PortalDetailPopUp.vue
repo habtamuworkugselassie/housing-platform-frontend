@@ -1,18 +1,18 @@
 <template>
   <!-- What a "View" button inside the admin portal or the workspace opens; see router/portalDetail.js. -->
-  <PopUp v-if="current" size="full" :close-label="$t('common.close')" testid="portal-detail-popup" @close="close">
+  <PopUp v-if="current" :size="isRecord ? 'xl' : 'full'" :close-label="$t('common.close')" testid="portal-detail-popup" @close="close">
     <button v-if="portalDetail.stack.length > 1" type="button" class="mb-2 text-sm font-semibold text-primary-700 hover:underline" data-testid="portal-detail-back" @click="backPortalDetail">
       ← {{ $t('common.back') }}
     </button>
     <div class="portal-detail overflow-hidden rounded-xl bg-white text-gray-900" @click="onLinkClick">
-      <component :is="view" :key="route.path" embedded :modal="isForm || undefined" />
+      <component :is="view" v-if="isRecord" :key="route.path" :record-id="recordId" :portal="current.portal" />
+      <component :is="view" v-else :key="route.path" embedded :modal="isForm || undefined" />
     </div>
   </PopUp>
 </template>
 
 <script setup>
 import { computed, defineAsyncComponent, provide, reactive, watch } from 'vue'
-import { provideInPortal } from '@/shared/composables/useInPortal'
 import { routeLocationKey, routerKey, useRouter } from 'vue-router'
 import PopUp from './PopUp.vue'
 import { backPortalDetail, closePortalDetail, detailFor, finishPortalForm, FORM_FRAMES, portalDetail, replacePortalDetail } from '@/router/portalDetail'
@@ -21,11 +21,12 @@ import { useAuthStore } from '@/features/auth'
 
 
 const VIEWS = {
-  property: defineAsyncComponent(() => import('@/features/property/views/PropertyDetailsView.vue')),
-  building: defineAsyncComponent(() => import('@/features/property/views/BuildingDetailsView.vue')),
-  listing: defineAsyncComponent(() => import('@/features/market/views/MarketListingDetailView.vue')),
-  tender: defineAsyncComponent(() => import('@/features/market/views/TenderDetailView.vue')),
-  organization: defineAsyncComponent(() => import('@/features/marketplace/views/OrganizationDetailView.vue')),
+  // Records: the portals' own views (features/portal/records), never the public pages.
+  property: defineAsyncComponent(() => import('@/features/portal/records/PropertyRecord.vue')),
+  building: defineAsyncComponent(() => import('@/features/portal/records/BuildingRecord.vue')),
+  listing: defineAsyncComponent(() => import('@/features/portal/records/ListingRecord.vue')),
+  tender: defineAsyncComponent(() => import('@/features/portal/records/TenderRecord.vue')),
+  organization: defineAsyncComponent(() => import('@/features/portal/records/OrganizationRecord.vue')),
   reserve: defineAsyncComponent(() => import('@/features/reservation/views/ReservePackageView.vue')),
   reservationStatus: defineAsyncComponent(() => import('@/features/reservation/views/ReservationStatusView.vue')),
   registerVisitor: defineAsyncComponent(() => import('@/features/visitor/views/VisitorRegisterView.vue')),
@@ -44,10 +45,11 @@ const VIEWS = {
 const router = useRouter()
 const auth = useAuthStore()
 const current = computed(() => portalDetail.stack[portalDetail.stack.length - 1] || null)
-// Views shown here are in a portal, the one the page behind belongs to: they may offer the buttons
-// that manage a record, and in the admin portal they leave out what a visitor does.
-provideInPortal(() => current.value?.portal)
 const view = computed(() => (current.value ? VIEWS[current.value.frame] : null))
+const RECORDS = new Set(['property', 'building', 'listing', 'tender', 'organization'])
+const isRecord = computed(() => !!current.value && RECORDS.has(current.value.frame))
+/** The record's own key in its address: an id, a slug or a reference. */
+const recordId = computed(() => String(Object.values(current.value?.params || {}).find(Boolean) || ''))
 /** Forms drop the portal chrome they wear as a page (prop `modal`, as FormModalHost passes it). */
 const isForm = computed(() => !!current.value && FORM_FRAMES.has(current.value.frame))
 

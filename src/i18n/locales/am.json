@@ -4551,5 +4551,72 @@
         }
       }
     }
+  },
+  "record": {
+    "kinds": {
+      "property": "ንብረት",
+      "building": "ሕንፃ",
+      "product": "ምርት",
+      "service": "አገልግሎት",
+      "tender": "ጨረታ",
+      "organization": "ድርጅት"
+    },
+    "description": "መግለጫ",
+    "company": "ድርጅት",
+    "seller": "ሻጭ",
+    "developer": "ያወጣው",
+    "openCompany": "ድርጅቱን ክፈት",
+    "scope": "የሥራ ወሰን",
+    "documents": "ሰነዶች",
+    "links": "አገናኞች",
+    "units": "ክፍሎች ({n})",
+    "noUnits": "እስካሁን የተዘረዘረ ክፍል የለም።",
+    "days": "{n} ቀናት",
+    "loadFailed": "ይህን መዝገብ መጫን አልተቻለም።",
+    "fields": {
+      "priceEtb": "ዋጋ (ብር)",
+      "priceUsd": "ዋጋ (ዶላር)",
+      "price": "ዋጋ",
+      "category": "ምድብ",
+      "type": "ዓይነት",
+      "bedrooms": "መኝታ ክፍሎች",
+      "bathrooms": "መታጠቢያ ክፍሎች",
+      "area": "ስፋት",
+      "floor": "ወለል",
+      "construction": "ግንባታ",
+      "amenities": "መገልገያዎች",
+      "totalFloors": "ወለሎች",
+      "totalUnits": "ክፍሎች",
+      "availableUnits": "ያሉ ክፍሎች",
+      "yearBuilt": "የተገነባበት ዓመት",
+      "unit": "መለኪያ",
+      "brand": "የምርት ስም",
+      "minOrder": "ዝቅተኛ ትዕዛዝ",
+      "stock": "በክምችት ያለ",
+      "leadTime": "የማቅረቢያ ጊዜ",
+      "serviceArea": "የአገልግሎት ወይም የማድረሻ አካባቢ",
+      "deadline": "የማስገቢያ የመጨረሻ ቀን",
+      "location": "ቦታ",
+      "budget": "በጀት",
+      "evaluation": "ግምገማ",
+      "bids": "የቀረቡ ጨረታዎች",
+      "awardedTo": "የተሰጠው ለ",
+      "verification": "ማረጋገጫ",
+      "email": "ኢሜይል",
+      "phone": "ስልክ",
+      "joined": "የተቀላቀለበት"
+    },
+    "actions": {
+      "manageInAdmin": "በአስተዳዳሪ ውስጥ አስተዳድር",
+      "manageMine": "ንብረቶቼን አስተዳድር",
+      "buy": "ይህን ንብረት ግዛ",
+      "propertyCredit": "የንብረት ብድር ፍጠር",
+      "addUnit": "ክፍል ጨምር",
+      "requestQuote": "የዋጋ ጥያቄ ላክ",
+      "order": "እዘዝ",
+      "manageTender": "ይህን ጨረታ አስተዳድር",
+      "placeBid": "ጨረታ አስገባ",
+      "viewMyBid": "ጨረታዬን እይ"
+    }
   }
 }

@@ -23,8 +23,7 @@
         <h2 class="text-xl font-bold">{{ $t('market.sellCtaTitle') }}</h2>
         <p class="mt-2 max-w-2xl text-sm text-gray-600">{{ $t('market.sellCtaText') }}</p>
         <div class="mt-4 flex flex-wrap gap-3">
-          <router-link v-if="inPortal && authStore.isAuthenticated" :to="localized('/seller/listings')" class="btn btn-primary">{{ $t('market.manageListings') }}</router-link>
-          <router-link v-else-if="!authStore.isAuthenticated" :to="localized('/register-company')" class="btn btn-primary">{{ $t('market.registerToSell') }}</router-link>
+          <router-link v-if="!authStore.isAuthenticated" :to="localized('/register-company')" class="btn btn-primary">{{ $t('market.registerToSell') }}</router-link>
           <router-link :to="localized('/directory')" class="btn btn-outline">{{ $t('nav.directory') }}</router-link>
         </div>
       </section>
@@ -36,7 +35,6 @@
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
-import { useInPortal } from '@/shared/composables/useInPortal'
 import PageHeader from '@/shared/components/PageHeader.vue'
 import { useAuthStore } from '@/features/auth'
 import { useDynamicSeo } from '@/shared/composables/useDynamicSeo'
@@ -46,8 +44,6 @@ import MarketListingCard from '../components/MarketListingCard.vue'
 
 const { t, locale } = useI18n()
 const route = useRoute()
-// Managing or creating a record belongs to the portals: hidden on the public page.
-const inPortal = useInPortal()
 const authStore = useAuthStore()
 const summary = ref({ products: 0, services: 0, sellers: 0, categories: 0 })
 const featured = ref([])

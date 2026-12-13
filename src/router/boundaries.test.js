@@ -7,11 +7,11 @@ import path from 'node:path'
  *
  * A page of the public site shows a signed-in admin or company user what it shows a visitor.
  * Buttons that manage a record (create, edit, review, "manage in admin") live in the admin portal
- * and the workspace only. The public detail views are reused inside the portals, where such a
- * button may appear, but then it must be guarded by `inPortal` (shared/composables/useInPortal).
+ * and the workspace only. The two sides share no record screen: a portal shows a record with its
+ * own view (features/portal/records), a public page is built for a visitor and nothing else.
  *
  * This reads the router, takes every page that is not a portal page, follows its components, and
- * fails on a template line that shows something by role, or links into a portal, without that guard.
+ * fails on anything that is shown by role or links into a portal.
  */
 const SRC = path.resolve(__dirname, '..')
 const read = (f) => fs.readFileSync(path.join(SRC, f), 'utf8')
@@ -123,23 +123,24 @@ describe('public site / portal boundary', () => {
     expect(found, `Use confirmDialog / promptDialog / notify from shared/dialogs.js:\n${found.join('\n')}`).toEqual([])
   })
 
-  it('hides what a visitor does (enquire, order, bid, contact) from an admin reading a record', () => {
-    // The views the portal pop-up shows to an admin.
-    const views = ['features/market/views/MarketListingDetailView.vue', 'features/market/views/TenderDetailView.vue', 'features/property/views/PropertyDetailsView.vue', 'features/property/views/BuildingDetailsView.vue', 'features/marketplace/views/OrganizationDetailView.vue']
-    const VISITOR = /<ListingEnquiryForm|data-testid="(order-now|request-quote|submit-bid)"|@click="showContactModal = true"|@click="toggleFavorite"/
-    const found = []
-    for (const f of views) {
-      const source = read(f)
-      const lines = source.slice(0, source.lastIndexOf('</template>')).split('\n')
-      // The phone contact sheet is opened only by the contact buttons, which are themselves hidden.
-      const inContactSheet = (i) => lines.slice(Math.max(0, i - 30), i).some((l) => /v-if="showContactModal"/.test(l))
-      lines.forEach((line, i) => {
-        if (!VISITOR.test(line) || inContactSheet(i)) return
-        const around = lines.slice(Math.max(0, i - 12), i + 2).join(' ')
-        if (!/adminView/.test(around)) found.push(`${f}:${i + 1}  ${line.trim().slice(0, 100)}`)
-      })
+  it('shares no record screen between the public site and the portals', () => {
+    const pub = publicPages()
+    const wrong = []
+    // The portals' record views, and the two pages that show them by address, use no public page.
+    const portalSide = [...allVue(path.join('features', 'portal')), 'features/workspace/views/PortalFrameView.vue', 'features/admin/views/AdminFrameView.vue'].filter((f) => f.endsWith('.vue'))
+    for (const f of portalSide) for (const c of closure([f])) if (pub.has(c)) wrong.push(`${f} uses the public page ${c}`)
+    // The pop-up shows a record with the portal's own view.
+    const popUp = read('shared/components/PortalDetailPopUp.vue')
+    for (const frame of ['property', 'building', 'listing', 'tender', 'organization']) {
+      const line = popUp.split('\n').find((l) => new RegExp(`^\\s*${frame}: defineAsyncComponent`).test(l)) || ''
+      if (!/features\/portal\/records\//.test(line)) wrong.push(`the pop-up's "${frame}" record is not a portal record view`)
     }
-    expect(found, `Guard it with useAdminView():\n${found.join('\n')}`).toEqual([])
+    // And no public page reaches into the portals' code.
+    for (const f of closure(pub)) {
+      if (ALLOWED[f]) continue
+      if (/from '@\/features\/(portal|admin)\/|WorkspaceLayout|AdminLayout/.test(read(f))) wrong.push(`${f} (public) uses portal code`)
+    }
+    expect(wrong, wrong.join('\n')).toEqual([])
   })
 
   it('opens no page of the app in a new tab from a portal screen', () => {
@@ -151,7 +152,7 @@ describe('public site / portal boundary', () => {
         if (!/target="_blank"|window\.open\(/.test(line)) return
         const tag = lines.slice(Math.max(0, i - 4), i + 2).join(' ')
         // Files (a licence, a slip, an agreement) and other websites do open in a new tab.
-        const fileOrExternal = /mediaUrl\(|\.website|googleMaps|portfolioUrl|checkoutUrl|slipHref|agreementUrl|openstreetmap|item\.href|d\.url|downloadHref|https?:\/\//.test(tag)
+        const fileOrExternal = /mediaUrl\(|\.website|googleMaps|portfolioUrl|checkoutUrl|slipHref|agreementUrl|openstreetmap|item\.href|l\.href|img\.src|d\.url|downloadHref|https?:\/\//.test(tag)
         // The one deliberate way out: "View site" in the portal header.
         const viewSite = /href="\/"/.test(tag)
         if (!fileOrExternal && !viewSite) found.push(`${f}:${i + 1}  ${line.trim().slice(0, 100)}`)
@@ -177,16 +178,14 @@ describe('public site / portal boundary', () => {
       template.split('\n').forEach((line, i) => {
         const conditional = /v-(if|else-if|show)=/.test(line)
         const leak = (conditional && BY_ROLE.test(line)) || (INTO_PORTAL.test(line) && !PARTICIPATION.test(line))
-        // A multi-line tag carries its v-if on a neighbouring line: look two lines either side.
-        const around = template.split('\n').slice(Math.max(0, i - 2), i + 3).join(' ')
-        if (leak && !/inPortal/.test(around)) leaks.push(`${f}:${i + 1}  ${line.trim().slice(0, 110)}`)
+        if (leak) leaks.push(`${f}:${i + 1}  ${line.trim().slice(0, 110)}`)
       })
     }
-    // Role checks in the script (a computed that decides what shows) need the same guard.
+    // Nor in the script: a computed that decides by role is the same leak.
     for (const f of [...seen].sort()) {
       if (ALLOWED[f]) continue
       const source = read(f)
-      if (BY_ROLE.test(source) && !/useInPortal/.test(source)) leaks.push(`${f}: decides by role without useInPortal`)
+      if (BY_ROLE.test(source)) leaks.push(`${f}: decides what to show by role`)
     }
     expect(leaks, `Portal-only UI on a public page:\n${leaks.join('\n')}`).toEqual([])
   })
