@@ -181,6 +181,7 @@
               />
             </div>
 
+            <p v-if="adjustError" class="text-sm text-red-600" role="alert" data-testid="inventory-adjust-error">{{ adjustError }}</p>
             <div class="flex justify-end gap-3 pt-4">
               <button
                 type="button"
@@ -316,6 +317,7 @@
               />
             </div>
 
+            <p v-if="inventoryError" class="text-sm text-red-600" role="alert" data-testid="inventory-save-error">{{ inventoryError }}</p>
             <div class="flex justify-end gap-3 pt-4">
               <button
                 type="button"
@@ -341,7 +343,7 @@
 
 <script setup>
 import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import api from '@/shared/api/client'
 import { useAuthStore } from '@/features/auth'
@@ -356,6 +358,10 @@ const error = ref('')
 const inventory = ref([])
 const showCreateModal = ref(false)
 const showAdjustModal = ref(false)
+const inventoryError = ref('')
+const adjustError = ref('')
+watch(showCreateModal, (open) => { if (open) inventoryError.value = '' })
+watch(showAdjustModal, (open) => { if (open) adjustError.value = '' })
 const editingItem = ref(null)
 
 const filters = ref({
@@ -421,7 +427,7 @@ const loadInventory = async () => {
 
 const saveInventory = async () => {
   submitting.value = true
-  error.value = ''
+  inventoryError.value = ''
   try {
     if (editingItem.value) {
       await api.put(`/material-inventory/${editingItem.value.id}`, inventoryForm.value)
@@ -431,7 +437,7 @@ const saveInventory = async () => {
     closeInventoryModal()
     loadInventory()
   } catch (err) {
-    error.value = err.response?.data?.message || t('construction.failedToSaveInventory')
+    inventoryError.value = err?.response?.data?.message || t('construction.failedToSaveInventory')
   } finally {
     submitting.value = false
   }
@@ -452,7 +458,7 @@ const adjustInventory = (item) => {
 
 const saveAdjustment = async () => {
   submitting.value = true
-  error.value = ''
+  adjustError.value = ''
   try {
     await api.post(`/material-inventory/${adjustmentForm.value.inventoryId}/adjust`, {
       adjustmentType: adjustmentForm.value.adjustmentType,
@@ -462,7 +468,7 @@ const saveAdjustment = async () => {
     showAdjustModal.value = false
     loadInventory()
   } catch (err) {
-    error.value = err.response?.data?.message || t('construction.failedToAdjustInventory')
+    adjustError.value = err?.response?.data?.message || t('construction.failedToAdjustInventory')
   } finally {
     submitting.value = false
   }

@@ -24,7 +24,7 @@
 
       <!-- Back -->
       <button
-        @click="$router.back()"
+        @click="router.back()"
         class="mb-4 -ms-2 inline-flex items-center gap-2 rounded-md px-2 py-2.5 text-sm font-medium text-gray-600 hover:text-primary-600 transition-colors"
       >
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -654,7 +654,7 @@
 
 <script setup>
 import { ref, onMounted, onUnmounted, computed, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import api, { mediaUrl } from '@/shared/api/client'
 import ListingEnquiryForm from '@/features/enquiry/components/ListingEnquiryForm.vue'
@@ -677,6 +677,8 @@ import ReviewSection from '@/shared/components/ReviewSection.vue'
 import PropertyLoanLinkModal from '@/features/banking/components/PropertyLoanLinkModal.vue'
 
 const route = useRoute()
+// Injected, not the global $router: inside the portal pop-up "back" steps back within the pop-up.
+const router = useRouter()
 const { t } = useI18n()
 const authStore = useAuthStore()
 

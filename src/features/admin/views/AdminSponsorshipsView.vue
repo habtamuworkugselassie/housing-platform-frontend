@@ -273,6 +273,7 @@
                 />
               </div>
 
+              <p v-if="packageError" class="text-sm text-admin-danger" role="alert" data-testid="package-error">{{ packageError }}</p>
               <div class="flex justify-end space-x-3 pt-4">
                 <button
                   type="button"
@@ -500,6 +501,7 @@
                 :placeholder="$t('admin.placeholderRejectionReason')"
               />
             </div>
+            <p v-if="rejectError" class="mb-4 text-sm text-admin-danger" role="alert" data-testid="reject-error">{{ rejectError }}</p>
             <div class="flex justify-end space-x-3">
               <button
                 @click="showRejectDialog = false"
@@ -552,6 +554,8 @@ const activeTab = ref('packages')
 const loading = ref(false)
 const loadingApplications = ref(false)
 const showCreateModal = ref(false)
+const packageError = ref('')
+const rejectError = ref('')
 const editingPackage = ref(null)
 const packages = ref([])
 const applications = ref([])
@@ -655,6 +659,7 @@ const clearFilters = () => {
 }
 
 const savePackage = async () => {
+  packageError.value = ''
   try {
     const payload = {
       name: form.value.name,
@@ -678,7 +683,7 @@ const savePackage = async () => {
     loadPackages()
   } catch (err) {
     console.error('Failed to save package:', err)
-    alert(err.response?.data?.message || 'Failed to save sponsorship package')
+    packageError.value = err?.response?.data?.message || 'Failed to save sponsorship package'
   }
 }
 
@@ -689,6 +694,7 @@ const viewPackage = (pkg) => {
 
 const editPackage = (pkg) => {
   editingPackage.value = pkg
+  packageError.value = ''
   form.value = {
     name: pkg.name || '',
     description: pkg.description || '',
@@ -753,11 +759,17 @@ const approveApplication = async (app) => {
 const showRejectModal = (app) => {
   selectedApplication.value = app
   rejectReason.value = ''
+  rejectError.value = ''
   showRejectDialog.value = true
 }
 
 const rejectApplication = async () => {
-  if (!selectedApplication.value || !rejectReason.value.trim()) {
+  rejectError.value = ''
+  if (!selectedApplication.value) {
+    return
+  }
+  if (!rejectReason.value.trim()) {
+    rejectError.value = 'Please enter a reason for the rejection.'
     return
   }
 
@@ -771,13 +783,14 @@ const rejectApplication = async () => {
     await loadApplications()
   } catch (err) {
     console.error('Failed to reject application:', err)
-    alert(err.response?.data?.message || 'Failed to reject application')
+    rejectError.value = err?.response?.data?.message || 'Failed to reject application'
   }
 }
 
 const closeModal = () => {
   showCreateModal.value = false
   editingPackage.value = null
+  packageError.value = ''
   form.value = {
     name: '',
     description: '',

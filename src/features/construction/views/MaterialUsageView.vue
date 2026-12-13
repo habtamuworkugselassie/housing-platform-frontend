@@ -251,6 +251,7 @@
               />
             </div>
 
+            <p v-if="usageError" class="text-sm text-red-600" role="alert" data-testid="material-usage-save-error">{{ usageError }}</p>
             <div class="flex justify-end gap-3 pt-4">
               <button
                 type="button"
@@ -295,6 +296,8 @@ const currentPage = ref(0)
 const pageSize = ref(20)
 const totalPages = ref(1)
 const showCreateModal = ref(false)
+const usageError = ref('')
+watch(showCreateModal, (open) => { if (open) usageError.value = '' })
 const editingUsage = ref(null)
 
 const filters = ref({
@@ -391,7 +394,7 @@ watch(() => usageForm.value.projectId, (newProjectId) => {
 
 const saveUsage = async () => {
   submitting.value = true
-  error.value = ''
+  usageError.value = ''
   try {
     const stock = selectedStock.value
     await api.post('/material-usage', {
@@ -409,7 +412,7 @@ const saveUsage = async () => {
     closeUsageModal()
     loadUsage()
   } catch (err) {
-    error.value = err.response?.data?.message || t('construction.failedToSaveUsage')
+    usageError.value = err?.response?.data?.message || t('construction.failedToSaveUsage')
   } finally {
     submitting.value = false
   }

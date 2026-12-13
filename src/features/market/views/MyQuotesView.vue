@@ -71,6 +71,7 @@
           </form>
           </PopUp>
 
+          <p v-if="cancelError" class="text-sm text-red-600" role="alert" data-testid="quote-cancel-error">{{ cancelError }}</p>
           <div v-if="selected.status === 'OPEN' || selected.status === 'QUOTED'" class="text-right">
             <button type="button" class="text-xs font-semibold text-gray-500 hover:text-red-600" :disabled="busy" @click="cancel">{{ $t('quotes.cancelRequest') }}</button>
           </div>
@@ -99,6 +100,7 @@ const rows = ref([])
 const loading = ref(true)
 const error = ref('')
 const actionError = ref('')
+const cancelError = ref('')
 const busy = ref(false)
 const accepting = ref(null)
 const form = reactive({ deliveryAddress: '', contactPhone: auth.user?.phoneNumber || '', paymentMethod: 'ONLINE' })
@@ -134,15 +136,19 @@ async function accept() {
 async function cancel() {
   if (!window.confirm(t('quotes.confirmCancel'))) return
   busy.value = true
+  cancelError.value = ''
   try {
     replace(await orderApi.cancelQuote(selected.value.id))
   } catch (e) {
-    error.value = e?.response?.data?.message || t('market.loadError')
+    cancelError.value = e?.response?.data?.message || t('market.loadError')
   } finally {
     busy.value = false
   }
 }
-watch(selectedId, () => (accepting.value = null))
+watch(selectedId, () => {
+  accepting.value = null
+  cancelError.value = ''
+})
 onMounted(async () => {
   try {
     rows.value = await orderApi.myQuotes()

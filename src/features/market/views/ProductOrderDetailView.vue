@@ -1,5 +1,6 @@
 <template>
-  <component :is="props.admin ? 'div' : WorkspaceLayout" active="myOrders">
+  <!-- An admin reads the order inside the admin portal; buyer and seller inside the workspace. -->
+  <component :is="props.admin ? AdminLayout : WorkspaceLayout" v-bind="props.admin ? {} : { active: 'myOrders' }">
     <div class="min-h-screen bg-violet-50 py-8 px-4 text-gray-900 sm:px-6">
       <div class="mx-auto max-w-5xl space-y-5">
         <router-link :to="localized(backPath)" class="inline-flex items-center gap-1 text-sm font-medium text-gray-600 hover:text-primary-700">← {{ $t(backLabel) }}</router-link>
@@ -132,6 +133,7 @@
 
 <script setup>
 import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
+import AdminLayout from '@/features/admin/components/AdminLayout.vue'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'

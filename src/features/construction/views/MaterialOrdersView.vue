@@ -339,6 +339,7 @@
               />
             </div>
 
+            <p v-if="orderError" class="text-sm text-red-600" role="alert" data-testid="material-order-create-error">{{ orderError }}</p>
             <div class="flex justify-end gap-3 pt-4 border-t">
               <button
                 type="button"
@@ -364,7 +365,7 @@
 
 <script setup>
 import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import api from '@/shared/api/client'
@@ -385,6 +386,8 @@ const currentPage = ref(0)
 const pageSize = ref(20)
 const totalPages = ref(1)
 const showCreateModal = ref(false)
+const orderError = ref('')
+watch(showCreateModal, (open) => { if (open) orderError.value = '' })
 
 const filters = ref({
   status: '',
@@ -464,19 +467,19 @@ const loadProjects = async () => {
 
 const createOrder = async () => {
   if (orderForm.value.items.length === 0) {
-    error.value = t('construction.atLeastOneItemRequired')
+    orderError.value = t('construction.atLeastOneItemRequired')
     return
   }
 
   submitting.value = true
-  error.value = ''
+  orderError.value = ''
   try {
     await api.post('/material-orders', orderForm.value)
     showCreateModal.value = false
     resetOrderForm()
     loadOrders()
   } catch (err) {
-    error.value = err.response?.data?.message || t('construction.failedToCreateOrder')
+    orderError.value = err?.response?.data?.message || t('construction.failedToCreateOrder')
   } finally {
     submitting.value = false
   }

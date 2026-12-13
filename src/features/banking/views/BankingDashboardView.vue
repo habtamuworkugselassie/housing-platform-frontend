@@ -228,6 +228,7 @@
             <label class="block text-sm font-medium text-gray-600">Description</label>
             <textarea v-model="bankForm.description" rows="3" class="mt-1 block w-full border border-gray-300 bg-gray-50 text-gray-900 rounded-md py-2 px-3 focus:ring-2 focus:ring-primary-400"></textarea>
           </div>
+          <p v-if="bankFormError" class="text-sm text-red-600" role="alert" data-testid="bank-edit-error">{{ bankFormError }}</p>
           <div class="flex justify-end gap-3 pt-4">
             <button type="button" @click="showEditBankModal = false" class="px-4 py-2 border border-gray-300 rounded-md text-gray-900 hover:bg-primary-50">Cancel</button>
             <button type="submit" :disabled="bankFormSaving" class="px-4 py-2 bg-white text-black rounded-md hover:bg-primary-100 disabled:opacity-50">Save</button>
@@ -392,6 +393,7 @@ const stats = ref({
 })
 const recentProducts = ref([])
 const showEditBankModal = ref(false)
+const bankFormError = ref('')
 const bankFormSaving = ref(false)
 const bankForm = ref({
   name: '',
@@ -459,12 +461,14 @@ function openEditBankModal() {
     youtubeUrl: b.youtubeUrl || '',
     description: b.description || ''
   }
+  bankFormError.value = ''
   showEditBankModal.value = true
 }
 
 async function updateBank() {
   if (!bank.value?.id) return
   bankFormSaving.value = true
+  bankFormError.value = ''
   try {
     const phoneNumbers = (bankForm.value.phoneNumbers || [])
       .filter(p => (p.number || '').trim())
@@ -499,7 +503,7 @@ async function updateBank() {
     bank.value = data
     showEditBankModal.value = false
   } catch (err) {
-    alert(err.response?.data?.message || 'Failed to update bank')
+    bankFormError.value = err?.response?.data?.message || 'Failed to update bank'
   } finally {
     bankFormSaving.value = false
   }
@@ -512,6 +516,7 @@ async function onUploadBankDocument(ev, documentType, formKey) {
     return
   }
   bankDocUploading.value[formKey] = true
+  bankFormError.value = ''
   try {
     const formData = new FormData()
     formData.append('documentType', documentType)
@@ -520,7 +525,7 @@ async function onUploadBankDocument(ev, documentType, formKey) {
     bank.value = data
     bankForm.value[formKey] = data[formKey] ?? ''
   } catch (err) {
-    alert(err.response?.data?.message || 'Failed to upload document')
+    bankFormError.value = err?.response?.data?.message || 'Failed to upload document'
   } finally {
     bankDocUploading.value[formKey] = false
     ev.target.value = ''

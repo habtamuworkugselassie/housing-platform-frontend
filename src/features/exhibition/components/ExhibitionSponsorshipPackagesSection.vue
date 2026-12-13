@@ -294,7 +294,7 @@
     <SponsorshipReservationModal :open="reserveModalOpen" :pkg="reservePackage" @close="reserveModalOpen = false" />
     <Teleport to="body">
       <div v-if="floorPlanOpen" class="fixed inset-0 z-[100] flex items-center justify-center bg-violet-950/75 p-4 backdrop-blur-md" role="dialog" aria-modal="true" @click.self="floorPlanOpen = false">
-        <div class="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-3xl bg-white p-5 text-gray-900 sm:p-7">
+        <div class="max-h-full w-full max-w-3xl overflow-y-auto rounded-3xl bg-white p-5 text-gray-900 sm:p-7">
           <div class="flex items-start justify-between gap-4">
             <div>
               <p class="text-xs font-semibold text-primary-700">{{ $t('booth.planEyebrow') }}</p>

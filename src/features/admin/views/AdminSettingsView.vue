@@ -46,6 +46,7 @@
 
       <div v-else class="space-y-4" role="tabpanel" data-testid="settings-panel-outreach">
         <AdminOutreachSettingsCard />
+        <AdminOutreachTemplatesCard />
       </div>
     </div>
   </AdminLayout>
@@ -63,6 +64,7 @@ import AdminOnlineLimitsCard from '../components/AdminOnlineLimitsCard.vue'
 import AdminBankAccountCard from '../components/AdminBankAccountCard.vue'
 import AdminCancellationTermsCard from '../components/AdminCancellationTermsCard.vue'
 import AdminBoothPricesCard from '../components/AdminBoothPricesCard.vue'
+import AdminOutreachTemplatesCard from '../components/AdminOutreachTemplatesCard.vue'
 import AdminOutreachSettingsCard from '../components/AdminOutreachSettingsCard.vue'
 
 /** The groups, in the order of the tabs; the address carries the open one (?tab=sales) so pages can link to it. */

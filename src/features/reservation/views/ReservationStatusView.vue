@@ -1,9 +1,9 @@
 <template>
   <div class="min-h-screen bg-violet-950 py-10 px-4 text-white sm:px-6">
-    <div class="absolute top-4 right-4 z-50"><LocaleSwitcher /></div>
+    <div data-page-chrome class="absolute top-4 right-4 z-50"><LocaleSwitcher /></div>
     <div class="mx-auto max-w-2xl space-y-6">
       <div class="flex flex-col items-center text-center">
-        <router-link :to="localized('/')" class="mb-5 hover:opacity-90"><img src="/images/branding/ethio-build-connect-banner.png" alt="Ethio Build Connect" class="h-9 w-auto object-contain" /></router-link>
+        <router-link :to="localized('/')" data-page-chrome class="mb-5 hover:opacity-90"><img src="/images/branding/ethio-build-connect-banner.png" alt="Ethio Build Connect" class="h-9 w-auto object-contain" /></router-link>
         <p class="mb-2 text-xs font-semibold uppercase tracking-[0.2em]">{{ $t('reservation.eyebrow') }}</p>
         <h1 class="mb-2 text-2xl font-bold uppercase tracking-tight sm:text-3xl">{{ $t('reservation.statusTitle') }}</h1>
       </div>

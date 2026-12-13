@@ -147,7 +147,7 @@
 
           <!-- The confirmation is a pop-up: under a long list it opened off screen and the tap seemed to do nothing. -->
           <div v-if="choosing || preview" class="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-3 sm:p-4" data-testid="purge-overlay" @click.self="closePreview">
-            <div class="max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-red-400/40 bg-admin-surface p-4 text-admin-fg shadow-2xl" role="alertdialog" aria-modal="true" aria-labelledby="purge-title" data-testid="purge-preview">
+            <div class="max-h-full w-full max-w-lg overflow-y-auto rounded-2xl border border-red-400/40 bg-admin-surface p-4 text-admin-fg shadow-2xl" role="alertdialog" aria-modal="true" aria-labelledby="purge-title" data-testid="purge-preview">
               <p v-if="!preview" class="py-6 text-center text-sm text-admin-subtle" role="status" data-testid="purge-loading">{{ $t('admin.seed.purge.loading', { name: choosing?.name }) }}</p>
               <template v-else>
                 <p id="purge-title" class="font-semibold text-admin-fg">{{ $t('admin.seed.purge.previewTitle', { name: preview.name, rows: preview.rowsDeleted }) }}</p>

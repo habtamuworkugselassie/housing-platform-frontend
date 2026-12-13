@@ -225,6 +225,7 @@
       :confirm-label="$t('admin.exhibitionInterests.verifyRegistrantContact')"
       :busy="!!exhibitionBusyKey"
       :initial-names="provisionInitialNames"
+      :error="provisionError"
       @confirm="onProvisionPrimaryUserConfirm"
     />
 
@@ -243,6 +244,7 @@
           class="w-full border border-admin-line/20 bg-admin-field/5 text-admin-fg placeholder-admin-subtle rounded-md py-2 px-3 text-sm focus:ring-2 focus:ring-primary-400 focus:border-primary-400"
           :placeholder="$t('admin.placeholderRejectionReason')"
         />
+        <p v-if="rejectExhibitionOrgError" class="mt-3 text-sm text-red-500" role="alert" data-testid="reject-exhibition-org-error">{{ rejectExhibitionOrgError }}</p>
         <div class="mt-4 flex justify-end gap-2">
           <button
             type="button"
@@ -276,6 +278,7 @@
           class="w-full border border-admin-line/20 bg-admin-field/5 text-admin-fg placeholder-admin-subtle rounded-md py-2 px-3 text-sm focus:ring-2 focus:ring-primary-400 focus:border-primary-400"
           :placeholder="$t('admin.placeholderRejectionReason')"
         />
+        <p v-if="rejectSponsorshipError" class="mt-3 text-sm text-red-500" role="alert" data-testid="reject-sponsorship-error">{{ rejectSponsorshipError }}</p>
         <div class="mt-4 flex justify-end gap-2">
           <button
             type="button"
@@ -353,6 +356,10 @@ const showRejectExhibitionOrgDialog = ref(false)
 const rejectExhibitionOrgReason = ref('')
 const selectedExhibitionRow = ref(null)
 const showProvisionModal = ref(false)
+/** Errors of actions taken inside a dialog, shown inside that dialog. */
+const provisionError = ref('')
+const rejectExhibitionOrgError = ref('')
+const rejectSponsorshipError = ref('')
 const provisionEmail = ref('')
 const provisionInitialNames = ref({ firstName: '', lastName: '' })
 /** { type: 'exhibition', row } | { type: 'sponsorship', app } */
@@ -576,6 +583,7 @@ async function verifyUserApp(app) {
     firstName: defaultVerifyFirstName({ company: app.organizationName }),
     lastName: defaultVerifyLastName({ company: app.organizationName })
   }
+  provisionError.value = ''
   showProvisionModal.value = true
 }
 
@@ -591,11 +599,13 @@ async function approveSponsorshipApp(id) {
 function openRejectSponsorship(app) {
   selectedSponsorshipApp.value = app
   rejectSponsorshipReason.value = ''
+  rejectSponsorshipError.value = ''
   showRejectSponsorshipDialog.value = true
 }
 
 async function confirmRejectSponsorship() {
   if (!selectedSponsorshipApp.value?.id) return
+  rejectSponsorshipError.value = ''
   try {
     await adminApi.rejectSponsorshipApplication(
       selectedSponsorshipApp.value.id,
@@ -606,6 +616,7 @@ async function confirmRejectSponsorship() {
     await afterSponsorshipMutation()
   } catch (e) {
     console.error(e)
+    rejectSponsorshipError.value = e?.response?.data?.message || 'Could not reject the sponsorship application.'
   }
 }
 
@@ -657,12 +668,14 @@ function openVerifyExhibitionContact(row) {
     firstName: defaultVerifyFirstName(row),
     lastName: defaultVerifyLastName(row)
   }
+  provisionError.value = ''
   showProvisionModal.value = true
 }
 
 async function onProvisionPrimaryUserConfirm(payload) {
   const ctx = provisionContext.value
   if (!ctx) return
+  provisionError.value = ''
   if (ctx.type === 'exhibition') {
     exhibitionBusyKey.value = rowKey(ctx.row)
   } else {
@@ -680,6 +693,7 @@ async function onProvisionPrimaryUserConfirm(payload) {
     provisionContext.value = null
   } catch (e) {
     console.error(e)
+    provisionError.value = e?.response?.data?.message || 'Could not create and verify the contact.'
   } finally {
     exhibitionBusyKey.value = null
   }
@@ -701,12 +715,14 @@ async function approveExhibitionOrg(row) {
 function openRejectExhibitionOrg(row) {
   selectedExhibitionRow.value = row
   rejectExhibitionOrgReason.value = ''
+  rejectExhibitionOrgError.value = ''
   showRejectExhibitionOrgDialog.value = true
 }
 
 async function confirmRejectExhibitionOrg() {
   const orgId = selectedExhibitionRow.value?.organizationId
   if (!orgId) return
+  rejectExhibitionOrgError.value = ''
   exhibitionBusyKey.value = rowKey(selectedExhibitionRow.value)
   try {
     await adminApi.rejectOrganization(orgId, rejectExhibitionOrgReason.value || 'Rejected by admin')
@@ -715,6 +731,7 @@ async function confirmRejectExhibitionOrg() {
     await loadExhibitionPage()
   } catch (e) {
     console.error(e)
+    rejectExhibitionOrgError.value = e?.response?.data?.message || 'Could not reject the organization.'
   } finally {
     exhibitionBusyKey.value = null
   }

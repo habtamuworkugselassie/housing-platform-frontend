@@ -12,7 +12,7 @@
           <button type="button" :class="['rounded-lg px-3 py-2 text-xs font-semibold', tab === 'pipeline' ? 'bg-admin-nav text-white' : 'border border-admin-line/20 text-admin-muted hover:bg-admin-sunken/60']" @click="tab = 'pipeline'">{{ $t('admin.reservations.tabPipeline') }}</button>
           <button type="button" :class="['rounded-lg px-3 py-2 text-xs font-semibold', tab === 'map' ? 'bg-admin-nav text-white' : 'border border-admin-line/20 text-admin-muted hover:bg-admin-sunken/60']" data-testid="tab-map" @click="openMap">{{ $t('admin.reservations.tabMap') }}</button>
           <button type="button" :class="['rounded-lg px-3 py-2 text-xs font-semibold', tab === 'uploads' ? 'bg-admin-nav text-white' : 'border border-admin-line/20 text-admin-muted hover:bg-admin-sunken/60']" data-testid="tab-uploads" @click="openUploads">{{ $t('admin.reservations.tabUploads') }}<span v-if="pendingMedia.length" class="ml-1 rounded-full bg-gold-400 px-1.5 text-[10px] text-primary-950">{{ pendingMedia.length }}</span></button>
-          <a :href="reserveLink" target="_blank" rel="noopener" class="rounded-lg border border-admin-line/20 px-3 py-2 text-xs font-semibold text-admin-muted hover:bg-admin-sunken/60">{{ $t('admin.reservations.openForm') }}</a>
+          <router-link to="/reserve" data-testid="open-reserve-form" class="rounded-lg border border-admin-line/20 px-3 py-2 text-xs font-semibold text-admin-muted hover:bg-admin-sunken/60">{{ $t('admin.reservations.openForm') }}</router-link>
           <button type="button" class="rounded-lg border border-admin-line/20 px-3 py-2 text-xs font-semibold text-admin-muted hover:bg-admin-sunken/60 disabled:opacity-50" :disabled="busyId === 'link'" :title="$t('admin.reservations.relinkHint')" data-testid="relink" @click="linkAll">{{ busyId === 'link' ? $t('admin.reservations.relinking') : $t('admin.reservations.relink') }}</button>
         </div>
       </div>
@@ -111,18 +111,16 @@
               <input :value="activeBooth.notes || ''" type="text" class="mt-1 w-full rounded-lg border border-admin-line/20 px-2 py-1.5 text-sm text-admin-fg" @change="saveBooth({ notes: $event.target.value })" />
             </label>
           </div>
+          <p v-if="boothError" class="mt-2 text-sm text-red-600" role="alert" data-testid="booth-error">{{ boothError }}</p>
           </PopUp>
           <p v-if="!adminSel.length" class="text-sm text-admin-subtle">{{ $t('admin.reservations.pickBooth') }}</p>
         </div>
       </div>
 
       <!-- Manual reservation -->
-      <div v-if="creating" class="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" @click.self="creating = false">
-        <form class="max-h-[92vh] w-full max-w-3xl space-y-4 overflow-y-auto rounded-xl bg-white p-5 text-gray-900" data-testid="create-form" @submit.prevent="submitCreate">
-          <div>
-            <p class="text-lg font-bold">{{ $t('admin.reservations.newReservation') }}</p>
-            <p class="text-sm text-gray-600">{{ $t('admin.reservations.newHint') }}</p>
-          </div>
+      <PopUp v-if="creating" size="xl" :title="$t('admin.reservations.newReservation')" :closeable="!createBusy" :close-label="$t('reservation.close')" testid="create-popup" @close="creating = false">
+        <form class="space-y-4" data-testid="create-form" @submit.prevent="submitCreate">
+          <p class="text-sm text-gray-600">{{ $t('admin.reservations.newHint') }}</p>
           <div class="grid gap-3 sm:grid-cols-2">
             <label class="block text-xs font-medium text-gray-700 sm:col-span-2">{{ $t('admin.reservations.package') }}
               <select v-model="createForm.sponsorshipId" required class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" data-testid="create-package">
@@ -174,7 +172,7 @@
             <p v-if="createCodes.length" class="text-xs text-gray-600">{{ $t('booth.worth', { sum: money(boothsWorth(booths, createCodes)), budget: money(createForm.amount || selectedPackage.basePrice) }) }}</p>
           </div>
           <label class="flex items-center gap-2 text-sm text-gray-700"><input v-model="createForm.sendEmail" type="checkbox" data-testid="create-send-email" /> {{ $t('admin.reservations.sendEmailNow') }}</label>
-          <p v-if="createError" class="text-sm text-red-600" role="alert">{{ createError }}
+          <p v-if="createError" class="text-sm text-red-600" role="alert" data-testid="create-error">{{ createError }}
             <button v-if="createExisting" type="button" class="ml-2 rounded-lg bg-admin-nav px-2 py-1 text-xs font-semibold text-white" data-testid="open-existing" @click="openExisting(createExisting)">{{ $t('admin.reservations.openExisting', { ref: createExisting.existingReference }) }}</button>
           </p>
           <div class="flex justify-end gap-2">
@@ -182,22 +180,22 @@
             <button type="submit" :disabled="createBusy" class="rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50" data-testid="create-save">{{ createBusy ? $t('reservation.submitting') : $t('admin.reservations.createSave') }}</button>
           </div>
         </form>
-      </div>
+      </PopUp>
 
       <!-- Assign booths to a reservation -->
-      <div v-if="assigning" class="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" @click.self="assigning = null">
-        <div class="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-xl bg-white p-5 text-gray-900">
-          <p class="text-lg font-bold">{{ $t('admin.reservations.assignTitle', { ref: assigning.reference, company: assigning.company }) }}</p>
+      <PopUp v-if="assigning" size="xl" :title="$t('admin.reservations.assignTitle', { ref: assigning.reference, company: assigning.company })" :close-label="$t('reservation.close')" testid="assign-popup" @close="assigning = null">
+        <div>
           <p class="text-sm text-gray-600">{{ $t('booth.pick', { n: assigning.boothsIncluded }) }}</p>
           <div class="my-3 min-w-0 overflow-hidden"><BoothMap v-model:selected="assignCodes" :booths="assignBooths" selectable :max-select="assigning.boothsIncluded" :allowed-types="boothTypesForPackage(assigning.packageType)" :budget="Number(assigning.amount || 0)" /></div>
           <p class="text-sm font-semibold text-primary-800">{{ assignCodes.length ? $t('booth.picked', { codes: assignCodes.join(', ') }) : $t('admin.reservations.noBooths') }}</p>
           <p v-if="assignCodes.length" class="text-xs text-gray-600">{{ $t('booth.worth', { sum: money(boothsWorth(assignBooths, assignCodes)), budget: money(assigning.amount) }) }}</p>
+          <p v-if="assignError" class="mt-3 text-sm text-red-600" role="alert" data-testid="assign-error">{{ assignError }}</p>
           <div class="mt-4 flex justify-end gap-2">
             <button type="button" class="rounded-lg border border-gray-300 px-3 py-2 text-sm" @click="assigning = null">{{ $t('reservation.close') }}</button>
             <button type="button" class="rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white" data-testid="assign-save" @click="saveAssignment">{{ $t('admin.reservations.assignSave') }}</button>
           </div>
         </div>
-      </div>
+      </PopUp>
 
       <div v-if="pipeline && tab === 'pipeline'" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-testid="pipeline">
         <div class="rounded-lg border border-admin-line/10 bg-admin-surface p-4">
@@ -289,7 +287,7 @@
 
       <!-- Edit one reservation: stage, money, owner, notes, and the actions on it -->
       <div v-if="editing" class="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" @click.self="editing = null">
-        <form class="max-h-[92vh] w-full max-w-2xl space-y-4 overflow-y-auto rounded-xl bg-white p-5 text-gray-900" data-testid="edit-form" @submit.prevent="saveEdit">
+        <form class="max-h-full w-full max-w-2xl space-y-4 overflow-y-auto rounded-xl bg-white p-5 text-gray-900" data-testid="edit-form" @submit.prevent="saveEdit">
           <div class="flex items-start justify-between gap-3">
             <div>
               <p class="font-mono text-xs font-semibold text-gray-500">{{ editing.reference }}</p>
@@ -346,7 +344,7 @@
             <button type="button" class="rounded-lg border border-gray-300 px-3 py-1.5 font-semibold text-gray-700 hover:bg-gray-50" :disabled="busyId === editing.id || editing.status === 'PAID' || editing.status === 'CANCELLED'" @click="remind(editing)">{{ $t('admin.reservations.remind') }}</button>
             <button v-if="editing.status === 'PAID' || editing.status === 'DEPOSIT_PAID'" type="button" class="rounded-lg bg-emerald-600 px-3 py-1.5 font-semibold text-white hover:bg-emerald-700" :disabled="busyId === editing.id" :data-testid="`exhibitor-${editing.reference}`" @click="exhibitorAccount(editing)">{{ editing.organizationId && editing.exhibitorInvitedAt ? $t('admin.reservations.reinviteExhibitor') : $t('admin.reservations.createExhibitor') }}</button>
           </div>
-          <p v-if="editError" class="text-sm text-red-600" role="alert">{{ editError }}</p>
+          <p v-if="editError" class="text-sm text-red-600" role="alert" data-testid="edit-error">{{ editError }}</p>
           <div class="flex justify-end gap-2">
             <button type="button" class="rounded-lg border border-gray-300 px-3 py-2 text-sm" @click="editing = null">{{ $t('reservation.close') }}</button>
             <button type="submit" :disabled="busyId === editing.id" class="rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50" data-testid="edit-save">{{ $t('admin.reservations.save') }}</button>
@@ -438,6 +436,7 @@ async function review(m, status) {
 }
 async function exhibitorAccount(row) {
   busyId.value = row.id
+  editError.value = ''
   try {
     const updated = await reservationApi.exhibitorAccount(row.id)
     Object.assign(row, updated)
@@ -451,17 +450,20 @@ async function exhibitorAccount(row) {
 const booths = ref([])
 const assigning = ref(null)
 const assignCodes = ref([])
+const assignError = ref('')
 const assignBooths = computed(() => {
   // Booths this reservation already holds count as pickable for it.
   if (!assigning.value) return booths.value
   return booths.value.map((b) => (b.reservationId === assigning.value.id ? { ...b, status: 'AVAILABLE' } : b))
 })
 
+/** Resolves to the failure message, or '' when the booths loaded. */
 async function loadBooths() {
   try {
     booths.value = await reservationApi.adminBooths()
+    return ''
   } catch (e) {
-    fail(e)
+    return fail(e)
   }
 }
 async function openMap() {
@@ -472,6 +474,8 @@ async function openMap() {
 /** Admin selection on the plan: one booth opens the editor, several open the bulk editor. */
 const adminSel = ref([])
 const boothEditorOpen = ref(false)
+const boothError = ref('')
+watch(boothEditorOpen, (open) => { if (open) boothError.value = '' })
 const activeBooth = computed(() => (adminSel.value.length === 1 ? booths.value.find((x) => x.code === adminSel.value[0]) || null : null))
 const bulkForm = ref({ status: '', boothType: '', priceEtb: '' })
 const quickSelectors = computed(() => {
@@ -492,6 +496,7 @@ async function applyBulk() {
   if (f.priceEtb !== '' && f.priceEtb !== null && !Number.isNaN(Number(f.priceEtb))) body.priceEtb = Number(f.priceEtb)
   if (!body.status && !body.boothType && body.priceEtb === undefined) return
   busyId.value = 'bulk'
+  boothError.value = ''
   try {
     const updated = await reservationApi.updateBooths(body)
     notice.value = t('admin.reservations.bulkDone', { n: updated.length })
@@ -505,6 +510,7 @@ async function applyBulk() {
 }
 async function saveBooth(body) {
   if (!activeBooth.value) return
+  boothError.value = ''
   try {
     const updated = await reservationApi.updateBooth(activeBooth.value.code, body)
     const i = booths.value.findIndex((b) => b.code === updated.code)
@@ -519,12 +525,16 @@ function reservationRef(id) {
   return r ? `${r.reference} · ${r.company}` : id.slice(0, 8)
 }
 async function openAssign(row) {
-  await loadBooths()
+  editError.value = ''
+  const loadFailure = await loadBooths()
   assigning.value = row
   assignCodes.value = [...(row.boothCodes || [])]
+  // The assign pop-up opens over the edit modal, so a failed booth load is repeated in it.
+  assignError.value = loadFailure
 }
 async function saveAssignment() {
   if (!assigning.value) return
+  assignError.value = ''
   try {
     const updated = await reservationApi.assignBooths(assigning.value.id, assignCodes.value)
     const row = rows.value.find((r) => r.id === updated.id)
@@ -545,11 +555,14 @@ const createExisting = ref(null)
 async function openExisting(x) {
   let row = rows.value.find((r) => r.reference === x.existingReference)
   if (!row) {
+    createError.value = ''
     try {
       const res = await reservationApi.list({ q: x.existingReference, page: 0, size: 5 })
       row = (res.content || []).find((r) => r.reference === x.existingReference) || null
     } catch (e) {
+      // Stay in the create pop-up so the failure is seen there and the lookup can be retried.
       fail(e)
+      return
     }
   }
   creating.value = false
@@ -662,10 +675,16 @@ async function submitCreate() {
   }
 }
 
-const reserveLink = computed(() => (typeof window !== 'undefined' ? `${window.location.origin}/reserve` : '/reserve'))
 
+/** Reports a failure on the page and inside whichever pop-up is open, since the page banner sits behind it. */
 function fail(e) {
-  error.value = e?.response?.data?.message || e?.message || t('admin.reservations.loadError')
+  const message = e?.response?.data?.message || e?.message || t('admin.reservations.loadError')
+  error.value = message
+  if (assigning.value) assignError.value = message
+  else if (boothEditorOpen.value && adminSel.value.length) boothError.value = message
+  else if (creating.value) createError.value = message
+  else if (editing.value) editError.value = message
+  return message
 }
 async function loadPipeline() {
   try {
@@ -741,7 +760,7 @@ async function saveEdit() {
     notice.value = t('admin.reservations.saved', { ref: row.reference })
     editing.value = null
   } catch (e) {
-    editError.value = e?.response?.data?.message || e?.message || ''
+    editError.value = e?.response?.data?.message || e?.message || t('admin.reservations.loadError')
   }
 }
 async function downloadAgreement(row, lang) {
@@ -758,6 +777,7 @@ async function downloadAgreement(row, lang) {
 
 async function sendAgreement(row) {
   busyId.value = row.id
+  editError.value = ''
   try {
     await reservationApi.sendAgreement(row.id)
     notice.value = t('admin.reservations.agreementSent', { email: row.email })
@@ -770,6 +790,7 @@ async function sendAgreement(row) {
 }
 async function remind(row) {
   busyId.value = row.id
+  editError.value = ''
   try {
     const updated = await reservationApi.remind(row.id)
     Object.assign(row, updated)

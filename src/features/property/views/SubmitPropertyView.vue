@@ -1,5 +1,5 @@
 <template>
-  <WorkspaceLayout active="submitProperty">
+  <component :is="modal ? 'div' : WorkspaceLayout" v-bind="modal ? {} : { active: 'submitProperty' }">
     <div class="max-w-4xl mx-auto px-3 sm:px-4 lg:px-8 py-6 sm:py-8 lg:py-12 text-gray-900">
       <div class="bg-white border border-gray-200 shadow rounded-lg p-4 sm:p-6 lg:p-8 text-gray-900">
         <h2 class="text-xl sm:text-2xl font-bold text-gray-900 mb-4 sm:mb-6">{{ $t('submitProperty.title') }}</h2>
@@ -432,7 +432,7 @@
         </form>
       </div>
     </div>
-  </WorkspaceLayout>
+  </component>
 </template>
 
 <script setup>
@@ -443,6 +443,8 @@ import { useI18n } from 'vue-i18n'
 import api from '@/shared/api/client'
 import { OsmMapPicker } from '@/shared/components'
 
+/** modal: shown in the portal pop-up, without the portal's own menu around it. */
+defineProps({ modal: Boolean, embedded: Boolean })
 const router = useRouter()
 const route = useRoute()
 const { t } = useI18n()

@@ -1,6 +1,6 @@
 <template>
   <div class="fixed inset-0 z-[110] flex items-end justify-center bg-black/40 p-0 sm:items-start sm:px-4 sm:pt-24 sm:pb-6" role="dialog" aria-modal="true" :aria-label="$t('boq.orderTitle')" data-testid="boq-order-sheet" @click.self="$emit('close')">
-    <div class="flex max-h-[92vh] w-full max-w-2xl flex-col rounded-t-2xl bg-white shadow-xl sm:max-h-[calc(100vh-7.5rem)] sm:rounded-2xl">
+    <div class="flex max-h-full w-full max-w-2xl flex-col rounded-t-2xl bg-white shadow-xl sm:max-h-[calc(100vh-7.5rem)] sm:rounded-2xl">
       <div class="flex items-start justify-between gap-3 border-b border-gray-200 p-5">
         <div>
           <p class="text-xs font-semibold uppercase tracking-[0.2em] text-primary-700">{{ project?.name || bill.name }}</p>

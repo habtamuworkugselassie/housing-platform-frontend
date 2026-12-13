@@ -261,6 +261,7 @@
                 />
               </div>
 
+              <p v-if="productError" class="text-sm text-red-600" role="alert" data-testid="credit-product-save-error">{{ productError }}</p>
               <div class="flex justify-end gap-3 pt-4">
                 <button
                   type="button"
@@ -286,7 +287,7 @@
 
 <script setup>
 import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import api from '@/shared/api/client'
 import { formatPrice as formatCurrencyPrice } from '@/shared/utils'
@@ -299,6 +300,8 @@ const error = ref('')
 const products = ref([])
 const showCreateModal = ref(false)
 const editingProduct = ref(null)
+const productError = ref('')
+watch(() => showCreateModal.value || !!editingProduct.value, (open) => { if (open) productError.value = '' })
 
 const productForm = ref({
   name: '',
@@ -338,6 +341,7 @@ const loadProducts = async () => {
 }
 
 const saveProduct = async () => {
+  productError.value = ''
   try {
     if (editingProduct.value) {
       await api.put(`/banks/${bankId.value}/credit-products/${editingProduct.value.id}`, productForm.value)
@@ -347,7 +351,7 @@ const saveProduct = async () => {
     closeModal()
     loadProducts()
   } catch (err) {
-    alert(err.response?.data?.message || 'Failed to save credit product')
+    productError.value = err?.response?.data?.message || 'Failed to save credit product'
   }
 }
 
@@ -376,11 +380,12 @@ const deleteProduct = async (productId) => {
     return
   }
 
+  error.value = ''
   try {
     await api.delete(`/banks/${bankId.value}/credit-products/${productId}`)
     loadProducts()
   } catch (err) {
-    alert(err.response?.data?.message || 'Failed to delete credit product')
+    error.value = err?.response?.data?.message || 'Failed to delete credit product'
   }
 }
 

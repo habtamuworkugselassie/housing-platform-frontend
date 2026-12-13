@@ -1,7 +1,7 @@
 import { accountHome } from '@/features/workspace/accountHome'
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/features/auth'
-import { portalPathFor } from './portalLinks'
+import { closePortalDetail, detailFor, openPortalDetail } from './portalDetail'
 import { useLocaleStore } from '@/stores/locale'
 import { trackPageView } from '@/utils/analytics'
 import {
@@ -206,7 +206,7 @@ const routes = [
     name: 'AdminMarketOrder',
     component: () => import('@/features/market/views/ProductOrderDetailView.vue'),
     props: { admin: true },
-    meta: { requiresAuth: true, requiresAdmin: true, noindex: true }
+    meta: { requiresAuth: true, requiresAdmin: true, noindex: true, hideLayout: true }
   },
   {
     path: '/organizations/:id',
@@ -625,7 +625,7 @@ const routes = [
     path: '/loan-applications/:id',
     name: 'LoanApplicationDetails',
     component: () => import('@/features/loan/views/LoanApplicationDetailsView.vue'),
-    meta: { requiresAuth: true, noindex: true }
+    meta: { requiresAuth: true, noindex: true, hideLayout: true }
   },
   {
     path: '/banking/loan-applications',
@@ -637,7 +637,7 @@ const routes = [
     path: '/buildings',
     name: 'Buildings',
     component: () => import('@/features/property/views/BuildingsView.vue'),
-    meta: { hideLayout: true }
+    meta: { requiresAuth: true, noindex: true, hideLayout: true }
   },
   {
     path: '/buildings/:id',
@@ -848,6 +848,12 @@ router.onError((error, to) => {
 
 // Clear the one-shot reload guard once a navigation actually succeeds, and strip the cache-bust
 // param from the address bar so it isn't shared/bookmarked.
+// Whatever was open over the previous page does not follow to the next one.
+// (afterEach also runs for a navigation the guard cancelled, which is how the pop-up opens.)
+router.afterEach((to, from, failure) => {
+  if (!failure) closePortalDetail()
+})
+
 router.afterEach((to) => {
   try {
     sessionStorage.removeItem(`chunk-reload:${to.path}`)
@@ -905,17 +911,21 @@ router.beforeEach(async (to, from, next) => {
         : urlLocale
   if (localeStore.currentLocale !== wanted) await localeStore.setLocale(wanted)
 
-  // A card inside the admin portal or the workspace opens inside it, not on the public site.
-  const inside = portalPathFor(to, from, authStore)
-  if (inside) {
-    next({ path: inside, query: to.query, hash: to.hash })
+  // A card inside the admin portal or the workspace opens as a pop-up over the page the person
+  // is on: it neither leaves for the public site nor replaces the portal page.
+  const detail = detailFor(to, from, authStore)
+  if (detail) {
+    openPortalDetail(detail)
+    next(false)
     return
   }
 
   if (to.meta.requiresAuth && !authStore.isAuthenticated) {
     next({ name: 'Login', query: { redirect: to.fullPath } })
-  } else if (to.meta.buyerHome && authStore.isAuthenticated && accountHome(authStore) === '/workspace') {
-    next({ path: '/workspace' })
+  } else if (to.meta.buyerHome && authStore.isAuthenticated) {
+    // The old dashboard was a signed-in page on the public site's layout. "Dashboard" is the
+    // account's portal now: the admin portal for an admin, the workspace for everyone else.
+    next({ path: accountHome(authStore) })
   } else if (to.meta.requiresRealtor && !authStore.hasRole('REALTOR')) {
     next(to.meta.realtorElse ? { path: to.meta.realtorElse } : { name: 'Dashboard' })
   } else if (to.meta.requiresAdmin && !authStore.isAdmin) {

@@ -105,6 +105,9 @@ describe('AdminOutreachView', () => {
 
     // Caps and sending hours are edited on the central Settings page.
     expect(w.find('[data-testid="settings-link"]').exists()).toBe(true)
+    // Templates are edited under Settings, not on this page.
+    expect(w.find('[data-testid="templates-link"]').exists()).toBe(true)
+    expect(outreachApi.templates).not.toHaveBeenCalled()
     expect(w.find('[data-testid="settings-form"]').exists()).toBe(false)
   })
 

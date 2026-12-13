@@ -307,6 +307,7 @@
                 </div>
               </div>
 
+              <p v-if="buildingError" class="text-sm text-admin-danger" role="alert" data-testid="building-error">{{ buildingError }}</p>
               <div class="flex justify-end gap-3 pt-4">
                 <button
                   type="button"
@@ -346,6 +347,7 @@ const filters = ref({ search: '' })
 const showCreateModal = ref(false)
 const showEditModal = ref(false)
 const editingBuilding = ref(null)
+const buildingError = ref('')
 
 const buildingForm = ref({
   organizationId: '',
@@ -385,6 +387,7 @@ const loadOrganizations = async () => {
 
 const submitBuilding = async () => {
   submitting.value = true
+  buildingError.value = ''
   try {
     if (showEditModal.value && editingBuilding.value) {
       await adminApi.updateBuilding(buildingForm.value.organizationId, editingBuilding.value.id, buildingForm.value)
@@ -394,7 +397,7 @@ const submitBuilding = async () => {
     closeModal()
     loadBuildings()
   } catch (err) {
-    alert(err?.response?.data?.message || 'Failed to save building')
+    buildingError.value = err?.response?.data?.message || 'Failed to save building'
   } finally {
     submitting.value = false
   }
@@ -435,6 +438,7 @@ const closeModal = () => {
   showCreateModal.value = false
   showEditModal.value = false
   editingBuilding.value = null
+  buildingError.value = ''
   buildingForm.value = {
     organizationId: '',
     name: '',

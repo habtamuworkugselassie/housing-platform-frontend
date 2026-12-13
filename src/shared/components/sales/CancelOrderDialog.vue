@@ -1,7 +1,7 @@
 <template>
   <!-- Cancelling as a buyer: what comes back is shown before anything is confirmed. -->
   <div class="fixed inset-0 z-[90] flex items-center justify-center bg-black/50 p-4" data-testid="cancel-dialog" @click.self="$emit('close')">
-    <div class="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl" role="dialog" aria-modal="true" :aria-label="$t('sales.cancel.title')">
+    <div class="max-h-full overflow-y-auto w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl" role="dialog" aria-modal="true" :aria-label="$t('sales.cancel.title')">
       <h3 class="text-xl font-bold text-gray-900">{{ $t('sales.cancel.title') }}</h3>
 
       <div v-if="loading" class="py-8 text-center"><div class="mx-auto h-8 w-8 animate-spin rounded-full border-b-2 border-primary-600"></div></div>
