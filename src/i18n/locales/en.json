@@ -674,6 +674,8 @@
     "version": {"frontend": "Website", "backend": "Server"},
     "seed": {
       "purge": {
+        "loading": "Checking what is linked to “{name}”…",
+        "deleting": "Deleting…",
         "title": "Delete an organization (sample or test data)",
         "help": "Pick any organization you consider sample or test data. Deleting it also deletes everything linked to it: listings, orders, quote requests, tenders and bids, projects, buildings, reservations, contacts and media. Its user accounts are deleted too, with their own orders and quote requests; only administrator accounts are kept (detached). Booths it held are released. This cannot be undone.",
         "search": "Search by name or registration number",
