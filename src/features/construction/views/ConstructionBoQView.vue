@@ -63,7 +63,7 @@
                 <div class="mt-1 flex flex-wrap items-center gap-2 text-xs">
                   <button type="button" class="btn btn-outline btn-sm" :data-testid="`pick-${i}`" @click="openPicker(i)"><span class="material-icons" aria-hidden="true">storefront</span>{{ line.listingId ? $t('boq.change') : $t('boq.pickFromCatalogue') }}</button>
                   <template v-if="line.listingId">
-                    <router-link v-if="line.listingSlug" :to="`/marketplace/listings/${line.listingSlug}`" target="_blank" class="truncate text-primary-700 hover:underline">{{ line.listingTitle }} · {{ line.sellerName }}</router-link>
+                    <router-link v-if="line.listingSlug" :to="`/marketplace/listings/${line.listingSlug}`" class="truncate text-primary-700 hover:underline">{{ line.listingTitle }} · {{ line.sellerName }}</router-link>
                     <span v-else class="text-gray-500">{{ line.listingTitle }}</span>
                     <span v-if="drift(line) != null" class="rounded-full px-2 py-0.5 font-semibold" :class="drift(line) > 0 ? 'bg-amber-100 text-amber-800' : 'bg-green-100 text-green-800'" :data-testid="`drift-${i}`">{{ $t('boq.nowPrice', { price: money(line.currentUnitPrice, currency) }) }}</span>
                     <span v-if="line.listingAvailable === false" class="rounded-full bg-gray-100 px-2 py-0.5 text-gray-600">{{ $t('boq.unavailable') }}</span>

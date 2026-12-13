@@ -28,6 +28,8 @@
     <!-- Rendered on every route, including the ones that hide the rest of the layout:
          analytics would otherwise load there without ever having asked. -->
     <CookieConsentBanner />
+    <!-- Details opened from inside the admin portal or the workspace; see router/portalDetail.js. -->
+    <PortalDetailPopUp />
   </div>
 </template>
 
@@ -36,6 +38,7 @@ import { ref, computed, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { stripLocale } from '@/i18n/localeRoutes'
 import { NavBar, PublicLayout, Footer, LandingHero, SplashScreen, PublicSupportChat, CookieConsentBanner, SeasonalGreetingBanner } from '@/shared/components'
+import PortalDetailPopUp from '@/shared/components/PortalDetailPopUp.vue'
 import ExhibitionTopSection from '@/features/exhibition/components/ExhibitionTopSection.vue'
 import { useDisplaySettings } from '@/shared/composables/useDisplaySettings'
 

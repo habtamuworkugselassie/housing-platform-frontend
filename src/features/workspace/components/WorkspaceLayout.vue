@@ -66,8 +66,12 @@
         </button>
         <p class="hidden truncate text-sm font-semibold text-admin-muted lg:block">{{ activeLabel }}</p>
         <div class="flex flex-1 items-center justify-end space-x-4">
-          <a :href="store.org ? `/organizations/${store.org.id}` : '/'" target="_blank" rel="noopener" class="hidden items-center gap-1.5 rounded-lg border border-admin-line/20 px-3 py-1.5 text-xs font-semibold text-admin-muted hover:bg-admin-nav/20 hover:text-primary-600 sm:inline-flex">
-            <span class="material-icons !text-[16px]" aria-hidden="true">open_in_new</span>{{ store.org ? $t('exhibitor.viewPublic') : $t('admin.viewSite') }}
+          <!-- The company's public page opens as a pop-up over the workspace, not in another tab. -->
+          <router-link v-if="store.org" :to="`/organizations/${store.org.id}`" class="hidden items-center gap-1.5 rounded-lg border border-admin-line/20 px-3 py-1.5 text-xs font-semibold text-admin-muted hover:bg-admin-nav/20 hover:text-primary-600 sm:inline-flex" data-testid="view-public-profile">
+            <span class="material-icons !text-[16px]" aria-hidden="true">visibility</span>{{ $t('exhibitor.viewPublic') }}
+          </router-link>
+          <a v-else href="/" target="_blank" rel="noopener" class="hidden items-center gap-1.5 rounded-lg border border-admin-line/20 px-3 py-1.5 text-xs font-semibold text-admin-muted hover:bg-admin-nav/20 hover:text-primary-600 sm:inline-flex">
+            <span class="material-icons !text-[16px]" aria-hidden="true">open_in_new</span>{{ $t('admin.viewSite') }}
           </a>
           <LocaleSwitcher />
           <router-link :to="localized('/workspace')" class="relative p-2 text-admin-subtle hover:text-primary-600" :title="$t('workspace.attention')" data-testid="portal-bell">

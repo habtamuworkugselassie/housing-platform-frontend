@@ -1,36 +1,58 @@
-import { describe, expect, it } from 'vitest'
-import { portalOf, portalPathFor } from './portalLinks'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { portalOf } from './portalLinks'
+import { backPortalDetail, closePortalDetail, detailFor, openPortalDetail, portalDetail } from './portalDetail'
 
 const page = (path, meta = {}) => ({ path, meta, matched: [{}] })
 const START = { path: '/', meta: {}, matched: [] }
 const user = { isAuthenticated: true, isAdmin: false }
 const admin = { isAuthenticated: true, isAdmin: true }
 const property = { name: 'PropertyDetails', params: { id: 'p1' }, meta: {} }
+const workspace = page('/workspace/properties', { requiresAuth: true, hideLayout: true })
 
-describe('portalPathFor', () => {
-  it('keeps a workspace user inside the workspace when a card points at a public page', () => {
-    const from = page('/workspace/properties', { requiresAuth: true, hideLayout: true })
-    expect(portalPathFor(property, from, user)).toBe('/workspace/properties/p1')
-    expect(portalPathFor({ name: 'OrganizationDetail', params: { id: 'o1' }, meta: {} }, from, user)).toBe('/workspace/organizations/o1')
-    expect(portalPathFor({ name: 'MarketListing', params: { slug: 'cement-42' }, meta: {} }, from, user)).toBe('/workspace/listings/cement-42')
-    expect(portalPathFor({ name: 'TenderDetail', params: { reference: 'T-1' }, meta: {} }, from, user)).toBe('/workspace/tenders/T-1')
+describe('detailFor', () => {
+  it('turns a card inside the workspace into a pop-up of the page it points at', () => {
+    expect(detailFor(property, workspace, user)).toMatchObject({ frame: 'property', name: 'PropertyDetails', params: { id: 'p1' }, portal: 'workspace' })
+    expect(detailFor({ name: 'OrganizationDetail', params: { id: 'o1' }, meta: {} }, workspace, user)).toMatchObject({ frame: 'organization' })
+    expect(detailFor({ name: 'MarketListing', params: { slug: 'cement-42' }, meta: {} }, workspace, user)).toMatchObject({ frame: 'listing', params: { slug: 'cement-42' } })
+    expect(detailFor({ name: 'TenderDetail', params: { reference: 'T-1' }, meta: {} }, workspace, user)).toMatchObject({ frame: 'tender' })
+    expect(detailFor({ name: 'BuildingDetails', params: { id: 'b1' }, meta: {} }, workspace, user)).toMatchObject({ frame: 'building' })
   })
 
-  it('keeps an admin inside the admin portal', () => {
-    expect(portalPathFor(property, page('/admin/enquiries', { requiresAuth: true, hideLayout: true }), admin)).toBe('/admin/view/properties/p1')
-    // Also from an admin page that is itself an in-portal view, and in Amharic.
-    expect(portalPathFor({ name: 'am:PropertyDetails', params: { id: 'p1' }, meta: { baseName: 'PropertyDetails' } }, page('/am/admin/view/buildings/b1'), admin)).toBe('/admin/view/properties/p1')
+  it('does the same in the admin portal, in Amharic, and for the older in-portal addresses', () => {
+    const from = page('/admin/enquiries', { requiresAuth: true, hideLayout: true })
+    expect(detailFor(property, from, admin)).toMatchObject({ frame: 'property', portal: 'admin' })
+    expect(detailFor({ name: 'am:PropertyDetails', params: { id: 'p1' }, meta: { baseName: 'PropertyDetails' } }, page('/am/admin/market'), admin)).toMatchObject({ frame: 'property', name: 'am:PropertyDetails' })
+    // /admin/view/listings/:slug and /workspace/properties/:id used to be pages of their own.
+    expect(detailFor({ name: 'AdminListingView', params: { slug: 's1' }, meta: { frame: 'listing' } }, from, admin)).toMatchObject({ frame: 'listing', name: 'MarketListing', params: { slug: 's1' } })
+    expect(detailFor({ name: 'PortalProperty', params: { id: 'p1' }, meta: { frame: 'property' } }, workspace, user)).toMatchObject({ frame: 'property', name: 'PropertyDetails' })
   })
 
-  it('leaves the public site alone', () => {
-    // Opened directly, from a public page, or signed out.
-    expect(portalPathFor(property, START, user)).toBeNull()
-    expect(portalPathFor(property, page('/properties'), user)).toBeNull()
-    expect(portalPathFor(property, page('/workspace', { requiresAuth: true, hideLayout: true }), { isAuthenticated: false })).toBeNull()
-    // Pages with no in-portal twin go through.
-    expect(portalPathFor({ name: 'PropertyList', params: {}, meta: {} }, page('/admin'), admin)).toBeNull()
+  it('leaves the public site and direct links alone', () => {
+    expect(detailFor(property, START, user)).toBeNull()
+    expect(detailFor(property, page('/properties'), user)).toBeNull()
+    expect(detailFor(property, workspace, { isAuthenticated: false })).toBeNull()
+    expect(detailFor(property, page('/admin'), user)).toBeNull()
+    expect(detailFor({ name: 'AdminListingView', params: { slug: 's1' }, meta: { frame: 'listing' } }, START, admin)).toBeNull()
+    // Pages that are not a detail page go through.
+    expect(detailFor({ name: 'Properties', params: {}, meta: {} }, page('/admin'), admin)).toBeNull()
   })
+})
 
+describe('the pop-up stack', () => {
+  beforeEach(() => closePortalDetail())
+
+  it('goes back one step, and closes all at once', () => {
+    openPortalDetail({ frame: 'organization' })
+    openPortalDetail({ frame: 'property' })
+    backPortalDetail()
+    expect(portalDetail.stack.map((d) => d.frame)).toEqual(['organization'])
+    openPortalDetail({ frame: 'property' })
+    closePortalDetail()
+    expect(portalDetail.stack).toEqual([])
+  })
+})
+
+describe('portalOf', () => {
   it('tells the portals apart', () => {
     expect(portalOf(page('/admin'))).toBe('admin')
     expect(portalOf(page('/administrators'))).toBeNull()

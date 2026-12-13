@@ -38,7 +38,7 @@ const props = withDefaults(
     title?: string
     /** admin: the admin portal's colours; plain: white, for the public site and the workspace. */
     tone?: 'admin' | 'plain'
-    size?: 'sm' | 'md' | 'lg' | 'xl'
+    size?: 'sm' | 'md' | 'lg' | 'xl' | 'full'
     closeLabel?: string
     /** False while something is being saved, so a stray tap cannot drop it half way. */
     closeable?: boolean
@@ -49,7 +49,7 @@ const props = withDefaults(
 const emit = defineEmits<{ close: [] }>()
 
 const panel = ref<HTMLElement | null>(null)
-const sizeClass = computed(() => ({ sm: 'max-w-md', md: 'max-w-lg', lg: 'max-w-2xl', xl: 'max-w-4xl' })[props.size])
+const sizeClass = computed(() => ({ sm: 'max-w-md', md: 'max-w-lg', lg: 'max-w-2xl', xl: 'max-w-4xl', full: 'max-w-6xl' })[props.size])
 
 function close() {
   if (props.closeable) emit('close')

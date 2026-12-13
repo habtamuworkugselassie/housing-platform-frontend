@@ -1,5 +1,5 @@
 <template>
-  <nav v-if="crumbs.length > 1" :aria-label="$t('breadcrumbs.label')" class="mb-4">
+  <nav v-if="crumbs.length > 1" data-breadcrumbs :aria-label="$t('breadcrumbs.label')" class="mb-4">
     <ol class="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm text-gray-500">
       <li v-for="(crumb, i) in crumbs" :key="crumb.name + i" class="flex items-center gap-x-1.5">
         <span v-if="i > 0" class="select-none text-gray-400" aria-hidden="true">/</span>
