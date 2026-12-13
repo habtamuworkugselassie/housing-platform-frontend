@@ -305,14 +305,6 @@
                 <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z" /></svg>
                 {{ financingOffers.length ? $t('purchase.cta.withFinancing') : $t('purchase.cta.cash') }}
               </router-link>
-              <button
-                v-if="canCreatePropertyLoan"
-                @click="showLoanModal = true"
-                class="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-primary-300 px-4 py-3 text-sm font-semibold text-primary-700 transition-colors hover:bg-primary-50"
-              >
-                <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-                Create Property Credit
-              </button>
               <a
                 v-if="companyPhones.length"
                 :href="`tel:${companyPhones[0]}`"
@@ -602,14 +594,6 @@
       </div>
     </div>
 
-    <PropertyLoanLinkModal
-      :show="showLoanModal"
-      :property-id="property?.id || String(route.params.id || '')"
-      :property-label="property ? `${property.title} (${property.city}, ${property.country})` : ''"
-      title="Create Property Credit"
-      @close="showLoanModal = false"
-      @created="handlePropertyLoanCreated"
-    />
 
     <!-- Sticky mobile contact bar -->
     <Transition
@@ -655,7 +639,6 @@
 <script setup>
 import { ref, onMounted, onUnmounted, computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useInPortal } from '@/shared/composables/useInPortal'
 import { useI18n } from 'vue-i18n'
 import api, { mediaUrl } from '@/shared/api/client'
 import ListingEnquiryForm from '@/features/enquiry/components/ListingEnquiryForm.vue'
@@ -675,7 +658,6 @@ import { VerifiedBadge, OsmMap, Breadcrumbs } from '@/shared/components'
 import OrganizationSocialLinks from '@/shared/components/OrganizationSocialLinks.vue'
 import { useAuthStore } from '@/features/auth'
 import ReviewSection from '@/shared/components/ReviewSection.vue'
-import PropertyLoanLinkModal from '@/features/banking/components/PropertyLoanLinkModal.vue'
 
 const route = useRoute()
 // Injected, not the global $router: inside the portal pop-up "back" steps back within the pop-up.
@@ -849,7 +831,6 @@ function watchContactCard() {
   contactCardObserver.observe(el)
 }
 const showGalleryModal = ref(false)
-const showLoanModal = ref(false)
 
 /**
  * A buyer (or a visitor, who the route guard sends to login) can order a property that is for
@@ -857,20 +838,11 @@ const showLoanModal = ref(false)
  */
 const canPlacePurchaseOrder = computed(() => {
   if (!property.value || property.value.category !== 'FOR_SALE' || property.value.status !== 'AVAILABLE') return false
-  if (!authStore.isAuthenticated) return true
-  return authStore.hasRole('BUYER')
+  // The same for everyone: the purchase page itself tells an account that cannot buy why not.
+  return true
 })
 const galleryIndex = ref(0)
 const isFavorite = ref(false)
-// A management action: offered in the admin portal and the workspace only, never on the public
-// page, even to a signed-in seller or admin.
-const inPortal = useInPortal()
-const canCreatePropertyLoan = computed(
-  () =>
-    inPortal &&
-    authStore.isAuthenticated &&
-    (authStore.hasRole('REALTOR') || authStore.isAdmin)
-)
 
 const propertyPageMediaUrlsForWarmup = computed(() => {
   const urls = []
@@ -1011,10 +983,6 @@ const previousGalleryImage = () => {
   }
 }
 
-const handlePropertyLoanCreated = async () => {
-  showLoanModal.value = false
-  await loadProperty()
-}
 
 // Keyboard navigation for gallery
 const handleKeyPress = (e) => {

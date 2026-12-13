@@ -18,11 +18,8 @@ const FRAME_OF = {
   MarketListing: 'listing',
   TenderDetail: 'tender',
   OrganizationDetail: 'organization',
-  // The public forms staff open from the portal: reserve a package, follow a reservation,
-  // register a visitor.
-  ReservePackage: 'reserve',
+  // An exhibitor following its own reservation (what is due, the agreement).
   ReservationStatus: 'reservationStatus',
-  RegisterVisitor: 'registerVisitor',
   // Create forms that used to be pages of their own.
   SubmitProperty: 'submitProperty',
   RegisterCompany: 'registerCompany',
@@ -37,9 +34,9 @@ const FRAME_OF = {
   TenderBoard: 'browseTenders'
 }
 /** Forms with no record behind them: opened as they are, with nothing in the address to check. */
-const NO_PARAMS = new Set(['reserve', 'registerVisitor', 'submitProperty', 'registerCompany', 'registerAgent', 'productOrder', 'browseProperties', 'browseMarket', 'browseProducts', 'browseServices', 'browseTenders'])
+const NO_PARAMS = new Set(['submitProperty', 'registerCompany', 'registerAgent', 'productOrder', 'browseProperties', 'browseMarket', 'browseProducts', 'browseServices', 'browseTenders'])
 /** Frames that create something: when one finishes, the page behind is shown afresh. */
-export const FORM_FRAMES = new Set(['reserve', 'registerVisitor', 'submitProperty', 'registerCompany', 'registerAgent', 'productOrder', 'purchaseOrder'])
+export const FORM_FRAMES = new Set(['submitProperty', 'registerCompany', 'registerAgent', 'productOrder', 'purchaseOrder'])
 const PUBLIC_NAME_OF = Object.fromEntries(Object.entries(FRAME_OF).map(([name, frame]) => [frame, name]))
 
 /** What is open: a stack, so a property opened from an organization goes back to it. */

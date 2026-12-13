@@ -398,54 +398,6 @@
             </div>
           </div>
 
-          <div
-            v-if="showSponsorshipApplicationsSection"
-            class="rounded-2xl border border-gray-200 bg-white p-5 sm:p-6"
-          >
-            <div class="flex items-start justify-between gap-3">
-              <h2 class="text-xl font-extrabold tracking-tight text-gray-900">Sponsorship applications</h2>
-              <router-link
-                v-if="inPortal && authStore.isAdmin"
-                to="/admin/sponsorships"
-                class="shrink-0 text-xs font-medium text-gray-900 hover:text-primary-600 hover:underline"
-              >
-                Manage in admin
-              </router-link>
-            </div>
-            <div v-if="loadingSponsorshipApplications" class="mt-4 flex items-center gap-2 text-sm text-gray-500">
-              <span class="inline-block h-5 w-5 animate-spin rounded-full border-2 border-gray-200 border-t-transparent" />
-              Loading…
-            </div>
-            <template v-else>
-              <ul v-if="pendingSponsorshipApplications.length" class="mt-4 space-y-3">
-                <li
-                  v-for="app in pendingSponsorshipApplications"
-                  :key="app.id"
-                  class="rounded-lg border border-gray-200 bg-gray-50 p-3"
-                >
-                  <div class="flex flex-wrap items-center justify-between gap-2">
-                    <p class="text-sm font-semibold text-gray-900">
-                      {{ app.sponsorshipName || app.sponsorship?.name || 'Sponsorship package' }}
-                    </p>
-                    <span class="rounded-full border border-amber-200 bg-amber-100 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-amber-700">
-                      Pending
-                    </span>
-                  </div>
-                  <p v-if="app.amount != null" class="mt-2 text-sm text-gray-600">
-                    {{ formatSponsorshipAmount(app.amount) }}
-                  </p>
-                  <p v-if="app.createdAt" class="mt-1 text-xs text-gray-500">
-                    Submitted {{ formatDate(app.createdAt) }}
-                  </p>
-                  <p v-if="app.notes" class="mt-2 text-xs text-gray-500 line-clamp-3 whitespace-pre-line">
-                    {{ app.notes }}
-                  </p>
-                </li>
-              </ul>
-              <p v-else class="mt-4 text-sm text-gray-500">No pending sponsorship applications.</p>
-            </template>
-          </div>
-
           <div class="rounded-2xl border border-gray-200 bg-white p-5 sm:p-6">
             <h2 class="text-xl font-extrabold tracking-tight text-gray-900">Activity Log</h2>
             <div v-if="timelineEntries.length" class="mt-4 space-y-3">
@@ -665,7 +617,6 @@
 import SampleBadge from '@/shared/components/SampleBadge.vue'
 import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useInPortal } from '@/shared/composables/useInPortal'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/features/auth'
 import api, { mediaUrl } from '@/shared/api/client'
@@ -697,7 +648,6 @@ import {
 } from '@/shared/utils/sponsorshipTier'
 
 const route = useRoute()
-const inPortal = useInPortal()
 const router = useRouter()
 const { t } = useI18n()
 const authStore = useAuthStore()
@@ -721,15 +671,6 @@ useDynamicSeo(seoOptions)
 
 const linkedItems = ref([])
 const loadingLinkedItems = ref(false)
-
-const sponsorshipApplications = ref([])
-const loadingSponsorshipApplications = ref(false)
-/** True when this user is allowed to see sponsorship apps for this org (admin or same-org realtor). */
-const showSponsorshipApplicationsSection = ref(false)
-
-const pendingSponsorshipApplications = computed(() =>
-  sponsorshipApplications.value.filter((app) => String(app?.status || '').toUpperCase() === 'PENDING')
-)
 
 const linkedItemsPage = ref(0)
 const linkedItemsPageSize = 9
@@ -999,58 +940,6 @@ function formatSponsorshipAmount(amount) {
   return formatPrice(n, 'ETB')
 }
 
-async function loadSponsorshipApplications(orgId) {
-  showSponsorshipApplicationsSection.value = false
-  sponsorshipApplications.value = []
-
-  // The company's sponsorship applications are management information: shown in the admin
-  // portal and the workspace only, never on the public page.
-  if (!orgId || !authStore.isAuthenticated || !inPortal) {
-    return
-  }
-
-  loadingSponsorshipApplications.value = true
-  try {
-    if (authStore.isAdmin) {
-      const res = await api.get('/sponsorships/applications', {
-        params: { organizationId: orgId }
-      })
-      sponsorshipApplications.value = Array.isArray(res.data) ? res.data : []
-      showSponsorshipApplicationsSection.value = true
-      return
-    }
-
-    if (authStore.hasRole('REALTOR')) {
-      let myOrgId = null
-      try {
-        const agentRes = await api.get('/real-estate-agents/me')
-        myOrgId = agentRes.data?.organizationId || agentRes.data?.organization?.id
-      } catch (e) {
-        if (e.response?.status === 404) {
-          try {
-            const orgRes = await api.get('/organizations/my-company')
-            myOrgId = orgRes.data?.id
-          } catch {
-            /* not linked to a company */
-          }
-        }
-      }
-
-      if (myOrgId && String(myOrgId) === String(orgId)) {
-        const res = await api.get('/sponsorships/applications/my-organization')
-        sponsorshipApplications.value = Array.isArray(res.data) ? res.data : []
-        showSponsorshipApplicationsSection.value = true
-      }
-    }
-  } catch (err) {
-    console.warn('Failed to load sponsorship applications:', err)
-    showSponsorshipApplicationsSection.value = false
-    sponsorshipApplications.value = []
-  } finally {
-    loadingSponsorshipApplications.value = false
-  }
-}
-
 const loadLinkedItems = async () => {
   if (!organization.value || organization.value.type !== 'REAL_ESTATE_COMPANY') {
     linkedItems.value = []
@@ -1171,7 +1060,6 @@ async function loadOrganization() {
     marketApi.byOrganization(res.data.id).then((rows) => (orgListings.value = rows)).catch(() => (orgListings.value = []))
     tenderApi.board({ organizationId: res.data.id, status: 'OPEN', size: 12 }).then((p) => (orgTenders.value = p.content || [])).catch(() => (orgTenders.value = []))
 
-    await loadSponsorshipApplications(organization.value?.id)
 
     if (organization.value?.type === 'REAL_ESTATE_COMPANY') {
       loadLinkedItems()

@@ -412,9 +412,9 @@ const routes = [
   {
     path: '/dashboard',
     name: 'Dashboard',
-    component: () => import('@/features/dashboard/views/DashboardView.vue'),
-    // A buyer's home is its workspace; this page showed it only its name and role.
-    meta: { requiresAuth: true, noindex: true, buyerHome: true }
+    // There is no dashboard page: the address leads to the account's portal (the admin portal for an
+    // admin, the workspace for everyone else).
+    redirect: () => accountHome(useAuthStore())
   },
   {
     path: '/exhibitor',
@@ -922,10 +922,6 @@ router.beforeEach(async (to, from, next) => {
 
   if (to.meta.requiresAuth && !authStore.isAuthenticated) {
     next({ name: 'Login', query: { redirect: to.fullPath } })
-  } else if (to.meta.buyerHome && authStore.isAuthenticated) {
-    // The old dashboard was a signed-in page on the public site's layout. "Dashboard" is the
-    // account's portal now: the admin portal for an admin, the workspace for everyone else.
-    next({ path: accountHome(authStore) })
   } else if (to.meta.requiresRealtor && !authStore.hasRole('REALTOR')) {
     next(to.meta.realtorElse ? { path: to.meta.realtorElse } : { name: 'Dashboard' })
   } else if (to.meta.requiresAdmin && !authStore.isAdmin) {

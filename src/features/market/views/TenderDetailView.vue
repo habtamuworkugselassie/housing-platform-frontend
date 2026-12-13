@@ -57,7 +57,6 @@
                   <p class="text-xs text-gray-600" data-testid="bid-reason">{{ tender.eligibility?.reason || '' }}</p>
                   <button v-if="!tender.eligibility?.signedIn" type="button" class="w-full btn btn-secondary" data-testid="sign-in" @click="accountOpen = true"><span class="material-icons" aria-hidden="true">login</span>{{ $t('accountSheet.signInToBid') }}</button>
                 </template>
-                <router-link v-if="inPortal && tender.eligibility?.owner" :to="localized(`/developer/tenders/${tender.id}`)" class="w-full btn btn-outline">{{ $t('tender.manage') }}</router-link>
                 <button type="button" class="w-full btn btn-outline" data-testid="share" @click="share"><span class="material-icons" aria-hidden="true">ios_share</span>{{ $t('market.share') }}</button>
               </div>
             </div>
@@ -113,7 +112,6 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { useInPortal } from '@/shared/composables/useInPortal'
 import { useI18n } from 'vue-i18n'
 import { VerifiedBadge } from '@/shared/components'
 import Breadcrumbs from '@/shared/components/Breadcrumbs.vue'
@@ -124,8 +122,6 @@ import { tenderApi, bidApi, budgetLabel, daysUntil } from '../api/tender.api'
 import TenderStatusBadge from '../components/TenderStatusBadge.vue'
 
 const route = useRoute()
-// Managing or creating a record belongs to the portals: hidden on the public page.
-const inPortal = useInPortal()
 const { t, locale } = useI18n()
 const tender = ref(null)
 const loading = ref(true)

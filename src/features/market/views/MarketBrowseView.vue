@@ -102,7 +102,6 @@
             <span class="material-icons !text-5xl text-gray-300" aria-hidden="true">search_off</span>
             <p class="mt-3 font-semibold">{{ $t('market.empty') }}</p>
             <p class="mt-1 text-sm text-gray-500">{{ $t('market.emptyHint') }}</p>
-            <router-link v-if="inPortal && authStore.isAuthenticated" :to="localized('/seller/listings/new')" class="mt-4 inline-block btn btn-primary">{{ $t('market.addYours') }}</router-link>
           </div>
 
           <nav v-if="page.totalPages > 1" class="mt-6 flex items-center justify-center gap-2" :aria-label="$t('common.pagination')">
@@ -120,7 +119,6 @@
 <script setup>
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useInPortal } from '@/shared/composables/useInPortal'
 import { useI18n } from 'vue-i18n'
 import PageHeader from '@/shared/components/PageHeader.vue'
 import { useAuthStore } from '@/features/auth'
@@ -133,8 +131,6 @@ import CompareTray from '../components/CompareTray.vue'
 const props = defineProps({ kind: { type: String, default: 'PRODUCT' } })
 const { t, locale } = useI18n()
 const route = useRoute()
-// Managing or creating a record belongs to the portals: hidden on the public page.
-const inPortal = useInPortal()
 const router = useRouter()
 const authStore = useAuthStore()
 const tray = useCompareTray()

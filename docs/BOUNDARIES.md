@@ -16,23 +16,40 @@ A route is a portal page when it is under `/admin` or has `requiresAuth: true` a
 
 ## Rules
 
-1. **A public page shows a signed-in user what it shows a visitor.** No button that creates, edits,
-   reviews or manages a record appears on a public page, even for an admin or the record's owner
-   ("even if there is a security context"). Such buttons live in the portals only.
-   - The detail views (property, building, listing, tender, organization) are reused inside the
-     portals. A management button in one of them must be guarded with `useInPortal()`
-     (`src/shared/composables/useInPortal.js`).
+1. **The public site and the portals share no record screen.** A public page is built for a visitor
+   and nothing else: nothing on it depends on who is signed in, and no button that creates, edits,
+   reviews or manages a record appears there, even for an admin or the record's owner ("even if
+   there is a security context").
+   - A portal shows a property, building, listing, tender or organization with its **own record
+     view** (`src/features/portal/records/`): the record's facts and what that portal can do with
+     it. It never renders the public page, in a pop-up or otherwise.
+   - In the admin portal a record is read and managed, not shopped: no enquiry, quote, order, bid,
+     contact or review form. In the workspace a company or buyer may order, ask for a quote or bid
+     from the record view; a seller edits its own record there.
    - Allowed on public pages: the entrance to the account's portal in the top menu ("Admin" or
      "Dashboard"), the account menu, and what a visitor does to take part (contact, order, purchase,
-     place a bid, write a review).
-2. **Every signed-in page lives inside a portal**, never on the public layout. "Dashboard" is the admin
-   portal for an admin and the workspace for everyone else (`accountHome`).
+     place a bid, write a review). These are the same for everyone.
+   - Browsing what is on offer from the workspace (properties, products, services, tenders) uses the
+     portals' own list (`BrowseRecords.vue`), whose rows open the record views. Not the public
+     catalogue pages.
+   - A public form is for the public. The admin does not open the public reservation or visitor
+     registration form inside the portal: the button copies its link, to send to a sponsor or a
+     visitor. The admin's own way to do the same thing is the admin form ("New reservation").
+   - The only public pages a portal pop-up may show are the **action forms** listed in
+     `SHARED_ACTION_FORMS` in `boundaries.test.js`, each with its reason: placing an order, starting a
+     property purchase, registering a company, and an exhibitor's own reservation status. They are
+     the single implementation of an action a signed-in buyer or company also takes (rule 11). A
+     record or a list is never added to that list.
+2. **Every signed-in page lives inside a portal**, never on the public layout. There is no dashboard
+   page: `/dashboard` leads to the admin portal for an admin and to the workspace for everyone else
+   (`accountHome`).
 3. **An admin stays in the admin portal.** A page both sides read (an order, a purchase order, a loan
    application) wears `AdminLayout` for an admin and `WorkspaceLayout` for everyone else.
 4. **Inside a portal, view, create, edit and delete open as a closeable pop-up** over the page the
    person is on. Never the public page, never a page that replaces the portal page, never a new tab.
-   - Records and public forms: `src/router/portalDetail.js` and `PortalDetailPopUp.vue`. To make
-     another page open this way, add it to `FRAME_OF` there; do not write a second mechanism.
+   - Records and forms: `src/router/portalDetail.js` and `PortalDetailPopUp.vue`. A new kind of
+     record gets a view in `src/features/portal/records/` and an entry in `FRAME_OF`; do not write a
+     second mechanism, and do not point a record at a public page.
    - Forms that belong to one list: `FormModalHost.vue`.
    - Anything else: `src/shared/components/PopUp.vue`.
    - Opened by its own address (typed, bookmarked), a page still works as a page.
@@ -49,6 +66,27 @@ A route is a portal page when it is under `/admin` or has `requiresAuth: true` a
    on the page of the feature it configures.
 10. **The colour theme is not changed.**
 11. **Reuse before building.** If the app already does something similar, use it.
+
+## Keeping this file true
+
+This file is the record of what the owner has decided. Whenever the owner states a rule, corrects a
+decision, or approves an exception, **write it here in the same change**, and add the check to
+`boundaries.test.js` when a test can check it. A rule that lives only in a conversation is forgotten
+by the next one.
+
+### Decisions, in the order they were made
+
+| When | Decision |
+|---|---|
+| 2026-12-13 | View, edit and delete in the portals open as a closeable pop-up; never the public page, inside or outside the portal. |
+| 2026-12-13 | Any link for create or edit opens a pop-up; a failure is handled in the pop-up itself. |
+| 2026-12-13 | Every admin setting, templates included, is centralized on the Settings page, grouped by module. |
+| 2026-12-13 | Management buttons (for example "Create Property Credit") live in the portals only; the public pages hide them even from a signed-in admin or owner. |
+| 2026-12-13 | "Go Live" is not in the public menu. |
+| 2026-12-13 | Forms that sat inline in a page open in a pop-up. |
+| 2026-12-13 | An admin does not see a visitor's enquiry, quote, order, bid or contact form on a record. |
+| 2026-12-13 | The public site and the portals share no record screen: the portals have their own record views and browse lists. |
+| 2026-12-13 | Research before changing; do not fix only the screen that was reported; do not miss the other places a rule applies. |
 
 ## Before changing anything here
 

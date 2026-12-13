@@ -1,4 +1,4 @@
 /**
  * Dashboard Feature Module
  */
-export { default as DashboardView } from './views/DashboardView.vue'
+export { default as PropertiesHomeView } from './views/PropertiesHomeView.vue'

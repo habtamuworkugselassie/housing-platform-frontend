@@ -1,33 +1,29 @@
 <template>
-  <WorkspaceLayout :active="active">
-    <component :is="view" v-bind="viewProps" />
+  <WorkspaceLayout :active="frame.active">
+    <div class="rounded-2xl border border-gray-200 bg-white p-4 sm:p-6" data-testid="portal-frame">
+      <component :is="frame.view" :record-id="recordId" portal="workspace" />
+    </div>
   </WorkspaceLayout>
 </template>
 
 <script setup>
 import { computed, defineAsyncComponent } from 'vue'
-import { provideInPortal } from '@/shared/composables/useInPortal'
 import { useRoute } from 'vue-router'
 import WorkspaceLayout from '../components/WorkspaceLayout.vue'
 
 /**
- * Detail pages opened from inside the portal (a property, a listing, a tender) render here,
- * under the portal chrome, instead of jumping out to the public site. The route's meta.frame
- * names the view; the public route keeps serving visitors.
+ * A record opened by its own in-portal address (typed, bookmarked). Followed from a portal page the
+ * same record opens in the pop-up; either way it is the portals' own record view
+ * (features/portal/records), never the public page.
  */
-
-// Views shown here are in a portal: they may offer the buttons that manage a record.
-provideInPortal()
 const FRAMES = {
-  property: { active: 'propertiesHome', view: defineAsyncComponent(() => import('@/features/property/views/PropertyDetailsView.vue')) },
-  listing: { active: 'listings', view: defineAsyncComponent(() => import('@/features/market/views/MarketListingDetailView.vue')) },
-  tender: { active: 'bids', view: defineAsyncComponent(() => import('@/features/market/views/TenderDetailView.vue')) },
-  organization: { active: 'home', view: defineAsyncComponent(() => import('@/features/marketplace/views/OrganizationDetailView.vue')) },
-  building: { active: 'buildings', view: defineAsyncComponent(() => import('@/features/property/views/BuildingDetailsView.vue')) }
+  property: { active: 'propertiesHome', view: defineAsyncComponent(() => import('@/features/portal/records/PropertyRecord.vue')) },
+  listing: { active: 'listings', view: defineAsyncComponent(() => import('@/features/portal/records/ListingRecord.vue')) },
+  tender: { active: 'bids', view: defineAsyncComponent(() => import('@/features/portal/records/TenderRecord.vue')) },
+  organization: { active: 'home', view: defineAsyncComponent(() => import('@/features/portal/records/OrganizationRecord.vue')) },
+  building: { active: 'buildings', view: defineAsyncComponent(() => import('@/features/portal/records/BuildingRecord.vue')) }
 }
 const route = useRoute()
 const frame = computed(() => FRAMES[route.meta.frame] || FRAMES.listing)
-const active = computed(() => frame.value.active)
-const view = computed(() => frame.value.view)
-const viewProps = computed(() => ({ embedded: true }))
+const recordId = computed(() => String(Object.values(route.params).find(Boolean) || ''))
 </script>

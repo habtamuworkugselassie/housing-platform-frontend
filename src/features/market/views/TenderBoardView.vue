@@ -2,9 +2,6 @@
   <div class="min-h-screen bg-violet-50 pb-16 text-gray-900">
     <div class="mx-auto max-w-7xl px-3 py-6 sm:px-4 sm:py-8 lg:px-8">
       <PageHeader :eyebrow="$t('marketplace.eyebrow')" :title="$t('tender.boardTitle')" :subtitle="$t('tender.boardSubtitle')">
-        <template #aside>
-          <router-link v-if="inPortal" :to="localized('/developer/tenders/new')" class="btn btn-primary">{{ $t('tender.postTender') }}</router-link>
-        </template>
       </PageHeader>
 
       <div class="grid grid-cols-3 gap-3" data-testid="tender-summary">
@@ -50,7 +47,6 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useInPortal } from '@/shared/composables/useInPortal'
 import { useI18n } from 'vue-i18n'
 import PageHeader from '@/shared/components/PageHeader.vue'
 import { useDynamicSeo } from '@/shared/composables/useDynamicSeo'
@@ -59,8 +55,6 @@ import { tenderApi } from '../api/tender.api'
 import TenderCard from '../components/TenderCard.vue'
 
 const route = useRoute()
-// Managing or creating a record belongs to the portals: hidden on the public page.
-const inPortal = useInPortal()
 const router = useRouter()
 const { t, locale } = useI18n()
 const rows = ref([])

@@ -177,6 +177,7 @@ import { useAuthStore } from '@/features/auth'
 import api, { mediaUrl } from '@/shared/api/client'
 import PopUp from './PopUp.vue'
 
+
 const props = defineProps({
   targetType: {
     type: String,
