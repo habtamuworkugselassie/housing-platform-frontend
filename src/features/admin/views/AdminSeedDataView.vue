@@ -90,6 +90,62 @@
         </div>
         <p class="mt-3 text-xs text-admin-subtle">{{ $t('admin.seed.sample.safe') }}</p>
       </section>
+
+      <!-- Delete any organization the super admin considers sample or test data -->
+      <section class="rounded-xl border border-red-400/30 bg-admin-surface p-4" data-testid="purge">
+        <h2 class="text-lg font-bold text-admin-fg">{{ $t('admin.seed.purge.title') }}</h2>
+        <p class="mt-1 text-xs text-admin-subtle">{{ $t('admin.seed.purge.help') }}</p>
+        <p v-if="!superAdmin" class="mt-3 text-sm text-admin-subtle">{{ $t('admin.seed.purge.superOnly') }}</p>
+        <template v-else>
+          <label class="mt-3 block text-xs text-admin-subtle">{{ $t('admin.seed.purge.search') }}
+            <input v-model="query" type="search" class="mt-1 block w-full max-w-md rounded-lg border border-admin-line/30 bg-transparent px-3 py-2 text-sm text-admin-fg" data-testid="purge-search" @input="searchSoon" />
+          </label>
+          <p v-if="orgs && !orgs.length" class="mt-3 text-sm text-admin-subtle">{{ $t('admin.seed.purge.empty') }}</p>
+          <div v-else-if="orgs" class="mt-3 max-h-96 overflow-auto">
+            <table class="w-full text-left text-sm">
+              <thead class="text-xs uppercase text-admin-subtle">
+                <tr>
+                  <th class="py-2 pr-3">{{ $t('admin.seed.purge.name') }}</th>
+                  <th class="py-2 pr-3">{{ $t('admin.seed.purge.type') }}</th>
+                  <th class="py-2 pr-3">{{ $t('admin.seed.purge.status') }}</th>
+                  <th class="py-2 pr-3">{{ $t('admin.seed.purge.source') }}</th>
+                  <th class="py-2"></th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-admin-line/10">
+                <tr v-for="o in orgs" :key="o.id" :data-testid="`org-${o.id}`">
+                  <td class="py-2 pr-3 font-semibold text-admin-fg">{{ o.name }}</td>
+                  <td class="py-2 pr-3 text-admin-muted">{{ o.type || '—' }}</td>
+                  <td class="py-2 pr-3 text-admin-muted">{{ o.status || '—' }}</td>
+                  <td class="py-2 pr-3"><span class="rounded-full px-2 py-0.5 text-xs font-bold" :class="o.source === 'sample' ? 'bg-amber-100 text-amber-800' : o.source === 'confirmed' ? 'bg-emerald-100 text-emerald-800' : 'bg-admin-line/10 text-admin-muted'">{{ $t(`admin.seed.purge.sources.${o.source}`) }}</span></td>
+                  <td class="py-2 text-right"><button type="button" class="rounded-lg border border-red-400/50 px-2 py-1 text-xs font-semibold text-red-500 disabled:opacity-60" :disabled="!!busy" data-testid="purge-choose" @click="choose(o)">{{ $t('admin.seed.purge.choose') }}</button></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div v-if="preview" class="mt-4 rounded-lg border border-red-400/40 p-3" role="alertdialog" aria-modal="false" data-testid="purge-preview">
+            <p class="font-semibold text-admin-fg">{{ $t('admin.seed.purge.previewTitle', { name: preview.name, rows: preview.rowsDeleted }) }}</p>
+            <p v-if="preview.blocked" class="mt-2 text-sm text-red-500" role="alert">{{ $t('admin.seed.purge.blocked') }} {{ preview.blockedReason }}</p>
+            <p v-else-if="!preview.affected.length" class="mt-2 text-sm text-admin-subtle">{{ $t('admin.seed.purge.nothingLinked') }}</p>
+            <table v-if="preview.affected.length" class="mt-2 w-full max-w-md text-left text-sm">
+              <thead class="text-xs uppercase text-admin-subtle"><tr><th class="py-1 pr-3">{{ $t('admin.seed.purge.table') }}</th><th class="py-1">{{ $t('admin.seed.purge.rows') }}</th></tr></thead>
+              <tbody>
+                <tr v-for="a in preview.affected" :key="a.table"><td class="py-1 pr-3 text-admin-muted">{{ a.table.replace(/_/g, ' ') }}</td><td class="py-1 font-semibold text-admin-fg">{{ a.rows }}</td></tr>
+              </tbody>
+            </table>
+            <template v-if="!preview.blocked">
+              <label class="mt-3 block text-xs text-admin-subtle">{{ $t('admin.seed.purge.typeName') }}
+                <input v-model="typedName" type="text" autocomplete="off" class="mt-1 block w-full max-w-md rounded-lg border border-admin-line/30 bg-transparent px-3 py-2 text-sm text-admin-fg" data-testid="purge-name" />
+              </label>
+            </template>
+            <div class="mt-3 flex flex-wrap gap-2">
+              <button v-if="!preview.blocked" type="button" class="rounded-lg bg-red-600 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50" :disabled="!!busy || typedName.trim() !== preview.name.trim()" data-testid="purge-confirm" @click="purgeNow">{{ $t('admin.seed.purge.confirm') }}</button>
+              <button type="button" class="rounded-lg border border-admin-line/30 px-3 py-2 text-sm font-semibold text-admin-fg" data-testid="purge-cancel" @click="preview = null">{{ $t('admin.seed.purge.cancel') }}</button>
+            </div>
+          </div>
+        </template>
+      </section>
     </div>
   </AdminLayout>
 </template>
@@ -99,7 +155,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/features/auth'
 import AdminLayout from '../components/AdminLayout.vue'
-import { adminSeedApi, type SampleState, type SampleSummary, type SeedReport, type SeedStatus } from '../seed.api'
+import { adminSeedApi, type PurgeOrg, type PurgePreview, type SampleState, type SampleSummary, type SeedReport, type SeedStatus } from '../seed.api'
 
 const { t } = useI18n()
 const auth = useAuthStore()
@@ -109,7 +165,11 @@ const superAdmin = computed(() => auth.hasRole('SUPER_ADMIN'))
 const status = ref<SeedStatus | null>(null)
 const report = ref<SeedReport | null>(null)
 const sample = ref<SampleState | null>(null)
-const busy = ref<'' | 'confirmed' | 'sample'>('')
+const busy = ref<'' | 'confirmed' | 'sample' | 'purge'>('')
+const orgs = ref<PurgeOrg[] | null>(null)
+const query = ref('')
+const preview = ref<PurgePreview | null>(null)
+const typedName = ref('')
 const error = ref<string | null>(null)
 const notice = ref<string | null>(null)
 
@@ -123,12 +183,35 @@ const message = (e: unknown) => (e as { response?: { data?: { message?: string }
 async function refresh() {
   try {
     ;[status.value, sample.value] = await Promise.all([adminSeedApi.confirmedStatus(), adminSeedApi.sample()])
+    if (superAdmin.value) orgs.value = await adminSeedApi.organizations(query.value.trim() || undefined)
   } catch (e) {
     error.value = message(e)
   }
 }
 
-async function run(kind: 'confirmed' | 'sample', confirmKey: string | null, work: () => Promise<void>) {
+let searchTimer: ReturnType<typeof setTimeout> | undefined
+function searchSoon() {
+  clearTimeout(searchTimer)
+  searchTimer = setTimeout(async () => {
+    try {
+      orgs.value = await adminSeedApi.organizations(query.value.trim() || undefined)
+    } catch (e) {
+      error.value = message(e)
+    }
+  }, 300)
+}
+
+async function choose(o: PurgeOrg) {
+  error.value = null
+  typedName.value = ''
+  try {
+    preview.value = await adminSeedApi.previewOrganization(o.id)
+  } catch (e) {
+    error.value = message(e)
+  }
+}
+
+async function run(kind: 'confirmed' | 'sample' | 'purge', confirmKey: string | null, work: () => Promise<void>) {
   if (confirmKey && !window.confirm(t(confirmKey))) return
   busy.value = kind
   error.value = null
@@ -162,6 +245,15 @@ const removeSample = () =>
   run('sample', 'admin.seed.sample.removeConfirm', async () => {
     const r = await adminSeedApi.removeSample()
     notice.value = t('admin.seed.sample.removed', { orgs: r.organizations, listings: r.listings })
+  })
+
+const purgeNow = () =>
+  run('purge', null, async () => {
+    const target = preview.value
+    if (!target || typedName.value.trim() !== target.name.trim()) return
+    const r = await adminSeedApi.deleteOrganization(target.id, typedName.value.trim())
+    preview.value = null
+    notice.value = t('admin.seed.purge.deleted', { name: r.name, rows: r.rowsDeleted, unlinked: r.rowsUnlinked })
   })
 
 onMounted(refresh)

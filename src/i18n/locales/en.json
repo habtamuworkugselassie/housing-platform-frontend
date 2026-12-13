@@ -672,6 +672,32 @@
     "administrator": "Administrator",
     "portalSubtitle": "Access the admin portal to manage users, organizations, properties, and more.",
     "seed": {
+      "purge": {
+        "title": "Delete an organization (sample or test data)",
+        "help": "Pick any organization you consider sample or test data. Deleting it also deletes everything linked to it: listings, orders, quote requests, tenders and bids, projects, buildings, reservations, contacts and media. User accounts are kept and only detached; booths it held are released. This cannot be undone.",
+        "search": "Search by name or registration number",
+        "empty": "No organization matches.",
+        "name": "Organization",
+        "type": "Type",
+        "status": "Status",
+        "source": "Source",
+        "sources": {
+          "sample": "Sample",
+          "confirmed": "Confirmed sponsor",
+          "registered": "Registered"
+        },
+        "choose": "Delete…",
+        "previewTitle": "Deleting “{name}” removes {rows} records",
+        "table": "Records",
+        "rows": "Rows",
+        "nothingLinked": "Nothing else is linked to it.",
+        "blocked": "This organization cannot be deleted.",
+        "typeName": "Type the organization's exact name to confirm",
+        "confirm": "Delete organization and all linked records",
+        "cancel": "Cancel",
+        "deleted": "“{name}” deleted: {rows} records removed, {unlinked} detached or released.",
+        "superOnly": "Only a super admin can delete organizations."
+      },
       "title": "Seed data",
       "subtitle": "Load the real confirmed sponsors, add demonstration data, and remove the demonstration data again. Real records are never touched by the removal.",
       "confirmed": {

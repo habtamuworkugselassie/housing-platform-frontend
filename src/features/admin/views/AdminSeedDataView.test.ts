@@ -5,7 +5,7 @@ import AdminSeedDataView from './AdminSeedDataView.vue'
 import { adminSeedApi } from '../seed.api'
 
 vi.mock('../seed.api', () => ({
-  adminSeedApi: { confirmedStatus: vi.fn(), loadConfirmed: vi.fn(), sample: vi.fn(), addSample: vi.fn(), addDeveloperDemo: vi.fn(), removeSample: vi.fn() }
+  adminSeedApi: { confirmedStatus: vi.fn(), loadConfirmed: vi.fn(), sample: vi.fn(), addSample: vi.fn(), addDeveloperDemo: vi.fn(), removeSample: vi.fn(), organizations: vi.fn(), previewOrganization: vi.fn(), deleteOrganization: vi.fn() }
 }))
 const auth = { hasRole: (r: string) => r === 'SUPER_ADMIN' }
 vi.mock('@/features/auth', () => ({ useAuthStore: () => auth }))
@@ -28,6 +28,9 @@ const SAMPLE = {
   }
 }
 
+const ORG = { id: 'o1', name: 'Test Builders PLC', type: 'CONTRACTOR', status: 'PENDING_APPROVAL', sample: false, registrationNumber: null, source: 'registered', createdAt: null }
+const PREVIEW = { id: 'o1', name: 'Test Builders PLC', status: 'PENDING_APPROVAL', sample: false, blocked: false, blockedReason: null, rowsDeleted: 7, affected: [{ table: 'market_listings', action: 'delete', rows: 4 }, { table: 'product_orders', action: 'delete', rows: 2 }] }
+
 const mountView = () =>
   mount(AdminSeedDataView, { global: { plugins: [i18n], stubs: { AdminLayout: { template: '<div><slot /></div>' } } } })
 
@@ -36,6 +39,7 @@ describe('AdminSeedDataView', () => {
     Object.values(adminSeedApi).forEach((f) => vi.mocked(f).mockReset())
     vi.mocked(adminSeedApi.confirmedStatus).mockResolvedValue(STATUS as any)
     vi.mocked(adminSeedApi.sample).mockResolvedValue(SAMPLE as any)
+    vi.mocked(adminSeedApi.organizations).mockResolvedValue([ORG] as any)
     auth.hasRole = (r: string) => r === 'SUPER_ADMIN'
     vi.spyOn(window, 'confirm').mockReturnValue(true)
   })
@@ -82,5 +86,41 @@ describe('AdminSeedDataView', () => {
     await w.find('[data-testid="sample-add"]').trigger('click')
     await flushPromises()
     expect(adminSeedApi.addSample).toHaveBeenCalled()
+  })
+
+  it('deletes an organization only after the preview and its exact name are confirmed', async () => {
+    vi.mocked(adminSeedApi.previewOrganization).mockResolvedValue(PREVIEW as any)
+    vi.mocked(adminSeedApi.deleteOrganization).mockResolvedValue({ name: 'Test Builders PLC', rowsDeleted: 7, rowsUnlinked: 1, affected: [] })
+    const w = mountView()
+    await flushPromises()
+    await w.find('[data-testid="org-o1"] [data-testid="purge-choose"]').trigger('click')
+    await flushPromises()
+    const box = w.find('[data-testid="purge-preview"]')
+    expect(box.text()).toContain('market listings')
+    expect(box.text()).toContain('4')
+    // Wrong name: the button stays off and nothing is sent.
+    await w.find('[data-testid="purge-name"]').setValue('Test Builders')
+    expect(w.find('[data-testid="purge-confirm"]').attributes('disabled')).toBeDefined()
+    await w.find('[data-testid="purge-name"]').setValue('Test Builders PLC')
+    await w.find('[data-testid="purge-confirm"]').trigger('click')
+    await flushPromises()
+    expect(adminSeedApi.deleteOrganization).toHaveBeenCalledWith('o1', 'Test Builders PLC')
+    expect(w.find('[data-testid="purge-preview"]').exists()).toBe(false)
+    expect(adminSeedApi.organizations).toHaveBeenCalledTimes(2) // the list is refreshed
+  })
+
+  it('does not offer a blocked organization for deletion, and hides the list from other admins', async () => {
+    vi.mocked(adminSeedApi.previewOrganization).mockResolvedValue({ ...PREVIEW, blocked: true, blockedReason: 'This is the organizer' } as any)
+    const w = mountView()
+    await flushPromises()
+    await w.find('[data-testid="purge-choose"]').trigger('click')
+    await flushPromises()
+    expect(w.find('[data-testid="purge-confirm"]').exists()).toBe(false)
+    expect(w.find('[data-testid="purge-preview"]').text()).toContain('This is the organizer')
+
+    auth.hasRole = () => false
+    const other = mountView()
+    await flushPromises()
+    expect(other.find('[data-testid="purge-search"]').exists()).toBe(false)
   })
 })

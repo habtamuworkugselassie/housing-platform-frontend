@@ -51,7 +51,48 @@ export interface SampleState {
   preview: { willRemove: SampleSummary; kept: SampleKept[] } | null
 }
 
+export interface PurgeOrg {
+  id: string
+  name: string
+  type: string | null
+  status: string | null
+  sample: boolean
+  registrationNumber: string | null
+  source: 'sample' | 'confirmed' | 'registered'
+  createdAt: string | null
+}
+export interface PurgeAffected {
+  table: string
+  action: string
+  rows: number
+}
+export interface PurgePreview {
+  id: string
+  name: string
+  status: string | null
+  sample: boolean
+  blocked: boolean
+  blockedReason: string | null
+  rowsDeleted: number
+  affected: PurgeAffected[]
+}
+export interface PurgeResult {
+  name: string
+  rowsDeleted: number
+  rowsUnlinked: number
+  affected: PurgeAffected[]
+}
+
 export const adminSeedApi = {
+  async organizations(q?: string): Promise<PurgeOrg[]> {
+    return (await api.get<PurgeOrg[]>('/admin/seed/organizations', { params: q ? { q } : {} })).data
+  },
+  async previewOrganization(id: string): Promise<PurgePreview> {
+    return (await api.get<PurgePreview>(`/admin/seed/organizations/${id}/preview`)).data
+  },
+  async deleteOrganization(id: string, confirmName: string): Promise<PurgeResult> {
+    return (await api.delete<PurgeResult>(`/admin/seed/organizations/${id}`, { params: { confirmName } })).data
+  },
   async confirmedStatus(): Promise<SeedStatus> {
     return (await api.get<SeedStatus>('/admin/seed/confirmed-sponsors')).data
   },
