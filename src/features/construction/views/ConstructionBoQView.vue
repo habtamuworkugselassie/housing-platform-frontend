@@ -13,7 +13,9 @@
     <p v-if="notice" class="mb-4 rounded-xl bg-green-50 px-4 py-3 text-sm font-medium text-green-800" role="status" data-testid="notice">{{ notice }}</p>
 
     <!-- Editor -->
-    <form v-if="editing" class="min-w-0 space-y-5 rounded-2xl border border-gray-200 bg-white p-4 sm:p-6" data-testid="boq-editor" @submit.prevent="save">
+    <PopUp v-if="editing" size="xl" :title="editing.id ? $t('common.edit') : $t('boq.newBill')" :closeable="!saving" :close-label="$t('common.close')" testid="boq-popup" @close="cancel">
+    <form class="min-w-0 space-y-5" data-testid="boq-editor" @submit.prevent="save">
+      <p v-if="error" class="rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700" role="alert">{{ error }}</p>
       <div class="grid gap-4 sm:grid-cols-2">
         <label class="block text-sm">
           <span class="font-semibold text-gray-700">{{ $t('boq.name') }}</span>
@@ -90,9 +92,10 @@
         <button type="submit" class="btn btn-primary" :disabled="saving" data-testid="save-boq"><span class="material-icons" aria-hidden="true">save</span>{{ saving ? $t('common.saving') : $t('common.save') }}</button>
       </div>
     </form>
+    </PopUp>
 
-    <!-- List -->
-    <div v-else>
+    <!-- List (stays in place behind the editor pop-up) -->
+    <div>
       <div v-if="loading" class="h-40 animate-pulse rounded-2xl bg-white" />
       <div v-else-if="!bills.length" class="rounded-2xl border border-dashed border-gray-300 bg-white p-10 text-center" data-testid="boq-empty">
         <span class="material-icons !text-5xl text-gray-300" aria-hidden="true">receipt_long</span>
@@ -140,6 +143,7 @@ import { boqApi, constructionApi } from '../api/construction.api'
 import { money } from '@/features/market/api/market.api'
 import CataloguePickerSheet from '../components/CataloguePickerSheet.vue'
 import BoqOrderSheet from '../components/BoqOrderSheet.vue'
+import PopUp from '@/shared/components/PopUp.vue'
 
 const route = useRoute()
 const { t } = useI18n()

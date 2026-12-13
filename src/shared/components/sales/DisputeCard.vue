@@ -16,8 +16,9 @@
 
     <template v-if="canOpen && status !== 'OPEN'">
       <p class="mt-2 text-sm text-gray-600">{{ $t('sales.dispute.help') }}</p>
-      <button v-if="!writing" type="button" class="mt-3 rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50" data-testid="dispute-open" @click="writing = true">{{ $t('sales.dispute.open') }}</button>
-      <form v-else class="mt-3 space-y-2" novalidate @submit.prevent="submit">
+      <button type="button" class="mt-3 rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50" data-testid="dispute-open" @click="writing = true">{{ $t('sales.dispute.open') }}</button>
+      <PopUp v-if="writing" :title="$t('sales.dispute.open')" :closeable="!busy" :close-label="$t('common.close')" testid="dispute-popup" @close="writing = false">
+      <form class="space-y-2" novalidate @submit.prevent="submit">
         <label for="dispute-reason" class="block text-sm font-medium text-gray-700">{{ $t('sales.dispute.reason') }}</label>
         <textarea id="dispute-reason" v-model="text" rows="3" maxlength="2000" class="w-full rounded-lg border px-3 py-2 text-sm" :class="attempted && !text.trim() ? 'border-red-400' : 'border-gray-300'" data-testid="dispute-reason" />
         <p v-if="error" class="text-xs text-red-600" role="alert">{{ error }}</p>
@@ -26,12 +27,14 @@
           <button type="button" class="rounded-lg px-4 py-2 text-sm font-semibold text-gray-600 hover:bg-gray-50" :disabled="busy" @click="writing = false">{{ $t('common.cancel') }}</button>
         </div>
       </form>
+      </PopUp>
     </template>
   </section>
 </template>
 
 <script setup lang="ts">
 import { ref } from 'vue'
+import PopUp from '../PopUp.vue'
 
 const props = defineProps<{
   status?: 'OPEN' | 'RESOLVED' | null

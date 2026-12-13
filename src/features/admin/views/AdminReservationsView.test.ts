@@ -88,6 +88,10 @@ describe('AdminReservationsView', () => {
     await w.find('[data-testid="tab-map"]').trigger('click')
     await flushPromises()
     await w.findAll('g.booth')[0].trigger('click')
+    // Picking a booth only selects it; the editor is a pop-up opened on request.
+    expect(w.find('[data-testid="booth-status"]').exists()).toBe(false)
+    await w.find('[data-testid="booth-edit"]').trigger('click')
+    expect(w.find('[data-testid="booth-popup"]').attributes('aria-modal')).toBe('true')
     await w.find('[data-testid="booth-status"]').setValue('BLOCKED')
     await flushPromises()
     expect(reservationApi.updateBooth).toHaveBeenCalledWith('B104', { status: 'BLOCKED' })

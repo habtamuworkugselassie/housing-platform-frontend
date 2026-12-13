@@ -52,7 +52,7 @@
             {{ stats.autoQueueNew ? $t('admin.outreach.autoQueueOn') : $t('admin.outreach.autoQueueOff') }}
           </p>
           <button type="button" class="mt-2 text-xs font-semibold text-admin-nav hover:underline" data-testid="settings-toggle" @click="openSettings">
-            {{ settingsOpen ? $t('admin.outreach.hideSettings') : $t('admin.outreach.editSettings') }}
+            {{ $t('admin.outreach.editSettings') }}
           </button>
         </div>
         <div class="rounded-lg border border-admin-line/10 bg-admin-surface p-4">
@@ -72,7 +72,9 @@
         </div>
       </div>
 
-      <form v-if="stats && settingsOpen" class="grid gap-3 rounded-lg border border-admin-line/10 bg-admin-surface p-4 sm:grid-cols-5" data-testid="settings-form" @submit.prevent="saveSettings">
+      <!-- The sending settings are edited in a pop-up. -->
+      <PopUp v-if="stats && settingsOpen" tone="admin" size="lg" :title="$t('admin.outreach.editSettings')" :closeable="!savingSettings" :close-label="$t('common.close')" testid="settings-popup" @close="settingsOpen = false">
+      <form class="grid gap-3 sm:grid-cols-5" data-testid="settings-form" @submit.prevent="saveSettings">
         <label class="block text-xs font-medium text-admin-muted">
           {{ $t('admin.outreach.dailyCap') }}
           <input v-model.number="settingsForm.dailyCap" type="number" min="1" max="200" class="mt-1 w-full rounded-lg border border-admin-line/20 px-2 py-1.5 text-sm text-admin-fg" />
@@ -104,6 +106,7 @@
           <p class="text-xs text-admin-subtle">{{ $t('admin.outreach.settingsHint', { tz: stats.timezone }) }}</p>
         </div>
       </form>
+      </PopUp>
 
       <p v-if="error" class="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">{{ error }}</p>
       <p v-if="notice" class="rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-700">{{ notice }}</p>
@@ -307,6 +310,7 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AdminLayout from '../components/AdminLayout.vue'
+import PopUp from '@/shared/components/PopUp.vue'
 import AdminFilterBar from '../components/AdminFilterBar.vue'
 import AdminDataTable from '../components/AdminDataTable.vue'
 import ExpoWorkspaceBar from '../components/ExpoWorkspaceBar.vue'

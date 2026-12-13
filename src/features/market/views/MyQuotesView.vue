@@ -9,8 +9,8 @@
         <p class="mt-3 font-semibold">{{ $t('quotes.emptyTitle') }}</p>
         <p class="mt-1 text-sm text-gray-500">{{ $t('quotes.emptyText') }}</p>
       </div>
-      <div v-else class="grid gap-5 lg:grid-cols-5">
-        <ul class="space-y-2 lg:col-span-2" data-testid="quote-list">
+      <div v-else>
+        <ul class="space-y-2" data-testid="quote-list">
           <li v-for="q in rows" :key="q.id">
             <router-link :to="localized(`/my/quotes/${q.id}`)" class="block rounded-2xl border bg-white p-4" :class="q.id === selectedId ? 'border-primary-400' : 'border-gray-200 hover:border-primary-300'">
               <div class="flex items-center justify-between gap-2">
@@ -22,7 +22,9 @@
           </li>
         </ul>
 
-        <section v-if="selected" class="space-y-4 rounded-2xl border border-gray-200 bg-white p-5 lg:col-span-3" data-testid="quote-detail">
+        <!-- A request and its quotes open in a pop-up; closing it returns to the list. -->
+        <PopUp v-if="selected" size="lg" :closeable="!busy" :close-label="$t('common.close')" testid="quote-detail" @close="closeDetail">
+          <div class="space-y-4">
           <div>
             <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">{{ $t('quotes.request') }}</p>
             <h2 class="text-xl font-extrabold tracking-tight">{{ selected.listing.title }}</h2>
@@ -52,8 +54,8 @@
             <button v-else-if="q.status === 'SENT' && !q.expired" type="button" class="mt-3 btn btn-primary" data-testid="accept-quote" @click="accepting = q">{{ $t('quotes.acceptAndOrder') }}</button>
           </div>
 
-          <form v-if="accepting" class="space-y-3 rounded-xl border border-gray-200 p-4" data-testid="accept-form" @submit.prevent="accept">
-            <p class="font-semibold">{{ $t('quotes.orderDetails') }}</p>
+          <PopUp v-if="accepting" :title="$t('quotes.orderDetails')" :closeable="!busy" :close-label="$t('common.close')" testid="accept-popup" @close="accepting = null">
+          <form class="space-y-3" data-testid="accept-form" @submit.prevent="accept">
             <label class="block text-sm"><span class="font-semibold text-gray-700">{{ $t('orders.deliveryAddress') }}</span><input v-model="form.deliveryAddress" type="text" required class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" data-testid="accept-address" /></label>
             <div class="grid gap-3 sm:grid-cols-2">
               <label class="block text-sm"><span class="font-semibold text-gray-700">{{ $t('orders.contactPhone') }}</span><input v-model="form.contactPhone" type="tel" required class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" /></label>
@@ -67,11 +69,13 @@
               <button type="submit" class="btn btn-primary" :disabled="busy" data-testid="accept-submit">{{ $t('orders.placeOrder') }}</button>
             </div>
           </form>
+          </PopUp>
 
           <div v-if="selected.status === 'OPEN' || selected.status === 'QUOTED'" class="text-right">
             <button type="button" class="text-xs font-semibold text-gray-500 hover:text-red-600" :disabled="busy" @click="cancel">{{ $t('quotes.cancelRequest') }}</button>
           </div>
-        </section>
+          </div>
+        </PopUp>
       </div>
     </div>
   </WorkspaceLayout>
@@ -83,6 +87,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import WorkspaceNav from '@/features/workspace/components/WorkspaceNav.vue'
 import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
+import PopUp from '@/shared/components/PopUp.vue'
 import { useAuthStore } from '@/features/auth'
 import { orderApi, money } from '../api/market.api'
 
@@ -97,7 +102,11 @@ const actionError = ref('')
 const busy = ref(false)
 const accepting = ref(null)
 const form = reactive({ deliveryAddress: '', contactPhone: auth.user?.phoneNumber || '', paymentMethod: 'ONLINE' })
-const selectedId = computed(() => (route.params.id ? String(route.params.id) : rows.value[0]?.id))
+const selectedId = computed(() => (route.params.id ? String(route.params.id) : null))
+function closeDetail() {
+  accepting.value = null
+  router.push(localized('/my/quotes'))
+}
 const selected = computed(() => rows.value.find((r) => r.id === selectedId.value))
 
 function localized(p) {

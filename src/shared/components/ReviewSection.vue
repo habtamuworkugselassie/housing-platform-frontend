@@ -27,12 +27,8 @@
             : 'bg-white border-gray-200 hover:border-primary-400/30'
         ]"
       >
-        <!-- Edit mode -->
-        <div v-if="editingId === review.id">
-          <div class="flex items-center gap-2 mb-3">
-            <p class="text-sm text-gray-500">Editing your review</p>
-            <span class="text-[10px] uppercase tracking-wide px-2 py-0.5 rounded bg-violet-950/30 text-white font-medium">Yours</span>
-          </div>
+        <!-- Edit mode: a pop-up over the review -->
+        <PopUp v-if="editingId === review.id" title="Editing your review" :closeable="!savingEdit" testid="review-edit-popup" @close="cancelEdit">
           <div class="mb-3">
             <label class="block text-sm font-medium text-gray-600 mb-2">Rating</label>
             <div class="flex gap-1" @mouseleave="editHoverRating = 0">
@@ -64,17 +60,17 @@
             </button>
             <button
               type="button"
-              class="px-4 py-2 rounded-lg font-semibold border border-white/20 text-white hover:border-primary-400 hover:bg-violet-950/10 transition-colors"
+              class="px-4 py-2 rounded-lg font-semibold border border-gray-300 text-gray-700 hover:bg-gray-50 transition-colors"
               :disabled="savingEdit"
               @click="cancelEdit"
             >
               Cancel
             </button>
           </div>
-        </div>
+        </PopUp>
 
         <!-- Read mode -->
-        <div v-else>
+        <div>
           <div class="flex items-start justify-between gap-3 mb-2">
             <div class="flex items-center gap-3 min-w-0">
               <div class="w-10 h-10 rounded-full bg-gray-100 overflow-hidden shrink-0 border border-gray-300">
@@ -178,6 +174,7 @@
 import { ref, watch, onMounted, computed } from 'vue'
 import { useAuthStore } from '@/features/auth'
 import api, { mediaUrl } from '@/shared/api/client'
+import PopUp from './PopUp.vue'
 
 const props = defineProps({
   targetType: {

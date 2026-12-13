@@ -69,12 +69,7 @@
                     <button type="button" class="btn btn-outline btn-sm" :disabled="busy" @click="actBid(() => developerTenderApi.shortlist(tender.id, b.id, b.status !== 'SHORTLISTED'))">{{ b.status === 'SHORTLISTED' ? $t('tender.unshortlist') : $t('tender.shortlist') }}</button>
                     <button type="button" class="btn btn-danger btn-sm" :disabled="busy" @click="rejectBid(b)">{{ $t('orders.reject') }}</button>
                   </div>
-                  <button type="button" class="mt-2 text-xs font-semibold text-primary-700 hover:underline" @click="expanded = expanded === b.id ? null : b.id">{{ expanded === b.id ? $t('tender.hideDetails') : $t('tender.showDetails') }}</button>
-                  <div v-if="expanded === b.id" class="mt-2 space-y-2 text-sm">
-                    <p><span class="text-xs font-semibold uppercase text-gray-500">{{ $t('tender.methodology') }}</span><br />{{ b.methodology || '—' }}</p>
-                    <p><span class="text-xs font-semibold uppercase text-gray-500">{{ $t('tender.team') }}</span><br />{{ b.team || '—' }}</p>
-                    <p v-for="i in b.items" :key="i.id" class="text-xs">{{ i.description }} · {{ i.quantity }} {{ i.unit || '' }} × {{ money(i.unitPrice, b.currency) }} = {{ money(i.lineTotal, b.currency) }}</p>
-                  </div>
+                  <button type="button" class="mt-2 text-xs font-semibold text-primary-700 hover:underline" data-testid="bid-details" @click="expanded = b.id">{{ $t('tender.showDetails') }}</button>
                 </li>
               </ul>
               <div v-if="bids.length" class="hidden overflow-x-auto rounded-2xl border border-gray-200 bg-white md:block">
@@ -84,7 +79,7 @@
                   </thead>
                   <tbody>
                     <tr v-for="b in bids" :key="b.id" class="border-t border-gray-100 align-top" :class="{ 'bg-primary-50': b.status === 'AWARDED' }" :data-testid="`bid-${b.id}`">
-                      <td class="p-3"><p class="font-semibold">{{ b.bidder.name }}</p><p class="text-xs text-gray-500">v{{ b.versionNo }} · {{ b.submittedAt ? new Date(b.submittedAt).toLocaleDateString() : '' }}</p><button type="button" class="mt-1 text-xs font-semibold text-primary-700 hover:underline" @click="expanded = expanded === b.id ? null : b.id">{{ expanded === b.id ? $t('tender.hideDetails') : $t('tender.showDetails') }}</button></td>
+                      <td class="p-3"><p class="font-semibold">{{ b.bidder.name }}</p><p class="text-xs text-gray-500">v{{ b.versionNo }} · {{ b.submittedAt ? new Date(b.submittedAt).toLocaleDateString() : '' }}</p><button type="button" class="mt-1 text-xs font-semibold text-primary-700 hover:underline" data-testid="bid-details" @click="expanded = b.id">{{ $t('tender.showDetails') }}</button></td>
                       <td class="p-3 text-right font-extrabold text-primary-800">{{ money(b.totalAmount, b.currency) }}<p class="text-[11px] font-normal text-gray-500">{{ b.vatInclusive ? $t('market.vatIncl') : $t('market.vatExcl') }}</p></td>
                       <td class="p-3 text-right">{{ b.durationDays != null ? $t('market.leadDays', { n: b.durationDays }) : '—' }}</td>
                       <td class="p-3 text-right">{{ b.scorePrice ?? '—' }}</td>
@@ -106,9 +101,12 @@
                         </div>
                       </td>
                     </tr>
-                    <tr v-if="expanded" class="border-t border-gray-100 bg-gray-50">
-                      <td colspan="8" class="p-4 text-sm">
-                        <template v-if="expandedBid">
+                  </tbody>
+                </table>
+              </div>
+              <!-- A bid's details open in a pop-up: under the table they were out of sight. -->
+              <PopUp v-if="expandedBid" size="xl" :title="`${expandedBid.bidder.name} · ${money(expandedBid.totalAmount, expandedBid.currency)}`" :close-label="$t('common.close')" testid="bid-details-popup" @close="expanded = null">
+                <div class="text-sm">
                           <div class="grid gap-4 md:grid-cols-3">
                             <div><p class="text-xs font-semibold uppercase text-gray-500">{{ $t('tender.methodology') }}</p><p class="mt-1 whitespace-pre-line">{{ expandedBid.methodology || '—' }}</p></div>
                             <div><p class="text-xs font-semibold uppercase text-gray-500">{{ $t('tender.team') }}</p><p class="mt-1 whitespace-pre-line">{{ expandedBid.team || '—' }}</p></div>
@@ -118,12 +116,8 @@
                             <tbody><tr v-for="i in expandedBid.items" :key="i.id" class="border-t border-gray-200"><td class="py-1">{{ i.description }}</td><td class="py-1 text-right">{{ i.quantity }} {{ i.unit || '' }}</td><td class="py-1 text-right">{{ money(i.unitPrice, expandedBid.currency) }}</td><td class="py-1 text-right">{{ money(i.lineTotal, expandedBid.currency) }}</td></tr></tbody></table>
                           <p v-if="expandedBid.versions.length" class="mt-2 text-xs text-gray-500">{{ $t('tender.previousVersions') }}: {{ expandedBid.versions.map((v) => `v${v.versionNo} ${money(v.totalAmount, expandedBid.currency)}`).join(' · ') }}</p>
                           <p v-if="expandedBid.evaluatorNotes" class="mt-2 text-xs"><strong>{{ $t('tender.evaluatorNotes') }}:</strong> {{ expandedBid.evaluatorNotes }}</p>
-                        </template>
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
+                </div>
+              </PopUp>
             </template>
           </section>
 
@@ -175,6 +169,7 @@
 </template>
 
 <script setup>
+import PopUp from '@/shared/components/PopUp.vue'
 import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'

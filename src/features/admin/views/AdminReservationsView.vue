@@ -69,7 +69,17 @@
               <span class="text-[11px] text-admin-subtle">{{ $t('admin.reservations.pricesHint') }}</span>
             </div>
           </form>
-          <form v-if="adminSel.length > 1" class="rounded-lg border border-admin-line/10 p-3" data-testid="bulk-editor" @submit.prevent="applyBulk">
+          <!-- Booths are picked on the plan; editing what is picked happens in a pop-up. -->
+          <div v-if="adminSel.length" class="rounded-lg border border-admin-line/10 p-3" data-testid="booth-selection">
+            <p class="text-sm font-bold text-admin-fg">{{ adminSel.length > 1 ? $t('admin.reservations.bulkTitle', { n: adminSel.length }) : adminSel[0] }}</p>
+            <p v-if="adminSel.length > 1" class="mt-0.5 text-[11px] text-admin-subtle">{{ adminSel.join(', ') }}</p>
+            <div class="mt-2 flex gap-2">
+              <button type="button" class="rounded-lg bg-admin-nav px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90" data-testid="booth-edit" @click="boothEditorOpen = true">{{ $t('admin.reservations.edit') }}</button>
+              <button type="button" class="rounded-lg border border-admin-line/20 px-3 py-1.5 text-xs font-semibold text-admin-fg" @click="adminSel = []">{{ $t('reservation.close') }}</button>
+            </div>
+          </div>
+          <PopUp v-if="boothEditorOpen && adminSel.length" tone="admin" size="sm" :closeable="busyId !== 'bulk'" :close-label="$t('reservation.close')" testid="booth-popup" @close="boothEditorOpen = false">
+          <form v-if="adminSel.length > 1" data-testid="bulk-editor" @submit.prevent="applyBulk">
             <p class="text-sm font-bold text-admin-fg">{{ $t('admin.reservations.bulkTitle', { n: adminSel.length }) }}</p>
             <p class="mt-0.5 text-[11px] text-admin-subtle">{{ adminSel.join(', ') }}</p>
             <label class="mt-2 block text-xs text-admin-subtle">{{ $t('admin.reservations.boothStatus') }}
@@ -89,7 +99,7 @@
             </label>
             <div class="mt-2 flex gap-2">
               <button type="submit" :disabled="busyId === 'bulk'" class="rounded-lg bg-admin-nav px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50" data-testid="bulk-apply">{{ $t('admin.reservations.bulkApply') }}</button>
-              <button type="button" class="rounded-lg border border-admin-line/20 px-3 py-1.5 text-xs font-semibold text-admin-fg" @click="adminSel = []">{{ $t('reservation.close') }}</button>
+              <button type="button" class="rounded-lg border border-admin-line/20 px-3 py-1.5 text-xs font-semibold text-admin-fg" @click="boothEditorOpen = false">{{ $t('reservation.close') }}</button>
             </div>
           </form>
           <div v-else-if="activeBooth" data-testid="booth-editor">
@@ -112,7 +122,8 @@
               <input :value="activeBooth.notes || ''" type="text" class="mt-1 w-full rounded-lg border border-admin-line/20 px-2 py-1.5 text-sm text-admin-fg" @change="saveBooth({ notes: $event.target.value })" />
             </label>
           </div>
-          <p v-else class="text-sm text-admin-subtle">{{ $t('admin.reservations.pickBooth') }}</p>
+          </PopUp>
+          <p v-if="!adminSel.length" class="text-sm text-admin-subtle">{{ $t('admin.reservations.pickBooth') }}</p>
         </div>
       </div>
 
@@ -361,6 +372,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AdminLayout from '../components/AdminLayout.vue'
+import PopUp from '@/shared/components/PopUp.vue'
 import AdminFilterBar from '../components/AdminFilterBar.vue'
 import BoothMap from '@/features/reservation/components/BoothMap.vue'
 import AdminDataTable from '../components/AdminDataTable.vue'
@@ -495,6 +507,7 @@ async function savePrices() {
 }
 /** Admin selection on the plan: one booth opens the editor, several open the bulk editor. */
 const adminSel = ref([])
+const boothEditorOpen = ref(false)
 const activeBooth = computed(() => (adminSel.value.length === 1 ? booths.value.find((x) => x.code === adminSel.value[0]) || null : null))
 const bulkForm = ref({ status: '', boothType: '', priceEtb: '' })
 const quickSelectors = computed(() => {
