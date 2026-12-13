@@ -2,6 +2,7 @@ import { defineConfig, loadEnv } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import path from 'path'
 import prerenderMarketingPages from './vite/prerender.js'
+import autoTranslate from './vite/autoTranslate.js'
 
 // Optional, dev server only: where to fetch uploaded files (logos, photos) from. Set
 // DEV_UPLOADS_ORIGIN in .env.development.local when the local backend runs against a copy of
@@ -9,13 +10,17 @@ import prerenderMarketingPages from './vite/prerender.js'
 // folder. Unset, uploads come from the local backend like every other /api call.
 const devUploadsOrigin = loadEnv('development', process.cwd(), '').DEV_UPLOADS_ORIGIN
 
+// Every piece of text written in a template is made translatable at compile time, so none of it
+// can be left in English by mistake. See vite/autoTranslate.js.
+const translate = autoTranslate()
+
 export default defineConfig({
   define: {
     // vue-i18n compiles messages with new Function() unless JIT mode is on; JIT keeps the
     // runtime free of eval so the Content-Security-Policy can forbid it.
     __INTLIFY_JIT_COMPILATION__: true,
   },
-  plugins: [vue(), prerenderMarketingPages()],
+  plugins: [vue({ template: { compilerOptions: { nodeTransforms: [translate.nodeTransform] } } }), translate.plugin, prerenderMarketingPages()],
   optimizeDeps: {
     // Avoid pre-bundle stripping named re-exports (e.g. createHead) from @unhead/vue on Vite 6
     exclude: ['@unhead/vue', 'unhead'],

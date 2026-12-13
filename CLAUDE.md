@@ -19,6 +19,9 @@ The owner's rules for the public site, the admin portal and the workspace. In sh
 - A failure is shown **inside the pop-up** it happened in. No `alert`, `confirm` or `prompt`: use
   `shared/dialogs.js`.
 - Every admin setting, templates included, is on `/admin/settings`.
+- **Write page text in plain English; it is translated automatically** (`vite/autoTranslate.js`,
+  `$tr`). Do not invent a key for a new sentence. Missing Amharic is filled in by an admin under
+  Settings > Translations.
 - The colour theme is not changed. Reuse what exists before building.
 
 `src/router/boundaries.test.js` enforces these. If it fails, fix the code, not the test; a real exception

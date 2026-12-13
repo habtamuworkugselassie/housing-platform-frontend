@@ -29,7 +29,7 @@ const ALLOWED = {
 
 /**
  * The only public pages a portal pop-up may show, each with its reason. They are forms: the one
- * implementation of an action a signed-in buyer or company also takes (rule 11, reuse). Records and
+ * implementation of an action a signed-in buyer or company also takes (rule 12, reuse). Records and
  * browse lists are never on this list: the portals have their own (features/portal/records).
  */
 const SHARED_ACTION_FORMS = {

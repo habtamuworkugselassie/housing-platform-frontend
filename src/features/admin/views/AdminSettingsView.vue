@@ -44,6 +44,10 @@
         <AdminBoothPricesCard />
       </div>
 
+      <div v-else-if="tab === 'translations'" role="tabpanel" data-testid="settings-panel-translations">
+        <TranslationsPanel />
+      </div>
+
       <div v-else class="space-y-4" role="tabpanel" data-testid="settings-panel-outreach">
         <AdminOutreachSettingsCard />
         <AdminOutreachTemplatesCard />
@@ -57,6 +61,7 @@ import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AdminLayout from '../components/AdminLayout.vue'
 import DisplaySettingsPanel from '../components/settings/DisplaySettingsPanel.vue'
+import TranslationsPanel from '../components/settings/TranslationsPanel.vue'
 import AdminFeeRatesCard from '../components/AdminFeeRatesCard.vue'
 import AdminUsdRateCard from '../components/AdminUsdRateCard.vue'
 import AdminDepositMinimumCard from '../components/AdminDepositMinimumCard.vue'
@@ -68,7 +73,7 @@ import AdminOutreachTemplatesCard from '../components/AdminOutreachTemplatesCard
 import AdminOutreachSettingsCard from '../components/AdminOutreachSettingsCard.vue'
 
 /** The groups, in the order of the tabs; the address carries the open one (?tab=sales) so pages can link to it. */
-const GROUPS = ['display', 'sales', 'expo', 'outreach'] as const
+const GROUPS = ['display', 'sales', 'expo', 'outreach', 'translations'] as const
 type Group = (typeof GROUPS)[number]
 
 const route = useRoute()
