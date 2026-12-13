@@ -699,7 +699,6 @@
           "name": "Expo",
           "help": "Booth prices on the floor plan."
         },
-        "translations": {"name": "Translations", "help": "The Amharic of every sentence on the site. Fill in the missing ones here; they show on the site at once."},
         "outreach": {
           "name": "Outreach",
           "help": "How many outreach emails go out, during which hours, when a follow-up is sent, and the email templates they use."
