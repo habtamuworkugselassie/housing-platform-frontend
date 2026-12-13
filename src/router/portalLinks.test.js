@@ -27,6 +27,15 @@ describe('detailFor', () => {
     expect(detailFor({ name: 'PortalProperty', params: { id: 'p1' }, meta: { frame: 'property' } }, workspace, user)).toMatchObject({ frame: 'property', name: 'PropertyDetails' })
   })
 
+  it('opens the public forms staff use (reserve, reservation status, visitor registration) the same way', () => {
+    const from = page('/admin/sponsorship-reservations', { requiresAuth: true, hideLayout: true })
+    expect(detailFor({ name: 'ReservePackage', params: {}, query: {}, meta: {} }, from, admin)).toMatchObject({ frame: 'reserve', name: 'ReservePackage' })
+    expect(detailFor({ name: 'RegisterVisitor', params: {}, meta: {} }, from, admin)).toMatchObject({ frame: 'registerVisitor' })
+    expect(detailFor({ name: 'ReservationStatus', params: { reference: 'EBC-1' }, query: { email: 'a@b.c' }, meta: {} }, workspace, user)).toMatchObject({ frame: 'reservationStatus', query: { email: 'a@b.c' } })
+    // From the public site the form is still a page.
+    expect(detailFor({ name: 'ReservePackage', params: {}, meta: {} }, page('/'), admin)).toBeNull()
+  })
+
   it('leaves the public site and direct links alone', () => {
     expect(detailFor(property, START, user)).toBeNull()
     expect(detailFor(property, page('/properties'), user)).toBeNull()

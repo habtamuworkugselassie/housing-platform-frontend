@@ -14,7 +14,7 @@
           <button type="button" class="rounded-lg border border-admin-line/20 px-3 py-2 text-xs font-semibold text-admin-muted hover:bg-admin-sunken/60" :disabled="exporting" @click="exportCsv">
             {{ exporting ? $t('admin.visitors.exporting') : $t('admin.visitors.exportCsv') }}
           </button>
-          <a :href="registerLink" target="_blank" rel="noopener" class="rounded-lg border border-admin-line/20 px-3 py-2 text-xs font-semibold text-admin-muted hover:bg-admin-sunken/60">{{ $t('admin.visitors.openForm') }}</a>
+          <router-link to="/register-visitor" data-testid="open-register-form" class="rounded-lg border border-admin-line/20 px-3 py-2 text-xs font-semibold text-admin-muted hover:bg-admin-sunken/60">{{ $t('admin.visitors.openForm') }}</router-link>
         </div>
       </div>
 
@@ -166,7 +166,6 @@ let scanner = null
 let lastScanned = ''
 let lastScannedAt = 0
 
-const registerLink = computed(() => (typeof window !== 'undefined' ? `${window.location.origin}/register-visitor` : '/register-visitor'))
 const topTypes = computed(() => {
   if (!stats.value) return ''
   return Object.entries(stats.value.byType || {})

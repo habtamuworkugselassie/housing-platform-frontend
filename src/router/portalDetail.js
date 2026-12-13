@@ -17,8 +17,15 @@ const FRAME_OF = {
   BuildingDetails: 'building',
   MarketListing: 'listing',
   TenderDetail: 'tender',
-  OrganizationDetail: 'organization'
+  OrganizationDetail: 'organization',
+  // The public forms staff open from the portal: reserve a package, follow a reservation,
+  // register a visitor.
+  ReservePackage: 'reserve',
+  ReservationStatus: 'reservationStatus',
+  RegisterVisitor: 'registerVisitor'
 }
+/** Forms with no record behind them: opened as they are, with nothing in the address to check. */
+const NO_PARAMS = new Set(['reserve', 'registerVisitor'])
 const PUBLIC_NAME_OF = Object.fromEntries(Object.entries(FRAME_OF).map(([name, frame]) => [frame, name]))
 
 /** What is open: a stack, so a property opened from an organization goes back to it. */
@@ -40,7 +47,7 @@ export function detailFor(to, from, auth) {
   if (!name || !PUBLIC_NAME_OF[frame]) return null
   if (!frame) return null
   const params = { ...(to.params || {}) }
-  if (!Object.values(params).some(Boolean)) return null
+  if (!NO_PARAMS.has(frame) && !Object.values(params).some(Boolean)) return null
   return { frame, name, params, query: { ...(to.query || {}) }, portal }
 }
 

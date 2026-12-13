@@ -1,12 +1,12 @@
 <template>
   <div class="min-h-screen bg-violet-950 flex flex-col justify-center items-center py-12 px-4 sm:px-6 lg:px-8 text-white relative">
-    <div class="absolute top-4 right-4 z-50">
+    <div data-page-chrome class="absolute top-4 right-4 z-50">
       <LocaleSwitcher />
     </div>
 
     <div class="max-w-xl w-full space-y-8">
       <div class="flex flex-col items-center">
-        <router-link :to="localized('/')" class="mb-6 hover:opacity-90 transition-opacity">
+        <router-link :to="localized('/')" data-page-chrome class="mb-6 hover:opacity-90 transition-opacity">
           <img src="/images/branding/ethio-build-connect-banner.png" alt="Ethio Build Connect" class="h-9 w-auto object-contain" />
         </router-link>
         <p class="text-xs font-semibold uppercase tracking-[0.2em] text-white mb-2 text-center">{{ $t('visitor.eyebrow') }}</p>
