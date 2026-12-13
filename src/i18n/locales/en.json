@@ -671,6 +671,7 @@
     },
     "administrator": "Administrator",
     "portalSubtitle": "Access the admin portal to manage users, organizations, properties, and more.",
+    "version": {"frontend": "Website", "backend": "Server"},
     "seed": {
       "purge": {
         "title": "Delete an organization (sample or test data)",

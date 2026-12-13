@@ -122,6 +122,7 @@
       <!-- Page Content -->
       <main class="flex-1 min-w-0 overflow-y-auto bg-admin-bg text-admin-fg p-4 lg:p-6">
         <slot />
+        <AdminVersionFooter />
       </main>
     </div>
 
@@ -140,6 +141,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { stripLocale } from '@/i18n/localeRoutes'
 import { useI18n } from 'vue-i18n'
 import LocaleSwitcher from '@/shared/components/LocaleSwitcher.vue'
+import AdminVersionFooter from './AdminVersionFooter.vue'
 import { useAuthStore } from '@/features/auth'
 import { useAdmin } from '../composables/useAdmin'
 import { useAdminTheme } from '../composables/useAdminTheme'
