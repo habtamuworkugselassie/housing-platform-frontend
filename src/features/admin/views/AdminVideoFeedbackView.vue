@@ -100,6 +100,7 @@
 </template>
 
 <script setup>
+import { confirmDialog } from '@/shared/dialogs'
 import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AdminLayout from '../components/AdminLayout.vue'
@@ -175,7 +176,7 @@ async function reject(item) {
 }
 
 async function remove(item) {
-  if (!window.confirm(t('admin.videoFeedback.confirmDelete'))) return
+  if (!await confirmDialog(t('admin.videoFeedback.confirmDelete'))) return
   busyId.value = item.id
   try {
     await adminApi.deleteVideoFeedback(item.id)

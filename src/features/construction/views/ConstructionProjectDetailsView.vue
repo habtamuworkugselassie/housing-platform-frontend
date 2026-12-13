@@ -418,6 +418,7 @@
 </template>
 
 <script setup>
+import { confirmDialog } from '@/shared/dialogs'
 import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
 import { ref, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -532,7 +533,7 @@ const updateProjectStatus = async () => {
   const currentIndex = statuses.indexOf(project.value.status)
   const nextStatus = statuses[(currentIndex + 1) % statuses.length]
   
-  if (confirm(t('construction.confirmStatusChange', { status: getStatusLabel(nextStatus) }))) {
+  if (await confirmDialog(t('construction.confirmStatusChange', { status: getStatusLabel(nextStatus) }))) {
     try {
       await api.put(`/construction-projects/${route.params.id}/status`, null, {
         params: { status: nextStatus }

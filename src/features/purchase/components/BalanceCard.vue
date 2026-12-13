@@ -55,10 +55,13 @@
     </ul>
 
     <div v-if="outcome" class="mt-3 rounded-xl p-3 text-sm" :class="outcome === 'paid' ? 'bg-green-50 text-green-800' : outcome === 'failed' ? 'bg-red-50 text-red-700' : 'bg-amber-50 text-amber-800'" role="status">{{ $t(`purchase.balance.outcome.${outcome}`) }}</div>
-    <p v-if="error" class="mt-3 text-xs text-red-600" role="alert">{{ error }}</p>
+    <!-- A failure of the payment form is shown inside its pop-up, not on the page behind it. -->
+    <p v-if="error && !paying" class="mt-3 text-xs text-red-600" role="alert">{{ error }}</p>
 
-    <!-- Buyer: pay -->
-    <div v-if="isBuyer && balance.payable && anyRoom" class="mt-5 space-y-3" data-testid="balance-pay">
+    <!-- Buyer: pay. The card keeps what is owed; the form opens in a pop-up. -->
+    <div v-if="isBuyer && balance.payable && anyRoom" class="mt-5" data-testid="balance-pay">
+      <PopUpForm ref="payForm" :label="$t('orders.payNow')" :title="$t('orders.payNow')" testid="balance-pay" button-class="inline-flex items-center gap-2 rounded-xl bg-primary-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-primary-700 disabled:opacity-60" :closeable="!busy" @open="openPay" @close="closePay">
+      <div class="space-y-3" data-testid="balance-pay-form">
       <!-- What to pay: the service fee first, then the balance -->
       <div v-if="balance.fees && feesRoom > 0 && balanceRoom > 0" class="grid grid-cols-2 gap-2" role="radiogroup" :aria-label="$t('purchase.fees.whatToPay')">
         <button v-for="p in (['FEES', 'BALANCE'] as const)" :key="p" type="button" role="radio" :aria-checked="purpose === p" class="rounded-xl border px-3 py-2 text-left text-sm" :class="purpose === p ? 'border-primary-500 bg-primary-50 ring-1 ring-primary-300' : 'border-gray-200'" :data-testid="`purpose-${p}`" @click="setPurpose(p)">
@@ -117,6 +120,9 @@
           {{ $t('purchase.balance.sendTransfer') }}
         </button>
       </template>
+      <p v-if="error" class="text-xs text-red-600" role="alert" data-testid="balance-pay-error">{{ error }}</p>
+      </div>
+      </PopUpForm>
     </div>
     <p v-else-if="isBuyer && !balance.payable && !balance.fullyPaid" class="mt-4 rounded-lg bg-gray-50 p-3 text-xs text-gray-600">{{ $t('purchase.balance.notYetPayable') }}</p>
 
@@ -153,6 +159,7 @@ import { purchaseApi } from '../api/purchase.api'
 import type { BalancePurpose, DepositPaymentMethod, PurchaseBalanceResponse } from '../api/purchase.types'
 import DepositMethodPicker from './DepositMethodPicker.vue'
 import BalanceSellerTools from './BalanceSellerTools.vue'
+import PopUpForm from '@/shared/components/PopUpForm.vue'
 
 /**
  * The balance of an order (price − deposit − loan), paid to the provider after the seller accepts:
@@ -188,6 +195,17 @@ const amount = ref<number | null>(null)
 const authStore = useAuthStore()
 const method = ref<DepositPaymentMethod | null>(null)
 const transfer = reactive({ reference: '', paidOn: '', slip: null as File | null })
+/** The payment form is open in its pop-up: its failures are shown there. */
+const paying = ref(false)
+const payForm = ref<{ close: () => void } | null>(null)
+function openPay() {
+  error.value = null
+  paying.value = true
+}
+function closePay() {
+  error.value = null
+  paying.value = false
+}
 
 /** What can still be paid now: remaining minus payments waiting for Chapa or a confirmation. */
 const balanceRoom = computed(() => (balance.value ? Math.max(0, round2(balance.value.remaining - balance.value.inProgress)) : 0))
@@ -310,6 +328,8 @@ function reportTransfer() {
       purpose: purpose.value
     })
     Object.assign(transfer, { reference: '', paidOn: '', slip: null })
+    // Sent: back to the card, which now shows the transfer awaiting confirmation.
+    payForm.value?.close()
     return b
   })
 }

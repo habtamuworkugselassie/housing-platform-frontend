@@ -190,6 +190,7 @@
 </template>
 
 <script setup>
+import { confirmDialog } from '@/shared/dialogs'
 import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AdminLayout from '../components/AdminLayout.vue'
@@ -296,7 +297,7 @@ async function saveTarget() {
 }
 
 async function removeTarget(tg) {
-  if (!window.confirm(t('admin.simulcast.confirmDelete'))) return
+  if (!await confirmDialog(t('admin.simulcast.confirmDelete'))) return
   targetError.value = ''
   try {
     await adminApi.deleteSimulcastTarget(tg.id)
@@ -362,7 +363,7 @@ async function act(method, item) {
 }
 
 async function cut(item) {
-  if (!window.confirm(t('admin.liveBroadcasts.confirmCut'))) return
+  if (!await confirmDialog(t('admin.liveBroadcasts.confirmCut'))) return
   await act('endLiveBroadcast', item)
 }
 

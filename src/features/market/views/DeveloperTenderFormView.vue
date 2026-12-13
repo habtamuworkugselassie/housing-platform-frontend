@@ -102,6 +102,7 @@
 </template>
 
 <script setup>
+import { confirmDialog } from '@/shared/dialogs'
 import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -183,7 +184,7 @@ async function uploadDocs() {
   }
 }
 async function removeDoc(d) {
-  if (!window.confirm(t('tender.confirmRemoveDoc'))) return
+  if (!await confirmDialog(t('tender.confirmRemoveDoc'))) return
   try {
     fill(await developerTenderApi.removeDocument(String(route.params.id), d.id))
   } catch (e) {

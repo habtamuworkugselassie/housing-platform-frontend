@@ -236,7 +236,7 @@
         <div class="flex items-center justify-between mb-4">
           <h3 class="text-xl font-semibold text-gray-900">{{ $t('building.unitsWithCount', { count: units.length }) }}</h3>
           <router-link
-            v-if="authStore.hasRole('REALTOR')"
+            v-if="inPortal && authStore.hasRole('REALTOR')"
             :to="`/submit-property?buildingId=${building.id}`"
             class="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 text-sm transition-colors"
           >
@@ -300,6 +300,7 @@
 <script setup>
 import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { useInPortal } from '@/shared/composables/useInPortal'
 import api from '@/shared/api/client'
 import Breadcrumbs from '@/shared/components/Breadcrumbs.vue'
 import {
@@ -318,6 +319,8 @@ import { VerifiedBadge, OsmMap } from '@/shared/components'
 import OrganizationSocialLinks from '@/shared/components/OrganizationSocialLinks.vue'
 
 const route = useRoute()
+// Adding a unit is a management action: portals only, not the public page.
+const inPortal = useInPortal()
 // Injected, not the global $router: inside the portal pop-up "back" steps back within the pop-up.
 const router = useRouter()
 const authStore = useAuthStore()

@@ -655,6 +655,7 @@
 <script setup>
 import { ref, onMounted, onUnmounted, computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { useInPortal } from '@/shared/composables/useInPortal'
 import { useI18n } from 'vue-i18n'
 import api, { mediaUrl } from '@/shared/api/client'
 import ListingEnquiryForm from '@/features/enquiry/components/ListingEnquiryForm.vue'
@@ -861,8 +862,12 @@ const canPlacePurchaseOrder = computed(() => {
 })
 const galleryIndex = ref(0)
 const isFavorite = ref(false)
+// A management action: offered in the admin portal and the workspace only, never on the public
+// page, even to a signed-in seller or admin.
+const inPortal = useInPortal()
 const canCreatePropertyLoan = computed(
   () =>
+    inPortal &&
     authStore.isAuthenticated &&
     (authStore.hasRole('REALTOR') || authStore.isAdmin)
 )

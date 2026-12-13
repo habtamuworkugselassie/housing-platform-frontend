@@ -135,6 +135,7 @@
 </template>
 
 <script setup>
+import { confirmDialog } from '@/shared/dialogs'
 import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'
@@ -250,7 +251,7 @@ async function save() {
   }
 }
 async function remove(b) {
-  if (!window.confirm(t('boq.confirmDelete', { name: b.name }))) return
+  if (!await confirmDialog(t('boq.confirmDelete', { name: b.name }))) return
   try {
     await boqApi.remove(b.id)
     await load()

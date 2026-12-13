@@ -12,12 +12,16 @@
 
 <script setup>
 import { computed, defineAsyncComponent, provide, reactive, watch } from 'vue'
+import { provideInPortal } from '@/shared/composables/useInPortal'
 import { routeLocationKey, routerKey, useRouter } from 'vue-router'
 import PopUp from './PopUp.vue'
 import { backPortalDetail, closePortalDetail, detailFor, finishPortalForm, FORM_FRAMES, portalDetail, replacePortalDetail } from '@/router/portalDetail'
 import { portalOf } from '@/router/portalLinks'
 import { useAuthStore } from '@/features/auth'
 
+
+// Views shown here are in a portal: they may offer the buttons that manage a record.
+provideInPortal()
 const VIEWS = {
   property: defineAsyncComponent(() => import('@/features/property/views/PropertyDetailsView.vue')),
   building: defineAsyncComponent(() => import('@/features/property/views/BuildingDetailsView.vue')),

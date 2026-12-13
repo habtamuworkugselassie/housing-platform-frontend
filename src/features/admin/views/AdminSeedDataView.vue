@@ -178,6 +178,7 @@
 </template>
 
 <script setup lang="ts">
+import { confirmDialog } from '@/shared/dialogs'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/features/auth'
@@ -260,7 +261,7 @@ function closePreview() {
 }
 
 async function run(kind: 'confirmed' | 'sample' | 'purge', confirmKey: string | null, work: () => Promise<void>) {
-  if (confirmKey && !window.confirm(t(confirmKey))) return
+  if (confirmKey && !await confirmDialog(t(confirmKey))) return
   busy.value = kind
   error.value = null
   notice.value = null
@@ -280,8 +281,8 @@ const blocked = computed(() => (report.value?.details ?? []).flatMap((d) => (d.b
 let lastLoad: (() => Promise<SeedReport>) | null = null
 
 /** Frees the booths with the floor plan's own update, then repeats the last load. */
-const releaseAndReload = (codes: string[]) => {
-  if (!codes.length || !lastLoad || !window.confirm(t('admin.seed.confirmed.releaseConfirm', { codes: codes.join(', ') }))) return
+const releaseAndReload = async (codes: string[]) => {
+  if (!codes.length || !lastLoad || !await confirmDialog(t('admin.seed.confirmed.releaseConfirm', { codes: codes.join(', ') }))) return
   return run('confirmed', null, async () => {
     await reservationApi.updateBooths({ codes, status: 'AVAILABLE' })
     report.value = await lastLoad!()

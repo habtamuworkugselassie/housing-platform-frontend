@@ -3,7 +3,7 @@
        rather than in the page flow, where it lands off screen under a long list on a phone. -->
   <!-- max-h-full on the panel, not a vh height: on a phone "vh" counts the area under the browser's
        bars, which pushed the top and the close button of a tall pop-up off screen. -->
-  <div class="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-3 sm:p-4" data-testid="popup-overlay" @click.self="close">
+  <div class="fixed inset-0 flex items-center justify-center bg-black/60 p-3 sm:p-4" :class="top ? 'z-[130]' : 'z-[100]'" data-testid="popup-overlay" @click.self="close">
     <div
       ref="panel"
       class="relative max-h-full w-full overflow-y-auto rounded-2xl p-4 shadow-2xl sm:p-5"
@@ -45,6 +45,8 @@ const props = withDefaults(
     /** False while something is being saved, so a stray tap cannot drop it half way. */
     closeable?: boolean
     testid?: string
+    /** Above every other pop-up: a question asked from inside one. */
+    top?: boolean
   }>(),
   { tone: 'plain', size: 'md', closeLabel: 'Close', closeable: true, testid: 'popup' }
 )

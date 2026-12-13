@@ -58,11 +58,26 @@
                     <div><dt class="text-gray-500">{{ $t('tender.duration') }}</dt><dd class="font-semibold">{{ b.durationDays != null ? $t('market.leadDays', { n: b.durationDays }) : '—' }}</dd></div>
                     <div><dt class="text-gray-500">{{ $t('tender.scoreTotal') }}</dt><dd class="font-semibold">{{ b.scoreTotal ?? '—' }}</dd></div>
                   </dl>
-                  <div v-if="tender.evaluationMethod === 'WEIGHTED'" class="mt-2 flex flex-wrap items-center gap-1">
-                    <input v-model.number="scores[b.id].experience" type="number" min="0" max="100" class="w-14 rounded border border-gray-300 px-1 py-1 text-xs" :title="$t('tender.weightExperience')" />
-                    <input v-model.number="scores[b.id].duration" type="number" min="0" max="100" class="w-14 rounded border border-gray-300 px-1 py-1 text-xs" :title="$t('tender.weightDuration')" />
-                    <input v-model.number="scores[b.id].quality" type="number" min="0" max="100" class="w-14 rounded border border-gray-300 px-1 py-1 text-xs" :title="$t('tender.weightQuality')" />
-                    <button type="button" class="rounded-full bg-gray-800 px-3 py-1 text-[11px] font-bold text-white" :disabled="busy" @click="score(b)">{{ $t('tender.score') }}</button>
+                  <!-- Scores are read here; the inputs open in a pop-up (docs/BOUNDARIES.md, rule 4). -->
+                  <div v-if="tender.evaluationMethod === 'WEIGHTED'" class="mt-2 flex flex-wrap items-center gap-2 text-xs">
+                    <span class="text-gray-500">{{ $t('tender.scoreOther') }}</span>
+                    <span class="font-semibold" :data-testid="`scores-card-${b.id}`">{{ scoreLine(b) }}</span>
+                    <PopUpForm :label="$t('tender.score')" :title="`${$t('tender.score')} · ${b.bidder.name}`" :testid="`score-card-${b.id}`" button-class="rounded-full bg-gray-800 px-3 py-1 text-[11px] font-bold text-white" size="sm" :disabled="busy" :closeable="!busy" @open="openScore(b)">
+                      <template #default="{ close }">
+                        <form class="space-y-3 text-left text-sm" data-testid="score-form" @submit.prevent="submitScore(b, close)">
+                          <p v-if="scoreError" class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert" data-testid="score-error">{{ scoreError }}</p>
+                          <div class="grid grid-cols-3 gap-2">
+                            <label class="block text-xs font-medium text-gray-600">{{ $t('tender.weightExperience') }}<input v-model.number="scores[b.id].experience" type="number" min="0" max="100" class="mt-1 w-full rounded border border-gray-300 px-2 py-1.5 text-sm" data-testid="score-experience" /></label>
+                            <label class="block text-xs font-medium text-gray-600">{{ $t('tender.weightDuration') }}<input v-model.number="scores[b.id].duration" type="number" min="0" max="100" class="mt-1 w-full rounded border border-gray-300 px-2 py-1.5 text-sm" data-testid="score-duration" /></label>
+                            <label class="block text-xs font-medium text-gray-600">{{ $t('tender.weightQuality') }}<input v-model.number="scores[b.id].quality" type="number" min="0" max="100" class="mt-1 w-full rounded border border-gray-300 px-2 py-1.5 text-sm" data-testid="score-quality" /></label>
+                          </div>
+                          <div class="flex flex-wrap gap-2">
+                            <button type="submit" class="btn btn-primary btn-sm" :disabled="busy" data-testid="score-submit">{{ $t('tender.score') }}</button>
+                            <button type="button" class="btn btn-outline btn-sm" :disabled="busy" @click="close">{{ $t('common.cancel') }}</button>
+                          </div>
+                        </form>
+                      </template>
+                    </PopUpForm>
                   </div>
                   <div v-if="tender.status !== 'AWARDED' && tender.status !== 'CANCELLED' && b.status !== 'REJECTED'" class="mt-3 flex flex-wrap gap-2">
                     <button type="button" class="btn btn-primary btn-sm" :disabled="busy" @click="award(b)">{{ $t('tender.award') }}</button>
@@ -84,11 +99,24 @@
                       <td class="p-3 text-right">{{ b.durationDays != null ? $t('market.leadDays', { n: b.durationDays }) : '—' }}</td>
                       <td class="p-3 text-right">{{ b.scorePrice ?? '—' }}</td>
                       <td v-if="tender.evaluationMethod === 'WEIGHTED'" class="p-3 text-right">
-                        <div class="flex justify-end gap-1">
-                          <input v-model.number="scores[b.id].experience" type="number" min="0" max="100" class="w-14 rounded border border-gray-300 px-1 py-0.5 text-xs" :title="$t('tender.weightExperience')" />
-                          <input v-model.number="scores[b.id].duration" type="number" min="0" max="100" class="w-14 rounded border border-gray-300 px-1 py-0.5 text-xs" :title="$t('tender.weightDuration')" />
-                          <input v-model.number="scores[b.id].quality" type="number" min="0" max="100" class="w-14 rounded border border-gray-300 px-1 py-0.5 text-xs" :title="$t('tender.weightQuality')" />
-                          <button type="button" class="rounded-full bg-gray-800 px-2 py-0.5 text-[11px] font-bold text-white" :disabled="busy" @click="score(b)">{{ $t('tender.score') }}</button>
+                        <div class="flex items-center justify-end gap-2">
+                          <span :data-testid="`scores-${b.id}`">{{ scoreLine(b) }}</span>
+                          <PopUpForm :label="$t('tender.score')" :title="`${$t('tender.score')} · ${b.bidder.name}`" :testid="`score-${b.id}`" button-class="rounded-full bg-gray-800 px-2 py-0.5 text-[11px] font-bold text-white" size="sm" :disabled="busy" :closeable="!busy" @open="openScore(b)">
+                            <template #default="{ close }">
+                                <form class="space-y-3 text-left text-sm" data-testid="score-form" @submit.prevent="submitScore(b, close)">
+                                  <p v-if="scoreError" class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert" data-testid="score-error">{{ scoreError }}</p>
+                                  <div class="grid grid-cols-3 gap-2">
+                                    <label class="block text-xs font-medium text-gray-600">{{ $t('tender.weightExperience') }}<input v-model.number="scores[b.id].experience" type="number" min="0" max="100" class="mt-1 w-full rounded border border-gray-300 px-2 py-1.5 text-sm" data-testid="score-experience" /></label>
+                                    <label class="block text-xs font-medium text-gray-600">{{ $t('tender.weightDuration') }}<input v-model.number="scores[b.id].duration" type="number" min="0" max="100" class="mt-1 w-full rounded border border-gray-300 px-2 py-1.5 text-sm" data-testid="score-duration" /></label>
+                                    <label class="block text-xs font-medium text-gray-600">{{ $t('tender.weightQuality') }}<input v-model.number="scores[b.id].quality" type="number" min="0" max="100" class="mt-1 w-full rounded border border-gray-300 px-2 py-1.5 text-sm" data-testid="score-quality" /></label>
+                                  </div>
+                                  <div class="flex flex-wrap gap-2">
+                                    <button type="submit" class="btn btn-primary btn-sm" :disabled="busy" data-testid="score-submit">{{ $t('tender.score') }}</button>
+                                    <button type="button" class="btn btn-outline btn-sm" :disabled="busy" @click="close">{{ $t('common.cancel') }}</button>
+                                  </div>
+                                </form>
+                            </template>
+                          </PopUpForm>
                         </div>
                       </td>
                       <td class="p-3 text-right font-bold">{{ b.scoreTotal ?? '—' }}</td>
@@ -169,7 +197,9 @@
 </template>
 
 <script setup>
+import { confirmDialog, promptDialog } from '@/shared/dialogs'
 import PopUp from '@/shared/components/PopUp.vue'
+import PopUpForm from '@/shared/components/PopUpForm.vue'
 import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'
@@ -191,6 +221,7 @@ const notice = ref('')
 const activeTab = ref('bids')
 const expanded = ref(null)
 const scores = reactive({})
+const scoreError = ref('')
 const answers = reactive({})
 const inviteQuery = ref('')
 const orgResults = ref([])
@@ -224,11 +255,11 @@ async function act(fn) {
     busy.value = false
   }
 }
-function confirmThen(fn, msg) {
-  if (window.confirm(msg)) act(fn)
+async function confirmThen(fn, msg) {
+  if (await confirmDialog(msg)) act(fn)
 }
-function cancel() {
-  const reason = window.prompt(t('tender.cancelReason'))
+async function cancel() {
+  const reason = await promptDialog(t('tender.cancelReason'))
   if (reason === null) return
   act(() => developerTenderApi.cancel(tender.value.id, reason || undefined))
 }
@@ -247,17 +278,38 @@ async function actBid(fn) {
     busy.value = false
   }
 }
-function score(b) {
-  const s = scores[b.id]
-  actBid(() => developerTenderApi.score(tender.value.id, b.id, { experience: s.experience, duration: s.duration, quality: s.quality }))
+/** The three scores as the page shows them, read-only: experience / duration / quality. */
+function scoreLine(b) {
+  return [b.scoreExperience, b.scoreDuration, b.scoreQuality].map((v) => v ?? '—').join(' / ')
 }
-function award(b) {
-  const reason = window.prompt(t('tender.awardReason', { name: b.bidder.name }))
+/** The score pop-up starts from the saved scores each time, not from an abandoned edit. */
+function openScore(b) {
+  scores[b.id] = { experience: b.scoreExperience, duration: b.scoreDuration, quality: b.scoreQuality }
+  scoreError.value = ''
+}
+/** A failure stays in the score pop-up; it closes only once the scores are saved. */
+async function submitScore(b, close) {
+  const s = scores[b.id]
+  busy.value = true
+  scoreError.value = ''
+  try {
+    await developerTenderApi.score(tender.value.id, b.id, { experience: s.experience, duration: s.duration, quality: s.quality })
+    close()
+    bids.value = await developerTenderApi.bids(tender.value.id)
+    syncScores()
+  } catch (e) {
+    scoreError.value = e?.response?.data?.message || t('market.loadError')
+  } finally {
+    busy.value = false
+  }
+}
+async function award(b) {
+  const reason = await promptDialog(t('tender.awardReason', { name: b.bidder.name }))
   if (reason === null) return
   act(() => developerTenderApi.award(tender.value.id, b.id, reason || undefined))
 }
-function rejectBid(b) {
-  const reason = window.prompt(t('tender.rejectReason'))
+async function rejectBid(b) {
+  const reason = await promptDialog(t('tender.rejectReason'))
   if (reason === null) return
   actBid(() => developerTenderApi.rejectBid(tender.value.id, b.id, reason || undefined))
 }

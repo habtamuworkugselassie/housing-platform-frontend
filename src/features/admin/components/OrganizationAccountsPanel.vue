@@ -5,14 +5,124 @@
         {{ $t('admin.accountsHeading') }}
         <span v-if="!loading" class="ml-1 text-admin-faint">({{ accounts.length }})</span>
       </p>
-      <button
+      <!-- Issue a new login: the form opens in a pop-up above the organization's own
+           (docs/BOUNDARIES.md, rules 4 and 5). -->
+      <PopUpForm
         v-if="canManage"
-        type="button"
-        class="rounded-md border border-admin-line/20 bg-admin-field/5 px-3 py-1.5 text-xs font-medium text-admin-fg transition hover:bg-admin-field/10 focus:outline-none focus:ring-2 focus:ring-primary-400"
-        @click="toggleCreate"
+        :label="$t('admin.accountsIssueLogin')"
+        :title="$t('admin.accountsIssueLogin')"
+        testid="account-create"
+        button-class="rounded-md border border-admin-line/20 bg-admin-field/5 px-3 py-1.5 text-xs font-medium text-admin-fg transition hover:bg-admin-field/10 focus:outline-none focus:ring-2 focus:ring-primary-400"
+        size="md"
+        tone="admin"
+        top
+        :closeable="!busy"
+        @open="openCreate"
       >
-        {{ showCreate ? $t('common.cancel') : $t('admin.accountsIssueLogin') }}
-      </button>
+        <template #default="{ close }">
+          <form class="space-y-3" data-testid="account-create-form" @submit.prevent="submitCreate(close)">
+            <p
+              v-if="createError"
+              class="rounded-md border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm text-admin-danger"
+              role="alert"
+              data-testid="account-create-error"
+            >
+              {{ createError }}
+            </p>
+            <div class="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label class="mb-1 block text-xs font-medium text-admin-subtle" for="acc-first">
+                  {{ $t('admin.accountsFirstName') }}
+                </label>
+                <input
+                  id="acc-first"
+                  v-model.trim="createForm.firstName"
+                  type="text"
+                  required
+                  class="block w-full rounded-md border border-admin-line/20 bg-admin-field/5 px-3 py-2 text-sm text-admin-fg focus:border-primary-400 focus:ring-2 focus:ring-primary-400"
+                />
+              </div>
+              <div>
+                <label class="mb-1 block text-xs font-medium text-admin-subtle" for="acc-last">
+                  {{ $t('admin.accountsLastName') }}
+                </label>
+                <input
+                  id="acc-last"
+                  v-model.trim="createForm.lastName"
+                  type="text"
+                  required
+                  class="block w-full rounded-md border border-admin-line/20 bg-admin-field/5 px-3 py-2 text-sm text-admin-fg focus:border-primary-400 focus:ring-2 focus:ring-primary-400"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label class="mb-1 block text-xs font-medium text-admin-subtle" for="acc-email">
+                {{ $t('admin.accountsEmail') }}
+              </label>
+              <input
+                id="acc-email"
+                v-model.trim="createForm.email"
+                type="email"
+                required
+                class="block w-full rounded-md border border-admin-line/20 bg-admin-field/5 px-3 py-2 text-sm text-admin-fg focus:border-primary-400 focus:ring-2 focus:ring-primary-400"
+              />
+            </div>
+
+            <div>
+              <label class="mb-1 block text-xs font-medium text-admin-subtle">
+                {{ $t('admin.accountsPhone') }}
+              </label>
+              <CountryCodePhoneInput
+                v-model:country-code="createForm.countryCode"
+                v-model:number="createForm.phoneNumber"
+              />
+            </div>
+
+            <div>
+              <label class="mb-1 block text-xs font-medium text-admin-subtle" for="acc-pass">
+                {{ $t('admin.accountsPassword') }}
+              </label>
+              <input
+                id="acc-pass"
+                v-model="createForm.password"
+                type="password"
+                required
+                autocomplete="new-password"
+                class="block w-full rounded-md border border-admin-line/20 bg-admin-field/5 px-3 py-2 text-sm text-admin-fg focus:border-primary-400 focus:ring-2 focus:ring-primary-400"
+              />
+              <p class="mt-1 text-xs text-admin-faint">{{ $t('admin.accountsPasswordRule') }}</p>
+            </div>
+
+            <label class="flex items-center gap-2 text-xs text-admin-muted">
+              <input
+                v-model="createForm.makePrimaryContact"
+                type="checkbox"
+                class="rounded border-admin-line/20 bg-admin-field/5"
+              />
+              {{ $t('admin.accountsMakePrimaryOnCreate') }}
+            </label>
+
+            <div class="flex gap-2 pt-1">
+              <button
+                type="submit"
+                :disabled="busy"
+                class="rounded-md bg-admin-accent px-3 py-1.5 text-xs font-medium text-admin-accent-fg ring-1 ring-admin-line/20 transition hover:bg-admin-accent-hover disabled:opacity-50"
+              >
+                {{ busy ? $t('common.saving') : $t('admin.accountsCreateSubmit') }}
+              </button>
+              <button
+                type="button"
+                class="rounded-md border border-admin-line/20 px-3 py-1.5 text-xs text-admin-muted hover:bg-admin-field/5"
+                :disabled="busy"
+                @click="close"
+              >
+                {{ $t('common.cancel') }}
+              </button>
+            </div>
+          </form>
+        </template>
+      </PopUpForm>
     </div>
 
     <p class="text-xs text-admin-faint">{{ $t('admin.accountsHint') }}</p>
@@ -33,104 +143,6 @@
     >
       {{ error }}
     </p>
-
-    <!-- Issue a new login -->
-    <form
-      v-if="canManage && showCreate"
-      class="space-y-3 rounded-xl border border-admin-line/10 bg-admin-field/[0.03] p-4"
-      @submit.prevent="submitCreate"
-    >
-      <div class="grid gap-3 sm:grid-cols-2">
-        <div>
-          <label class="mb-1 block text-xs font-medium text-admin-subtle" for="acc-first">
-            {{ $t('admin.accountsFirstName') }}
-          </label>
-          <input
-            id="acc-first"
-            v-model.trim="createForm.firstName"
-            type="text"
-            required
-            class="block w-full rounded-md border border-admin-line/20 bg-admin-field/5 px-3 py-2 text-sm text-admin-fg focus:border-primary-400 focus:ring-2 focus:ring-primary-400"
-          />
-        </div>
-        <div>
-          <label class="mb-1 block text-xs font-medium text-admin-subtle" for="acc-last">
-            {{ $t('admin.accountsLastName') }}
-          </label>
-          <input
-            id="acc-last"
-            v-model.trim="createForm.lastName"
-            type="text"
-            required
-            class="block w-full rounded-md border border-admin-line/20 bg-admin-field/5 px-3 py-2 text-sm text-admin-fg focus:border-primary-400 focus:ring-2 focus:ring-primary-400"
-          />
-        </div>
-      </div>
-
-      <div>
-        <label class="mb-1 block text-xs font-medium text-admin-subtle" for="acc-email">
-          {{ $t('admin.accountsEmail') }}
-        </label>
-        <input
-          id="acc-email"
-          v-model.trim="createForm.email"
-          type="email"
-          required
-          class="block w-full rounded-md border border-admin-line/20 bg-admin-field/5 px-3 py-2 text-sm text-admin-fg focus:border-primary-400 focus:ring-2 focus:ring-primary-400"
-        />
-      </div>
-
-      <div>
-        <label class="mb-1 block text-xs font-medium text-admin-subtle">
-          {{ $t('admin.accountsPhone') }}
-        </label>
-        <CountryCodePhoneInput
-          v-model:country-code="createForm.countryCode"
-          v-model:number="createForm.phoneNumber"
-        />
-      </div>
-
-      <div>
-        <label class="mb-1 block text-xs font-medium text-admin-subtle" for="acc-pass">
-          {{ $t('admin.accountsPassword') }}
-        </label>
-        <input
-          id="acc-pass"
-          v-model="createForm.password"
-          type="password"
-          required
-          autocomplete="new-password"
-          class="block w-full rounded-md border border-admin-line/20 bg-admin-field/5 px-3 py-2 text-sm text-admin-fg focus:border-primary-400 focus:ring-2 focus:ring-primary-400"
-        />
-        <p class="mt-1 text-xs text-admin-faint">{{ $t('admin.accountsPasswordRule') }}</p>
-      </div>
-
-      <label class="flex items-center gap-2 text-xs text-admin-muted">
-        <input
-          v-model="createForm.makePrimaryContact"
-          type="checkbox"
-          class="rounded border-admin-line/20 bg-admin-field/5"
-        />
-        {{ $t('admin.accountsMakePrimaryOnCreate') }}
-      </label>
-
-      <div class="flex gap-2 pt-1">
-        <button
-          type="submit"
-          :disabled="busy"
-          class="rounded-md bg-admin-accent px-3 py-1.5 text-xs font-medium text-admin-accent-fg ring-1 ring-admin-line/20 transition hover:bg-admin-accent-hover disabled:opacity-50"
-        >
-          {{ busy ? $t('common.saving') : $t('admin.accountsCreateSubmit') }}
-        </button>
-        <button
-          type="button"
-          class="rounded-md border border-admin-line/20 px-3 py-1.5 text-xs text-admin-muted hover:bg-admin-field/5"
-          @click="toggleCreate"
-        >
-          {{ $t('common.cancel') }}
-        </button>
-      </div>
-    </form>
 
     <!-- Accounts -->
     <p v-if="loading" class="text-sm text-admin-faint">{{ $t('common.loading') }}</p>
@@ -168,13 +180,60 @@
           </div>
 
           <div v-if="canManage" class="flex flex-wrap gap-1.5">
-            <button
-              type="button"
-              class="rounded border border-admin-line/20 px-2 py-1 text-[0.68rem] text-admin-muted hover:bg-admin-field/10"
-              @click="openPassword(account)"
+            <!-- Set password: opens in a pop-up above the organization's own. -->
+            <PopUpForm
+              :label="$t('admin.accountsSetPassword')"
+              :title="`${$t('admin.accountsSetPassword')} · ${account.email}`"
+              :testid="`account-password-${account.id}`"
+              button-class="rounded border border-admin-line/20 px-2 py-1 text-[0.68rem] text-admin-muted hover:bg-admin-field/10"
+              size="sm"
+              tone="admin"
+              top
+              :closeable="!busy"
+              @open="openPassword"
             >
-              {{ $t('admin.accountsSetPassword') }}
-            </button>
+              <template #default="{ close }">
+                <form class="space-y-2" data-testid="account-password-form" @submit.prevent="submitPassword(account, close)">
+                  <p
+                    v-if="passwordError"
+                    class="rounded-md border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm text-admin-danger"
+                    role="alert"
+                    data-testid="account-password-error"
+                  >
+                    {{ passwordError }}
+                  </p>
+                  <label class="block text-xs font-medium text-admin-subtle" :for="'pw-' + account.id">
+                    {{ $t('admin.accountsNewPassword') }}
+                  </label>
+                  <input
+                    :id="'pw-' + account.id"
+                    v-model="newPassword"
+                    type="password"
+                    required
+                    autocomplete="new-password"
+                    class="block w-full max-w-md rounded-md border border-admin-line/20 bg-admin-field/5 px-3 py-2 text-sm text-admin-fg focus:border-primary-400 focus:ring-2 focus:ring-primary-400"
+                  />
+                  <p class="text-xs text-admin-faint">{{ $t('admin.accountsPasswordRule') }}</p>
+                  <div class="flex gap-2">
+                    <button
+                      type="submit"
+                      :disabled="busy"
+                      class="rounded-md bg-admin-accent px-3 py-1.5 text-xs font-medium text-admin-accent-fg ring-1 ring-admin-line/20 hover:bg-admin-accent-hover disabled:opacity-50"
+                    >
+                      {{ busy ? $t('common.saving') : $t('common.save') }}
+                    </button>
+                    <button
+                      type="button"
+                      class="rounded-md border border-admin-line/20 px-3 py-1.5 text-xs text-admin-muted hover:bg-admin-field/5"
+                      :disabled="busy"
+                      @click="close"
+                    >
+                      {{ $t('common.cancel') }}
+                    </button>
+                  </div>
+                </form>
+              </template>
+            </PopUpForm>
             <button
               type="button"
               class="rounded border border-admin-line/20 px-2 py-1 text-[0.68rem] text-admin-muted hover:bg-admin-field/10"
@@ -206,42 +265,6 @@
             </button>
           </div>
         </div>
-
-        <!-- Set password -->
-        <form
-          v-if="canManage && passwordFor === account.id"
-          class="mt-3 space-y-2 border-t border-admin-line/10 pt-3"
-          @submit.prevent="submitPassword(account)"
-        >
-          <label class="block text-xs font-medium text-admin-subtle" :for="'pw-' + account.id">
-            {{ $t('admin.accountsNewPassword') }}
-          </label>
-          <input
-            :id="'pw-' + account.id"
-            v-model="newPassword"
-            type="password"
-            required
-            autocomplete="new-password"
-            class="block w-full max-w-md rounded-md border border-admin-line/20 bg-admin-field/5 px-3 py-2 text-sm text-admin-fg focus:border-primary-400 focus:ring-2 focus:ring-primary-400"
-          />
-          <p class="text-xs text-admin-faint">{{ $t('admin.accountsPasswordRule') }}</p>
-          <div class="flex gap-2">
-            <button
-              type="submit"
-              :disabled="busy"
-              class="rounded-md bg-admin-accent px-3 py-1.5 text-xs font-medium text-admin-accent-fg ring-1 ring-admin-line/20 hover:bg-admin-accent-hover disabled:opacity-50"
-            >
-              {{ busy ? $t('common.saving') : $t('common.save') }}
-            </button>
-            <button
-              type="button"
-              class="rounded-md border border-admin-line/20 px-3 py-1.5 text-xs text-admin-muted hover:bg-admin-field/5"
-              @click="closePassword"
-            >
-              {{ $t('common.cancel') }}
-            </button>
-          </div>
-        </form>
 
         <!-- Confirm unlink -->
         <div
@@ -278,6 +301,7 @@ import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/features/auth'
 import { adminApi } from '@/features/admin/api/admin.api'
 import CountryCodePhoneInput from '@/shared/components/CountryCodePhoneInput.vue'
+import PopUpForm from '@/shared/components/PopUpForm.vue'
 
 const props = defineProps({
   organizationId: { type: String, default: '' }
@@ -297,8 +321,9 @@ const loading = ref(false)
 const busy = ref(false)
 const error = ref('')
 
-const showCreate = ref(false)
-const passwordFor = ref(null)
+/** Failures of the two pop-up forms, shown inside the pop-up they happened in. */
+const createError = ref('')
+const passwordError = ref('')
 const newPassword = ref('')
 const confirmingUnlink = ref(null)
 
@@ -325,8 +350,8 @@ watch(
 function resetPanel() {
   accounts.value = []
   error.value = ''
-  showCreate.value = false
-  passwordFor.value = null
+  createError.value = ''
+  passwordError.value = ''
   newPassword.value = ''
   confirmingUnlink.value = null
   createForm.value = emptyCreateForm()
@@ -367,10 +392,10 @@ function statusClass(status) {
   return 'border-admin-line/20 text-admin-subtle'
 }
 
-function toggleCreate() {
-  showCreate.value = !showCreate.value
-  error.value = ''
-  if (!showCreate.value) createForm.value = emptyCreateForm()
+/** The create pop-up opens empty each time. */
+function openCreate() {
+  createForm.value = emptyCreateForm()
+  createError.value = ''
 }
 
 function fullPhone(form) {
@@ -379,13 +404,13 @@ function fullPhone(form) {
   return `${form.countryCode}${number}`
 }
 
-async function submitCreate() {
+async function submitCreate(close) {
   if (!passwordIsValid(createForm.value.password)) {
-    error.value = t('admin.accountsPasswordRule')
+    createError.value = t('admin.accountsPasswordRule')
     return
   }
   busy.value = true
-  error.value = ''
+  createError.value = ''
   try {
     await adminApi.createOrganizationAccount(props.organizationId, {
       email: createForm.value.email,
@@ -395,45 +420,43 @@ async function submitCreate() {
       phoneNumber: fullPhone(createForm.value),
       makePrimaryContact: createForm.value.makePrimaryContact
     })
+    busy.value = false
+    close()
     createForm.value = emptyCreateForm()
-    showCreate.value = false
     await load()
   } catch (e) {
-    error.value = messageFor(e, t('admin.accountsCreateFailed'))
+    createError.value = messageFor(e, t('admin.accountsCreateFailed'))
   } finally {
     busy.value = false
   }
 }
 
-function openPassword(account) {
-  passwordFor.value = account.id
+/** The password pop-up opens empty each time. */
+function openPassword() {
   newPassword.value = ''
+  passwordError.value = ''
   confirmingUnlink.value = null
-  error.value = ''
 }
 
-function closePassword() {
-  passwordFor.value = null
-  newPassword.value = ''
-}
-
-async function submitPassword(account) {
+async function submitPassword(account, close) {
   if (!passwordIsValid(newPassword.value)) {
-    error.value = t('admin.accountsPasswordRule')
+    passwordError.value = t('admin.accountsPasswordRule')
     return
   }
   busy.value = true
-  error.value = ''
+  passwordError.value = ''
   try {
     await adminApi.setOrganizationAccountPassword(
       props.organizationId,
       account.id,
       newPassword.value
     )
-    closePassword()
+    busy.value = false
+    close()
+    newPassword.value = ''
     await load()
   } catch (e) {
-    error.value = messageFor(e, t('admin.accountsPasswordFailed'))
+    passwordError.value = messageFor(e, t('admin.accountsPasswordFailed'))
   } finally {
     busy.value = false
   }

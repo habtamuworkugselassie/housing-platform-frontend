@@ -9,6 +9,7 @@
 
 <script setup>
 import { computed, defineAsyncComponent } from 'vue'
+import { provideInPortal } from '@/shared/composables/useInPortal'
 import { useRoute } from 'vue-router'
 import AdminLayout from '../components/AdminLayout.vue'
 
@@ -17,6 +18,9 @@ import AdminLayout from '../components/AdminLayout.vue'
  * under the admin menu, instead of sending the admin out to the public site. The route's
  * meta.frame names the view; the public route keeps serving visitors.
  */
+
+// Views shown here are in a portal: they may offer the buttons that manage a record.
+provideInPortal()
 const FRAMES = {
   property: defineAsyncComponent(() => import('@/features/property/views/PropertyDetailsView.vue')),
   building: defineAsyncComponent(() => import('@/features/property/views/BuildingDetailsView.vue')),

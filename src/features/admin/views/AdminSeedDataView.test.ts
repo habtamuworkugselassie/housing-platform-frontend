@@ -5,6 +5,13 @@ import AdminSeedDataView from './AdminSeedDataView.vue'
 import { adminSeedApi } from '../seed.api'
 import { reservationApi } from '@/features/reservation/api/reservation.api'
 
+// The app's own confirm/prompt pop-ups, answered here through the browser spies the tests set up.
+vi.mock('@/shared/dialogs', () => ({
+  confirmDialog: vi.fn(async (m: string) => window.confirm(m)),
+  promptDialog: vi.fn(async (m: string) => window.prompt(m)),
+  notify: vi.fn()
+}))
+
 vi.mock('@/features/reservation/api/reservation.api', () => ({ reservationApi: { updateBooths: vi.fn() } }))
 
 vi.mock('../seed.api', () => ({

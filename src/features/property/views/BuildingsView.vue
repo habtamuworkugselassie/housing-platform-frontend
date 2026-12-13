@@ -422,6 +422,7 @@
 </template>
 
 <script setup>
+import { confirmDialog } from '@/shared/dialogs'
 import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
@@ -607,7 +608,7 @@ const getStatusColor = (status) => {
 
 const deleteBuilding = async (building) => {
   if (!organization.value) return
-  if (confirm(`Are you sure you want to delete the building "${building.name}"?`)) {
+  if (await confirmDialog(`Are you sure you want to delete the building "${building.name}"?`)) {
     error.value = ''
     try {
       await api.delete(`/buildings/${building.id}/companies/${organization.value.id}`)

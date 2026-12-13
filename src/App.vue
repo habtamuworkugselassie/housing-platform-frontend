@@ -25,6 +25,8 @@
       <!-- Details and forms opened from inside the admin portal or the workspace (see
            router/portalDetail.js). Inside app-canvas, so they look as they do as pages. -->
       <PortalDetailPopUp />
+      <!-- Confirm, prompt and notice pop-ups (shared/dialogs.js), above everything else. -->
+      <AppDialogs />
     </div>
     <Footer v-if="!route.meta?.hideLayout" />
     <PublicSupportChat v-if="!route.meta?.hideLayout" />
@@ -39,6 +41,7 @@ import { ref, computed, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { stripLocale } from '@/i18n/localeRoutes'
 import { NavBar, PublicLayout, Footer, LandingHero, SplashScreen, PublicSupportChat, CookieConsentBanner, SeasonalGreetingBanner } from '@/shared/components'
+import AppDialogs from '@/shared/components/AppDialogs.vue'
 import PortalDetailPopUp from '@/shared/components/PortalDetailPopUp.vue'
 import { portalDetail } from '@/router/portalDetail'
 import ExhibitionTopSection from '@/features/exhibition/components/ExhibitionTopSection.vue'

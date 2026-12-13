@@ -83,6 +83,7 @@
 </template>
 
 <script setup>
+import { confirmDialog } from '@/shared/dialogs'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -134,7 +135,7 @@ async function accept() {
   }
 }
 async function cancel() {
-  if (!window.confirm(t('quotes.confirmCancel'))) return
+  if (!await confirmDialog(t('quotes.confirmCancel'))) return
   busy.value = true
   cancelError.value = ''
   try {

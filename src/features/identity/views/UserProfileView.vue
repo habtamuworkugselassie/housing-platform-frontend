@@ -35,8 +35,8 @@
               </div>
             </div>
             <div>
-              <h2 class="text-xl font-semibold text-gray-900">{{ formData.firstName }} {{ formData.lastName }}</h2>
-              <p class="text-gray-500">{{ formData.email }}</p>
+              <h2 class="text-xl font-semibold text-gray-900">{{ profile.firstName }} {{ profile.lastName }}</h2>
+              <p class="text-gray-500">{{ profile.email }}</p>
               <div class="mt-2 text-xs divide-x divide-white/20">
                 <span v-for="(role, idx) in userRoles" :key="idx" class="px-2 first:pl-0 font-medium text-gray-900 uppercase tracking-wider">
                   {{ role }}
@@ -45,66 +45,99 @@
             </div>
           </div>
 
-          <!-- Form Section -->
-          <form @submit.prevent="handleUpdateProfile" class="p-6 sm:p-8 space-y-6">
-            <div v-if="successMessage" class="p-4 bg-green-500/10 border border-green-500/20 rounded-lg text-green-400 text-sm">
-              {{ successMessage }}
+          <!-- What is saved, read-only; the form opens in a pop-up (docs/BOUNDARIES.md, rule 4). -->
+          <div class="p-6 sm:p-8 space-y-6">
+            <!-- The photo is changed on the page (the avatar above), so its messages show here. -->
+            <div v-if="imageSuccess" class="p-4 bg-green-500/10 border border-green-500/20 rounded-lg text-green-400 text-sm">
+              {{ imageSuccess }}
             </div>
-          
-            <div v-if="errorMessage" class="p-4 bg-red-500/10 border border-red-500/20 rounded-lg text-red-500 text-sm">
-              {{ errorMessage }}
+            <div v-if="imageError" role="alert" class="p-4 bg-red-500/10 border border-red-500/20 rounded-lg text-red-500 text-sm">
+              {{ imageError }}
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+            <dl class="grid grid-cols-1 sm:grid-cols-2 gap-6" data-testid="profile-summary">
               <div>
-                <label class="block text-sm font-medium text-gray-600 mb-1.5">{{ $t('auth.firstName') || 'First Name' }}</label>
-                <input
-                  v-model="formData.firstName"
-                  type="text"
-                  required
-                  class="block w-full rounded-lg border-0 py-2.5 px-4 bg-white text-gray-900 ring-1 ring-inset ring-gray-200 focus:ring-2 focus:ring-inset focus:ring-primary-500 sm:text-sm shadow-sm transition-shadow"
-                />
+                <dt class="block text-sm font-medium text-gray-600 mb-1.5">{{ $t('auth.firstName') || 'First Name' }}</dt>
+                <dd class="text-gray-900 sm:text-sm break-words">{{ profile.firstName || '—' }}</dd>
               </div>
               <div>
-                <label class="block text-sm font-medium text-gray-600 mb-1.5">{{ $t('auth.lastName') || 'Last Name' }}</label>
-                <input
-                  v-model="formData.lastName"
-                  type="text"
-                  required
-                  class="block w-full rounded-lg border-0 py-2.5 px-4 bg-white text-gray-900 ring-1 ring-inset ring-gray-200 focus:ring-2 focus:ring-inset focus:ring-primary-500 sm:text-sm shadow-sm transition-shadow"
-                />
+                <dt class="block text-sm font-medium text-gray-600 mb-1.5">{{ $t('auth.lastName') || 'Last Name' }}</dt>
+                <dd class="text-gray-900 sm:text-sm break-words">{{ profile.lastName || '—' }}</dd>
               </div>
               <div class="sm:col-span-2">
-                <label class="block text-sm font-medium text-gray-600 mb-1.5">{{ $t('auth.email') || 'Email Address' }}</label>
-                <input
-                  v-model="formData.email"
-                  type="email"
-                  disabled
-                  class="block w-full rounded-lg border-0 py-2.5 px-4 bg-white text-gray-500 ring-1 ring-inset ring-gray-200 sm:text-sm opacity-70 cursor-not-allowed"
-                />
-                <p class="mt-1.5 text-xs text-gray-500">Email cannot be changed once registered.</p>
+                <dt class="block text-sm font-medium text-gray-600 mb-1.5">{{ $t('auth.email') || 'Email Address' }}</dt>
+                <dd class="text-gray-900 sm:text-sm break-words">{{ profile.email || '—' }}</dd>
               </div>
               <div class="sm:col-span-2">
-                <label class="block text-sm font-medium text-gray-600 mb-1.5">{{ $t('auth.phoneNumber') }}</label>
-                <input
-                  v-model="formData.phoneNumber"
-                  type="tel"
-                  class="block w-full rounded-lg border-0 py-2.5 px-4 bg-white text-gray-900 ring-1 ring-inset ring-gray-200 focus:ring-2 focus:ring-inset focus:ring-primary-500 sm:text-sm shadow-sm transition-shadow"
-                />
+                <dt class="block text-sm font-medium text-gray-600 mb-1.5">{{ $t('auth.phoneNumber') }}</dt>
+                <dd class="text-gray-900 sm:text-sm break-words">{{ profile.phoneNumber || '—' }}</dd>
               </div>
-            </div>
+            </dl>
 
             <div class="pt-6 border-t border-gray-200 flex justify-end">
-              <button
-                type="submit"
-                :disabled="isSubmitting"
-                class="btn btn-primary"
-              >
-                <span v-if="isSubmitting" class="material-icons animate-spin mr-2 text-[18px]">autorenew</span>
-                {{ $t('common.save') || 'Save Changes' }}
-              </button>
+              <PopUpForm :label="$t('profile.editProfile')" :title="$t('profile.editProfile')" testid="profile-edit" button-class="btn btn-primary" :closeable="!isSubmitting" @open="openForm">
+                <form @submit.prevent="handleUpdateProfile" class="space-y-6" data-testid="profile-form">
+                  <div v-if="successMessage" class="p-4 bg-green-500/10 border border-green-500/20 rounded-lg text-green-400 text-sm">
+                    {{ successMessage }}
+                  </div>
+          
+                  <div v-if="errorMessage" role="alert" data-testid="profile-error" class="p-4 bg-red-500/10 border border-red-500/20 rounded-lg text-red-500 text-sm">
+                    {{ errorMessage }}
+                  </div>
+
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                    <div>
+                      <label class="block text-sm font-medium text-gray-600 mb-1.5">{{ $t('auth.firstName') || 'First Name' }}</label>
+                      <input
+                        v-model="formData.firstName"
+                        type="text"
+                        required
+                        class="block w-full rounded-lg border-0 py-2.5 px-4 bg-white text-gray-900 ring-1 ring-inset ring-gray-200 focus:ring-2 focus:ring-inset focus:ring-primary-500 sm:text-sm shadow-sm transition-shadow"
+                      />
+                    </div>
+                    <div>
+                      <label class="block text-sm font-medium text-gray-600 mb-1.5">{{ $t('auth.lastName') || 'Last Name' }}</label>
+                      <input
+                        v-model="formData.lastName"
+                        type="text"
+                        required
+                        class="block w-full rounded-lg border-0 py-2.5 px-4 bg-white text-gray-900 ring-1 ring-inset ring-gray-200 focus:ring-2 focus:ring-inset focus:ring-primary-500 sm:text-sm shadow-sm transition-shadow"
+                      />
+                    </div>
+                    <div class="sm:col-span-2">
+                      <label class="block text-sm font-medium text-gray-600 mb-1.5">{{ $t('auth.email') || 'Email Address' }}</label>
+                      <input
+                        v-model="formData.email"
+                        type="email"
+                        disabled
+                        class="block w-full rounded-lg border-0 py-2.5 px-4 bg-white text-gray-500 ring-1 ring-inset ring-gray-200 sm:text-sm opacity-70 cursor-not-allowed"
+                      />
+                      <p class="mt-1.5 text-xs text-gray-500">Email cannot be changed once registered.</p>
+                    </div>
+                    <div class="sm:col-span-2">
+                      <label class="block text-sm font-medium text-gray-600 mb-1.5">{{ $t('auth.phoneNumber') }}</label>
+                      <input
+                        v-model="formData.phoneNumber"
+                        type="tel"
+                        class="block w-full rounded-lg border-0 py-2.5 px-4 bg-white text-gray-900 ring-1 ring-inset ring-gray-200 focus:ring-2 focus:ring-inset focus:ring-primary-500 sm:text-sm shadow-sm transition-shadow"
+                      />
+                    </div>
+                  </div>
+
+                  <div class="pt-6 border-t border-gray-200 flex justify-end">
+                    <button
+                      type="submit"
+                      :disabled="isSubmitting"
+                      class="btn btn-primary"
+                    >
+                      <span v-if="isSubmitting" class="material-icons animate-spin mr-2 text-[18px]">autorenew</span>
+                      {{ $t('common.save') || 'Save Changes' }}
+                    </button>
+                  </div>
+                </form>
+              </PopUpForm>
             </div>
-          </form>
+          </div>
         </div>
 
         <ProfilePasswordCard />
@@ -133,6 +166,7 @@
 </template>
 
 <script setup>
+import { confirmDialog } from '@/shared/dialogs'
 import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
 import AdminLayout from '@/features/admin/components/AdminLayout.vue'
 import { ref, computed, onMounted } from 'vue'
@@ -142,6 +176,7 @@ import { useAuthStore } from '@/features/auth'
 import api, { mediaUrl, sanitizeProfileImageUrl } from '@/shared/api/client'
 import ProfilePasswordCard from '../components/ProfilePasswordCard.vue'
 import ProfilePaymentCard from '../components/ProfilePaymentCard.vue'
+import PopUpForm from '@/shared/components/PopUpForm.vue'
 
 const authStore = useAuthStore()
 const router = useRouter()
@@ -150,7 +185,7 @@ const isDeleting = ref(false)
 const deleteError = ref('')
 
 async function handleDeleteAccount() {
-  if (!window.confirm(t('profile.deleteConfirm'))) return
+  if (!await confirmDialog(t('profile.deleteConfirm'))) return
   isDeleting.value = true
   deleteError.value = ''
   try {
@@ -175,10 +210,31 @@ const isSubmitting = ref(false)
 const isUploadingImage = ref(false)
 const successMessage = ref('')
 const errorMessage = ref('')
+// The photo upload happens on the page, the form in a pop-up: each shows its own messages.
+const imageSuccess = ref('')
+const imageError = ref('')
+
+/** What is saved: the header and the summary show this, not what is being typed in the pop-up. */
+const profile = computed(() => ({
+  firstName: authStore.user?.firstName || '',
+  lastName: authStore.user?.lastName || '',
+  email: authStore.user?.email || '',
+  phoneNumber: authStore.user?.phoneNumber || ''
+}))
+
+function fillForm() {
+  formData.value = { ...profile.value }
+}
+/** Opening the form starts from what is saved, with no message left from last time. */
+function openForm() {
+  fillForm()
+  successMessage.value = ''
+  errorMessage.value = ''
+}
 
 const userInitials = computed(() => {
-  const f = formData.value.firstName?.[0] || ''
-  const l = formData.value.lastName?.[0] || ''
+  const f = profile.value.firstName?.[0] || ''
+  const l = profile.value.lastName?.[0] || ''
   return `${f}${l}`.toUpperCase() || 'U'
 })
 
@@ -189,14 +245,7 @@ const userRoles = computed(() => {
 onMounted(() => {
   // Fresh copy: whether a password is set and the payment preferences come from the server.
   void authStore.hydrateUser()
-  if (authStore.user) {
-    formData.value = {
-      firstName: authStore.user.firstName || '',
-      lastName: authStore.user.lastName || '',
-      email: authStore.user.email || '',
-      phoneNumber: authStore.user.phoneNumber || ''
-    }
-  }
+  if (authStore.user) fillForm()
 })
 
 const handleUpdateProfile = async () => {
@@ -243,13 +292,13 @@ const handleImageUpload = async (event) => {
   
   // Basic validation (e.g. max 5MB)
   if (file.size > 5 * 1024 * 1024) {
-    errorMessage.value = 'Image size should be less than 5MB.'
+    imageError.value = 'Image size should be less than 5MB.'
     return
   }
 
   isUploadingImage.value = true
-  errorMessage.value = ''
-  successMessage.value = ''
+  imageError.value = ''
+  imageSuccess.value = ''
 
   try {
     const formData = new FormData()
@@ -267,16 +316,16 @@ const handleImageUpload = async (event) => {
     }
     localStorage.setItem('user', JSON.stringify(authStore.user))
 
-    successMessage.value = 'Profile image updated successfully.'
+    imageSuccess.value = 'Profile image updated successfully.'
   } catch (error) {
-    errorMessage.value = error.response?.data?.message || 'Failed to upload profile image.'
+    imageError.value = error.response?.data?.message || 'Failed to upload profile image.'
   } finally {
     isUploadingImage.value = false
     // reset input
     event.target.value = ''
     setTimeout(() => {
-      successMessage.value = ''
-      errorMessage.value = ''
+      imageSuccess.value = ''
+      imageError.value = ''
     }, 5000)
   }
 }

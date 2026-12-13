@@ -246,6 +246,7 @@
 </template>
 
 <script setup>
+import { confirmDialog, notify } from '@/shared/dialogs'
 import { ref, onMounted } from 'vue'
 import api from '@/shared/api/client'
 import { useAdminTheme } from '../composables/useAdminTheme'
@@ -331,7 +332,7 @@ const saveSponsorship = async () => {
     loadSponsorships()
   } catch (err) {
     console.error('Failed to save sponsorship:', err)
-    alert(err.response?.data?.message || 'Failed to save sponsorship')
+    notify(err.response?.data?.message || 'Failed to save sponsorship')
   }
 }
 
@@ -349,7 +350,7 @@ const editSponsorship = (sponsorship) => {
 }
 
 const cancelSponsorship = async (id) => {
-  if (!confirm('Are you sure you want to deactivate this sponsorship package?')) {
+  if (!await confirmDialog('Are you sure you want to deactivate this sponsorship package?')) {
     return
   }
   
@@ -358,12 +359,12 @@ const cancelSponsorship = async (id) => {
     loadSponsorships()
   } catch (err) {
     console.error('Failed to update sponsorship:', err)
-    alert(err.response?.data?.message || 'Failed to update sponsorship')
+    notify(err.response?.data?.message || 'Failed to update sponsorship')
   }
 }
 
 const deleteSponsorship = async (id) => {
-  if (!confirm('Are you sure you want to delete this sponsorship? This action cannot be undone.')) {
+  if (!await confirmDialog('Are you sure you want to delete this sponsorship? This action cannot be undone.')) {
     return
   }
   
@@ -372,7 +373,7 @@ const deleteSponsorship = async (id) => {
     loadSponsorships()
   } catch (err) {
     console.error('Failed to delete sponsorship:', err)
-    alert(err.response?.data?.message || 'Failed to delete sponsorship')
+    notify(err.response?.data?.message || 'Failed to delete sponsorship')
   }
 }
 

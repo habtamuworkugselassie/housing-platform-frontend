@@ -524,6 +524,7 @@
 </template>
 
 <script setup>
+import { confirmDialog, notify } from '@/shared/dialogs'
 import { ref, computed, onMounted } from 'vue'
 import AdminLayout from '../components/AdminLayout.vue'
 import AdminFilterBar from '../components/AdminFilterBar.vue'
@@ -716,12 +717,12 @@ const togglePackageStatus = async (pkg) => {
     loadPackages()
   } catch (err) {
     console.error('Failed to update package status:', err)
-    alert(err.response?.data?.message || 'Failed to update package status')
+    notify(err.response?.data?.message || 'Failed to update package status')
   }
 }
 
 const deletePackage = async (id) => {
-  if (!confirm('Are you sure you want to delete this sponsorship package? This action cannot be undone.')) {
+  if (!await confirmDialog('Are you sure you want to delete this sponsorship package? This action cannot be undone.')) {
     return
   }
 
@@ -730,7 +731,7 @@ const deletePackage = async (id) => {
     loadPackages()
   } catch (err) {
     console.error('Failed to delete package:', err)
-    alert(err.response?.data?.message || 'Failed to delete package')
+    notify(err.response?.data?.message || 'Failed to delete package')
   }
 }
 
@@ -740,7 +741,7 @@ const viewApplication = (app) => {
 }
 
 const approveApplication = async (app) => {
-  if (!confirm(`Approve sponsorship application for ${app.organizationName}?`)) {
+  if (!await confirmDialog(`Approve sponsorship application for ${app.organizationName}?`)) {
     return
   }
 
@@ -752,7 +753,7 @@ const approveApplication = async (app) => {
     }
   } catch (err) {
     console.error('Failed to approve application:', err)
-    alert(err.response?.data?.message || 'Failed to approve application')
+    notify(err.response?.data?.message || 'Failed to approve application')
   }
 }
 

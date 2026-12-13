@@ -244,6 +244,7 @@
 </template>
 
 <script setup>
+import { confirmDialog } from '@/shared/dialogs'
 import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
 import { ref, onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
@@ -333,7 +334,7 @@ const showRejectModal = (application) => {
 }
 
 const moveToReview = async (applicationId) => {
-  if (!confirm('Move this application to review?')) {
+  if (!await confirmDialog('Move this application to review?')) {
     return
   }
 

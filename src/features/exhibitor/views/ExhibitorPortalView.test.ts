@@ -48,6 +48,11 @@ describe('ExhibitorPortalView', () => {
     expect(w.find('[data-testid="reservations"]').text()).toContain('booth.picked')
     expect(w.find('[data-testid="media-m1"] [data-testid="review-chip"]').text()).toBe('exhibitor.review.PENDING')
     expect(w.find('[data-testid="media-m2"]').text()).toContain('Too blurry')
+    // The profile form is in a pop-up; the page shows a summary and the button that opens it.
+    expect(w.find('[data-testid="description"]').exists()).toBe(false)
+    expect(w.find('[data-testid="profile-summary"]').text()).toContain('hana@abay.et')
+    expect(w.find('[data-testid="profile-summary"]').text()).toContain('0911000000')
+    await w.find('[data-testid="profile-edit-open"]').trigger('click')
     expect((w.find('[data-testid="description"]').element as HTMLTextAreaElement).value).toBe('Steel for builders')
   })
 
@@ -95,11 +100,25 @@ describe('ExhibitorPortalView', () => {
     vi.mocked(exhibitorApi.updateProfile).mockResolvedValue(org({ description: 'Updated' }) as any)
     const w = mountView()
     await flushPromises()
+    await w.find('[data-testid="profile-edit-open"]').trigger('click')
     await w.find('[data-testid="description"]').setValue('Updated')
     await w.find('form').trigger('submit.prevent')
     await flushPromises()
     expect(exhibitorApi.updateProfile).toHaveBeenCalledWith('o1', expect.objectContaining({ name: 'Abay Steel PLC', type: 'SUPPLIER', description: 'Updated', phoneNumbers: [{ countryCode: '+251', number: '0911000000' }] }))
     expect(w.find('[data-testid="notice"]').text()).toBe('exhibitor.profileSaved')
+    expect(w.find('[data-testid="profile-edit-popup"]').exists()).toBe(false)
+  })
+
+  it('shows a failed save inside the pop-up, which stays open', async () => {
+    vi.mocked(exhibitorApi.myOrganization).mockResolvedValue(org() as any)
+    vi.mocked(exhibitorApi.updateProfile).mockRejectedValue({ response: { data: { message: 'Name is taken' } } })
+    const w = mountView()
+    await flushPromises()
+    await w.find('[data-testid="profile-edit-open"]').trigger('click')
+    await w.find('form').trigger('submit.prevent')
+    await flushPromises()
+    expect(w.find('[data-testid="profile-edit-popup"] [data-testid="profile-error"]').text()).toBe('Name is taken')
+    expect(w.find('[data-testid="error"]').exists()).toBe(false)
   })
 
   it('uploads a picked logo as LOGO', async () => {
