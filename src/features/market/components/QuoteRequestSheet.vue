@@ -1,6 +1,6 @@
 <template>
   <div class="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" :aria-label="$t('quotes.sheetTitle')" @click.self="$emit('close')">
-    <form class="w-full max-w-lg space-y-4 rounded-t-2xl bg-white p-5 shadow-xl sm:rounded-2xl" data-testid="quote-sheet" @submit.prevent="submit">
+    <form class="max-h-full overflow-y-auto w-full max-w-lg space-y-4 rounded-t-2xl bg-white p-5 shadow-xl sm:rounded-2xl" data-testid="quote-sheet" @submit.prevent="submit">
       <div class="flex items-start justify-between gap-3">
         <div>
           <p class="text-xs font-semibold uppercase tracking-[0.2em] text-primary-700">{{ $t('quotes.eyebrow') }}</p>

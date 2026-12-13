@@ -1,10 +1,12 @@
 <template>
   <!-- A closeable pop-up for viewing details, editing and confirming. Anything of that kind opens here
        rather than in the page flow, where it lands off screen under a long list on a phone. -->
+  <!-- max-h-full on the panel, not a vh height: on a phone "vh" counts the area under the browser's
+       bars, which pushed the top and the close button of a tall pop-up off screen. -->
   <div class="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-3 sm:p-4" data-testid="popup-overlay" @click.self="close">
     <div
       ref="panel"
-      class="relative max-h-[88vh] w-full overflow-y-auto rounded-2xl p-4 shadow-2xl sm:p-5"
+      class="relative max-h-full w-full overflow-y-auto rounded-2xl p-4 shadow-2xl sm:p-5"
       :class="[sizeClass, tone === 'admin' ? 'border border-admin-line/20 bg-admin-surface text-admin-fg' : 'border border-gray-200 bg-white text-gray-900']"
       role="dialog"
       aria-modal="true"

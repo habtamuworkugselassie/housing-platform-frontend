@@ -117,12 +117,9 @@
       </div>
 
       <!-- Manual reservation -->
-      <div v-if="creating" class="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" @click.self="creating = false">
-        <form class="max-h-[92vh] w-full max-w-3xl space-y-4 overflow-y-auto rounded-xl bg-white p-5 text-gray-900" data-testid="create-form" @submit.prevent="submitCreate">
-          <div>
-            <p class="text-lg font-bold">{{ $t('admin.reservations.newReservation') }}</p>
-            <p class="text-sm text-gray-600">{{ $t('admin.reservations.newHint') }}</p>
-          </div>
+      <PopUp v-if="creating" size="xl" :title="$t('admin.reservations.newReservation')" :closeable="!createBusy" :close-label="$t('reservation.close')" testid="create-popup" @close="creating = false">
+        <form class="space-y-4" data-testid="create-form" @submit.prevent="submitCreate">
+          <p class="text-sm text-gray-600">{{ $t('admin.reservations.newHint') }}</p>
           <div class="grid gap-3 sm:grid-cols-2">
             <label class="block text-xs font-medium text-gray-700 sm:col-span-2">{{ $t('admin.reservations.package') }}
               <select v-model="createForm.sponsorshipId" required class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" data-testid="create-package">
@@ -182,12 +179,11 @@
             <button type="submit" :disabled="createBusy" class="rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50" data-testid="create-save">{{ createBusy ? $t('reservation.submitting') : $t('admin.reservations.createSave') }}</button>
           </div>
         </form>
-      </div>
+      </PopUp>
 
       <!-- Assign booths to a reservation -->
-      <div v-if="assigning" class="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" @click.self="assigning = null">
-        <div class="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-xl bg-white p-5 text-gray-900">
-          <p class="text-lg font-bold">{{ $t('admin.reservations.assignTitle', { ref: assigning.reference, company: assigning.company }) }}</p>
+      <PopUp v-if="assigning" size="xl" :title="$t('admin.reservations.assignTitle', { ref: assigning.reference, company: assigning.company })" :close-label="$t('reservation.close')" testid="assign-popup" @close="assigning = null">
+        <div>
           <p class="text-sm text-gray-600">{{ $t('booth.pick', { n: assigning.boothsIncluded }) }}</p>
           <div class="my-3 min-w-0 overflow-hidden"><BoothMap v-model:selected="assignCodes" :booths="assignBooths" selectable :max-select="assigning.boothsIncluded" :allowed-types="boothTypesForPackage(assigning.packageType)" :budget="Number(assigning.amount || 0)" /></div>
           <p class="text-sm font-semibold text-primary-800">{{ assignCodes.length ? $t('booth.picked', { codes: assignCodes.join(', ') }) : $t('admin.reservations.noBooths') }}</p>
@@ -197,7 +193,7 @@
             <button type="button" class="rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white" data-testid="assign-save" @click="saveAssignment">{{ $t('admin.reservations.assignSave') }}</button>
           </div>
         </div>
-      </div>
+      </PopUp>
 
       <div v-if="pipeline && tab === 'pipeline'" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-testid="pipeline">
         <div class="rounded-lg border border-admin-line/10 bg-admin-surface p-4">
@@ -289,7 +285,7 @@
 
       <!-- Edit one reservation: stage, money, owner, notes, and the actions on it -->
       <div v-if="editing" class="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" @click.self="editing = null">
-        <form class="max-h-[92vh] w-full max-w-2xl space-y-4 overflow-y-auto rounded-xl bg-white p-5 text-gray-900" data-testid="edit-form" @submit.prevent="saveEdit">
+        <form class="max-h-full w-full max-w-2xl space-y-4 overflow-y-auto rounded-xl bg-white p-5 text-gray-900" data-testid="edit-form" @submit.prevent="saveEdit">
           <div class="flex items-start justify-between gap-3">
             <div>
               <p class="font-mono text-xs font-semibold text-gray-500">{{ editing.reference }}</p>

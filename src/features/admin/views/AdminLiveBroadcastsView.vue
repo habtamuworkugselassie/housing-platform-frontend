@@ -88,7 +88,7 @@
 
     <!-- Pro-camera connection details (OBS / hardware encoder) -->
     <div v-if="ingress" class="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4" @click.self="ingress = null">
-      <div class="w-full max-w-lg rounded-2xl border border-admin-line/10 bg-admin-surface p-6">
+      <div class="max-h-full overflow-y-auto w-full max-w-lg rounded-2xl border border-admin-line/10 bg-admin-surface p-6">
         <h3 class="text-lg font-semibold text-admin-fg">{{ $t('admin.liveBroadcasts.cameraTitle') }}</h3>
         <p class="mt-1 text-sm text-admin-subtle">{{ $t('admin.liveBroadcasts.cameraHelp') }}</p>
         <div class="mt-4 space-y-3">
@@ -109,7 +109,7 @@
 
     <!-- Pick destinations for a live broadcast -->
     <div v-if="simulcastFor" class="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4" @click.self="simulcastFor = null">
-      <div class="w-full max-w-lg rounded-2xl border border-admin-line/10 bg-admin-surface p-6">
+      <div class="max-h-full overflow-y-auto w-full max-w-lg rounded-2xl border border-admin-line/10 bg-admin-surface p-6">
         <h3 class="text-lg font-semibold text-admin-fg">{{ $t('admin.simulcast.pickTitle') }}</h3>
         <p class="mt-1 text-sm text-admin-subtle">{{ $t('admin.simulcast.pickHelp') }}</p>
         <div class="mt-4 space-y-2">
@@ -137,7 +137,7 @@
 
     <!-- Manage destinations -->
     <div v-if="showTargets" class="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4" @click.self="showTargets = false">
-      <div class="w-full max-w-xl rounded-2xl border border-admin-line/10 bg-admin-surface p-6">
+      <div class="max-h-full overflow-y-auto w-full max-w-xl rounded-2xl border border-admin-line/10 bg-admin-surface p-6">
         <h3 class="text-lg font-semibold text-admin-fg">{{ $t('admin.simulcast.manageTitle') }}</h3>
         <p class="mt-1 text-sm text-admin-subtle">{{ $t('admin.simulcast.manageHelp') }}</p>
 

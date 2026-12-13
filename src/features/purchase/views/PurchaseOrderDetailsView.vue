@@ -271,7 +271,7 @@
 
       <!-- Agreement modal -->
       <div v-if="activeAgreement" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" @click.self="closeAgreement">
-        <div class="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl" role="dialog" aria-modal="true">
+        <div class="max-h-full w-full max-w-3xl overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl" role="dialog" aria-modal="true">
           <div class="mb-4 flex items-start justify-between">
             <h3 class="text-xl font-bold text-gray-900">{{ activeAgreement.title }}</h3>
             <button type="button" class="text-gray-500 hover:text-gray-600" :aria-label="$t('common.close')" @click="closeAgreement">
