@@ -66,6 +66,17 @@
             </tbody>
           </table>
         </div>
+        <div v-if="blocked.length" class="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900" data-testid="confirmed-blocked">
+          <p class="font-semibold">{{ $t('admin.seed.confirmed.blockedTitle') }}</p>
+          <p class="text-xs">{{ $t('admin.seed.confirmed.blockedHelp') }}</p>
+          <ul class="mt-2 space-y-1">
+            <li v-for="b in blocked" :key="b.code" class="flex flex-wrap items-center gap-2" :data-testid="`blocked-${b.code}`">
+              <span>{{ $t('admin.seed.confirmed.blockedRow', { code: b.code, company: b.company, status: b.status.toLowerCase() }) }}<template v-if="b.heldBy"> · {{ $t('admin.seed.confirmed.blockedBy', { ref: b.heldByCompany ? `${b.heldBy} (${b.heldByCompany})` : b.heldBy }) }}</template></span>
+              <button type="button" class="rounded-lg border border-amber-700/40 px-2 py-1 text-xs font-semibold disabled:opacity-60" :disabled="!!busy" data-testid="release-one" @click="releaseAndReload([b.code])">{{ $t('admin.seed.confirmed.release') }}</button>
+            </li>
+          </ul>
+          <button v-if="blocked.length > 1" type="button" class="mt-2 rounded-lg border border-amber-700/40 px-3 py-1.5 text-xs font-semibold disabled:opacity-60" :disabled="!!busy" data-testid="release-all" @click="releaseAndReload(blocked.map((b) => b.code))">{{ $t('admin.seed.confirmed.releaseAll') }}</button>
+        </div>
         <div v-if="report" class="mt-3 rounded-lg bg-admin-line/5 p-3 text-xs text-admin-muted" data-testid="confirmed-report">
           <p class="font-semibold text-admin-fg">{{ $t('admin.seed.confirmed.result', { created: report.organizationsCreated, total: report.companies }) }}</p>
           <ul class="mt-2 space-y-1">
@@ -174,6 +185,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/features/auth'
 import AdminLayout from '../components/AdminLayout.vue'
+import { reservationApi } from '@/features/reservation/api/reservation.api'
 import { adminSeedApi, type PurgeOrg, type PurgePreview, type SampleState, type SampleSummary, type SeedReport, type SeedStatus } from '../seed.api'
 
 const { t } = useI18n()
@@ -248,9 +260,25 @@ async function run(kind: 'confirmed' | 'sample' | 'purge', confirmKey: string | 
   }
 }
 
+/** Booths the last load could not allocate because someone else occupies them. */
+const blocked = computed(() => (report.value?.details ?? []).flatMap((d) => (d.blockedBooths ?? []).map((b) => ({ ...b, company: d.name || d.key }))))
+/** The load to repeat after a release: the built-in list, or the workbook that was uploaded. */
+let lastLoad: (() => Promise<SeedReport>) | null = null
+
+/** Frees the booths with the floor plan's own update, then repeats the last load. */
+const releaseAndReload = (codes: string[]) => {
+  if (!codes.length || !lastLoad || !window.confirm(t('admin.seed.confirmed.releaseConfirm', { codes: codes.join(', ') }))) return
+  return run('confirmed', null, async () => {
+    await reservationApi.updateBooths({ codes, status: 'AVAILABLE' })
+    report.value = await lastLoad!()
+    notice.value = t('admin.seed.confirmed.result', { created: report.value.organizationsCreated, total: report.value.companies })
+  })
+}
+
 const loadConfirmed = () =>
   run('confirmed', 'admin.seed.confirmed.confirm', async () => {
-    report.value = await adminSeedApi.loadConfirmed(approve.value)
+    lastLoad = () => adminSeedApi.loadConfirmed(approve.value)
+    report.value = await lastLoad()
     notice.value = t('admin.seed.confirmed.result', { created: report.value.organizationsCreated, total: report.value.companies })
   })
 function pickFile(e: Event) {
@@ -259,7 +287,9 @@ function pickFile(e: Event) {
 const uploadExcel = () =>
   run('confirmed', 'admin.seed.confirmed.uploadConfirm', async () => {
     if (!excel.value) return
-    report.value = await adminSeedApi.loadConfirmedExcel(excel.value, approve.value)
+    const file = excel.value
+    lastLoad = () => adminSeedApi.loadConfirmedExcel(file, approve.value)
+    report.value = await lastLoad()
     notice.value = t('admin.seed.confirmed.result', { created: report.value.organizationsCreated, total: report.value.companies })
     excel.value = null
     if (fileInput.value) fileInput.value.value = ''

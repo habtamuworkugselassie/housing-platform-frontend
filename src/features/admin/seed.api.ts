@@ -31,6 +31,13 @@ export interface SeedCompanyReport {
   notes: string[]
   amount: number | null
   application: string | null
+  blockedBooths: SeedBlockedBooth[]
+}
+export interface SeedBlockedBooth {
+  code: string
+  status: string
+  heldBy: string | null
+  heldByCompany: string | null
 }
 export interface SeedReport {
   companies: number

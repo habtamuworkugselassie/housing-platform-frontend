@@ -3,6 +3,9 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createI18n } from 'vue-i18n'
 import AdminSeedDataView from './AdminSeedDataView.vue'
 import { adminSeedApi } from '../seed.api'
+import { reservationApi } from '@/features/reservation/api/reservation.api'
+
+vi.mock('@/features/reservation/api/reservation.api', () => ({ reservationApi: { updateBooths: vi.fn() } }))
 
 vi.mock('../seed.api', () => ({
   adminSeedApi: { confirmedStatus: vi.fn(), loadConfirmed: vi.fn(), loadConfirmedExcel: vi.fn(), confirmedTemplate: vi.fn(), sample: vi.fn(), addSample: vi.fn(), addDeveloperDemo: vi.fn(), removeSample: vi.fn(), organizations: vi.fn(), previewOrganization: vi.fn(), deleteOrganization: vi.fn() }
@@ -140,5 +143,22 @@ describe('AdminSeedDataView', () => {
     await flushPromises()
     expect(adminSeedApi.loadConfirmedExcel).toHaveBeenCalledWith(file, true)
     expect(w.find('[data-testid="confirmed-report"]').text()).toContain('Approved (was pending approval)')
+  })
+
+  it('releases an occupied booth with the floor plan update and loads again', async () => {
+    const blockedReport = { companies: 1, organizationsCreated: 0, details: [{ key: 'blue', name: 'Blue Power', organization: 'existing', buildingsAdded: 0, listingsAdded: 0, reservation: 'RSV-BBB222', booths: [], notes: [], amount: 250000, application: 'PENDING', blockedBooths: [{ code: 'A105', status: 'HELD', heldBy: 'RSV-ZZZ999', heldByCompany: 'Other Co' }] }] }
+    const cleanReport = { ...blockedReport, details: [{ ...blockedReport.details[0], booths: ['A105'], blockedBooths: [] }] }
+    vi.mocked(adminSeedApi.loadConfirmed).mockResolvedValueOnce(blockedReport as any).mockResolvedValueOnce(cleanReport as any)
+    vi.mocked(reservationApi.updateBooths).mockResolvedValue([] as any)
+    const w = mountView()
+    await flushPromises()
+    await w.find('[data-testid="confirmed-load"]').trigger('click')
+    await flushPromises()
+    expect(w.find('[data-testid="blocked-A105"]').exists()).toBe(true)
+    await w.find('[data-testid="release-one"]').trigger('click')
+    await flushPromises()
+    expect(reservationApi.updateBooths).toHaveBeenCalledWith({ codes: ['A105'], status: 'AVAILABLE' })
+    expect(adminSeedApi.loadConfirmed).toHaveBeenCalledTimes(2)
+    expect(w.find('[data-testid="confirmed-blocked"]').exists()).toBe(false)
   })
 })

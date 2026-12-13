@@ -701,6 +701,13 @@
       "title": "Seed data",
       "subtitle": "Load the real confirmed sponsors, add demonstration data, and remove the demonstration data again. Real records are never touched by the removal.",
       "confirmed": {
+        "blockedTitle": "Booths occupied by someone else",
+        "blockedHelp": "These booths are on the list but another reservation holds them. Releasing a booth frees it on the floor plan (the other reservation loses it), then the load runs again and allocates it.",
+        "blockedRow": "{code} for {company}: {status}",
+        "blockedBy": "held by {ref}",
+        "release": "Release and load again",
+        "releaseAll": "Release all and load again",
+        "releaseConfirm": "Release booth(s) {codes}? The reservation holding them loses them. The load then runs again.",
         "amount": "Amount (ETB)",
         "application": "Application",
         "approve": "Approve the listed organizations (make them public)",
