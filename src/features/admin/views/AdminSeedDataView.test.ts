@@ -5,7 +5,7 @@ import AdminSeedDataView from './AdminSeedDataView.vue'
 import { adminSeedApi } from '../seed.api'
 
 vi.mock('../seed.api', () => ({
-  adminSeedApi: { confirmedStatus: vi.fn(), loadConfirmed: vi.fn(), sample: vi.fn(), addSample: vi.fn(), addDeveloperDemo: vi.fn(), removeSample: vi.fn(), organizations: vi.fn(), previewOrganization: vi.fn(), deleteOrganization: vi.fn() }
+  adminSeedApi: { confirmedStatus: vi.fn(), loadConfirmed: vi.fn(), loadConfirmedExcel: vi.fn(), confirmedTemplate: vi.fn(), sample: vi.fn(), addSample: vi.fn(), addDeveloperDemo: vi.fn(), removeSample: vi.fn(), organizations: vi.fn(), previewOrganization: vi.fn(), deleteOrganization: vi.fn() }
 }))
 const auth = { hasRole: (r: string) => r === 'SUPER_ADMIN' }
 vi.mock('@/features/auth', () => ({ useAuthStore: () => auth }))
@@ -52,7 +52,7 @@ describe('AdminSeedDataView', () => {
     expect(w.find('[data-testid="company-merit"]').text()).toContain('C101, C102')
     await w.find('[data-testid="confirmed-load"]').trigger('click')
     await flushPromises()
-    expect(adminSeedApi.loadConfirmed).toHaveBeenCalledTimes(1)
+    expect(adminSeedApi.loadConfirmed).toHaveBeenCalledWith(false)
     expect(adminSeedApi.confirmedStatus).toHaveBeenCalledTimes(2) // refreshed
   })
 
@@ -122,5 +122,21 @@ describe('AdminSeedDataView', () => {
     const other = mountView()
     await flushPromises()
     expect(other.find('[data-testid="purge-search"]').exists()).toBe(false)
+  })
+
+  it('loads an uploaded workbook, approving the organizations when asked', async () => {
+    vi.mocked(adminSeedApi.loadConfirmedExcel).mockResolvedValue({ companies: 3, organizationsCreated: 3, details: [{ key: 'a', name: 'Abay', organization: 'created', buildingsAdded: 0, listingsAdded: 0, reservation: null, booths: [], notes: ['Approved (was pending approval)'] }] })
+    const w = mountView()
+    await flushPromises()
+    expect(w.find('[data-testid="confirmed-upload"]').attributes('disabled')).toBeDefined() // no file yet
+    const file = new File(['x'], 'list.xlsx')
+    const input = w.find('[data-testid="confirmed-file"]')
+    Object.defineProperty(input.element, 'files', { value: [file] })
+    await input.trigger('change')
+    await w.find('[data-testid="confirmed-approve"]').setValue(true)
+    await w.find('[data-testid="confirmed-upload"]').trigger('click')
+    await flushPromises()
+    expect(adminSeedApi.loadConfirmedExcel).toHaveBeenCalledWith(file, true)
+    expect(w.find('[data-testid="confirmed-report"]').text()).toContain('Approved (was pending approval)')
   })
 })

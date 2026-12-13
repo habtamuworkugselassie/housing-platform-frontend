@@ -96,8 +96,16 @@ export const adminSeedApi = {
   async confirmedStatus(): Promise<SeedStatus> {
     return (await api.get<SeedStatus>('/admin/seed/confirmed-sponsors')).data
   },
-  async loadConfirmed(): Promise<SeedReport> {
-    return (await api.post<SeedReport>('/admin/seed/confirmed-sponsors')).data
+  async loadConfirmed(approve = false): Promise<SeedReport> {
+    return (await api.post<SeedReport>('/admin/seed/confirmed-sponsors', null, { params: { approve } })).data
+  },
+  async loadConfirmedExcel(file: File, approve = false): Promise<SeedReport> {
+    const form = new FormData()
+    form.append('file', file)
+    return (await api.post<SeedReport>('/admin/seed/confirmed-sponsors/excel', form, { params: { approve }, headers: { 'Content-Type': 'multipart/form-data' } })).data
+  },
+  async confirmedTemplate(): Promise<Blob> {
+    return (await api.get<Blob>('/admin/seed/confirmed-sponsors/template', { responseType: 'blob' })).data
   },
   async sample(): Promise<SampleState> {
     return (await api.get<SampleState>('/admin/seed/sample')).data

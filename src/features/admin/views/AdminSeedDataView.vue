@@ -21,6 +21,21 @@
             {{ busy === 'confirmed' ? $t('admin.seed.confirmed.loading') : $t('admin.seed.confirmed.load') }}
           </button>
         </div>
+        <label class="mt-3 flex items-start gap-2 text-sm text-admin-fg">
+          <input v-model="approve" type="checkbox" class="mt-1" data-testid="confirmed-approve" />
+          <span>{{ $t('admin.seed.confirmed.approve') }}<span class="block text-xs text-admin-subtle">{{ $t('admin.seed.confirmed.approveHelp') }}</span></span>
+        </label>
+        <div class="mt-3 rounded-lg bg-admin-line/5 p-3" data-testid="confirmed-excel">
+          <p class="text-sm font-semibold text-admin-fg">{{ $t('admin.seed.confirmed.excelTitle') }}</p>
+          <p class="mt-1 text-xs text-admin-subtle">{{ $t('admin.seed.confirmed.excelHelp') }}</p>
+          <div class="mt-2 flex flex-wrap items-end gap-3">
+            <button type="button" class="rounded-lg border border-admin-line/30 px-3 py-2 text-sm font-semibold text-admin-fg disabled:opacity-60" :disabled="!!busy" data-testid="confirmed-template" @click="downloadTemplate">{{ $t('admin.seed.confirmed.template') }}</button>
+            <label class="text-xs text-admin-subtle">{{ $t('admin.seed.confirmed.chooseFile') }}
+              <input ref="fileInput" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="mt-1 block text-sm text-admin-fg" data-testid="confirmed-file" @change="pickFile" />
+            </label>
+            <button type="button" class="rounded-lg bg-admin-accent px-3 py-2 text-sm font-semibold text-admin-accent-fg disabled:opacity-60" :disabled="!!busy || !excel" data-testid="confirmed-upload" @click="uploadExcel">{{ $t('admin.seed.confirmed.upload') }}</button>
+          </div>
+        </div>
         <div v-if="status" class="mt-3 overflow-x-auto">
           <table class="w-full text-left text-sm">
             <thead class="text-xs uppercase text-admin-subtle">
@@ -170,6 +185,9 @@ const orgs = ref<PurgeOrg[] | null>(null)
 const query = ref('')
 const preview = ref<PurgePreview | null>(null)
 const typedName = ref('')
+const approve = ref(false)
+const excel = ref<File | null>(null)
+const fileInput = ref<HTMLInputElement | null>(null)
 const error = ref<string | null>(null)
 const notice = ref<string | null>(null)
 
@@ -228,9 +246,33 @@ async function run(kind: 'confirmed' | 'sample' | 'purge', confirmKey: string | 
 
 const loadConfirmed = () =>
   run('confirmed', 'admin.seed.confirmed.confirm', async () => {
-    report.value = await adminSeedApi.loadConfirmed()
+    report.value = await adminSeedApi.loadConfirmed(approve.value)
     notice.value = t('admin.seed.confirmed.result', { created: report.value.organizationsCreated, total: report.value.companies })
   })
+function pickFile(e: Event) {
+  excel.value = (e.target as HTMLInputElement).files?.[0] ?? null
+}
+const uploadExcel = () =>
+  run('confirmed', 'admin.seed.confirmed.uploadConfirm', async () => {
+    if (!excel.value) return
+    report.value = await adminSeedApi.loadConfirmedExcel(excel.value, approve.value)
+    notice.value = t('admin.seed.confirmed.result', { created: report.value.organizationsCreated, total: report.value.companies })
+    excel.value = null
+    if (fileInput.value) fileInput.value.value = ''
+  })
+async function downloadTemplate() {
+  error.value = null
+  try {
+    const url = URL.createObjectURL(await adminSeedApi.confirmedTemplate())
+    const a = document.createElement('a')
+    a.href = url
+    a.download = 'confirmed-sponsors.xlsx'
+    a.click()
+    URL.revokeObjectURL(url)
+  } catch (e) {
+    error.value = message(e)
+  }
+}
 const addSample = () =>
   run('sample', 'admin.seed.sample.addConfirm', async () => {
     await adminSeedApi.addSample()
