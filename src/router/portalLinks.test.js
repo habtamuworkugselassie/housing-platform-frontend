@@ -27,13 +27,12 @@ describe('detailFor', () => {
     expect(detailFor({ name: 'PortalProperty', params: { id: 'p1' }, meta: { frame: 'property' } }, workspace, user)).toMatchObject({ frame: 'property', name: 'PropertyDetails' })
   })
 
-  it('opens the public forms staff use (reserve, reservation status, visitor registration) the same way', () => {
+  it('opens an exhibitor\'s own reservation status in the pop-up, and leaves the public forms to the public', () => {
     const from = page('/admin/sponsorship-reservations', { requiresAuth: true, hideLayout: true })
-    expect(detailFor({ name: 'ReservePackage', params: {}, query: {}, meta: {} }, from, admin)).toMatchObject({ frame: 'reserve', name: 'ReservePackage' })
-    expect(detailFor({ name: 'RegisterVisitor', params: {}, meta: {} }, from, admin)).toMatchObject({ frame: 'registerVisitor' })
     expect(detailFor({ name: 'ReservationStatus', params: { reference: 'EBC-1' }, query: { email: 'a@b.c' }, meta: {} }, workspace, user)).toMatchObject({ frame: 'reservationStatus', query: { email: 'a@b.c' } })
-    // From the public site the form is still a page.
-    expect(detailFor({ name: 'ReservePackage', params: {}, meta: {} }, page('/'), admin)).toBeNull()
+    // The public reservation and visitor forms are not opened inside a portal: the admin copies their link.
+    expect(detailFor({ name: 'ReservePackage', params: {}, query: {}, meta: {} }, from, admin)).toBeNull()
+    expect(detailFor({ name: 'RegisterVisitor', params: {}, meta: {} }, from, admin)).toBeNull()
   })
 
   it('opens the create forms that used to be pages of their own', () => {

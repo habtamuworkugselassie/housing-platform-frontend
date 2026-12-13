@@ -24,9 +24,19 @@ const ALLOWED = {
   // Broadcasting page: a public page whose role list depends on who is broadcasting.
   'features/exhibition/views/GoLiveView.vue': 'broadcaster role list',
   // Buyer checkout: tells a signed-in non-buyer why it cannot buy.
-  'features/purchase/views/PurchaseOrderCreateView.vue': 'buyer checkout',
-  // No longer reachable: /dashboard redirects into the portals.
-  'features/dashboard/views/DashboardView.vue': 'retired'
+  'features/purchase/views/PurchaseOrderCreateView.vue': 'buyer checkout'
+}
+
+/**
+ * The only public pages a portal pop-up may show, each with its reason. They are forms: the one
+ * implementation of an action a signed-in buyer or company also takes (rule 11, reuse). Records and
+ * browse lists are never on this list: the portals have their own (features/portal/records).
+ */
+const SHARED_ACTION_FORMS = {
+  'features/market/views/ProductOrderCreateView.vue': 'placing an order',
+  'features/purchase/views/PurchaseOrderCreateView.vue': 'starting a property purchase',
+  'features/identity/views/RegisterCompanyView.vue': 'registering a company',
+  'features/reservation/views/ReservationStatusView.vue': "an exhibitor's own reservation: what is due, the agreement"
 }
 
 function publicPages() {
@@ -129,6 +139,10 @@ describe('public site / portal boundary', () => {
     // The portals' record views, and the two pages that show them by address, use no public page.
     const portalSide = [...allVue(path.join('features', 'portal')), 'features/workspace/views/PortalFrameView.vue', 'features/admin/views/AdminFrameView.vue'].filter((f) => f.endsWith('.vue'))
     for (const f of portalSide) for (const c of closure([f])) if (pub.has(c)) wrong.push(`${f} uses the public page ${c}`)
+    // What the pop-up shows is a portal view, or one of the listed action forms; nothing else public.
+    for (const c of components('shared/components/PortalDetailPopUp.vue')) {
+      if (pub.has(c) && !SHARED_ACTION_FORMS[c]) wrong.push(`the pop-up shows the public page ${c}`)
+    }
     // The pop-up shows a record with the portal's own view.
     const popUp = read('shared/components/PortalDetailPopUp.vue')
     for (const frame of ['property', 'building', 'listing', 'tender', 'organization']) {

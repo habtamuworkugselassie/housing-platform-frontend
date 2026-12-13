@@ -632,6 +632,7 @@
     }
   },
   "admin": {
+    "publicForm": {"copy": "የሕዝብ ቅጹን አገናኝ ቅዳ", "copied": "አገናኙ ተቀድቷል"},
     "accountsTab": "መለያዎች",
     "accountsHeading": "የድርጅት መግቢያዎች",
     "accountsHint": "የድርጅቱ ሠራተኞች እንዲገቡ የተሰጡ መግቢያዎች።",
@@ -4572,6 +4573,7 @@
     "units": "ክፍሎች ({n})",
     "noUnits": "እስካሁን የተዘረዘረ ክፍል የለም።",
     "days": "{n} ቀናት",
+    "browse": {"properties": "ንብረቶች", "products": "ምርቶች", "services": "አገልግሎቶች", "tenders": "ክፍት ጨረታዎች", "empty": "ምንም አልተገኘም።"},
     "loadFailed": "ይህን መዝገብ መጫን አልተቻለም።",
     "fields": {
       "priceEtb": "ዋጋ (ብር)",

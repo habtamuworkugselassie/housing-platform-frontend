@@ -632,6 +632,7 @@
     }
   },
   "admin": {
+    "publicForm": {"copy": "Copy link to the public form", "copied": "Link copied"},
     "accountsTab": "Accounts",
     "accountsHeading": "Company logins",
     "accountsHint": "Logins issued to this organization so its staff can sign in.",
@@ -4572,6 +4573,7 @@
     "units": "Units ({n})",
     "noUnits": "No units listed yet.",
     "days": "{n} days",
+    "browse": {"properties": "Properties", "products": "Products", "services": "Services", "tenders": "Open tenders", "empty": "Nothing found."},
     "loadFailed": "Could not load this record.",
     "fields": {
       "priceEtb": "Price (ETB)",

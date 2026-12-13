@@ -14,7 +14,7 @@
           <button type="button" class="rounded-lg border border-admin-line/20 px-3 py-2 text-xs font-semibold text-admin-muted hover:bg-admin-sunken/60" :disabled="exporting" @click="exportCsv">
             {{ exporting ? $t('admin.visitors.exporting') : $t('admin.visitors.exportCsv') }}
           </button>
-          <router-link to="/register-visitor" data-testid="open-register-form" class="rounded-lg border border-admin-line/20 px-3 py-2 text-xs font-semibold text-admin-muted hover:bg-admin-sunken/60">{{ $t('admin.visitors.openForm') }}</router-link>
+          <button type="button" data-testid="copy-public-form-link" class="rounded-lg border border-admin-line/20 px-3 py-2 text-xs font-semibold text-admin-muted hover:bg-admin-sunken/60" @click="copyPublicFormLink">{{ publicFormLinkCopied ? $t('admin.publicForm.copied') : $t('admin.publicForm.copy') }}</button>
         </div>
       </div>
 
@@ -111,6 +111,7 @@
 </template>
 
 <script setup>
+import { notify } from '@/shared/dialogs'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AdminLayout from '../components/AdminLayout.vue'
@@ -119,6 +120,22 @@ import AdminDataTable from '../components/AdminDataTable.vue'
 import ExpoWorkspaceBar from '../components/ExpoWorkspaceBar.vue'
 import { visitorApi, VISITOR_TYPES } from '@/features/visitor/api/visitor.api'
 
+
+/**
+ * The public form is for the public: the admin does not open it inside the portal, but copies its
+ * address to send to a sponsor or a visitor.
+ */
+const publicFormLinkCopied = ref(false)
+async function copyPublicFormLink() {
+  const link = `${window.location.origin}/register-visitor`
+  try {
+    await navigator.clipboard.writeText(link)
+    publicFormLinkCopied.value = true
+    setTimeout(() => (publicFormLinkCopied.value = false), 2500)
+  } catch {
+    notify(link)
+  }
+}
 const { t, locale } = useI18n()
 const columns = computed(() => [
   { key: 'code', label: t('admin.visitors.colCode'), nowrap: true },

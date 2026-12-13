@@ -1,11 +1,12 @@
 <template>
   <!-- What a "View" button inside the admin portal or the workspace opens; see router/portalDetail.js. -->
-  <PopUp v-if="current" :size="isRecord ? 'xl' : 'full'" :close-label="$t('common.close')" testid="portal-detail-popup" @close="close">
+  <PopUp v-if="current" :size="isRecord || browseStart ? 'xl' : 'full'" :close-label="$t('common.close')" testid="portal-detail-popup" @close="close">
     <button v-if="portalDetail.stack.length > 1" type="button" class="mb-2 text-sm font-semibold text-primary-700 hover:underline" data-testid="portal-detail-back" @click="backPortalDetail">
       ← {{ $t('common.back') }}
     </button>
     <div class="portal-detail overflow-hidden rounded-xl bg-white text-gray-900" @click="onLinkClick">
       <component :is="view" v-if="isRecord" :key="route.path" :record-id="recordId" :portal="current.portal" />
+      <component :is="view" v-else-if="browseStart" :key="browseStart" :start="browseStart" />
       <component :is="view" v-else :key="route.path" embedded :modal="isForm || undefined" />
     </div>
   </PopUp>
@@ -27,25 +28,23 @@ const VIEWS = {
   listing: defineAsyncComponent(() => import('@/features/portal/records/ListingRecord.vue')),
   tender: defineAsyncComponent(() => import('@/features/portal/records/TenderRecord.vue')),
   organization: defineAsyncComponent(() => import('@/features/portal/records/OrganizationRecord.vue')),
-  reserve: defineAsyncComponent(() => import('@/features/reservation/views/ReservePackageView.vue')),
+  // Browsing what is on offer: the portals' own list, whose rows open the record views above.
+  browse: defineAsyncComponent(() => import('@/features/portal/records/BrowseRecords.vue')),
   reservationStatus: defineAsyncComponent(() => import('@/features/reservation/views/ReservationStatusView.vue')),
-  registerVisitor: defineAsyncComponent(() => import('@/features/visitor/views/VisitorRegisterView.vue')),
   submitProperty: defineAsyncComponent(() => import('@/features/property/views/SubmitPropertyView.vue')),
   registerCompany: defineAsyncComponent(() => import('@/features/identity/views/RegisterCompanyView.vue')),
   registerAgent: defineAsyncComponent(() => import('@/features/identity/views/RegisterAgentView.vue')),
   productOrder: defineAsyncComponent(() => import('@/features/market/views/ProductOrderCreateView.vue')),
-  purchaseOrder: defineAsyncComponent(() => import('@/features/purchase/views/PurchaseOrderCreateView.vue')),
-  browseProperties: defineAsyncComponent(() => import('@/features/property/views/PropertiesView.vue')),
-  browseMarket: defineAsyncComponent(() => import('@/features/market/views/MarketHubView.vue')),
-  browseProducts: defineAsyncComponent(() => import('@/features/market/views/MarketBrowseView.vue')),
-  browseServices: defineAsyncComponent(() => import('@/features/market/views/MarketBrowseView.vue')),
-  browseTenders: defineAsyncComponent(() => import('@/features/market/views/TenderBoardView.vue'))
+  purchaseOrder: defineAsyncComponent(() => import('@/features/purchase/views/PurchaseOrderCreateView.vue'))
 }
 
 const router = useRouter()
 const auth = useAuthStore()
 const current = computed(() => portalDetail.stack[portalDetail.stack.length - 1] || null)
-const view = computed(() => (current.value ? VIEWS[current.value.frame] : null))
+/** Which list a browse frame starts on. */
+const BROWSE = { browseProperties: 'properties', browseMarket: 'products', browseProducts: 'products', browseServices: 'services', browseTenders: 'tenders' }
+const browseStart = computed(() => (current.value ? BROWSE[current.value.frame] || '' : ''))
+const view = computed(() => (current.value ? (browseStart.value ? VIEWS.browse : VIEWS[current.value.frame]) : null))
 const RECORDS = new Set(['property', 'building', 'listing', 'tender', 'organization'])
 const isRecord = computed(() => !!current.value && RECORDS.has(current.value.frame))
 /** The record's own key in its address: an id, a slug or a reference. */

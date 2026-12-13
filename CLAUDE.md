@@ -8,8 +8,9 @@ The owner's rules for the public site, the admin portal and the workspace. In sh
 
 - **The public site and the portals share no record screen.** A public page is for a visitor only:
   nothing on it depends on who is signed in, and it has **no management buttons**, even for an admin
-  or the owner. A portal shows a record with its own view in `src/features/portal/records/`, never
-  the public page.
+  or the owner. A portal shows a record, and browses records, with its own views in
+  `src/features/portal/records/`, never the public page. A public form is for the public: the admin
+  copies its link and does not open it in the portal.
 - In the admin portal a record is read and managed, not shopped: **no enquiry, quote, order, bid,
   contact or review form for an admin**.
 - Every signed-in page is inside a portal. An admin stays in the admin portal.
@@ -25,6 +26,9 @@ goes in its allow-list with a reason.
 
 ## How to work here
 
+- **Keep `docs/BOUNDARIES.md` true.** When the owner states a rule, corrects a decision or approves an
+  exception, write it there in the same change (its "Decisions" table), and add a check to
+  `boundaries.test.js` when a test can check it.
 - **Research before changing.** Find every place a rule or a fault applies and report it before editing.
   Do not fix only the screen that was reported.
 - Run `npx vitest run` and `npm run build` before pushing.
