@@ -11,6 +11,9 @@ export interface SeedCompany {
   reservation: string | null
   reservationStatus: string | null
   booths: string[]
+  amount: number | null
+  amountPaid: number | null
+  application: string | null
 }
 export interface SeedStatus {
   companies: number
@@ -26,6 +29,8 @@ export interface SeedCompanyReport {
   reservation: string | null
   booths: string[]
   notes: string[]
+  amount: number | null
+  application: string | null
 }
 export interface SeedReport {
   companies: number

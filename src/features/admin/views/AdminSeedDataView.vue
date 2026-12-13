@@ -44,6 +44,8 @@
                 <th class="py-2 pr-3">{{ $t('admin.seed.confirmed.state') }}</th>
                 <th class="py-2 pr-3">{{ $t('admin.seed.confirmed.tier') }}</th>
                 <th class="py-2 pr-3">{{ $t('admin.seed.confirmed.reservation') }}</th>
+                <th class="py-2 pr-3">{{ $t('admin.seed.confirmed.amount') }}</th>
+                <th class="py-2 pr-3">{{ $t('admin.seed.confirmed.application') }}</th>
                 <th class="py-2">{{ $t('admin.seed.confirmed.booths') }}</th>
               </tr>
             </thead>
@@ -57,6 +59,8 @@
                 </td>
                 <td class="py-2 pr-3 text-admin-muted">{{ c.tier || '—' }}</td>
                 <td class="py-2 pr-3 text-admin-muted">{{ c.reservation ? `${c.reservation} · ${c.reservationStatus}` : '—' }}</td>
+                <td class="py-2 pr-3 text-admin-muted" data-testid="amount">{{ c.amount != null ? Number(c.amount).toLocaleString('en-US') : '—' }}</td>
+                <td class="py-2 pr-3 text-admin-muted">{{ c.application || '—' }}</td>
                 <td class="py-2 text-admin-muted">{{ c.booths.length ? c.booths.join(', ') : '—' }}</td>
               </tr>
             </tbody>

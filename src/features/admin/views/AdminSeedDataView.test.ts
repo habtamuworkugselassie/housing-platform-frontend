@@ -15,8 +15,8 @@ const STATUS = {
   companies: 2,
   loaded: 1,
   details: [
-    { key: 'merit', name: 'Merit Properties PLC', seed: true, loaded: true, organizationStatus: 'APPROVED', tier: 'PLATINUM', reservation: 'RSV-AAA111', reservationStatus: 'SIGNED', booths: ['C101', 'C102'] },
-    { key: 'elfro', name: 'Elfro', seed: true, loaded: false, organizationStatus: null, tier: 'GOLD', reservation: null, reservationStatus: null, booths: [] }
+    { key: 'merit', name: 'Merit Properties PLC', seed: true, loaded: true, organizationStatus: 'APPROVED', tier: 'PLATINUM', reservation: 'RSV-AAA111', reservationStatus: 'SIGNED', booths: ['C101', 'C102'], amount: 1700000, amountPaid: 0, application: 'PENDING' },
+    { key: 'elfro', name: 'Elfro', seed: true, loaded: false, organizationStatus: null, tier: 'GOLD', reservation: null, reservationStatus: null, booths: [], amount: null, amountPaid: null, application: null }
   ]
 }
 const SAMPLE = {
@@ -50,6 +50,8 @@ describe('AdminSeedDataView', () => {
     await flushPromises()
     expect(w.find('[data-testid="company-merit"]').text()).toContain('RSV-AAA111')
     expect(w.find('[data-testid="company-merit"]').text()).toContain('C101, C102')
+    expect(w.find('[data-testid="company-merit"]').text()).toContain('1,700,000')
+    expect(w.find('[data-testid="company-merit"]').text()).toContain('PENDING')
     await w.find('[data-testid="confirmed-load"]').trigger('click')
     await flushPromises()
     expect(adminSeedApi.loadConfirmed).toHaveBeenCalledWith(false)
@@ -125,7 +127,7 @@ describe('AdminSeedDataView', () => {
   })
 
   it('loads an uploaded workbook, approving the organizations when asked', async () => {
-    vi.mocked(adminSeedApi.loadConfirmedExcel).mockResolvedValue({ companies: 3, organizationsCreated: 3, details: [{ key: 'a', name: 'Abay', organization: 'created', buildingsAdded: 0, listingsAdded: 0, reservation: null, booths: [], notes: ['Approved (was pending approval)'] }] })
+    vi.mocked(adminSeedApi.loadConfirmedExcel).mockResolvedValue({ companies: 3, organizationsCreated: 3, details: [{ key: 'a', name: 'Abay', organization: 'created', buildingsAdded: 0, listingsAdded: 0, reservation: null, booths: [], notes: ['Approved (was pending approval)'], amount: null, application: null }] })
     const w = mountView()
     await flushPromises()
     expect(w.find('[data-testid="confirmed-upload"]').attributes('disabled')).toBeDefined() // no file yet

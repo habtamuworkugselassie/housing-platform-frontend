@@ -701,6 +701,8 @@
       "title": "Seed data",
       "subtitle": "Load the real confirmed sponsors, add demonstration data, and remove the demonstration data again. Real records are never touched by the removal.",
       "confirmed": {
+        "amount": "Amount (ETB)",
+        "application": "Application",
         "approve": "Approve the listed organizations (make them public)",
         "approveHelp": "Organizations on the list still waiting for approval are approved. Rejected or suspended ones are left alone.",
         "excelTitle": "Load from Excel",
