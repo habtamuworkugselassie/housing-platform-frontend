@@ -131,47 +131,44 @@
             <input v-model="query" type="search" class="mt-1 block w-full max-w-md rounded-lg border border-admin-line/30 bg-transparent px-3 py-2 text-sm text-admin-fg" data-testid="purge-search" @input="searchSoon" />
           </label>
           <p v-if="orgs && !orgs.length" class="mt-3 text-sm text-admin-subtle">{{ $t('admin.seed.purge.empty') }}</p>
-          <div v-else-if="orgs" class="mt-3 max-h-96 overflow-auto">
-            <table class="w-full text-left text-sm">
-              <thead class="text-xs uppercase text-admin-subtle">
-                <tr>
-                  <th class="py-2 pr-3">{{ $t('admin.seed.purge.name') }}</th>
-                  <th class="py-2 pr-3">{{ $t('admin.seed.purge.type') }}</th>
-                  <th class="py-2 pr-3">{{ $t('admin.seed.purge.status') }}</th>
-                  <th class="py-2 pr-3">{{ $t('admin.seed.purge.source') }}</th>
-                  <th class="py-2"></th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-admin-line/10">
-                <tr v-for="o in orgs" :key="o.id" :data-testid="`org-${o.id}`">
-                  <td class="py-2 pr-3 font-semibold text-admin-fg">{{ o.name }}</td>
-                  <td class="py-2 pr-3 text-admin-muted">{{ o.type || '—' }}</td>
-                  <td class="py-2 pr-3 text-admin-muted">{{ o.status || '—' }}</td>
-                  <td class="py-2 pr-3"><span class="rounded-full px-2 py-0.5 text-xs font-bold" :class="o.source === 'sample' ? 'bg-amber-100 text-amber-800' : o.source === 'confirmed' ? 'bg-emerald-100 text-emerald-800' : 'bg-admin-line/10 text-admin-muted'">{{ $t(`admin.seed.purge.sources.${o.source}`) }}</span></td>
-                  <td class="py-2 text-right"><button type="button" class="rounded-lg border border-red-400/50 px-2 py-1 text-xs font-semibold text-red-500 disabled:opacity-60" :disabled="!!busy" data-testid="purge-choose" @click="choose(o)">{{ $t('admin.seed.purge.choose') }}</button></td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
+          <ul v-else-if="orgs" class="mt-3 max-h-[28rem] divide-y divide-admin-line/10 overflow-y-auto" data-testid="purge-list">
+            <li v-for="o in orgs" :key="o.id" class="flex items-center gap-3 py-2" :data-testid="`org-${o.id}`">
+              <div class="min-w-0 flex-1">
+                <p class="break-words font-semibold text-admin-fg">{{ o.name }}</p>
+                <p class="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-admin-muted">
+                  <span class="rounded-full px-2 py-0.5 font-bold" :class="o.source === 'sample' ? 'bg-amber-100 text-amber-800' : o.source === 'confirmed' ? 'bg-emerald-100 text-emerald-800' : 'bg-admin-line/10 text-admin-muted'">{{ $t(`admin.seed.purge.sources.${o.source}`) }}</span>
+                  <span>{{ o.type || '—' }}</span>
+                  <span>{{ o.status || '—' }}</span>
+                </p>
+              </div>
+              <button type="button" class="shrink-0 rounded-lg border border-red-400/50 px-3 py-2 text-sm font-semibold text-red-500 disabled:opacity-60" :disabled="!!busy || !!choosing" data-testid="purge-choose" @click="choose(o)">{{ $t('admin.seed.purge.choose') }}</button>
+            </li>
+          </ul>
 
-          <div v-if="preview" class="mt-4 rounded-lg border border-red-400/40 p-3" role="alertdialog" aria-modal="false" data-testid="purge-preview">
-            <p class="font-semibold text-admin-fg">{{ $t('admin.seed.purge.previewTitle', { name: preview.name, rows: preview.rowsDeleted }) }}</p>
-            <p v-if="preview.blocked" class="mt-2 text-sm text-red-500" role="alert">{{ $t('admin.seed.purge.blocked') }} {{ preview.blockedReason }}</p>
-            <p v-else-if="!preview.affected.length" class="mt-2 text-sm text-admin-subtle">{{ $t('admin.seed.purge.nothingLinked') }}</p>
-            <table v-if="preview.affected.length" class="mt-2 w-full max-w-md text-left text-sm">
-              <thead class="text-xs uppercase text-admin-subtle"><tr><th class="py-1 pr-3">{{ $t('admin.seed.purge.table') }}</th><th class="py-1">{{ $t('admin.seed.purge.rows') }}</th></tr></thead>
-              <tbody>
-                <tr v-for="a in preview.affected" :key="a.table"><td class="py-1 pr-3 text-admin-muted">{{ a.table.replace(/_/g, ' ') }}</td><td class="py-1 font-semibold text-admin-fg">{{ a.rows }}</td></tr>
-              </tbody>
-            </table>
-            <template v-if="!preview.blocked">
-              <label class="mt-3 block text-xs text-admin-subtle">{{ $t('admin.seed.purge.typeName') }}
-                <input v-model="typedName" type="text" autocomplete="off" class="mt-1 block w-full max-w-md rounded-lg border border-admin-line/30 bg-transparent px-3 py-2 text-sm text-admin-fg" data-testid="purge-name" />
-              </label>
-            </template>
-            <div class="mt-3 flex flex-wrap gap-2">
-              <button v-if="!preview.blocked" type="button" class="rounded-lg bg-red-600 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50" :disabled="!!busy || typedName.trim() !== preview.name.trim()" data-testid="purge-confirm" @click="purgeNow">{{ $t('admin.seed.purge.confirm') }}</button>
-              <button type="button" class="rounded-lg border border-admin-line/30 px-3 py-2 text-sm font-semibold text-admin-fg" data-testid="purge-cancel" @click="preview = null">{{ $t('admin.seed.purge.cancel') }}</button>
+          <!-- The confirmation is a pop-up: under a long list it opened off screen and the tap seemed to do nothing. -->
+          <div v-if="choosing || preview" class="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-3 sm:p-4" data-testid="purge-overlay" @click.self="closePreview">
+            <div class="max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-red-400/40 bg-admin-surface p-4 text-admin-fg shadow-2xl" role="alertdialog" aria-modal="true" aria-labelledby="purge-title" data-testid="purge-preview">
+              <p v-if="!preview" class="py-6 text-center text-sm text-admin-subtle" role="status" data-testid="purge-loading">{{ $t('admin.seed.purge.loading', { name: choosing?.name }) }}</p>
+              <template v-else>
+                <p id="purge-title" class="font-semibold text-admin-fg">{{ $t('admin.seed.purge.previewTitle', { name: preview.name, rows: preview.rowsDeleted }) }}</p>
+                <p v-if="preview.blocked" class="mt-2 text-sm text-red-500" role="alert">{{ $t('admin.seed.purge.blocked') }} {{ preview.blockedReason }}</p>
+                <p v-else-if="!preview.affected.length" class="mt-2 text-sm text-admin-subtle">{{ $t('admin.seed.purge.nothingLinked') }}</p>
+                <table v-if="preview.affected.length" class="mt-2 w-full text-left text-sm">
+                  <thead class="text-xs uppercase text-admin-subtle"><tr><th class="py-1 pr-3">{{ $t('admin.seed.purge.table') }}</th><th class="py-1">{{ $t('admin.seed.purge.rows') }}</th></tr></thead>
+                  <tbody>
+                    <tr v-for="a in preview.affected" :key="a.table"><td class="py-1 pr-3 text-admin-muted">{{ a.table.replace(/_/g, ' ') }}</td><td class="py-1 font-semibold text-admin-fg">{{ a.rows }}</td></tr>
+                  </tbody>
+                </table>
+                <label v-if="!preview.blocked" class="mt-3 block text-xs text-admin-subtle">{{ $t('admin.seed.purge.typeName') }}
+                  <span class="mt-1 block select-all font-semibold text-admin-fg">{{ preview.name }}</span>
+                  <input v-model="typedName" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" class="mt-1 block w-full rounded-lg border border-admin-line/30 bg-transparent px-3 py-2 text-base text-admin-fg" data-testid="purge-name" />
+                </label>
+                <p v-if="purgeError" class="mt-2 text-sm text-red-500" role="alert" data-testid="purge-error">{{ purgeError }}</p>
+              </template>
+              <div class="mt-4 flex flex-wrap justify-end gap-2">
+                <button type="button" class="rounded-lg border border-admin-line/30 px-3 py-2 text-sm font-semibold text-admin-fg" data-testid="purge-cancel" @click="closePreview">{{ $t('admin.seed.purge.cancel') }}</button>
+                <button v-if="preview && !preview.blocked" type="button" class="rounded-lg bg-red-600 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50" :disabled="!!busy || !nameMatches" data-testid="purge-confirm" @click="purgeNow">{{ busy === 'purge' ? $t('admin.seed.purge.deleting') : $t('admin.seed.purge.confirm') }}</button>
+              </div>
             </div>
           </div>
         </template>
@@ -235,14 +232,31 @@ function searchSoon() {
   }, 300)
 }
 
+/** The organization whose preview is being fetched: the pop-up opens at once, before the answer. */
+const choosing = ref<PurgeOrg | null>(null)
+const purgeError = ref<string | null>(null)
+/** Phones capitalise and add spaces: the name is compared without regard to either. */
+const squash = (v: string) => v.trim().replace(/\s+/g, ' ').toLowerCase()
+const nameMatches = computed(() => !!preview.value && squash(typedName.value) === squash(preview.value.name))
+
 async function choose(o: PurgeOrg) {
   error.value = null
+  purgeError.value = null
   typedName.value = ''
+  preview.value = null
+  choosing.value = o
   try {
     preview.value = await adminSeedApi.previewOrganization(o.id)
   } catch (e) {
     error.value = message(e)
+    choosing.value = null
   }
+}
+
+function closePreview() {
+  if (busy.value === 'purge') return
+  preview.value = null
+  choosing.value = null
 }
 
 async function run(kind: 'confirmed' | 'sample' | 'purge', confirmKey: string | null, work: () => Promise<void>) {
@@ -323,14 +337,25 @@ const removeSample = () =>
     notice.value = t('admin.seed.sample.removed', { orgs: r.organizations, listings: r.listings })
   })
 
-const purgeNow = () =>
-  run('purge', null, async () => {
-    const target = preview.value
-    if (!target || typedName.value.trim() !== target.name.trim()) return
-    const r = await adminSeedApi.deleteOrganization(target.id, typedName.value.trim())
+async function purgeNow() {
+  const target = preview.value
+  if (!target || !nameMatches.value || busy.value) return
+  busy.value = 'purge'
+  purgeError.value = null
+  notice.value = null
+  try {
+    // The server checks the exact name, so it is sent as stored, not as typed.
+    const r = await adminSeedApi.deleteOrganization(target.id, target.name)
     preview.value = null
+    choosing.value = null
     notice.value = t('admin.seed.purge.deleted', { name: r.name, rows: r.rowsDeleted, unlinked: r.rowsUnlinked })
-  })
+    await refresh()
+  } catch (e) {
+    purgeError.value = message(e) // shown inside the pop-up, where the admin is looking
+  } finally {
+    busy.value = ''
+  }
+}
 
 onMounted(refresh)
 </script>

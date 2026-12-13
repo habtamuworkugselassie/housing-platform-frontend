@@ -161,4 +161,43 @@ describe('AdminSeedDataView', () => {
     expect(adminSeedApi.loadConfirmed).toHaveBeenCalledTimes(2)
     expect(w.find('[data-testid="confirmed-blocked"]').exists()).toBe(false)
   })
+
+  it('opens the delete confirmation as a pop-up at once, closeable, and forgives case and spacing in the name', async () => {
+    let answer: (v: unknown) => void = () => {}
+    vi.mocked(adminSeedApi.previewOrganization).mockReturnValue(new Promise((r) => (answer = r)) as any)
+    vi.mocked(adminSeedApi.deleteOrganization).mockResolvedValue({ name: 'Test Builders PLC', rowsDeleted: 7, rowsUnlinked: 0, affected: [] })
+    const w = mountView()
+    await flushPromises()
+    await w.find('[data-testid="purge-choose"]').trigger('click')
+    // Before the server answers the pop-up is already on screen.
+    expect(w.find('[data-testid="purge-overlay"]').exists()).toBe(true)
+    expect(w.find('[data-testid="purge-loading"]').exists()).toBe(true)
+    expect(w.find('[data-testid="purge-preview"]').attributes('aria-modal')).toBe('true')
+    answer(PREVIEW)
+    await flushPromises()
+    await w.find('[data-testid="purge-cancel"]').trigger('click')
+    expect(w.find('[data-testid="purge-overlay"]').exists()).toBe(false)
+
+    vi.mocked(adminSeedApi.previewOrganization).mockResolvedValue(PREVIEW as any)
+    await w.find('[data-testid="purge-choose"]').trigger('click')
+    await flushPromises()
+    await w.find('[data-testid="purge-name"]').setValue('  test builders  plc ')
+    await w.find('[data-testid="purge-confirm"]').trigger('click')
+    await flushPromises()
+    expect(adminSeedApi.deleteOrganization).toHaveBeenCalledWith('o1', 'Test Builders PLC')
+  })
+
+  it('shows a failed delete inside the pop-up', async () => {
+    vi.mocked(adminSeedApi.previewOrganization).mockResolvedValue(PREVIEW as any)
+    vi.mocked(adminSeedApi.deleteOrganization).mockRejectedValue({ response: { data: { message: 'Shared records are linked to it' } } })
+    const w = mountView()
+    await flushPromises()
+    await w.find('[data-testid="purge-choose"]').trigger('click')
+    await flushPromises()
+    await w.find('[data-testid="purge-name"]').setValue('Test Builders PLC')
+    await w.find('[data-testid="purge-confirm"]').trigger('click')
+    await flushPromises()
+    expect(w.find('[data-testid="purge-error"]').text()).toContain('Shared records')
+    expect(w.find('[data-testid="purge-overlay"]').exists()).toBe(true)
+  })
 })
