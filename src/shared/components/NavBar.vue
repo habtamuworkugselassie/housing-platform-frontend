@@ -174,14 +174,6 @@
             <template v-if="authStore.isAuthenticated">
               <router-link
                 v-if="authStore.isAdmin"
-                to="/go-live"
-                class="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-semibold text-white bg-red-600 rounded-md hover:bg-red-700"
-              >
-                <span class="h-1.5 w-1.5 rounded-full bg-white motion-safe:animate-pulse" aria-hidden="true" />
-                {{ $t('nav.goLive') }}
-              </router-link>
-              <router-link
-                v-if="authStore.isAdmin"
                 to="/admin"
                 class="px-3 py-2 text-sm font-medium text-primary-950 bg-gold-400 rounded-md hover:bg-gold-500"
               >
@@ -457,7 +449,6 @@ const accountItems = computed(() => {
   const account = [
     // Company accounts have one portal; its sidebar carries every console (properties, listings, tenders...).
     { key: 'workspace', to: '/workspace', icon: 'dashboard', label: t('nav.dashboard'), show: !authStore.isAdmin && hasCompany },
-    { key: 'go-live', to: '/go-live', icon: 'sensors', label: t('nav.goLive'), show: authStore.isAdmin },
     { key: 'admin', to: '/admin', icon: 'admin_panel_settings', label: t('nav.adminPortal'), show: authStore.isAdmin },
     { key: 'dashboard', to: accountHome(authStore), icon: 'dashboard', label: t('nav.dashboard'), show: !authStore.isAdmin && !hasCompany },
     { key: 'profile', to: '/profile', icon: 'person', label: t('common.profile') || 'Profile', show: true }
