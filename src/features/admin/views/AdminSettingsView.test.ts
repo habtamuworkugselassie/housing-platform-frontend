@@ -26,7 +26,8 @@ const mountView = () =>
         AdminBankAccountCard: stub('bank'),
         AdminCancellationTermsCard: stub('terms'),
         AdminBoothPricesCard: stub('booths'),
-        AdminOutreachSettingsCard: stub('outreach')
+        AdminOutreachSettingsCard: stub('outreach'),
+        AdminOutreachTemplatesCard: stub('templates')
       }
     }
   })
@@ -48,6 +49,8 @@ describe('AdminSettingsView', () => {
     expect(w.find('[data-stub="booths"]').exists()).toBe(true)
     await w.find('[data-testid="settings-tab-outreach"]').trigger('click')
     expect(w.find('[data-stub="outreach"]').exists()).toBe(true)
+    // The email templates of the campaign are a setting too.
+    expect(w.find('[data-stub="templates"]').exists()).toBe(true)
   })
 
   it('falls back to the first group for an unknown tab', () => {

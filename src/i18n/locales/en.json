@@ -699,7 +699,7 @@
         },
         "outreach": {
           "name": "Outreach",
-          "help": "How many outreach emails go out, during which hours, and when a follow-up is sent."
+          "help": "How many outreach emails go out, during which hours, when a follow-up is sent, and the email templates they use."
         }
       }
     },
@@ -1365,6 +1365,7 @@
       "confirmRemoveUpload": "Remove {name}?",
       "scheduler": "Scheduled sending",
       "sendingOnNoMail": "On (mail not configured)",
+      "editTemplates": "Edit email templates",
       "editSettings": "Edit caps & window",
       "hideSettings": "Hide settings",
       "dailyCap": "Daily cap",

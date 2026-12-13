@@ -7,19 +7,6 @@
           <h1 class="text-2xl sm:text-3xl font-bold text-admin-fg">{{ $t('admin.outreach.title') }}</h1>
           <p class="mt-2 max-w-3xl text-sm text-admin-subtle">{{ $t('admin.outreach.subtitle') }}</p>
         </div>
-        <div class="flex flex-wrap gap-2">
-          <button
-            v-for="tab in tabs"
-            :key="tab.value"
-            type="button"
-            role="tab"
-            :aria-selected="activeTab === tab.value"
-            :class="['rounded-full px-3 py-1.5 text-xs font-semibold transition-colors', activeTab === tab.value ? 'bg-admin-nav text-white' : 'bg-admin-sunken/60 text-admin-muted hover:bg-admin-sunken']"
-            @click="activeTab = tab.value"
-          >
-            {{ tab.label }}
-          </button>
-        </div>
       </div>
 
       <!-- Status strip -->
@@ -52,6 +39,7 @@
             {{ stats.autoQueueNew ? $t('admin.outreach.autoQueueOn') : $t('admin.outreach.autoQueueOff') }}
           </p>
           <router-link to="/admin/settings?tab=outreach" class="mt-2 inline-block text-xs font-semibold text-admin-nav hover:underline" data-testid="settings-link">{{ $t('admin.outreach.editSettings') }}</router-link>
+          <router-link to="/admin/settings?tab=outreach" class="ms-3 mt-2 inline-block text-xs font-semibold text-admin-nav hover:underline" data-testid="templates-link">{{ $t('admin.outreach.editTemplates') }}</router-link>
         </div>
         <div class="rounded-lg border border-admin-line/10 bg-admin-surface p-4">
           <p class="text-xs uppercase tracking-wide text-admin-subtle">{{ $t('admin.outreach.today') }}</p>
@@ -74,7 +62,7 @@
       <p v-if="notice" class="rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-700">{{ notice }}</p>
 
       <!-- Contacts tab -->
-      <div v-if="activeTab === 'contacts'" class="space-y-4">
+      <div class="space-y-4">
         <div class="flex flex-wrap items-center gap-2">
           <label class="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-admin-nav px-3 py-2 text-xs font-semibold text-white hover:opacity-90">
             <input type="file" accept=".csv,text/csv" class="hidden" data-testid="import-input" @change="onImport" />
@@ -135,21 +123,6 @@
             <button type="button" class="rounded-lg border border-admin-line/20 px-2.5 py-1 text-xs font-semibold text-admin-muted hover:bg-admin-sunken/60" @click="openDrawer(row)">{{ $t('admin.outreach.edit') }}</button>
           </template>
         </AdminDataTable>
-      </div>
-
-      <!-- Templates tab -->
-      <div v-else class="space-y-4">
-        <p class="text-sm text-admin-subtle">{{ $t('admin.outreach.templatesHelp') }}</p>
-        <div v-for="t in templates" :key="t.id" class="rounded-lg border border-admin-line/10 bg-admin-surface p-4">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <h2 class="text-sm font-bold text-admin-fg">{{ t.templateKey }} · {{ t.locale.toUpperCase() }}</h2>
-            <button type="button" class="rounded-lg bg-admin-nav px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50" :disabled="savingTemplate === t.id" @click="saveTemplate(t)">
-              {{ savingTemplate === t.id ? $t('admin.outreach.saving') : $t('admin.outreach.save') }}
-            </button>
-          </div>
-          <input v-model="t.subject" class="mt-3 w-full rounded-lg border border-admin-line/20 bg-admin-sunken/40 px-3 py-2 text-sm text-admin-fg" />
-          <textarea v-model="t.body" rows="10" class="mt-2 w-full rounded-lg border border-admin-line/20 bg-admin-sunken/40 px-3 py-2 font-mono text-xs text-admin-fg" />
-        </div>
       </div>
     </div>
 
@@ -291,11 +264,6 @@ const statuses = ['NEW', 'QUEUED', 'SENT', 'FOLLOWED_UP', 'REPLIED', 'REGISTERED
 const templateKeys = ['REAL_ESTATE', 'BANK', 'INSURANCE', 'CONTRACTOR', 'ASSOCIATION', 'MEDIA', 'CONSULTANCY']
 const sectors = ['Real estate developer', 'Real estate agency', 'Bank', 'Mortgage bank', 'Insurance', 'Reinsurance', 'Contractor', 'Cement', 'Steel', 'Building materials', 'Construction equipment', 'Paints & finishing', 'Chamber', 'Association', 'Government', 'Media', 'Architecture & engineering consultancy', 'Events & venues']
 
-const tabs = computed(() => [
-  { value: 'contacts', label: t('admin.outreach.tabContacts') },
-  { value: 'templates', label: t('admin.outreach.tabTemplates') }
-])
-const activeTab = ref('contacts')
 
 const stats = ref(null)
 const savingSettings = ref(false)
@@ -324,8 +292,6 @@ const filterValues = computed({
 const selected = ref(new Set())
 const importing = ref(false)
 const syncing = ref(false)
-const templates = ref([])
-const savingTemplate = ref('')
 
 const drawer = ref(null)
 const edit = reactive({ contactName: '', locale: 'en', templateKey: '', owner: '', hook: '', notes: '', status: 'NEW' })
@@ -368,14 +334,6 @@ async function load(p = 0) {
     fail(e)
   } finally {
     loading.value = false
-  }
-}
-
-async function loadTemplates() {
-  try {
-    templates.value = await outreachApi.templates()
-  } catch (e) {
-    fail(e)
   }
 }
 
@@ -619,19 +577,6 @@ async function sendTest() {
   }
 }
 
-async function saveTemplate(tpl) {
-  savingTemplate.value = tpl.id
-  try {
-    const saved = await outreachApi.updateTemplate(tpl.id, { subject: tpl.subject, body: tpl.body })
-    Object.assign(tpl, saved)
-    notice.value = t('admin.outreach.savedTemplate')
-  } catch (e) {
-    fail(e)
-  } finally {
-    savingTemplate.value = ''
-  }
-}
-
 function statusLabel(s) {
   return t(`admin.outreach.status.${s}`)
 }
@@ -659,6 +604,5 @@ function formatDate(iso) {
 onMounted(() => {
   load(0)
   loadStats()
-  loadTemplates()
 })
 </script>
