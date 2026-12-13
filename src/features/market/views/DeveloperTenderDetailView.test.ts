@@ -15,7 +15,7 @@ vi.mock('@/shared/dialogs', () => ({
 
 vi.mock('../api/tender.api', async (orig) => {
   const actual = await orig<typeof import('../api/tender.api')>()
-  return { ...actual, developerTenderApi: { ...actual.developerTenderApi, one: vi.fn(), bids: vi.fn(), invitations: vi.fn(), award: vi.fn() } }
+  return { ...actual, developerTenderApi: { ...actual.developerTenderApi, one: vi.fn(), bids: vi.fn(), invitations: vi.fn(), award: vi.fn(), score: vi.fn() } }
 })
 
 const i18n = createI18n({ legacy: false, globalInjection: true, locale: 'en', messages: { en: {} }, missingWarn: false, fallbackWarn: false })
@@ -66,5 +66,35 @@ describe('DeveloperTenderDetailView', () => {
     expect(developerTenderApi.award).toHaveBeenCalledWith('t1', 'b1', 'Lowest price')
     expect(w.text()).toContain('Alpha Builders')
     expect(w.find('[data-testid="tender-status-AWARDED"]').exists()).toBe(true)
+  })
+
+  it('scores a bid in a pop-up: the row shows the scores read-only, and a failure stays in the pop-up', async () => {
+    vi.mocked(developerTenderApi.one).mockResolvedValue(tender({ status: 'UNDER_EVALUATION', openedAt: '2026-12-10T09:00:00', evaluationMethod: 'WEIGHTED' }) as never)
+    const scored = { ...bid('b1', 'Alpha Builders', 46500000, true), scoreExperience: 70, scoreDuration: 60, scoreQuality: 50 }
+    vi.mocked(developerTenderApi.bids).mockResolvedValue([scored, bid('b2', 'Beta Civil', 52000000, true)] as never)
+    const w = await mountView()
+    const row = w.find('[data-testid="bid-b1"]')
+    // In the page: the scores as text and a button, no inputs.
+    expect(row.find('[data-testid="scores-b1"]').text()).toBe('70 / 60 / 50')
+    expect(w.find('[data-testid="bids-panel"]').findAll('input').length).toBe(0)
+
+    await row.find('[data-testid="score-b1-open"]').trigger('click')
+    const popup = w.find('[data-testid="score-b1-popup"]')
+    expect(popup.exists()).toBe(true)
+    expect((popup.find('[data-testid="score-experience"]').element as HTMLInputElement).value).toBe('70')
+    await popup.find('[data-testid="score-quality"]').setValue('90')
+
+    vi.mocked(developerTenderApi.score).mockRejectedValueOnce({ response: { data: { message: 'Scores must be 0 to 100' } } })
+    await popup.find('[data-testid="score-form"]').trigger('submit')
+    await flushPromises()
+    expect(developerTenderApi.score).toHaveBeenCalledWith('t1', 'b1', { experience: 70, duration: 60, quality: 90 })
+    expect(w.find('[data-testid="score-b1-popup"] [data-testid="score-error"]').text()).toContain('Scores must be 0 to 100')
+
+    vi.mocked(developerTenderApi.score).mockResolvedValueOnce({ ...scored, scoreQuality: 90 } as never)
+    vi.mocked(developerTenderApi.bids).mockResolvedValue([{ ...scored, scoreQuality: 90 }, bid('b2', 'Beta Civil', 52000000, true)] as never)
+    await w.find('[data-testid="score-b1-popup"] [data-testid="score-form"]').trigger('submit')
+    await flushPromises()
+    expect(w.find('[data-testid="score-b1-popup"]').exists()).toBe(false)
+    expect(w.find('[data-testid="scores-b1"]').text()).toBe('70 / 60 / 90')
   })
 })

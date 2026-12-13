@@ -111,6 +111,7 @@
     "contact": "አድራሻ"
   },
   "profile": {
+    "editProfile": "መገለጫ አርም",
     "deleteTitle": "መለያ ሰርዝ",
     "deleteHelp": "መለያዎን እና የግል መረጃዎን በቋሚነት ይሰርዙ። ይህ መመለስ አይቻልም።",
     "deleteButton": "መለያዬን ሰርዝ",
@@ -3687,6 +3688,7 @@
     "percentChange": "% ለውጥ",
     "newPrice": "አዲስ ዋጋ",
     "applyPrices": "ተግብር",
+    "changePrices": "ዋጋ ቀይር",
     "pricesUpdated": "በ{n} ዝርዝሮች ላይ ዋጋ ተዘምኗል",
     "colListing": "ዝርዝር",
     "colCategory": "ምድብ",
@@ -3892,6 +3894,7 @@
     "confirmDelivery": "መድረሱን አረጋግጥ",
     "sellerActions": "እርምጃዎች",
     "noteHint": "ማስታወሻ ወይም ምክንያት (አማራጭ)",
+    "addNote": "ማስታወሻ ጨምር",
     "accept": "ትዕዛዝ ተቀበል",
     "reject": "ውድቅ አድርግ",
     "confirmReject": "ይህን ትዕዛዝ ውድቅ ያድርጉ?",
@@ -4478,6 +4481,7 @@
       "approve": "መመለሱን አጽድቅ",
       "decline": "አትቀበል",
       "declineReason": "ያልተቀበሉበት ምክንያት",
+      "decide": "ለጥያቄው መልስ ስጥ",
       "received": "እቃው ተመልሶ ደርሶኛል",
       "receivedHelp": "ይህን ማረጋገጥ የገዢውን ሙሉ ተመላሽ ገንዘብ ተከፋይ ያደርገዋል።",
       "buyerReason": "የገዢው ምክንያት",

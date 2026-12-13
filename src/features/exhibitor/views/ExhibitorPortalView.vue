@@ -94,9 +94,15 @@
 
         <!-- Profile -->
         <section class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6" data-testid="profile-section">
-          <h2 class="text-lg font-bold">{{ $t('exhibitor.profileTitle') }}</h2>
-          <p class="text-sm text-gray-600">{{ $t('exhibitor.profileHint') }}</p>
-          <form class="mt-4 grid gap-4 sm:grid-cols-2" @submit.prevent="saveProfile">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 class="text-lg font-bold">{{ $t('exhibitor.profileTitle') }}</h2>
+              <p class="text-sm text-gray-600">{{ $t('exhibitor.profileHint') }}</p>
+            </div>
+            <!-- The form opens in a pop-up (docs/BOUNDARIES.md, rule 4); the page keeps the summary. -->
+            <PopUpForm :label="$t('common.edit')" :title="$t('exhibitor.profileTitle')" testid="profile-edit" button-class="rounded-full bg-primary-600 px-4 py-2 text-sm font-bold text-white hover:bg-primary-700 disabled:opacity-50" :disabled="busy" :closeable="!busy" @open="openProfile" @close="profileError = ''">
+              <template #default="{ close }">
+          <form class="grid gap-4 sm:grid-cols-2" @submit.prevent="saveProfile(close)">
             <label class="block text-sm sm:col-span-2"><span class="font-semibold">{{ $t('exhibitor.fields.name') }}</span><input v-model="form.name" required type="text" class="input" data-testid="name" /></label>
             <label class="block text-sm"><span class="font-semibold">{{ $t('exhibitor.fields.type') }}</span>
               <select v-model="form.type" class="input">
@@ -113,10 +119,21 @@
             <label class="block text-sm"><span class="font-semibold">Instagram</span><input v-model="form.instagramUrl" type="url" class="input" placeholder="https://instagram.com/…" /></label>
             <label class="block text-sm"><span class="font-semibold">LinkedIn</span><input v-model="form.linkedinUrl" type="url" class="input" placeholder="https://linkedin.com/company/…" /></label>
             <label class="block text-sm"><span class="font-semibold">YouTube</span><input v-model="form.youtubeUrl" type="url" class="input" placeholder="https://youtube.com/@…" /></label>
+            <!-- A failure stays in the pop-up it happened in (rule 5). -->
+            <p v-if="profileError" class="rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700 sm:col-span-2" role="alert" data-testid="profile-error">{{ profileError }}</p>
             <div class="sm:col-span-2">
               <button type="submit" :disabled="busy" class="rounded-full bg-primary-600 px-6 py-2.5 text-sm font-bold text-white hover:bg-primary-700 disabled:opacity-50" data-testid="save-profile">{{ busy ? $t('exhibitor.saving') : $t('exhibitor.saveProfile') }}</button>
             </div>
           </form>
+              </template>
+            </PopUpForm>
+          </div>
+          <dl class="mt-4 grid gap-3 text-sm sm:grid-cols-2" data-testid="profile-summary">
+            <div v-for="row in profileSummary" :key="row.key">
+              <dt class="font-semibold">{{ row.label }}</dt>
+              <dd class="break-words text-gray-600">{{ row.value }}</dd>
+            </div>
+          </dl>
         </section>
 
         <!-- Gallery -->
@@ -153,6 +170,7 @@
 import { confirmDialog } from '@/shared/dialogs'
 import { computed, defineComponent, h, onMounted, ref } from 'vue'
 import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
+import PopUpForm from '@/shared/components/PopUpForm.vue'
 import { useI18n } from 'vue-i18n'
 import { exhibitorApi, ORGANIZATION_TYPES } from '../api/exhibitor.api'
 import { reservationApi } from '@/features/reservation/api/reservation.api'
@@ -168,6 +186,8 @@ const sponsorships = ref([])
 const notice = ref('')
 const error = ref('')
 const form = ref(emptyForm())
+/** A failed save of the profile form: shown inside its pop-up, not in the page banner. */
+const profileError = ref('')
 
 function emptyForm() {
   return { name: '', type: 'SUPPLIER', description: '', email: '', website: '', address: '', city: '', phone: '', facebookUrl: '', instagramUrl: '', linkedinUrl: '', youtubeUrl: '' }
@@ -252,8 +272,29 @@ function fail(e) {
   notice.value = ''
 }
 
-async function saveProfile() {
+/** What the page shows of the saved profile; the form itself is in the pop-up. */
+const profileSummary = computed(() => {
+  const o = org.value
+  if (!o) return []
+  const phone = o.phoneNumbers && o.phoneNumbers.length ? o.phoneNumbers[0].number || '' : ''
+  return [
+    { key: 'name', label: t('exhibitor.fields.name'), value: o.name },
+    { key: 'type', label: t('exhibitor.fields.type'), value: o.type ? t(`exhibitor.types.${o.type}`) : '' },
+    { key: 'phone', label: t('exhibitor.fields.phone'), value: phone },
+    { key: 'email', label: t('exhibitor.fields.email'), value: o.email },
+    { key: 'city', label: t('exhibitor.fields.city'), value: o.city }
+  ].filter((r) => r.value)
+})
+
+/** Opening the form starts from what is saved, not from an edit that was closed unsaved. */
+function openProfile() {
+  profileError.value = ''
+  if (org.value) fill(org.value)
+}
+
+async function saveProfile(close) {
   busy.value = true
+  profileError.value = ''
   try {
     const f = form.value
     const body = {
@@ -273,8 +314,10 @@ async function saveProfile() {
     org.value = await exhibitorApi.updateProfile(org.value.id, body)
     fill(org.value)
     flash(t('exhibitor.profileSaved'))
+    if (typeof close === 'function') close()
   } catch (e) {
-    fail(e)
+    profileError.value = e?.response?.data?.message || e?.message || t('exhibitor.failed')
+    notice.value = ''
   } finally {
     busy.value = false
   }

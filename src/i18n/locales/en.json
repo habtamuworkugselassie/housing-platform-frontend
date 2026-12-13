@@ -111,6 +111,7 @@
     "contact": "Contact"
   },
   "profile": {
+    "editProfile": "Edit profile",
     "deleteTitle": "Delete account",
     "deleteHelp": "Permanently delete your account and personal data. This can't be undone.",
     "deleteButton": "Delete my account",
@@ -3687,6 +3688,7 @@
     "percentChange": "% change",
     "newPrice": "New price",
     "applyPrices": "Apply",
+    "changePrices": "Change prices",
     "pricesUpdated": "Prices updated on {n} listings",
     "colListing": "Listing",
     "colCategory": "Category",
@@ -3892,6 +3894,7 @@
     "confirmDelivery": "Confirm delivery",
     "sellerActions": "Actions",
     "noteHint": "Note or reason (optional)",
+    "addNote": "Add a note",
     "accept": "Accept order",
     "reject": "Decline",
     "confirmReject": "Decline this order?",
@@ -4478,6 +4481,7 @@
       "approve": "Approve the return",
       "decline": "Decline",
       "declineReason": "Reason for declining",
+      "decide": "Answer the request",
       "received": "I have the goods back",
       "receivedHelp": "Confirming this makes the buyer's full refund due.",
       "buyerReason": "Buyer's reason",

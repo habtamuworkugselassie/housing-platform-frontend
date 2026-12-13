@@ -30,10 +30,21 @@
         <!-- Bulk price -->
         <div v-if="selected.size" class="flex flex-wrap items-center gap-3 rounded-2xl border border-primary-200 bg-primary-50 p-4" data-testid="bulk-bar">
           <p class="text-sm font-semibold">{{ $t('seller.selectedCount', { n: selected.size }) }}</p>
-          <input v-model.number="bulk.percent" type="number" step="0.5" :placeholder="$t('seller.percentChange')" class="w-32 rounded-lg border border-gray-300 px-3 py-1.5 text-sm" />
-          <span class="text-xs text-gray-500">{{ $t('common.or') }}</span>
-          <input v-model.number="bulk.unitPrice" type="number" min="1" :placeholder="$t('seller.newPrice')" class="w-32 rounded-lg border border-gray-300 px-3 py-1.5 text-sm" />
-          <button type="button" class="btn btn-primary btn-sm" :disabled="busy || (!bulk.percent && !bulk.unitPrice)" data-testid="bulk-apply" @click="applyBulk">{{ $t('seller.applyPrices') }}</button>
+          <!-- The inputs open in a pop-up (docs/BOUNDARIES.md, rule 4); a failure shows inside it (rule 5). -->
+          <PopUpForm :label="$t('seller.changePrices')" :title="$t('seller.changePrices')" testid="bulk-price" button-class="btn btn-primary btn-sm" size="sm" :disabled="busy" :closeable="!busy" @open="openBulk">
+            <template #default="{ close }">
+              <form class="space-y-3" @submit.prevent="applyBulk(close)">
+                <p class="text-sm font-semibold">{{ $t('seller.selectedCount', { n: selected.size }) }}</p>
+                <div class="flex flex-wrap items-center gap-3">
+                  <input v-model.number="bulk.percent" type="number" step="0.5" :placeholder="$t('seller.percentChange')" :aria-label="$t('seller.percentChange')" class="w-32 rounded-lg border border-gray-300 px-3 py-1.5 text-sm" data-testid="bulk-percent" />
+                  <span class="text-xs text-gray-500">{{ $t('common.or') }}</span>
+                  <input v-model.number="bulk.unitPrice" type="number" min="1" :placeholder="$t('seller.newPrice')" :aria-label="$t('seller.newPrice')" class="w-32 rounded-lg border border-gray-300 px-3 py-1.5 text-sm" data-testid="bulk-unit-price" />
+                </div>
+                <p v-if="bulkError" class="rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700" role="alert" data-testid="bulk-error">{{ bulkError }}</p>
+                <button type="submit" class="btn btn-primary btn-sm" :disabled="busy || (!bulk.percent && !bulk.unitPrice)" data-testid="bulk-apply">{{ $t('seller.applyPrices') }}</button>
+              </form>
+            </template>
+          </PopUpForm>
           <button type="button" class="text-xs font-semibold text-gray-600 hover:underline" @click="selected = new Set()">{{ $t('admin.reservations.clearSelection') }}</button>
         </div>
 
@@ -119,6 +130,7 @@ import { sellerApi, priceLabel } from '../api/market.api'
 import ReturnPolicyCard from '../components/ReturnPolicyCard.vue'
 import WorkspaceNav from '@/features/workspace/components/WorkspaceNav.vue'
 import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
+import PopUpForm from '@/shared/components/PopUpForm.vue'
 
 const { t, locale } = useI18n()
 const rows = ref([])
@@ -128,6 +140,8 @@ const error = ref('')
 const notice = ref('')
 const selected = ref(new Set())
 const bulk = reactive({ percent: null, unitPrice: null })
+/** A failed bulk price change: shown inside its pop-up, not in the page banner. */
+const bulkError = ref('')
 
 const allSelected = computed(() => rows.value.length > 0 && rows.value.every((r) => selected.value.has(r.id)))
 const stats = computed(() => [
@@ -206,21 +220,32 @@ async function archive(l) {
     busy.value = false
   }
 }
-async function applyBulk() {
+function openBulk() {
+  bulkError.value = ''
+  bulk.percent = null
+  bulk.unitPrice = null
+}
+async function applyBulk(close) {
   busy.value = true
   error.value = ''
+  bulkError.value = ''
+  let n
   try {
-    const n = await sellerApi.bulkPrice([...selected.value], bulk.percent ? { percent: bulk.percent } : { unitPrice: bulk.unitPrice })
-    notice.value = t('seller.pricesUpdated', { n })
-    bulk.percent = null
-    bulk.unitPrice = null
-    selected.value = new Set()
-    await load()
+    n = await sellerApi.bulkPrice([...selected.value], bulk.percent ? { percent: bulk.percent } : { unitPrice: bulk.unitPrice })
   } catch (e) {
-    fail(e)
-  } finally {
+    // Stays in the pop-up, which stays open.
+    bulkError.value = e?.response?.data?.message || t('market.loadError')
     busy.value = false
+    return
   }
+  // Saved: the pop-up closes and the page says so. (load reports its own failure on the page.)
+  notice.value = t('seller.pricesUpdated', { n })
+  bulk.percent = null
+  bulk.unitPrice = null
+  if (typeof close === 'function') close()
+  selected.value = new Set()
+  await load()
+  busy.value = false
 }
 onMounted(load)
 </script>
