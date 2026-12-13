@@ -549,6 +549,12 @@ const routes = [
     meta: { requiresAuth: true, requiresAdmin: true, noindex: true, hideLayout: true, formHost: 'adminMarket' }
   },
   {
+    path: '/admin/seed-data',
+    name: 'AdminSeedData',
+    component: () => import('@/features/admin/views/AdminSeedDataView.vue'),
+    meta: { requiresAuth: true, requiresAdmin: true, noindex: true, hideLayout: true }
+  },
+  {
     path: '/admin/enquiries',
     name: 'AdminEnquiries',
     component: () => import('@/features/admin/views/AdminEnquiriesView.vue'),

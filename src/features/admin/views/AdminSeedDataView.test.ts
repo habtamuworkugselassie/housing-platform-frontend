@@ -1,0 +1,86 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
+import { createI18n } from 'vue-i18n'
+import AdminSeedDataView from './AdminSeedDataView.vue'
+import { adminSeedApi } from '../seed.api'
+
+vi.mock('../seed.api', () => ({
+  adminSeedApi: { confirmedStatus: vi.fn(), loadConfirmed: vi.fn(), sample: vi.fn(), addSample: vi.fn(), addDeveloperDemo: vi.fn(), removeSample: vi.fn() }
+}))
+const auth = { hasRole: (r: string) => r === 'SUPER_ADMIN' }
+vi.mock('@/features/auth', () => ({ useAuthStore: () => auth }))
+
+const i18n = createI18n({ legacy: false, globalInjection: true, locale: 'en', messages: { en: {} }, missingWarn: false, fallbackWarn: false })
+const STATUS = {
+  companies: 2,
+  loaded: 1,
+  details: [
+    { key: 'merit', name: 'Merit Properties PLC', seed: true, loaded: true, organizationStatus: 'APPROVED', tier: 'PLATINUM', reservation: 'RSV-AAA111', reservationStatus: 'SIGNED', booths: ['C101', 'C102'] },
+    { key: 'elfro', name: 'Elfro', seed: true, loaded: false, organizationStatus: null, tier: 'GOLD', reservation: null, reservationStatus: null, booths: [] }
+  ]
+}
+const SAMPLE = {
+  present: true,
+  developerPresent: true,
+  preview: {
+    willRemove: { organizations: 5, listings: 24, quoteRequests: 3, orders: 4, tenders: 2, bids: 3 },
+    kept: [{ kind: 'organization', name: 'Derba Cement', reason: '1 order(s) and 0 quote request(s) submitted by real customers' }]
+  }
+}
+
+const mountView = () =>
+  mount(AdminSeedDataView, { global: { plugins: [i18n], stubs: { AdminLayout: { template: '<div><slot /></div>' } } } })
+
+describe('AdminSeedDataView', () => {
+  beforeEach(() => {
+    Object.values(adminSeedApi).forEach((f) => vi.mocked(f).mockReset())
+    vi.mocked(adminSeedApi.confirmedStatus).mockResolvedValue(STATUS as any)
+    vi.mocked(adminSeedApi.sample).mockResolvedValue(SAMPLE as any)
+    auth.hasRole = (r: string) => r === 'SUPER_ADMIN'
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+  })
+
+  it('shows which confirmed sponsors are loaded and loads them on request', async () => {
+    vi.mocked(adminSeedApi.loadConfirmed).mockResolvedValue({ companies: 2, organizationsCreated: 1, details: [] })
+    const w = mountView()
+    await flushPromises()
+    expect(w.find('[data-testid="company-merit"]').text()).toContain('RSV-AAA111')
+    expect(w.find('[data-testid="company-merit"]').text()).toContain('C101, C102')
+    await w.find('[data-testid="confirmed-load"]').trigger('click')
+    await flushPromises()
+    expect(adminSeedApi.loadConfirmed).toHaveBeenCalledTimes(1)
+    expect(adminSeedApi.confirmedStatus).toHaveBeenCalledTimes(2) // refreshed
+  })
+
+  it('previews what removal deletes and what it keeps, then removes only after confirmation', async () => {
+    vi.mocked(adminSeedApi.removeSample).mockResolvedValue({ organizations: 5, listings: 24, quoteRequests: 3, orders: 4, tenders: 2, bids: 3 })
+    const w = mountView()
+    await flushPromises()
+    expect(w.find('[data-testid="sample-preview"]').text()).toContain('24')
+    expect(w.find('[data-testid="sample-kept"]').text()).toContain('Derba Cement')
+    vi.mocked(window.confirm).mockReturnValueOnce(false)
+    await w.find('[data-testid="sample-remove"]').trigger('click')
+    expect(adminSeedApi.removeSample).not.toHaveBeenCalled()
+    await w.find('[data-testid="sample-remove"]').trigger('click')
+    await flushPromises()
+    expect(adminSeedApi.removeSample).toHaveBeenCalledTimes(1)
+  })
+
+  it('offers the removal to a super admin only', async () => {
+    auth.hasRole = () => false
+    const w = mountView()
+    await flushPromises()
+    expect(w.find('[data-testid="sample-remove"]').exists()).toBe(false)
+  })
+
+  it('offers to add sample data when there is none', async () => {
+    vi.mocked(adminSeedApi.sample).mockResolvedValue({ present: false, developerPresent: false, preview: null })
+    vi.mocked(adminSeedApi.addSample).mockResolvedValue()
+    const w = mountView()
+    await flushPromises()
+    expect(w.find('[data-testid="sample-remove"]').exists()).toBe(false)
+    await w.find('[data-testid="sample-add"]').trigger('click')
+    await flushPromises()
+    expect(adminSeedApi.addSample).toHaveBeenCalled()
+  })
+})
