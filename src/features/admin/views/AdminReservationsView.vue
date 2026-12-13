@@ -111,6 +111,7 @@
               <input :value="activeBooth.notes || ''" type="text" class="mt-1 w-full rounded-lg border border-admin-line/20 px-2 py-1.5 text-sm text-admin-fg" @change="saveBooth({ notes: $event.target.value })" />
             </label>
           </div>
+          <p v-if="boothError" class="mt-2 text-sm text-red-600" role="alert" data-testid="booth-error">{{ boothError }}</p>
           </PopUp>
           <p v-if="!adminSel.length" class="text-sm text-admin-subtle">{{ $t('admin.reservations.pickBooth') }}</p>
         </div>
@@ -171,7 +172,7 @@
             <p v-if="createCodes.length" class="text-xs text-gray-600">{{ $t('booth.worth', { sum: money(boothsWorth(booths, createCodes)), budget: money(createForm.amount || selectedPackage.basePrice) }) }}</p>
           </div>
           <label class="flex items-center gap-2 text-sm text-gray-700"><input v-model="createForm.sendEmail" type="checkbox" data-testid="create-send-email" /> {{ $t('admin.reservations.sendEmailNow') }}</label>
-          <p v-if="createError" class="text-sm text-red-600" role="alert">{{ createError }}
+          <p v-if="createError" class="text-sm text-red-600" role="alert" data-testid="create-error">{{ createError }}
             <button v-if="createExisting" type="button" class="ml-2 rounded-lg bg-admin-nav px-2 py-1 text-xs font-semibold text-white" data-testid="open-existing" @click="openExisting(createExisting)">{{ $t('admin.reservations.openExisting', { ref: createExisting.existingReference }) }}</button>
           </p>
           <div class="flex justify-end gap-2">
@@ -188,6 +189,7 @@
           <div class="my-3 min-w-0 overflow-hidden"><BoothMap v-model:selected="assignCodes" :booths="assignBooths" selectable :max-select="assigning.boothsIncluded" :allowed-types="boothTypesForPackage(assigning.packageType)" :budget="Number(assigning.amount || 0)" /></div>
           <p class="text-sm font-semibold text-primary-800">{{ assignCodes.length ? $t('booth.picked', { codes: assignCodes.join(', ') }) : $t('admin.reservations.noBooths') }}</p>
           <p v-if="assignCodes.length" class="text-xs text-gray-600">{{ $t('booth.worth', { sum: money(boothsWorth(assignBooths, assignCodes)), budget: money(assigning.amount) }) }}</p>
+          <p v-if="assignError" class="mt-3 text-sm text-red-600" role="alert" data-testid="assign-error">{{ assignError }}</p>
           <div class="mt-4 flex justify-end gap-2">
             <button type="button" class="rounded-lg border border-gray-300 px-3 py-2 text-sm" @click="assigning = null">{{ $t('reservation.close') }}</button>
             <button type="button" class="rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white" data-testid="assign-save" @click="saveAssignment">{{ $t('admin.reservations.assignSave') }}</button>
@@ -342,7 +344,7 @@
             <button type="button" class="rounded-lg border border-gray-300 px-3 py-1.5 font-semibold text-gray-700 hover:bg-gray-50" :disabled="busyId === editing.id || editing.status === 'PAID' || editing.status === 'CANCELLED'" @click="remind(editing)">{{ $t('admin.reservations.remind') }}</button>
             <button v-if="editing.status === 'PAID' || editing.status === 'DEPOSIT_PAID'" type="button" class="rounded-lg bg-emerald-600 px-3 py-1.5 font-semibold text-white hover:bg-emerald-700" :disabled="busyId === editing.id" :data-testid="`exhibitor-${editing.reference}`" @click="exhibitorAccount(editing)">{{ editing.organizationId && editing.exhibitorInvitedAt ? $t('admin.reservations.reinviteExhibitor') : $t('admin.reservations.createExhibitor') }}</button>
           </div>
-          <p v-if="editError" class="text-sm text-red-600" role="alert">{{ editError }}</p>
+          <p v-if="editError" class="text-sm text-red-600" role="alert" data-testid="edit-error">{{ editError }}</p>
           <div class="flex justify-end gap-2">
             <button type="button" class="rounded-lg border border-gray-300 px-3 py-2 text-sm" @click="editing = null">{{ $t('reservation.close') }}</button>
             <button type="submit" :disabled="busyId === editing.id" class="rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50" data-testid="edit-save">{{ $t('admin.reservations.save') }}</button>
@@ -434,6 +436,7 @@ async function review(m, status) {
 }
 async function exhibitorAccount(row) {
   busyId.value = row.id
+  editError.value = ''
   try {
     const updated = await reservationApi.exhibitorAccount(row.id)
     Object.assign(row, updated)
@@ -447,17 +450,20 @@ async function exhibitorAccount(row) {
 const booths = ref([])
 const assigning = ref(null)
 const assignCodes = ref([])
+const assignError = ref('')
 const assignBooths = computed(() => {
   // Booths this reservation already holds count as pickable for it.
   if (!assigning.value) return booths.value
   return booths.value.map((b) => (b.reservationId === assigning.value.id ? { ...b, status: 'AVAILABLE' } : b))
 })
 
+/** Resolves to the failure message, or '' when the booths loaded. */
 async function loadBooths() {
   try {
     booths.value = await reservationApi.adminBooths()
+    return ''
   } catch (e) {
-    fail(e)
+    return fail(e)
   }
 }
 async function openMap() {
@@ -468,6 +474,8 @@ async function openMap() {
 /** Admin selection on the plan: one booth opens the editor, several open the bulk editor. */
 const adminSel = ref([])
 const boothEditorOpen = ref(false)
+const boothError = ref('')
+watch(boothEditorOpen, (open) => { if (open) boothError.value = '' })
 const activeBooth = computed(() => (adminSel.value.length === 1 ? booths.value.find((x) => x.code === adminSel.value[0]) || null : null))
 const bulkForm = ref({ status: '', boothType: '', priceEtb: '' })
 const quickSelectors = computed(() => {
@@ -488,6 +496,7 @@ async function applyBulk() {
   if (f.priceEtb !== '' && f.priceEtb !== null && !Number.isNaN(Number(f.priceEtb))) body.priceEtb = Number(f.priceEtb)
   if (!body.status && !body.boothType && body.priceEtb === undefined) return
   busyId.value = 'bulk'
+  boothError.value = ''
   try {
     const updated = await reservationApi.updateBooths(body)
     notice.value = t('admin.reservations.bulkDone', { n: updated.length })
@@ -501,6 +510,7 @@ async function applyBulk() {
 }
 async function saveBooth(body) {
   if (!activeBooth.value) return
+  boothError.value = ''
   try {
     const updated = await reservationApi.updateBooth(activeBooth.value.code, body)
     const i = booths.value.findIndex((b) => b.code === updated.code)
@@ -515,12 +525,16 @@ function reservationRef(id) {
   return r ? `${r.reference} · ${r.company}` : id.slice(0, 8)
 }
 async function openAssign(row) {
-  await loadBooths()
+  editError.value = ''
+  const loadFailure = await loadBooths()
   assigning.value = row
   assignCodes.value = [...(row.boothCodes || [])]
+  // The assign pop-up opens over the edit modal, so a failed booth load is repeated in it.
+  assignError.value = loadFailure
 }
 async function saveAssignment() {
   if (!assigning.value) return
+  assignError.value = ''
   try {
     const updated = await reservationApi.assignBooths(assigning.value.id, assignCodes.value)
     const row = rows.value.find((r) => r.id === updated.id)
@@ -541,11 +555,14 @@ const createExisting = ref(null)
 async function openExisting(x) {
   let row = rows.value.find((r) => r.reference === x.existingReference)
   if (!row) {
+    createError.value = ''
     try {
       const res = await reservationApi.list({ q: x.existingReference, page: 0, size: 5 })
       row = (res.content || []).find((r) => r.reference === x.existingReference) || null
     } catch (e) {
+      // Stay in the create pop-up so the failure is seen there and the lookup can be retried.
       fail(e)
+      return
     }
   }
   creating.value = false
@@ -659,8 +676,15 @@ async function submitCreate() {
 }
 
 
+/** Reports a failure on the page and inside whichever pop-up is open, since the page banner sits behind it. */
 function fail(e) {
-  error.value = e?.response?.data?.message || e?.message || t('admin.reservations.loadError')
+  const message = e?.response?.data?.message || e?.message || t('admin.reservations.loadError')
+  error.value = message
+  if (assigning.value) assignError.value = message
+  else if (boothEditorOpen.value && adminSel.value.length) boothError.value = message
+  else if (creating.value) createError.value = message
+  else if (editing.value) editError.value = message
+  return message
 }
 async function loadPipeline() {
   try {
@@ -736,7 +760,7 @@ async function saveEdit() {
     notice.value = t('admin.reservations.saved', { ref: row.reference })
     editing.value = null
   } catch (e) {
-    editError.value = e?.response?.data?.message || e?.message || ''
+    editError.value = e?.response?.data?.message || e?.message || t('admin.reservations.loadError')
   }
 }
 async function downloadAgreement(row, lang) {
@@ -753,6 +777,7 @@ async function downloadAgreement(row, lang) {
 
 async function sendAgreement(row) {
   busyId.value = row.id
+  editError.value = ''
   try {
     await reservationApi.sendAgreement(row.id)
     notice.value = t('admin.reservations.agreementSent', { email: row.email })
@@ -765,6 +790,7 @@ async function sendAgreement(row) {
 }
 async function remind(row) {
   busyId.value = row.id
+  editError.value = ''
   try {
     const updated = await reservationApi.remind(row.id)
     Object.assign(row, updated)

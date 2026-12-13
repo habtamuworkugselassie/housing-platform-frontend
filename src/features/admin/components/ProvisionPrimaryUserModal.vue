@@ -39,6 +39,7 @@
           <p class="text-xs text-admin-faint mt-1">{{ $t('admin.exhibitionInterests.verifyContactDialogPasswordHint') }}</p>
         </div>
       </div>
+      <p v-if="error" class="mt-3 text-sm text-red-500" role="alert" data-testid="provision-user-error">{{ error }}</p>
       <div class="mt-4 flex justify-end gap-2">
         <button
           type="button"
@@ -69,6 +70,8 @@ const props = defineProps({
   title: { type: String, required: true },
   confirmLabel: { type: String, required: true },
   busy: { type: Boolean, default: false },
+  /** Failure of the confirm action, shown inside the modal (the parent keeps it open). */
+  error: { type: String, default: '' },
   /** Called when opening: return initial { firstName, lastName } */
   initialNames: {
     type: Object,

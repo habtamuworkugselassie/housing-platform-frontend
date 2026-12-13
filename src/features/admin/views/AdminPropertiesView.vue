@@ -548,6 +548,7 @@
                 <span v-if="editMediaUploading" class="text-sm text-admin-subtle">Uploading…</span>
               </div>
             </div>
+            <p v-if="editError" class="text-sm text-admin-danger" role="alert" data-testid="property-edit-error">{{ editError }}</p>
             <div class="flex justify-end gap-2 pt-4">
               <button
                 type="button"
@@ -775,6 +776,7 @@
               <input ref="createMediaInput" type="file" accept="image/*,video/*" multiple class="block w-full text-sm text-admin-subtle file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:bg-admin-accent file:text-admin-accent-fg file:font-medium file:hover:bg-admin-accent-hover" @change="onCreateMediaSelect" />
               <p v-if="createFormMediaFiles.length" class="mt-1 text-xs text-admin-faint">{{ createFormMediaFiles.length }} file(s) selected</p>
             </div>
+            <p v-if="createError" class="text-sm text-admin-danger" role="alert" data-testid="property-create-error">{{ createError }}</p>
             <div class="flex justify-end gap-2 pt-4">
               <button type="button" @click="showCreateDialog = false" class="px-4 py-2 border border-admin-line/30 text-admin-fg rounded-md hover:bg-admin-field/10">Cancel</button>
               <button type="submit" :disabled="createSaving" class="px-4 py-2 bg-admin-accent text-admin-accent-fg rounded-md hover:bg-admin-accent-hover disabled:opacity-50 disabled:bg-admin-field/50">{{ createSaving ? 'Creating…' : 'Create' }}</button>
@@ -1038,7 +1040,14 @@ const submitEdit = async () => {
       )
       const failedCount = offerResults.filter((result) => result.status === 'rejected').length
       if (failedCount > 0) {
-        alert(`Property updated, but ${failedCount} credit offer(s) failed to save.`)
+        // Keep the modal open so the failure is seen; only the offers that failed stay to be retried.
+        const propertyId = editingProperty.value.id
+        editNewCreditOffers.value = editNewCreditOffers.value.filter((_, i) => offerResults[i]?.status === 'rejected')
+        const existingOffers = await adminApi.getPropertyFinancingOffers(propertyId).catch(() => null)
+        if (Array.isArray(existingOffers)) editExistingCreditOffers.value = existingOffers
+        editError.value = `Property updated, but ${failedCount} credit offer(s) failed to save.`
+        await loadProperties()
+        return
       }
     }
     showEditDialog.value = false
@@ -1287,7 +1296,22 @@ async function submitCreate() {
       )
       const failedCount = offerResults.filter((result) => result.status === 'rejected').length
       if (failedCount > 0) {
-        alert(`Property created, but ${failedCount} credit offer(s) failed to save.`)
+        // The property exists now: show the failure in its edit modal, where the failed offers
+        // can be retried without creating the property a second time.
+        const message = `Property created, but ${failedCount} credit offer(s) failed to save.`
+        const failedOffers = validOffers.filter((_, i) => offerResults[i]?.status === 'rejected')
+        createFormMediaFiles.value = []
+        await loadProperties()
+        await editProperty(created)
+        if (showEditDialog.value && editingProperty.value?.id === created.id) {
+          showCreateDialog.value = false
+          createCreditOffers.value = []
+          editNewCreditOffers.value = failedOffers.map((offer) => ({ ...newEditCreditOffer(), bankId: offer.bankId, coveragePercentage: offer.coveragePercentage }))
+          editError.value = message
+        } else {
+          createError.value = `${message} Do not create it again: close this form and add the offers from Edit.`
+        }
+        return
       }
     }
     showCreateDialog.value = false

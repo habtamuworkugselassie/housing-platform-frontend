@@ -175,6 +175,7 @@
               />
             </div>
 
+            <p v-if="approveError" class="text-sm text-red-600" role="alert" data-testid="loan-approve-error">{{ approveError }}</p>
             <div class="flex justify-end gap-3 pt-4">
               <button
                 type="button"
@@ -218,6 +219,7 @@
               />
             </div>
 
+            <p v-if="rejectError" class="text-sm text-red-600" role="alert" data-testid="loan-reject-error">{{ rejectError }}</p>
             <div class="flex justify-end gap-3 pt-4">
               <button
                 type="button"
@@ -257,6 +259,8 @@ const applications = ref([])
 const selectedStatus = ref('ALL')
 const showApproveModalFlag = ref(false)
 const showRejectModalFlag = ref(false)
+const approveError = ref('')
+const rejectError = ref('')
 const selectedApplication = ref(null)
 
 const approvalForm = ref({
@@ -315,6 +319,7 @@ const showApproveModal = (application) => {
     approvedTenureMonths: application.requestedTenureMonths,
     approvalNotes: ''
   }
+  approveError.value = ''
   showApproveModalFlag.value = true
 }
 
@@ -323,6 +328,7 @@ const showRejectModal = (application) => {
   rejectionForm.value = {
     rejectionReason: ''
   }
+  rejectError.value = ''
   showRejectModalFlag.value = true
 }
 
@@ -331,11 +337,12 @@ const moveToReview = async (applicationId) => {
     return
   }
 
+  error.value = ''
   try {
     await api.put(`/loan-applications/${applicationId}/review`)
     loadApplications()
   } catch (err) {
-    alert(err.response?.data?.message || 'Failed to move application to review')
+    error.value = err?.response?.data?.message || 'Failed to move application to review'
   }
 }
 
@@ -343,12 +350,13 @@ const approveApplication = async () => {
   if (!selectedApplication.value) return
 
   submitting.value = true
+  approveError.value = ''
   try {
     await api.put(`/loan-applications/${selectedApplication.value.id}/approve`, approvalForm.value)
     closeApproveModal()
     loadApplications()
   } catch (err) {
-    alert(err.response?.data?.message || 'Failed to approve loan application')
+    approveError.value = err?.response?.data?.message || 'Failed to approve loan application'
   } finally {
     submitting.value = false
   }
@@ -358,12 +366,13 @@ const rejectApplication = async () => {
   if (!selectedApplication.value) return
 
   submitting.value = true
+  rejectError.value = ''
   try {
     await api.put(`/loan-applications/${selectedApplication.value.id}/reject`, rejectionForm.value)
     closeRejectModal()
     loadApplications()
   } catch (err) {
-    alert(err.response?.data?.message || 'Failed to reject loan application')
+    rejectError.value = err?.response?.data?.message || 'Failed to reject loan application'
   } finally {
     submitting.value = false
   }

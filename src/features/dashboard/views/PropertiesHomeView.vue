@@ -601,7 +601,7 @@
               </div>
             </div>
 
-            <div v-if="organizationFormError" class="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+            <div v-if="organizationFormError" class="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700" role="alert" data-testid="organization-edit-error">
               {{ organizationFormError }}
             </div>
             <div class="flex flex-col justify-end gap-3 border-t border-gray-200 pt-4 sm:flex-row">
@@ -656,6 +656,7 @@
               <label for="agent-notes" class="block text-sm font-medium text-gray-700">{{ $t('dashboard.notesLabel') }}</label>
               <textarea id="agent-notes" v-model="agentForm.notes" rows="3" class="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2"></textarea>
             </div>
+            <p v-if="agentError" class="text-sm text-red-600" role="alert" data-testid="agent-edit-error">{{ agentError }}</p>
             <div class="flex flex-col justify-end gap-2 pt-2 sm:flex-row">
               <button type="button" class="btn btn-outline w-full sm:w-auto" @click="showEditAgentModal = false">{{ $t('common.cancel') }}</button>
               <button type="submit" class="btn btn-primary w-full sm:w-auto"><span class="material-icons" aria-hidden="true">save</span>{{ $t('common.update') }}</button>
@@ -1031,6 +1032,7 @@
           </div>
           <!-- Official documents: uploaded right away for admin review, listed in buyers' agreements. -->
           <PropertyDocumentsPanel v-if="editingProperty?.id" class="mt-6" :property-id="editingProperty.id" />
+        <p v-if="propertyError" class="text-sm text-red-600" role="alert" data-testid="property-edit-error">{{ propertyError }}</p>
         <div class="flex flex-col sm:flex-row justify-end gap-2 sm:gap-3 pt-4">
           <button
             type="button"
@@ -1077,6 +1079,7 @@
               <label class="block text-sm font-medium text-gray-700">{{ $t('dashboard.notesOptional') }}</label>
               <textarea v-model="sponsorshipForm.notes" rows="3" class="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2"></textarea>
             </div>
+            <p v-if="sponsorshipError" class="text-sm text-red-600" role="alert" data-testid="sponsorship-apply-error">{{ sponsorshipError }}</p>
             <div class="flex flex-col justify-end gap-2 pt-2 sm:flex-row">
               <button type="button" class="btn btn-outline w-full sm:w-auto" @click="showSponsorshipModal = false">{{ $t('common.cancel') }}</button>
               <button type="submit" class="btn btn-primary w-full sm:w-auto">{{ $t('dashboard.apply') }}</button>
@@ -1089,7 +1092,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, nextTick } from 'vue'
+import { ref, computed, onMounted, nextTick, watch } from 'vue'
 import PropertyDocumentsPanel from '@/features/property/components/PropertyDocumentsPanel.vue'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/features/auth'
@@ -1131,6 +1134,10 @@ const organizationFormSaving = ref(false)
 const organizationFormError = ref('')
 const showEditAgentModal = ref(false)
 const showEditPropertyModal = ref(false)
+const agentError = ref('')
+const propertyError = ref('')
+const sponsorshipError = ref('')
+watch(showSponsorshipModal, (open) => { if (open) sponsorshipError.value = '' })
 const editingAgent = ref(null)
 const editingProperty = ref(null)
 const sponsorshipForm = ref({
@@ -1420,6 +1427,7 @@ const loadSponsorshipApplications = async () => {
 }
 
 const submitSponsorshipApplication = async () => {
+  sponsorshipError.value = ''
   try {
     await api.post('/sponsorships/applications', {
       sponsorshipId: sponsorshipForm.value.sponsorshipId,
@@ -1431,18 +1439,19 @@ const submitSponsorshipApplication = async () => {
     sponsorshipForm.value = { sponsorshipId: '', startDate: '', endDate: '', notes: '' }
     await loadSponsorshipApplications()
   } catch (err) {
-    alert(err.response?.data?.message || 'Failed to submit application')
+    sponsorshipError.value = err?.response?.data?.message || 'Failed to submit application'
   }
 }
 
 const cancelApplication = async (id) => {
   if (!confirm('Are you sure you want to cancel this application?')) return
   
+  error.value = ''
   try {
     await api.put(`/sponsorships/applications/${id}/cancel`)
     await loadSponsorshipApplications()
   } catch (err) {
-    alert(err.response?.data?.message || 'Failed to cancel application')
+    error.value = err?.response?.data?.message || 'Failed to cancel application'
   }
 }
 
@@ -1503,6 +1512,7 @@ const onUploadOrgDocument = async (ev, documentType, formKey) => {
     return
   }
   orgDocUploading.value[formKey] = true
+  organizationFormError.value = ''
   try {
     const formData = new FormData()
     formData.append('documentType', documentType)
@@ -1511,7 +1521,7 @@ const onUploadOrgDocument = async (ev, documentType, formKey) => {
     organization.value = data
     organizationForm.value[formKey] = data[formKey] ?? ''
   } catch (err) {
-    alert(err.response?.data?.message || 'Failed to upload document')
+    organizationFormError.value = err?.response?.data?.message || 'Failed to upload document'
   } finally {
     orgDocUploading.value[formKey] = false
     ev.target.value = ''
@@ -1570,12 +1580,14 @@ const editAgent = (agentData) => {
     notes: agentData.notes || '',
     status: agentData.status || 'ACTIVE'
   }
+  agentError.value = ''
   showEditAgentModal.value = true
 }
 
 const updateAgent = async () => {
   if (!editingAgent.value) return
   
+  agentError.value = ''
   try {
     await api.put(`/real-estate-agents/${editingAgent.value.id}`, agentForm.value)
     await loadAgents()
@@ -1583,7 +1595,7 @@ const updateAgent = async () => {
     editingAgent.value = null
     alert('Agent updated successfully')
   } catch (err) {
-    alert(err.response?.data?.message || 'Failed to update agent')
+    agentError.value = err?.response?.data?.message || 'Failed to update agent'
   }
 }
 
@@ -1618,14 +1630,16 @@ const editProperty = async (propertyData) => {
   if (fileInput.value) {
     fileInput.value.value = ''
   }
+  propertyError.value = ''
   showEditPropertyModal.value = true
 }
 
 const handleFileSelect = (event) => {
   const files = Array.from(event.target.files || [])
+  propertyError.value = ''
   files.forEach(file => {
     if (file.size > 10 * 1024 * 1024) {
-      alert(`File ${file.name} exceeds 10MB limit`)
+      propertyError.value = `File ${file.name} exceeds 10MB limit`
       return
     }
     
@@ -1649,6 +1663,7 @@ const removeSelectedFile = (index) => {
 const deletePropertyImage = async (propertyId, imageId) => {
   if (!confirm('Are you sure you want to delete this image?')) return
   
+  propertyError.value = ''
   try {
     const res = await api.delete(`/properties/${propertyId}/images/${imageId}`)
     const updated = res?.data
@@ -1662,17 +1677,18 @@ const deletePropertyImage = async (propertyId, imageId) => {
     }
     alert('Image deleted successfully')
   } catch (err) {
-    alert(err.response?.data?.message || 'Failed to delete image')
+    propertyError.value = err?.response?.data?.message || 'Failed to delete image'
   }
 }
 
 const updateProperty = async () => {
   if (!editingProperty.value) return
   
+  propertyError.value = ''
   try {
     const { validOffers: validEditOffers, validationError } = validateEditCreditOffers()
     if (validationError) {
-      alert(validationError)
+      propertyError.value = validationError
       return
     }
 
@@ -1700,7 +1716,7 @@ const updateProperty = async () => {
     
     // Validate that at least one price is provided
     if (!payload.priceETB && !payload.priceUSD) {
-      alert('Please provide at least one price (ETB or USD)')
+      propertyError.value = 'Please provide at least one price (ETB or USD)'
       return
     }
     
@@ -1722,7 +1738,9 @@ const updateProperty = async () => {
     }
 
     let failedOffersCount = 0
+    let failedOfferRows = []
     if (validEditOffers.length > 0) {
+      const submittedOfferRows = [...editNewCreditOffers.value]
       const offerResults = await Promise.allSettled(
         validEditOffers.map((offer) =>
           api.post(
@@ -1732,10 +1750,23 @@ const updateProperty = async () => {
           )
         )
       )
-      failedOffersCount = offerResults.filter((result) => result.status === 'rejected').length
+      failedOfferRows = submittedOfferRows.filter((_, index) => offerResults[index]?.status === 'rejected')
+      failedOffersCount = failedOfferRows.length
     }
     
     await loadProperties()
+    if (failedOffersCount > 0) {
+      // Partial failure: keep the dialog open so the message is seen. What was saved is
+      // dropped from the pending state so a retry only re-sends the offers that failed.
+      selectedFiles.value = []
+      if (fileInput.value) {
+        fileInput.value.value = ''
+      }
+      editNewCreditOffers.value = failedOfferRows
+      await loadPropertyFinancingOffers(editingProperty.value.id)
+      propertyError.value = `Property updated, but ${failedOffersCount} credit offer(s) failed to save.`
+      return
+    }
     showEditPropertyModal.value = false
     editingProperty.value = null
     editExistingCreditOffers.value = []
@@ -1744,13 +1775,9 @@ const updateProperty = async () => {
     if (fileInput.value) {
       fileInput.value.value = ''
     }
-    alert(
-      failedOffersCount > 0
-        ? `Property updated, but ${failedOffersCount} credit offer(s) failed to save.`
-        : 'Property updated successfully'
-    )
+    alert('Property updated successfully')
   } catch (err) {
-    alert(err.response?.data?.message || 'Failed to update property')
+    propertyError.value = err?.response?.data?.message || 'Failed to update property'
   }
 }
 

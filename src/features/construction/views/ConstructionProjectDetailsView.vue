@@ -231,7 +231,7 @@
         <div class="flex items-center justify-between mb-4">
           <h3 class="text-lg font-semibold text-gray-900">{{ $t('construction.materialUsage') }}</h3>
           <router-link
-            :to="`/construction/projects/${project.id}/usage`"
+            :to="`/construction/usage`"
             class="text-sm text-primary-600 hover:text-primary-700"
           >
             {{ $t('common.viewAll') }} →
@@ -344,6 +344,7 @@
               />
             </div>
 
+            <p v-if="phaseError" class="text-sm text-red-600" role="alert" data-testid="construction-phase-error">{{ phaseError }}</p>
             <div class="flex justify-end gap-3 pt-4">
               <button
                 type="button"
@@ -392,6 +393,7 @@
                 ></div>
               </div>
             </div>
+            <p v-if="completionError" class="text-sm text-red-600" role="alert" data-testid="construction-completion-error">{{ completionError }}</p>
             <div class="flex justify-end gap-3 pt-4">
               <button
                 type="button"
@@ -417,7 +419,7 @@
 
 <script setup>
 import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import api from '@/shared/api/client'
@@ -436,6 +438,10 @@ const project = ref(null)
 const phases = ref([])
 const showPhaseModal = ref(false)
 const showCompletionModal = ref(false)
+const phaseError = ref('')
+const completionError = ref('')
+watch(showPhaseModal, (open) => { if (open) phaseError.value = '' })
+watch(showCompletionModal, (open) => { if (open) completionError.value = '' })
 const editingPhase = ref(null)
 const selectedPhaseForCompletion = ref(null)
 const completionPercentage = ref(0)
@@ -467,7 +473,7 @@ const loadProject = async () => {
 
 const savePhase = async () => {
   submitting.value = true
-  error.value = ''
+  phaseError.value = ''
   try {
     if (editingPhase.value) {
       await api.put(`/construction-projects/${route.params.id}/phases/${editingPhase.value.id}`, phaseForm.value)
@@ -477,7 +483,7 @@ const savePhase = async () => {
     closePhaseModal()
     loadProject()
   } catch (err) {
-    error.value = err.response?.data?.message || t('construction.failedToSavePhase')
+    phaseError.value = err?.response?.data?.message || t('construction.failedToSavePhase')
   } finally {
     submitting.value = false
   }
@@ -505,6 +511,7 @@ const updatePhaseCompletion = (phase) => {
 
 const saveCompletion = async () => {
   submitting.value = true
+  completionError.value = ''
   try {
     await api.put(
       `/construction-projects/${route.params.id}/phases/${selectedPhaseForCompletion.value.id}/completion`,
@@ -514,7 +521,7 @@ const saveCompletion = async () => {
     showCompletionModal.value = false
     loadProject()
   } catch (err) {
-    error.value = err.response?.data?.message || t('construction.failedToUpdateCompletion')
+    completionError.value = err?.response?.data?.message || t('construction.failedToUpdateCompletion')
   } finally {
     submitting.value = false
   }

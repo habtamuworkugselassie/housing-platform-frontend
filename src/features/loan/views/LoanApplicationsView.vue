@@ -204,6 +204,7 @@
                 />
               </div>
 
+              <p v-if="applicationError" class="text-sm text-red-600" role="alert" data-testid="loan-application-create-error">{{ applicationError }}</p>
               <div class="flex justify-end gap-3 pt-4">
                 <button
                   type="button"
@@ -230,7 +231,7 @@
 
 <script setup>
 import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import api from '@/shared/api/client'
 import { formatPrice as formatCurrencyPrice } from '@/shared/utils'
@@ -245,6 +246,8 @@ const banks = ref([])
 const creditProducts = ref([])
 const creditProductsLoading = ref(false)
 const showCreateModal = ref(false)
+const applicationError = ref('')
+watch(showCreateModal, (open) => { if (open) applicationError.value = '' })
 
 const applicationForm = ref({
   bankId: '',
@@ -286,12 +289,13 @@ const loadCreditProducts = async () => {
   }
 
   creditProductsLoading.value = true
+  applicationError.value = ''
   try {
     const response = await api.get(`/banks/${applicationForm.value.bankId}/credit-products?status=ACTIVE`)
     creditProducts.value = response.data
   } catch (err) {
     console.error('Failed to load credit products:', err)
-    alert('Failed to load credit products')
+    applicationError.value = err?.response?.data?.message || 'Failed to load credit products'
   } finally {
     creditProductsLoading.value = false
   }
@@ -299,6 +303,7 @@ const loadCreditProducts = async () => {
 
 const submitApplication = async () => {
   submitting.value = true
+  applicationError.value = ''
   try {
     const payload = {
       bankId: applicationForm.value.bankId,
@@ -314,7 +319,7 @@ const submitApplication = async () => {
     closeModal()
     loadApplications()
   } catch (err) {
-    alert(err.response?.data?.message || 'Failed to submit loan application')
+    applicationError.value = err?.response?.data?.message || 'Failed to submit loan application'
   } finally {
     submitting.value = false
   }

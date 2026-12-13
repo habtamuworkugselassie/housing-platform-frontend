@@ -274,6 +274,7 @@
               />
             </div>
 
+            <p v-if="createError" class="text-sm text-red-600" role="alert" data-testid="construction-project-create-error">{{ createError }}</p>
             <div class="flex justify-end gap-3 pt-4">
               <button
                 type="button"
@@ -299,7 +300,7 @@
 
 <script setup>
 import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import api from '@/shared/api/client'
@@ -318,6 +319,8 @@ const currentPage = ref(0)
 const pageSize = ref(20)
 const totalPages = ref(1)
 const showCreateModal = ref(false)
+const createError = ref('')
+watch(showCreateModal, (open) => { if (open) createError.value = '' })
 
 const filters = ref({
   status: '',
@@ -363,14 +366,14 @@ const loadProjects = async () => {
 
 const createProject = async () => {
   submitting.value = true
-  error.value = ''
+  createError.value = ''
   try {
     await api.post('/construction-projects', projectForm.value)
     showCreateModal.value = false
     resetForm()
     loadProjects()
   } catch (err) {
-    error.value = err.response?.data?.message || t('construction.failedToCreateProject')
+    createError.value = err?.response?.data?.message || t('construction.failedToCreateProject')
   } finally {
     submitting.value = false
   }

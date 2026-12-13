@@ -410,6 +410,7 @@
                 />
               </div>
 
+              <p v-if="offerError" class="text-sm text-red-600" role="alert" data-testid="financing-offer-save-error">{{ offerError }}</p>
               <div class="flex justify-end gap-3 pt-4">
                 <button
                   type="button"
@@ -435,7 +436,7 @@
 
 <script setup>
 import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import api from '@/shared/api/client'
@@ -450,6 +451,8 @@ const offers = ref([])
 const creditProducts = ref([])
 const showCreateModal = ref(false)
 const editingOffer = ref(null)
+const offerError = ref('')
+watch(() => showCreateModal.value || !!editingOffer.value, (open) => { if (open) offerError.value = '' })
 
 const linkType = ref('none')
 const offerForm = ref({
@@ -523,13 +526,14 @@ const loadCreditProducts = async () => {
 }
 
 const saveOffer = async () => {
+  offerError.value = ''
   // Validate selection if linking to property/building
   if (linkType.value === 'property' && selectedProperties.value.length === 0) {
-    alert(t('banking.pleaseSelectAtLeastOneProperty'))
+    offerError.value = t('banking.pleaseSelectAtLeastOneProperty')
     return
   }
   if (linkType.value === 'building' && selectedBuildings.value.length === 0) {
-    alert(t('banking.pleaseSelectAtLeastOneBuilding'))
+    offerError.value = t('banking.pleaseSelectAtLeastOneBuilding')
     return
   }
   
@@ -593,7 +597,7 @@ const saveOffer = async () => {
     closeModal()
     loadOffers()
   } catch (err) {
-    alert(err.response?.data?.message || t('banking.failedToSaveFinancingOffer'))
+    offerError.value = err?.response?.data?.message || t('banking.failedToSaveFinancingOffer')
   }
 }
 
@@ -641,11 +645,12 @@ const deleteOffer = async (offerId) => {
     return
   }
 
+  error.value = ''
   try {
     await api.delete(`/banks/${bankId.value}/financing-offers/${offerId}`)
     loadOffers()
   } catch (err) {
-    alert(err.response?.data?.message || t('banking.failedToDeleteFinancingOffer'))
+    error.value = err?.response?.data?.message || t('banking.failedToDeleteFinancingOffer')
   }
 }
 

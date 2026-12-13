@@ -242,6 +242,7 @@
               </button>
             </div>
           </div>
+          <p v-if="viewError" class="border-b border-admin-line/10 px-6 py-3 text-sm text-red-500 sm:px-7" role="alert" data-testid="view-org-error">{{ viewError }}</p>
           <div class="max-h-[min(72vh,calc(100vh-10rem))] overflow-y-auto px-6 py-6 sm:px-7">
             <div v-if="viewingOrg" class="space-y-6">
               <div
@@ -1272,6 +1273,7 @@
             <div v-if="formError" class="rounded-lg border border-red-500/40 bg-red-500/20 p-3 text-sm text-admin-danger">
               {{ formError }}
             </div>
+            <p v-if="formDocError" class="text-sm text-red-500" role="alert" data-testid="org-form-doc-error">{{ formDocError }}</p>
             <div class="flex flex-wrap justify-end gap-2 sm:gap-3">
               <button
                 type="button"
@@ -1311,6 +1313,7 @@
                 :placeholder="$t('admin.enterRejectionReason')"
               />
             </div>
+            <p v-if="rejectError" class="mb-4 text-sm text-red-500" role="alert" data-testid="reject-org-error">{{ rejectError }}</p>
             <div class="flex justify-end space-x-3">
               <button
                 @click="showRejectDialog = false"
@@ -1347,6 +1350,7 @@
                 :placeholder="$t('admin.enterRejectionReason')"
               />
             </div>
+            <p v-if="suspendError" class="mb-4 text-sm text-red-500" role="alert" data-testid="suspend-org-error">{{ suspendError }}</p>
             <div class="flex justify-end space-x-3">
               <button
                 @click="showSuspendDialog = false"
@@ -1368,7 +1372,7 @@
       <!-- Reject Sponsorship Application Modal -->
       <div
         v-if="showRejectSponsorshipDialog"
-        class="fixed inset-0 bg-admin-nav/70 overflow-y-auto h-full w-full z-50 flex items-start justify-center pt-20 pb-8"
+        class="fixed inset-0 bg-admin-nav/70 overflow-y-auto h-full w-full z-[110] flex items-start justify-center pt-20 pb-8"
         @click.self="showRejectSponsorshipDialog = false"
       >
         <div class="relative mx-auto p-5 border border-admin-line/10 w-full max-w-md shadow-lg rounded-md bg-admin-surface text-admin-fg">
@@ -1382,6 +1386,7 @@
                 class="w-full border border-admin-line/20 bg-admin-field/5 text-admin-fg placeholder-admin-subtle rounded-md px-3 py-2 focus:ring-primary-400 focus:border-primary-400"
               />
             </div>
+            <p v-if="rejectSponsorshipError" class="mb-4 text-sm text-red-500" role="alert" data-testid="reject-sponsorship-error">{{ rejectSponsorshipError }}</p>
             <div class="flex justify-end space-x-3">
               <button
                 @click="showRejectSponsorshipDialog = false"
@@ -1515,6 +1520,7 @@
       :confirm-label="t('admin.sponsorshipVerifyUser')"
       :busy="provisionPrimaryUserBusy"
       :initial-names="provisionPrimaryUserNames"
+      :error="provisionError"
       @confirm="onProvisionPrimaryUserConfirm"
     />
   </AdminLayout>
@@ -1627,6 +1633,13 @@ const provisionPrimaryUserBusy = ref(false)
 
 const sortKey = ref('newest')
 const actionError = ref('')
+/** Errors of actions taken inside a modal, shown inside that modal. */
+const viewError = ref('')
+const formDocError = ref('')
+const rejectError = ref('')
+const suspendError = ref('')
+const rejectSponsorshipError = ref('')
+const provisionError = ref('')
 
 /** Counts per status tab, within the selected type, so the tabs always add up. */
 const statusCounts = computed(() => {
@@ -1793,13 +1806,17 @@ const approveOrg = async (id) => {
 const showRejectModal = (org) => {
   selectedOrg.value = org
   rejectReason.value = ''
+  rejectError.value = ''
   showRejectDialog.value = true
 }
 
 const rejectOrg = async () => {
-  if (!selectedOrg.value || !rejectReason.value.trim()) {
+  if (!selectedOrg.value) return
+  if (!rejectReason.value.trim()) {
+    rejectError.value = 'Please enter a reason for the rejection.'
     return
   }
+  rejectError.value = ''
   try {
     await rejectOrganization(selectedOrg.value.id, rejectReason.value)
     showRejectDialog.value = false
@@ -1808,7 +1825,11 @@ const rejectOrg = async () => {
     await loadOrgs()
   } catch (err) {
     console.error('Failed to reject organization:', err)
-    showActionError(err, 'admin.orgList.errors.reject')
+    if (showRejectDialog.value) {
+      rejectError.value = err?.response?.data?.message || t('admin.orgList.errors.reject')
+    } else {
+      showActionError(err, 'admin.orgList.errors.reject')
+    }
   }
 }
 
@@ -1855,6 +1876,7 @@ watch(viewingOrg, (o) => syncDocReviewDraftFromOrg(o), { deep: true })
 
 async function saveViewDocumentReview(which) {
   if (!viewingOrg.value?.id) return
+  viewError.value = ''
   documentReviewSaving.value = true
   try {
     const d = docReviewDraft.value
@@ -1886,6 +1908,7 @@ async function saveViewDocumentReview(which) {
     syncDocReviewDraftFromOrg(updated)
   } catch (e) {
     console.error('Failed to save document review:', e)
+    viewError.value = e?.response?.data?.message || 'Could not save the document review.'
   } finally {
     documentReviewSaving.value = false
   }
@@ -1893,6 +1916,7 @@ async function saveViewDocumentReview(which) {
 
 async function saveFormDocumentReview(which) {
   if (!editingOrgId.value) return
+  formDocError.value = ''
   documentReviewSaving.value = true
   try {
     const f = form.value
@@ -1934,6 +1958,7 @@ async function saveFormDocumentReview(which) {
     await loadOrgs()
   } catch (e) {
     console.error('Failed to save document review:', e)
+    formDocError.value = e?.response?.data?.message || 'Could not save the document review.'
   } finally {
     documentReviewSaving.value = false
   }
@@ -1971,6 +1996,7 @@ const sampleSaving = ref(false)
 /** Sample data is a public badge, not a status: toggled on its own, outside the edit form. */
 async function toggleSample(org, sample) {
   sampleSaving.value = true
+  viewError.value = ''
   try {
     const updated = await adminApi.setOrganizationSample(org.id, sample)
     org.sample = updated?.sample ?? sample
@@ -1978,6 +2004,7 @@ async function toggleSample(org, sample) {
     if (i >= 0) organizations.value[i] = { ...organizations.value[i], sample: org.sample }
   } catch (e) {
     console.error('Failed to update sample flag', e)
+    viewError.value = e?.response?.data?.message || 'Could not update the sample data flag.'
   } finally {
     sampleSaving.value = false
   }
@@ -1985,6 +2012,7 @@ async function toggleSample(org, sample) {
 
 const viewOrg = async (org) => {
   viewingOrg.value = org
+  viewError.value = ''
   showViewDialog.value = true
   viewOrgPaneTab.value = 'overview'
   viewDocTab.value = 'business'
@@ -2018,6 +2046,7 @@ async function loadActiveSupplierSubcategories() {
 
 async function saveViewingSupplierSubcategories() {
   if (!viewingOrg.value?.id) return
+  viewError.value = ''
   supplierSubcatSaveBusy.value = true
   try {
     const updated = await adminApi.patchOrganizationSupplierSubcategories(viewingOrg.value.id, {
@@ -2027,6 +2056,7 @@ async function saveViewingSupplierSubcategories() {
     await loadOrgs()
   } catch (e) {
     console.error('Failed to save supplier subcategories:', e)
+    viewError.value = e?.response?.data?.message || 'Could not save the supplier subcategories.'
   } finally {
     supplierSubcatSaveBusy.value = false
   }
@@ -2140,6 +2170,7 @@ function canApproveSponsorshipApplication(app) {
 async function submitAssignSponsorship() {
   if (!viewingOrg.value?.id || !assignSponsorship.value.sponsorshipId || !assignSponsorship.value.startDate || !assignSponsorship.value.endDate) return
   assigningSponsorship.value = true
+  viewError.value = ''
   try {
     await assignOrganizationToSponsorship({
       organizationId: viewingOrg.value.id,
@@ -2158,12 +2189,14 @@ async function submitAssignSponsorship() {
     assignSponsorship.value = { sponsorshipId: '', startDate: '', endDate: '', autoApprove: true }
   } catch (e) {
     console.error('Assign sponsorship failed:', e)
+    viewError.value = e?.response?.data?.message || 'Could not assign the sponsorship.'
   } finally {
     assigningSponsorship.value = false
   }
 }
 
 async function approveSponsorshipApp(applicationId) {
+  viewError.value = ''
   try {
     await approveSponsorshipApplication(applicationId)
     if (viewingOrg.value?.id) {
@@ -2176,15 +2209,18 @@ async function approveSponsorshipApp(applicationId) {
     }
   } catch (e) {
     console.error('Approve sponsorship failed:', e)
+    viewError.value = e?.response?.data?.message || 'Could not approve the sponsorship application.'
   }
 }
 
 async function verifyOrgSponsorshipApp(applicationId) {
+  viewError.value = ''
   try {
     await verifyOrganizationForSponsorshipApplication(applicationId)
     if (viewingOrg.value?.id) await loadSponsorshipData(viewingOrg.value.id)
   } catch (e) {
     console.error('Verify organization failed:', e)
+    viewError.value = e?.response?.data?.message || 'Could not verify the organization.'
   }
 }
 
@@ -2211,6 +2247,7 @@ function defaultProvisionLastName(app) {
 async function verifyUserSponsorshipApp(app) {
   if (!app?.id) return
   if (app.verificationUser?.id) {
+    viewError.value = ''
     try {
       await verifyUserForSponsorshipApplication(app.id)
       if (viewingOrg.value?.id) await loadSponsorshipData(viewingOrg.value.id)
@@ -2221,6 +2258,7 @@ async function verifyUserSponsorshipApp(app) {
       }
     } catch (e) {
       console.error('Verify user failed:', e)
+      viewError.value = e?.response?.data?.message || 'Could not verify the user.'
     }
     return
   }
@@ -2230,12 +2268,14 @@ async function verifyUserSponsorshipApp(app) {
     firstName: defaultProvisionFirstName(app),
     lastName: defaultProvisionLastName(app)
   }
+  provisionError.value = ''
   showProvisionPrimaryUserModal.value = true
 }
 
 async function onProvisionPrimaryUserConfirm(payload) {
   if (!provisionPrimaryUserApp.value?.id) return
   provisionPrimaryUserBusy.value = true
+  provisionError.value = ''
   try {
     await verifyUserForSponsorshipApplication(provisionPrimaryUserApp.value.id, payload)
     showProvisionPrimaryUserModal.value = false
@@ -2250,6 +2290,7 @@ async function onProvisionPrimaryUserConfirm(payload) {
     }
   } catch (e) {
     console.error('Verify user failed:', e)
+    provisionError.value = e?.response?.data?.message || 'Could not create and verify the user.'
   } finally {
     provisionPrimaryUserBusy.value = false
   }
@@ -2258,11 +2299,13 @@ async function onProvisionPrimaryUserConfirm(payload) {
 function rejectSponsorshipApp(app) {
   selectedSponsorshipAppToReject.value = app
   rejectSponsorshipReason.value = ''
+  rejectSponsorshipError.value = ''
   showRejectSponsorshipDialog.value = true
 }
 
 async function confirmRejectSponsorship() {
   if (!selectedSponsorshipAppToReject.value?.id) return
+  rejectSponsorshipError.value = ''
   try {
     await rejectSponsorshipApplication(selectedSponsorshipAppToReject.value.id, rejectSponsorshipReason.value || 'Rejected by admin')
     showRejectSponsorshipDialog.value = false
@@ -2277,11 +2320,13 @@ async function confirmRejectSponsorship() {
     }
   } catch (e) {
     console.error('Reject sponsorship failed:', e)
+    rejectSponsorshipError.value = e?.response?.data?.message || 'Could not reject the sponsorship application.'
   }
 }
 
 async function cancelSponsorshipApp(app) {
   if (!app?.id) return
+  viewError.value = ''
   try {
     await cancelSponsorshipApplication(app.id)
     if (viewingOrg.value?.id) {
@@ -2294,12 +2339,13 @@ async function cancelSponsorshipApp(app) {
     }
   } catch (e) {
     console.error('Cancel sponsorship failed:', e)
-    window.alert(e?.response?.data?.message || e?.message || 'Could not cancel the sponsorship')
+    viewError.value = e?.response?.data?.message || e?.message || 'Could not cancel the sponsorship'
   }
 }
 
 async function cancelPendingSponsorshipApp(app) {
   if (!app?.id) return
+  viewError.value = ''
   try {
     await cancelSponsorshipApplication(app.id)
     if (viewingOrg.value?.id) {
@@ -2312,12 +2358,14 @@ async function cancelPendingSponsorshipApp(app) {
     }
   } catch (e) {
     console.error('Cancel pending sponsorship failed:', e)
+    viewError.value = e?.response?.data?.message || 'Could not cancel the pending sponsorship application.'
   }
 }
 
 function showSuspendModal(org) {
   selectedOrgForSuspend.value = org
   suspendReason.value = ''
+  suspendError.value = ''
   showViewDialog.value = false
   showSuspendDialog.value = true
 }
@@ -2325,6 +2373,7 @@ function showSuspendModal(org) {
 async function suspendOrg() {
   if (!selectedOrgForSuspend.value?.id) return
   const suspendedId = selectedOrgForSuspend.value.id
+  suspendError.value = ''
   try {
     await suspendOrganization(suspendedId, suspendReason.value || undefined)
     showSuspendDialog.value = false
@@ -2336,12 +2385,18 @@ async function suspendOrg() {
     }
   } catch (e) {
     console.error('Suspend organization failed:', e)
-    showActionError(e, 'admin.orgList.errors.suspend')
+    if (showSuspendDialog.value) {
+      suspendError.value = e?.response?.data?.message || t('admin.orgList.errors.suspend')
+    } else {
+      showActionError(e, 'admin.orgList.errors.suspend')
+    }
   }
 }
 
 async function reactivateOrg(org) {
   if (!org?.id) return
+  actionError.value = ''
+  viewError.value = ''
   try {
     await reactivateOrganization(org.id)
     if (viewingOrg.value?.id === org.id) {
@@ -2351,13 +2406,18 @@ async function reactivateOrg(org) {
     await loadOrgs()
   } catch (e) {
     console.error('Reactivate organization failed:', e)
-    showActionError(e, 'admin.orgList.errors.reactivate')
+    if (showViewDialog.value) {
+      viewError.value = e?.response?.data?.message || t('admin.orgList.errors.reactivate')
+    } else {
+      showActionError(e, 'admin.orgList.errors.reactivate')
+    }
   }
 }
 
 const onUploadLogo = async (ev, orgId) => {
   const files = ev.target?.files
   if (!files?.length || !orgId) return
+  viewError.value = ''
   try {
     await uploadOrganizationMedia(orgId, Array.from(files), 'LOGO')
     const full = await getOrganizationById(orgId)
@@ -2365,6 +2425,7 @@ const onUploadLogo = async (ev, orgId) => {
     await loadOrgs()
   } catch (e) {
     console.error('Upload logo failed:', e)
+    viewError.value = e?.response?.data?.message || 'Could not upload the logo.'
   }
   ev.target.value = ''
 }
@@ -2372,6 +2433,7 @@ const onUploadLogo = async (ev, orgId) => {
 const onUploadImages = async (ev, orgId) => {
   const files = ev.target?.files
   if (!files?.length || !orgId) return
+  viewError.value = ''
   try {
     await uploadOrganizationMedia(orgId, Array.from(files), 'IMAGE')
     const full = await getOrganizationById(orgId)
@@ -2379,6 +2441,7 @@ const onUploadImages = async (ev, orgId) => {
     await loadOrgs()
   } catch (e) {
     console.error('Upload images failed:', e)
+    viewError.value = e?.response?.data?.message || 'Could not upload the images.'
   }
   ev.target.value = ''
 }
@@ -2386,6 +2449,7 @@ const onUploadImages = async (ev, orgId) => {
 const onUploadVideo = async (ev, orgId) => {
   const files = ev.target?.files
   if (!files?.length || !orgId) return
+  viewError.value = ''
   try {
     await uploadOrganizationMedia(orgId, Array.from(files), 'VIDEO')
     const full = await getOrganizationById(orgId)
@@ -2393,12 +2457,14 @@ const onUploadVideo = async (ev, orgId) => {
     await loadOrgs()
   } catch (e) {
     console.error('Upload video failed:', e)
+    viewError.value = e?.response?.data?.message || 'Could not upload the video.'
   }
   ev.target.value = ''
 }
 
 const deleteMedia = async (orgId, attachmentId) => {
   if (!orgId || !attachmentId) return
+  viewError.value = ''
   try {
     const updated = await deleteOrganizationMedia(orgId, attachmentId)
     if (updated) {
@@ -2410,6 +2476,7 @@ const deleteMedia = async (orgId, attachmentId) => {
     await loadOrgs()
   } catch (e) {
     console.error('Delete media failed:', e)
+    viewError.value = e?.response?.data?.message || 'Could not delete the media file.'
   }
 }
 
@@ -2429,6 +2496,7 @@ const onUploadDocument = async (ev, orgId, documentType, formKey) => {
     return
   }
   docUploading.value[formKey] = true
+  formDocError.value = ''
   try {
     const updated = await uploadOrganizationDocument(orgId, documentType, file)
     if (updated && updated[formKey] != null) {
@@ -2440,6 +2508,7 @@ const onUploadDocument = async (ev, orgId, documentType, formKey) => {
     await loadOrgs()
   } catch (e) {
     console.error('Upload document failed:', e)
+    formDocError.value = e?.response?.data?.message || 'Could not upload the document.'
   } finally {
     docUploading.value[formKey] = false
     ev.target.value = ''
@@ -2539,6 +2608,7 @@ function resetForm() {
   }
   editingOrgId.value = null
   formError.value = ''
+  formDocError.value = ''
   orgFormTab.value = 'profile'
   formDocTab.value = 'business'
 }
@@ -2600,6 +2670,7 @@ async function openEditModal(org) {
     tinRegistrationReviewComment: full.tinRegistrationReviewComment ?? ''
   }
   formError.value = ''
+  formDocError.value = ''
   orgFormTab.value = 'profile'
   formDocTab.value = 'business'
   showViewDialog.value = false

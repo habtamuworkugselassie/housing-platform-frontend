@@ -185,6 +185,7 @@
               </li>
             </ul>
           </div>
+          <p v-if="drawerError" class="text-sm text-red-600" role="alert" data-testid="drawer-error">{{ drawerError }}</p>
           <div class="flex flex-wrap gap-2">
             <button type="button" class="rounded-lg bg-admin-nav px-3 py-2 text-xs font-semibold text-white disabled:opacity-50" :disabled="saving" data-testid="save-contact" @click="saveContact">{{ saving ? $t('admin.outreach.saving') : $t('admin.outreach.save') }}</button>
             <button type="button" class="rounded-lg border border-admin-line/20 px-3 py-2 text-xs font-semibold text-admin-muted" @click="loadPreview(1)">{{ $t('admin.outreach.previewFirst') }}</button>
@@ -220,6 +221,7 @@
               <label v-if="drawer.step === 0" class="inline-flex items-center gap-1"><input v-model="compose.scheduleFollowUp" type="checkbox" /> {{ $t('admin.outreach.optFollowUp') }}</label>
             </div>
             <p v-if="attachmentNames.length" class="mt-2 text-[11px] text-admin-subtle">{{ $t('admin.outreach.attachmentsLine', { list: attachmentNames.join(' · ') }) }}</p>
+            <p v-if="drawerError" class="mt-2 text-sm text-red-600" role="alert" data-testid="drawer-send-error">{{ drawerError }}</p>
             <div class="mt-3 flex flex-wrap items-center gap-2">
               <button type="button" class="rounded-lg bg-gold-400 px-3 py-2 text-xs font-semibold text-primary-950 hover:bg-gold-500 disabled:opacity-50" :disabled="sending || !stats?.mailConfigured" data-testid="send-now" @click="sendNow">
                 {{ sending ? $t('admin.outreach.sending') : $t('admin.outreach.sendNow', { to: preview.to }) }}
@@ -294,6 +296,8 @@ const importing = ref(false)
 const syncing = ref(false)
 
 const drawer = ref(null)
+/** Failures of anything done inside the contact drawer, shown in the drawer itself. */
+const drawerError = ref('')
 const edit = reactive({ contactName: '', locale: 'en', templateKey: '', owner: '', hook: '', notes: '', status: 'NEW' })
 const saving = ref(false)
 const preview = ref(null)
@@ -310,7 +314,10 @@ const testTo = ref('')
 const allSelected = computed(() => rows.value.length > 0 && rows.value.every((r) => selected.value.has(r.id)))
 
 function fail(e) {
-  error.value = e?.response?.data?.message || e?.message || t('admin.outreach.genericError')
+  const message = e?.response?.data?.message || e?.message || t('admin.outreach.genericError')
+  error.value = message
+  // The page banner sits behind the drawer, so repeat it where the action was taken.
+  if (drawer.value) drawerError.value = message
 }
 
 async function loadStats() {
@@ -431,6 +438,7 @@ async function sync() {
 
 async function openDrawer(row) {
   drawer.value = row
+  drawerError.value = ''
   preview.value = null
   history.value = []
   Object.assign(edit, {
@@ -460,6 +468,7 @@ async function uploadAttachment(event) {
   event.target.value = ''
   if (!file || !drawer.value) return
   uploading.value = true
+  drawerError.value = ''
   try {
     const added = await outreachApi.uploadAttachment(drawer.value.id, file)
     uploads.value = [...uploads.value, added]
@@ -475,6 +484,7 @@ async function uploadAttachment(event) {
 async function removeAttachment(u) {
   if (!drawer.value) return
   if (!window.confirm(t('admin.outreach.confirmRemoveUpload', { name: u.fileName }))) return
+  drawerError.value = ''
   try {
     await outreachApi.deleteAttachment(drawer.value.id, u.id)
     uploads.value = uploads.value.filter((x) => x.id !== u.id)
@@ -491,6 +501,7 @@ function formatSize(bytes) {
 async function saveContact() {
   if (!drawer.value) return
   saving.value = true
+  drawerError.value = ''
   try {
     const updated = await outreachApi.update(drawer.value.id, { ...edit })
     const i = rows.value.findIndex((r) => r.id === updated.id)
@@ -522,6 +533,7 @@ function scheduleRender() {
 
 async function refreshRender() {
   if (!drawer.value || !preview.value) return
+  drawerError.value = ''
   try {
     previewHtml.value = await outreachApi.render(drawer.value.id, { subject: compose.subject, body: compose.body, includePackages: compose.includePackages })
   } catch (e) {
@@ -531,6 +543,7 @@ async function refreshRender() {
 
 async function loadPreview(step) {
   if (!drawer.value) return
+  drawerError.value = ''
   try {
     preview.value = await outreachApi.preview(drawer.value.id, step)
     previewHtml.value = preview.value.html || ''
@@ -552,6 +565,7 @@ async function sendNow() {
   if (!drawer.value || !preview.value) return
   if (!window.confirm(t('admin.outreach.confirmSend', { to: preview.value.to }))) return
   sending.value = true
+  drawerError.value = ''
   try {
     const updated = await outreachApi.sendNow(drawer.value.id, { ...compose })
     const i = rows.value.findIndex((r) => r.id === updated.id)
@@ -569,6 +583,7 @@ async function sendNow() {
 
 async function sendTest() {
   if (!drawer.value || !preview.value) return
+  drawerError.value = ''
   try {
     await outreachApi.sendTest(drawer.value.id, testTo.value, preview.value.templateKey === 'FOLLOW_UP' ? 2 : 1)
     notice.value = t('admin.outreach.testSent', { to: testTo.value })

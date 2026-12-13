@@ -396,6 +396,7 @@
                 />
               </div>
 
+              <p v-if="buildingFormError" class="text-sm text-red-600" role="alert" data-testid="building-save-error">{{ buildingFormError }}</p>
               <div class="flex justify-end gap-3 pt-4">
                 <button
                   type="button"
@@ -422,7 +423,7 @@
 
 <script setup>
 import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import api from '@/shared/api/client'
 import { useAuthStore } from '@/features/auth'
@@ -440,6 +441,8 @@ const buildings = ref([])
 const organization = ref(null)
 const showCreateModal = ref(false)
 const showEditModal = ref(false)
+const buildingFormError = ref('')
+watch(() => showCreateModal.value || showEditModal.value, (open) => { if (open) buildingFormError.value = '' })
 const editingBuilding = ref(null)
 const filters = ref({
   city: '',
@@ -540,8 +543,9 @@ const clearFilters = () => {
 }
 
 const submitBuilding = async () => {
+  buildingFormError.value = ''
   if (!organization.value) {
-    alert('No organization found')
+    buildingFormError.value = 'No organization found'
     return
   }
 
@@ -555,7 +559,7 @@ const submitBuilding = async () => {
     closeModal()
     loadBuildings()
   } catch (err) {
-    alert(err.response?.data?.message || 'Failed to save building')
+    buildingFormError.value = err?.response?.data?.message || 'Failed to save building'
   } finally {
     submitting.value = false
   }
@@ -604,11 +608,12 @@ const getStatusColor = (status) => {
 const deleteBuilding = async (building) => {
   if (!organization.value) return
   if (confirm(`Are you sure you want to delete the building "${building.name}"?`)) {
+    error.value = ''
     try {
       await api.delete(`/buildings/${building.id}/companies/${organization.value.id}`)
       loadBuildings()
     } catch (err) {
-      alert(err.response?.data?.message || 'Failed to delete building')
+      error.value = err?.response?.data?.message || 'Failed to delete building'
     }
   }
 }
