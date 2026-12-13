@@ -1,0 +1,86 @@
+import { describe, expect, it } from 'vitest'
+import fs from 'node:fs'
+import path from 'node:path'
+
+/**
+ * The boundary between the public site and the portals, checked on every test run.
+ *
+ * A page of the public site shows a signed-in admin or company user what it shows a visitor.
+ * Buttons that manage a record (create, edit, review, "manage in admin") live in the admin portal
+ * and the workspace only. The public detail views are reused inside the portals, where such a
+ * button may appear, but then it must be guarded by `inPortal` (shared/composables/useInPortal).
+ *
+ * This reads the router, takes every page that is not a portal page, follows its components, and
+ * fails on a template line that shows something by role, or links into a portal, without that guard.
+ */
+const SRC = path.resolve(__dirname, '..')
+const read = (f) => fs.readFileSync(path.join(SRC, f), 'utf8')
+
+/** Deliberate exceptions, each with its reason. */
+const ALLOWED = {
+  // The one entrance from the public site to the account's portal, and the account menu.
+  'shared/components/NavBar.vue': 'entrance to the portal',
+  'shared/components/UserDropdown.vue': 'account menu',
+  // Broadcasting page: a public page whose role list depends on who is broadcasting.
+  'features/exhibition/views/GoLiveView.vue': 'broadcaster role list',
+  // Buyer checkout: tells a signed-in non-buyer why it cannot buy.
+  'features/purchase/views/PurchaseOrderCreateView.vue': 'buyer checkout',
+  // No longer reachable: /dashboard redirects into the portals.
+  'features/dashboard/views/DashboardView.vue': 'retired'
+}
+
+function publicPages() {
+  const router = read('router/index.js')
+  const pages = new Set()
+  for (const m of router.matchAll(/\{\s*path:\s*'([^']+)',(.*?)\n {2}\}/gs)) {
+    const [, p, body] = m
+    const meta = (body.match(/meta:\s*\{([^}]*)\}/) || [])[1] || ''
+    const component = (body.match(/import\('@\/([^']+)'\)/) || [])[1]
+    const portal = p === '/admin' || p.startsWith('/admin/') || (meta.includes('requiresAuth: true') && meta.includes('hideLayout: true'))
+    if (component && !portal) pages.add(component)
+  }
+  return pages
+}
+
+function components(file) {
+  const dir = path.dirname(file)
+  const out = []
+  for (const m of read(file).matchAll(/(?:from|import\()\s*'(@\/[^']+\.vue|\.{1,2}\/[^']+\.vue)'/g)) {
+    const t = m[1].startsWith('@/') ? m[1].slice(2) : path.normalize(path.join(dir, m[1]))
+    if (fs.existsSync(path.join(SRC, t))) out.push(t)
+  }
+  return out
+}
+
+/** Taking part (bid on a tender) is a visitor's action, like "order now": it may lead into the workspace. */
+const PARTICIPATION = /\/bids\//
+
+const BY_ROLE = /authStore\.isAdmin|authStore\.hasRole\(|auth\.isAdmin|auth\.hasRole\(/
+const INTO_PORTAL = /to="[^"]*['`(]\/(admin|seller\/|developer\/|workspace|submit-property|bids|construction\/|banking\/)/
+
+describe('public site / portal boundary', () => {
+  it('shows nothing by role, and links into no portal, on a public page', () => {
+    const seen = new Set()
+    const stack = [...publicPages()]
+    while (stack.length) {
+      const f = stack.pop()
+      if (seen.has(f)) continue
+      seen.add(f)
+      stack.push(...components(f))
+    }
+    const leaks = []
+    for (const f of [...seen].sort()) {
+      if (ALLOWED[f]) continue
+      const source = read(f)
+      const template = source.slice(0, source.lastIndexOf('</template>'))
+      template.split('\n').forEach((line, i) => {
+        const conditional = /v-(if|else-if|show)=/.test(line)
+        const leak = (conditional && BY_ROLE.test(line)) || (INTO_PORTAL.test(line) && !PARTICIPATION.test(line))
+        // A multi-line tag carries its v-if on a neighbouring line: look two lines either side.
+        const around = template.split('\n').slice(Math.max(0, i - 2), i + 3).join(' ')
+        if (leak && !/inPortal/.test(around)) leaks.push(`${f}:${i + 1}  ${line.trim().slice(0, 110)}`)
+      })
+    }
+    expect(leaks, `Portal-only UI on a public page:\n${leaks.join('\n')}`).toEqual([])
+  })
+})

@@ -405,7 +405,7 @@
             <div class="flex items-start justify-between gap-3">
               <h2 class="text-xl font-extrabold tracking-tight text-gray-900">Sponsorship applications</h2>
               <router-link
-                v-if="authStore.isAdmin"
+                v-if="inPortal && authStore.isAdmin"
                 to="/admin/sponsorships"
                 class="shrink-0 text-xs font-medium text-gray-900 hover:text-primary-600 hover:underline"
               >
