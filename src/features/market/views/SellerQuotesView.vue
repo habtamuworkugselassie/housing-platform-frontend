@@ -8,8 +8,8 @@
         <span class="material-icons !text-5xl text-gray-300" aria-hidden="true">request_quote</span>
         <p class="mt-3 font-semibold">{{ $t('quotes.inboxEmpty') }}</p>
       </div>
-      <div v-else class="grid gap-5 lg:grid-cols-5">
-        <ul class="space-y-2 lg:col-span-2" data-testid="inbox">
+      <div v-else>
+        <ul class="space-y-2" data-testid="inbox">
           <li v-for="q in rows" :key="q.id">
             <button type="button" class="w-full rounded-2xl border bg-white p-4 text-left" :class="q.id === selectedId ? 'border-primary-400' : 'border-gray-200 hover:border-primary-300'" @click="selectedId = q.id">
               <div class="flex items-center justify-between gap-2">
@@ -21,7 +21,9 @@
           </li>
         </ul>
 
-        <section v-if="selected" class="space-y-4 rounded-2xl border border-gray-200 bg-white p-5 lg:col-span-3" data-testid="request-detail">
+        <!-- A request opens in a pop-up: beside the inbox it fell below the whole list on a phone. -->
+        <PopUp v-if="selected" size="lg" :closeable="!busy" :close-label="$t('common.close')" testid="request-detail" @close="selectedId = null">
+          <div class="space-y-4">
           <div>
             <h2 class="text-xl font-extrabold tracking-tight">{{ selected.listing.title }}</h2>
             <dl class="mt-3 grid gap-2 text-sm sm:grid-cols-2">
@@ -56,7 +58,8 @@
               <button type="submit" class="btn btn-primary" :disabled="busy" data-testid="send-quote">{{ $t('quotes.send') }}</button>
             </div>
           </form>
-        </section>
+          </div>
+        </PopUp>
       </div>
     </div>
   </WorkspaceLayout>
@@ -68,6 +71,7 @@ import { useI18n } from 'vue-i18n'
 import { sellerOrderApi, money } from '../api/market.api'
 import WorkspaceNav from '@/features/workspace/components/WorkspaceNav.vue'
 import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
+import PopUp from '@/shared/components/PopUp.vue'
 
 const { t, locale } = useI18n()
 const rows = ref([])
@@ -121,7 +125,6 @@ async function decline() {
 onMounted(async () => {
   try {
     rows.value = await sellerOrderApi.quotes()
-    selectedId.value = rows.value[0]?.id || null
   } catch (e) {
     error.value = e?.response?.status === 403 ? e.response.data?.message || t('seller.notSeller') : e?.response?.data?.message || t('market.loadError')
   } finally {

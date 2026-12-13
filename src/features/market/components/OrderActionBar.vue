@@ -45,12 +45,15 @@
     <div v-if="has('requestReturn')" class="rounded-xl border border-gray-200 bg-white p-4" data-testid="return-request">
       <p class="font-semibold">{{ $t('sales.return.title') }}</p>
       <p class="mt-1 text-xs text-gray-600">{{ $t('sales.return.policy', { days: order.returnWindowDays, date: day(order.returnWindowEndsAt) }) }}</p>
-      <button v-if="!returning" type="button" class="mt-3 rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50" data-testid="return-open" @click="returning = true">{{ $t('sales.return.request') }}</button>
-      <form v-else class="mt-3 space-y-2" novalidate @submit.prevent="reason.trim() && act(() => orderApi.requestReturn(order.id, reason.trim()))">
+      <button type="button" class="mt-3 rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50" data-testid="return-open" @click="returning = true">{{ $t('sales.return.request') }}</button>
+      <PopUp v-if="returning" :title="$t('sales.return.request')" :closeable="!busy" :close-label="$t('common.close')" testid="return-popup" @close="returning = false">
+      <form class="space-y-2" novalidate @submit.prevent="reason.trim() && act(() => orderApi.requestReturn(order.id, reason.trim()))">
         <label for="return-reason" class="block text-xs font-medium text-gray-700">{{ $t('sales.return.reason') }}</label>
         <textarea id="return-reason" v-model="reason" rows="2" maxlength="2000" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" data-testid="return-reason" />
         <button type="submit" class="btn btn-primary btn-sm" :disabled="busy || !reason.trim()" data-testid="return-submit">{{ $t('sales.return.submit') }}</button>
+        <p v-if="error" class="text-xs text-red-600" role="alert">{{ error }}</p>
       </form>
+      </PopUp>
     </div>
 
     <!-- Seller: decide a return, then confirm the goods are back -->
@@ -72,13 +75,16 @@
 
     <!-- Seller: cancel an order the buyer already paid for; everything is refunded -->
     <div v-if="has('sellerCancel')" class="rounded-xl border border-red-200 bg-red-50 p-4" data-testid="seller-cancel">
-      <button v-if="!withdrawing" type="button" class="text-sm font-semibold text-red-700 hover:underline" data-testid="seller-cancel-open" @click="withdrawing = true">{{ $t('sales.withdraw.action') }}</button>
-      <form v-else class="space-y-2" novalidate @submit.prevent="reason.trim() && act(() => sellerOrderApi.reject(order.id, reason.trim()))">
+      <button type="button" class="text-sm font-semibold text-red-700 hover:underline" data-testid="seller-cancel-open" @click="withdrawing = true">{{ $t('sales.withdraw.action') }}</button>
+      <PopUp v-if="withdrawing" :title="$t('sales.withdraw.action')" :closeable="!busy" :close-label="$t('common.close')" testid="seller-cancel-popup" @close="withdrawing = false">
+      <form class="space-y-2" novalidate @submit.prevent="reason.trim() && act(() => sellerOrderApi.reject(order.id, reason.trim()))">
         <p class="text-xs text-red-900">{{ $t('sales.withdraw.help') }}</p>
         <label for="seller-cancel-reason" class="block text-xs font-medium text-gray-700">{{ $t('sales.withdraw.reason') }} <span class="text-red-600">*</span></label>
         <textarea id="seller-cancel-reason" v-model="reason" rows="2" maxlength="500" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" data-testid="seller-cancel-reason" />
         <button type="submit" class="btn btn-danger btn-sm" :disabled="busy || !reason.trim()" data-testid="seller-cancel-confirm">{{ $t('sales.withdraw.confirm') }}</button>
+        <p v-if="error" class="text-xs text-red-600" role="alert">{{ error }}</p>
       </form>
+      </PopUp>
     </div>
 
     <!-- Seller -->
@@ -111,6 +117,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { orderApi, sellerOrderApi, adminOrderApi, money } from '../api/market.api'
 import CancelOrderDialog from '@/shared/components/sales/CancelOrderDialog.vue'
+import PopUp from '@/shared/components/PopUp.vue'
 
 const props = defineProps({
   order: { type: Object, required: true },

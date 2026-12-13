@@ -1,10 +1,6 @@
 <template>
-  <AdminLayout>
-    <div class="max-w-2xl space-y-8">
-      <div>
-        <h1 class="text-2xl sm:text-3xl font-bold text-admin-fg">{{ $t('admin.displaySettings.title') }}</h1>
-        <p class="mt-2 text-sm text-admin-subtle">{{ $t('admin.displaySettings.subtitle') }}</p>
-      </div>
+    <div class="max-w-2xl space-y-6" data-testid="display-settings">
+      <p class="text-sm text-admin-subtle">{{ $t('admin.displaySettings.subtitle') }}</p>
 
       <div
         v-if="error"
@@ -256,14 +252,12 @@
         </div>
       </form>
     </div>
-  </AdminLayout>
 </template>
 
 <script setup>
 import { reactive, ref, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
-import AdminLayout from '../components/AdminLayout.vue'
-import { adminApi } from '../api/admin.api'
+import { adminApi } from '../../api/admin.api'
 import { mergeDisplaySettings } from '@/shared/composables/useDisplaySettings'
 import { coerceDisplayBool } from '@/shared/utils/displaySettingsBooleans'
 

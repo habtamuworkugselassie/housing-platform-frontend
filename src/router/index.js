@@ -575,7 +575,7 @@ const routes = [
   {
     path: '/admin/settings',
     name: 'AdminDisplaySettings',
-    component: () => import('@/features/admin/views/AdminDisplaySettingsView.vue'),
+    component: () => import('@/features/admin/views/AdminSettingsView.vue'),
     meta: { requiresAuth: true, requiresAdmin: true, noindex: true, hideLayout: true }
   },
   {

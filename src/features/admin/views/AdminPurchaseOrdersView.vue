@@ -6,11 +6,7 @@
         <p class="mt-2 text-sm text-admin-subtle">{{ $t('admin.purchaseOrders.subtitle') }}</p>
       </div>
 
-      <AdminFeeRatesCard />
-      <AdminDepositMinimumCard />
-      <AdminOnlineLimitsCard />
-      <AdminUsdRateCard />
-      <AdminBankAccountCard />
+      <p class="text-xs text-admin-subtle" data-testid="settings-link">{{ $t('admin.settings.movedSales') }} <router-link to="/admin/settings?tab=sales" class="font-semibold text-admin-nav hover:underline">{{ $t('admin.settings.open') }}</router-link></p>
 
       <!-- Overview chips: click a status to filter by it, click again to clear. -->
       <div v-if="stats" class="flex flex-wrap gap-2" data-testid="stats">
@@ -139,30 +135,27 @@
                       class="mr-3 rounded-md px-2 py-1 text-xs font-semibold transition-colors"
                       :class="expanded === o.id ? 'bg-admin-accent text-admin-accent-fg' : 'border border-admin-line/20 text-admin-fg hover:text-primary-400'"
                       :data-testid="`manage-${o.id}`"
-                      @click="expanded = expanded === o.id ? null : o.id"
+                      @click="expanded = o.id"
                     >
-                      {{ expanded === o.id ? $t('admin.purchaseOrders.hide') : $t('admin.purchaseOrders.manage') }}
+                      {{ $t('admin.purchaseOrders.manage') }}
                     </button>
                     <router-link :to="{ name: 'PurchaseOrderDetails', params: { id: o.id } }" class="text-admin-fg hover:text-primary-400 transition-colors">
                       {{ $t('admin.purchaseOrders.view') }}
                     </router-link>
                   </td>
                 </tr>
-                <!-- Admin acts on behalf of the listing's company: same controls the realtor has. -->
-                <tr v-if="expanded === o.id" :data-testid="`manage-panel-${o.id}`">
-                  <td colspan="9" class="bg-admin-raised px-4 py-4">
-                    <div class="mx-auto max-w-2xl rounded-xl bg-white p-4 text-gray-900 shadow-sm">
-                      <p class="mb-3 text-xs text-gray-500">
-                        {{ $t('admin.purchaseOrders.onBehalf', { company: o.property?.realEstateCompanyName || '—' }) }}
-                      </p>
-                      <SellerOrderActions :order="o" @updated="onManaged" />
-                    </div>
-                  </td>
-                </tr>
                 </template>
               </tbody>
             </table>
           </div>
+
+          <!-- Admin acts on behalf of the listing's company: same controls the realtor has, in a pop-up. -->
+          <PopUp v-if="managed" :title="`${$t('admin.purchaseOrders.manage')} · ${managed.orderNumber}`" :close-label="$t('common.close')" :testid="`manage-panel-${managed.id}`" @close="expanded = null">
+            <p class="mb-3 text-xs text-gray-500">
+              {{ $t('admin.purchaseOrders.onBehalf', { company: managed.property?.realEstateCompanyName || '—' }) }}
+            </p>
+            <SellerOrderActions :order="managed" @updated="onManaged" />
+          </PopUp>
           <div v-if="page" class="flex items-center justify-between border-t border-admin-line/10 px-4 py-3 text-sm text-admin-subtle">
             <span>{{ $t('admin.purchaseOrders.range', { from: rangeFrom, to: rangeTo, total: page.totalElements }) }}</span>
             <div class="flex gap-2">
@@ -180,11 +173,6 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AdminLayout from '../components/AdminLayout.vue'
-import AdminUsdRateCard from '../components/AdminUsdRateCard.vue'
-import AdminFeeRatesCard from '../components/AdminFeeRatesCard.vue'
-import AdminOnlineLimitsCard from '../components/AdminOnlineLimitsCard.vue'
-import AdminDepositMinimumCard from '../components/AdminDepositMinimumCard.vue'
-import AdminBankAccountCard from '../components/AdminBankAccountCard.vue'
 import { formatPrice } from '@/shared/utils'
 import type { PaginatedResponse } from '@/shared/types'
 import { purchaseApi } from '@/features/purchase/api/purchase.api'
@@ -197,6 +185,7 @@ import type {
 } from '@/features/purchase/api/purchase.types'
 import PurchaseOrderStatusBadge from '@/features/purchase/components/PurchaseOrderStatusBadge.vue'
 import SellerOrderActions from '@/features/purchase/components/SellerOrderActions.vue'
+import PopUp from '@/shared/components/PopUp.vue'
 
 const PAGE_SIZE = 25
 const STATUSES: PurchaseOrderStatus[] = [
@@ -229,6 +218,7 @@ function canManage(o: PurchaseOrderResponse) {
 }
 
 const orders = computed(() => page.value?.content ?? [])
+const managed = computed(() => orders.value.find((o) => o.id === expanded.value) ?? null)
 const statusesWithOrders = computed(() => STATUSES.filter((s) => (stats.value?.byStatus[s] ?? 0) > 0))
 const rangeFrom = computed(() => (page.value && page.value.totalElements ? page.value.number * page.value.size + 1 : 0))
 const rangeTo = computed(() => (page.value ? page.value.number * page.value.size + page.value.content.length : 0))

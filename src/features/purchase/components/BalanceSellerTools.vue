@@ -20,7 +20,8 @@
     </div>
 
     <!-- Record money received outside the platform -->
-    <div v-if="panel === 'record'" class="space-y-2 rounded-xl border border-gray-200 p-3" data-testid="record-form">
+    <PopUp v-if="panel === 'record'" :title="$t('purchase.balance.seller.record')" :closeable="!busy" :close-label="$t('common.close')" testid="record-popup" @close="panel = null">
+    <div class="space-y-2" data-testid="record-form">
       <p class="text-xs text-gray-600">{{ $t('purchase.balance.seller.recordHelp') }}</p>
       <select v-if="balance.fees" v-model="record.purpose" class="rounded-lg border border-gray-300 px-2 py-1.5 text-sm" data-testid="record-purpose">
         <option value="BALANCE">{{ $t('purchase.fees.purpose.BALANCE') }}</option>
@@ -32,10 +33,13 @@
         <input v-model="record.paidOn" type="date" class="rounded-lg border border-gray-300 px-2 py-1.5 text-sm" />
       </div>
       <button type="button" class="rounded-lg bg-primary-600 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-60" :disabled="busy || !(record.amount > 0) || !record.reference.trim()" data-testid="record-submit" @click="saveRecord">{{ $t('purchase.balance.seller.recordSave') }}</button>
+      <p v-if="error" class="text-xs text-red-600" role="alert">{{ error }}</p>
     </div>
+    </PopUp>
 
     <!-- Schedule editor -->
-    <div v-if="panel === 'schedule'" class="space-y-2 rounded-xl border border-gray-200 p-3" data-testid="schedule-form">
+    <PopUp v-if="panel === 'schedule'" size="lg" :title="$t('purchase.balance.seller.editSchedule')" :closeable="!busy" :close-label="$t('common.close')" testid="schedule-popup" @close="panel = null">
+    <div class="space-y-2" data-testid="schedule-form">
       <p class="text-xs text-gray-600">{{ $t('purchase.balance.seller.scheduleHelp', { total: money(balance.balanceDue) }) }}</p>
       <div v-for="(line, i) in lines" :key="i" class="grid grid-cols-[1fr_7rem_8.5rem_auto] items-center gap-2">
         <input v-model="line.label" type="text" maxlength="100" :placeholder="$t('purchase.balance.seller.label', { n: i + 1 })" class="rounded-lg border border-gray-300 px-2 py-1.5 text-sm" />
@@ -48,9 +52,11 @@
         <span class="text-xs" :class="scheduleMatches ? 'text-green-700' : 'text-red-600'" data-testid="schedule-total">{{ $t('purchase.balance.seller.scheduleTotal', { total: money(scheduleTotal), due: money(balance.balanceDue) }) }}</span>
       </div>
       <button type="button" class="rounded-lg bg-primary-600 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-60" :disabled="busy || !scheduleMatches" data-testid="schedule-save" @click="saveSchedule">{{ $t('common.save') }}</button>
+      <p v-if="error" class="text-xs text-red-600" role="alert">{{ error }}</p>
     </div>
+    </PopUp>
 
-    <p v-if="error" class="text-xs text-red-600" role="alert">{{ error }}</p>
+    <p v-if="error && !panel" class="text-xs text-red-600" role="alert">{{ error }}</p>
   </div>
 </template>
 
@@ -60,6 +66,7 @@ import { useI18n } from 'vue-i18n'
 import { formatPrice } from '@/shared/utils'
 import { openProtectedFile } from '@/shared/api/protectedFile'
 import { useAuthStore } from '@/features/auth'
+import PopUp from '@/shared/components/PopUp.vue'
 import { purchaseApi } from '../api/purchase.api'
 import type { PurchaseBalanceResponse } from '../api/purchase.types'
 

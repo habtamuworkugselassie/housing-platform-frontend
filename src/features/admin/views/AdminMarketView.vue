@@ -129,9 +129,12 @@
 
       <!-- Categories -->
       <section v-show="activeTab === 'categories'" class="space-y-4">
-        <div class="rounded-xl border border-admin-line/10 bg-admin-surface p-4">
-          <h2 class="text-sm font-bold text-admin-fg">{{ editing ? $t('admin.market.editCategory') : $t('admin.market.newCategory') }}</h2>
-          <div class="mt-3 grid gap-3 sm:grid-cols-3">
+        <div class="flex justify-end">
+          <button type="button" class="rounded-lg bg-admin-nav px-3 py-2 text-xs font-semibold text-white" data-testid="cat-new" @click="newCategory">{{ $t('admin.market.newCategory') }}</button>
+        </div>
+        <!-- Adding and editing a category happen in a pop-up, not in a form above a long list. -->
+        <PopUp v-if="catOpen" tone="admin" size="lg" :title="editing ? $t('admin.market.editCategory') : $t('admin.market.newCategory')" :close-label="$t('common.close')" testid="cat-popup" @close="resetCat">
+          <div class="grid gap-3 sm:grid-cols-3">
             <select v-model="catForm.parentId" class="rounded-lg border border-admin-line/20 bg-admin-sunken/40 px-3 py-2 text-sm text-admin-fg">
               <option value="">{{ $t('admin.market.topLevel') }}</option>
               <option v-for="g in cats" :key="g.id" :value="g.id">{{ g.nameEn }}</option>
@@ -153,9 +156,10 @@
           </label>
           <div class="mt-3 flex gap-2">
             <button type="button" class="rounded-lg bg-admin-nav px-3 py-2 text-xs font-semibold text-white" data-testid="cat-save" @click="saveCategory">{{ $t('admin.outreach.save') }}</button>
-            <button v-if="editing" type="button" class="rounded-lg border border-admin-line/20 px-3 py-2 text-xs font-semibold text-admin-muted" @click="resetCat">{{ $t('common.cancel') }}</button>
+            <button type="button" class="rounded-lg border border-admin-line/20 px-3 py-2 text-xs font-semibold text-admin-muted" @click="resetCat">{{ $t('common.cancel') }}</button>
           </div>
-        </div>
+          <p v-if="error" class="mt-3 text-sm text-red-500" role="alert">{{ error }}</p>
+        </PopUp>
 
         <div v-for="g in cats" :key="g.id" class="rounded-xl border border-admin-line/10 bg-admin-surface">
           <div class="flex items-center justify-between px-4 py-3">
@@ -179,6 +183,7 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AdminLayout from '../components/AdminLayout.vue'
+import PopUp from '@/shared/components/PopUp.vue'
 import AdminDataTable from '../components/AdminDataTable.vue'
 import { mediaUrl } from '@/shared/api/client'
 import { adminMarketApi, adminOrderApi, adminSampleApi, priceLabel, money } from '@/features/market/api/market.api'
@@ -196,6 +201,7 @@ const error = ref('')
 const notice = ref('')
 const cats = ref([])
 const editing = ref(null)
+const catOpen = ref(false)
 const orderStatuses = ['PLACED', 'ACCEPTED', 'PAID', 'DISPATCHED', 'DELIVERED', 'COMPLETED', 'REJECTED', 'CANCELLED']
 const orderStatus = ref('')
 const orderQ = ref('')
@@ -422,6 +428,7 @@ async function loadCategories() {
 }
 function resetCat() {
   editing.value = null
+  catOpen.value = false
   Object.assign(catForm, { parentId: '', nameEn: '', nameAm: '', kind: 'PRODUCT', baseUnit: '', allowedOrgTypesText: 'SUPPLIER', tenderable: false, active: true, attributesJson: '[]' })
 }
 function editCategory(c) {
@@ -437,7 +444,12 @@ function editCategory(c) {
     active: c.active,
     attributesJson: JSON.stringify(c.attributes || [], null, 2)
   })
-  window.scrollTo({ top: 0, behavior: 'smooth' })
+  catOpen.value = true
+}
+function newCategory() {
+  resetCat()
+  error.value = ''
+  catOpen.value = true
 }
 async function saveCategory() {
   error.value = ''

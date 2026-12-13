@@ -672,6 +672,37 @@
     "administrator": "Administrator",
     "portalSubtitle": "Access the admin portal to manage users, organizations, properties, and more.",
     "version": {"frontend": "Website", "backend": "Server"},
+    "settings": {
+      "title": "Settings",
+      "subtitle": "Every setting of the admin portal in one place, grouped by the part of the platform it governs.",
+      "open": "Open settings",
+      "movedSales": "Fees, deposit, online payment limits, exchange rate and bank account are now under Settings, Property sales.",
+      "movedTerms": "The cancellation terms are now under Settings, Property sales.",
+      "movedPrices": "Booth prices by type are now under Settings, Expo.",
+      "sections": {
+        "pricing": "Pricing",
+        "payments": "Payments",
+        "cancellation": "Cancellation and refunds"
+      },
+      "groups": {
+        "display": {
+          "name": "Website display",
+          "help": "What the public site shows and how fast its carousels and banners rotate."
+        },
+        "sales": {
+          "name": "Property sales",
+          "help": "Fees and rates added to a price, how buyers pay, and what a buyer gets back on cancelling."
+        },
+        "expo": {
+          "name": "Expo",
+          "help": "Booth prices on the floor plan."
+        },
+        "outreach": {
+          "name": "Outreach",
+          "help": "How many outreach emails go out, during which hours, and when a follow-up is sent."
+        }
+      }
+    },
     "seed": {
       "purge": {
         "loading": "Checking what is linked to “{name}”…",

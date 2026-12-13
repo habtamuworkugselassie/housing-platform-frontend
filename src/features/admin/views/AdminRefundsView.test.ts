@@ -55,21 +55,11 @@ describe('AdminRefundsView', () => {
     expect(salesAdminApi.resolveDispute).toHaveBeenCalledWith(DISPUTE, 'Half refunded by agreement', 4000)
   })
 
-  it('lets only a super admin change the cancellation terms', async () => {
-    vi.mocked(salesAdminApi.setTerms).mockResolvedValue({ buyerRefundPercent: 70, coolingOffDays: 5 })
+  it('points to the central Settings page for the cancellation terms', async () => {
     const w = mountView()
     await flushPromises()
-    await w.find('[data-testid="terms-percent"]').setValue(70)
-    await w.find('[data-testid="terms-days"]').setValue(5)
-    await w.find('[data-testid="terms-save"]').trigger('click')
-    await flushPromises()
-    expect(salesAdminApi.setTerms).toHaveBeenCalledWith({ buyerRefundPercent: 70, coolingOffDays: 5 })
-
-    auth.hasRole = (r: string) => r === 'ADMIN'
-    const plain = mountView()
-    await flushPromises()
-    expect(plain.find('[data-testid="terms-save"]').exists()).toBe(false)
-    expect(plain.find('[data-testid="terms-percent"]').attributes('disabled')).toBeDefined()
-    expect(plain.text()).toContain('sales.admin.terms.superOnly')
+    expect(w.find('[data-testid="terms-link"]').exists()).toBe(true)
+    expect(w.find('[data-testid="terms-save"]').exists()).toBe(false)
+    expect(salesAdminApi.terms).not.toHaveBeenCalled()
   })
 })
