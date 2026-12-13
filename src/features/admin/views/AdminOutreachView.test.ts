@@ -91,7 +91,7 @@ describe('AdminOutreachView', () => {
     expect(w.find('[data-testid="contact-c1"]').text()).toContain('admin.outreach.status.SENT')
   })
 
-  it('switches scheduled sending off from the header and saves caps', async () => {
+  it('switches scheduled sending off from the header and links to the settings', async () => {
     vi.mocked(outreachApi.updateSettings).mockImplementation(async (body) => ({
       ...(await vi.mocked(outreachApi.stats).getMockImplementation()!()), enabled: body.enabled ?? false, dailyCap: body.dailyCap ?? 30
     }))
@@ -103,13 +103,9 @@ describe('AdminOutreachView', () => {
     expect(outreachApi.updateSettings).toHaveBeenCalledWith({ enabled: false })
     expect(w.find('[data-testid="scheduler-state"]').text()).toBe('admin.outreach.sendingOff')
 
-    await w.find('[data-testid="settings-toggle"]').trigger('click')
-    const daily = w.find('[data-testid="settings-form"] input')
-    await daily.setValue('12')
-    await w.find('[data-testid="settings-form"]').trigger('submit')
-    await flushPromises()
-    expect(outreachApi.updateSettings).toHaveBeenLastCalledWith(expect.objectContaining({ dailyCap: 12, hourlyCap: 8, sendWindowStart: 9, sendWindowEnd: 17, followUpAfterDays: 5 }))
-    expect(w.find('[data-testid="outreach-stats"]').text()).toContain('/ 12')
+    // Caps and sending hours are edited on the central Settings page.
+    expect(w.find('[data-testid="settings-link"]').exists()).toBe(true)
+    expect(w.find('[data-testid="settings-form"]').exists()).toBe(false)
   })
 
   it('queues every new contact in one click after confirming', async () => {

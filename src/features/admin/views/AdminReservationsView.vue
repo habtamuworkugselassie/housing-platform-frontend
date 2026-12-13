@@ -57,18 +57,7 @@
             <div class="rounded-lg bg-gray-100 p-2"><p class="text-lg font-bold text-gray-700">{{ pipeline.booths.SOLD || 0 }}</p>{{ $t('booth.status.SOLD') }}</div>
             <div class="rounded-lg bg-admin-sunken/40 p-2"><p class="text-lg font-bold text-admin-fg">{{ pipeline.booths.BLOCKED || 0 }}</p>{{ $t('booth.status.BLOCKED') }}</div>
           </div>
-          <form class="rounded-lg border border-admin-line/10 p-3" data-testid="price-form" @submit.prevent="savePrices">
-            <p class="text-xs font-semibold uppercase tracking-wide text-admin-subtle">{{ $t('admin.reservations.pricesByType') }}</p>
-            <div class="mt-2 grid grid-cols-3 gap-2">
-              <label v-for="ty in ['STANDARD', 'CORNER', 'PREMIUM']" :key="ty" class="block text-[11px] text-admin-subtle">{{ $t(`booth.type.${ty}`) }}
-                <input v-model.number="priceForm[ty]" type="number" min="0" step="1000" class="mt-1 w-full rounded-lg border border-admin-line/20 px-2 py-1.5 text-sm text-admin-fg" :data-testid="`price-${ty}`" />
-              </label>
-            </div>
-            <div class="mt-2 flex items-center gap-2">
-              <button type="submit" :disabled="busyId === 'prices'" class="rounded-lg bg-admin-nav px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50" data-testid="price-save">{{ $t('admin.reservations.pricesApply') }}</button>
-              <span class="text-[11px] text-admin-subtle">{{ $t('admin.reservations.pricesHint') }}</span>
-            </div>
-          </form>
+          <p class="text-xs text-admin-subtle" data-testid="prices-link">{{ $t('admin.settings.movedPrices') }} <router-link to="/admin/settings?tab=expo" class="font-semibold text-admin-nav hover:underline">{{ $t('admin.settings.open') }}</router-link></p>
           <!-- Booths are picked on the plan; editing what is picked happens in a pop-up. -->
           <div v-if="adminSel.length" class="rounded-lg border border-admin-line/10 p-3" data-testid="booth-selection">
             <p class="text-sm font-bold text-admin-fg">{{ adminSel.length > 1 ? $t('admin.reservations.bulkTitle', { n: adminSel.length }) : adminSel[0] }}</p>
@@ -480,31 +469,6 @@ async function openMap() {
   await loadBooths()
 }
 /** Prices by booth type, prefilled from the lowest price currently set per type. */
-const priceForm = ref({ STANDARD: null, CORNER: null, PREMIUM: null })
-watch(booths, (list) => {
-  for (const ty of ['STANDARD', 'CORNER', 'PREMIUM']) {
-    const prices = list.filter((b) => b.boothType === ty && b.priceEtb != null).map((b) => Number(b.priceEtb))
-    priceForm.value[ty] = prices.length ? Math.min(...prices) : null
-  }
-}, { immediate: true })
-async function savePrices() {
-  const body = {}
-  for (const ty of ['STANDARD', 'CORNER', 'PREMIUM']) {
-    const v = priceForm.value[ty]
-    if (v !== null && v !== '' && !Number.isNaN(Number(v))) body[ty] = Number(v)
-  }
-  if (!Object.keys(body).length) return
-  busyId.value = 'prices'
-  try {
-    const changed = await reservationApi.setBoothPrices(body)
-    notice.value = t('admin.reservations.pricesSaved', { n: Object.values(changed).reduce((a, b) => a + b, 0) })
-    await loadBooths()
-  } catch (e) {
-    fail(e)
-  } finally {
-    busyId.value = ''
-  }
-}
 /** Admin selection on the plan: one booth opens the editor, several open the bulk editor. */
 const adminSel = ref([])
 const boothEditorOpen = ref(false)

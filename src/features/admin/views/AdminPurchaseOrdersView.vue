@@ -6,11 +6,7 @@
         <p class="mt-2 text-sm text-admin-subtle">{{ $t('admin.purchaseOrders.subtitle') }}</p>
       </div>
 
-      <AdminFeeRatesCard />
-      <AdminDepositMinimumCard />
-      <AdminOnlineLimitsCard />
-      <AdminUsdRateCard />
-      <AdminBankAccountCard />
+      <p class="text-xs text-admin-subtle" data-testid="settings-link">{{ $t('admin.settings.movedSales') }} <router-link to="/admin/settings?tab=sales" class="font-semibold text-admin-nav hover:underline">{{ $t('admin.settings.open') }}</router-link></p>
 
       <!-- Overview chips: click a status to filter by it, click again to clear. -->
       <div v-if="stats" class="flex flex-wrap gap-2" data-testid="stats">
@@ -177,11 +173,6 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AdminLayout from '../components/AdminLayout.vue'
-import AdminUsdRateCard from '../components/AdminUsdRateCard.vue'
-import AdminFeeRatesCard from '../components/AdminFeeRatesCard.vue'
-import AdminOnlineLimitsCard from '../components/AdminOnlineLimitsCard.vue'
-import AdminDepositMinimumCard from '../components/AdminDepositMinimumCard.vue'
-import AdminBankAccountCard from '../components/AdminBankAccountCard.vue'
 import { formatPrice } from '@/shared/utils'
 import type { PaginatedResponse } from '@/shared/types'
 import { purchaseApi } from '@/features/purchase/api/purchase.api'
