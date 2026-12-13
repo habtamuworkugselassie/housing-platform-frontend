@@ -6,6 +6,7 @@
 
 <script setup>
 import { computed, defineAsyncComponent } from 'vue'
+import { provideInPortal } from '@/shared/composables/useInPortal'
 import { useRoute } from 'vue-router'
 import WorkspaceLayout from '../components/WorkspaceLayout.vue'
 
@@ -14,6 +15,9 @@ import WorkspaceLayout from '../components/WorkspaceLayout.vue'
  * under the portal chrome, instead of jumping out to the public site. The route's meta.frame
  * names the view; the public route keeps serving visitors.
  */
+
+// Views shown here are in a portal: they may offer the buttons that manage a record.
+provideInPortal()
 const FRAMES = {
   property: { active: 'propertiesHome', view: defineAsyncComponent(() => import('@/features/property/views/PropertyDetailsView.vue')) },
   listing: { active: 'listings', view: defineAsyncComponent(() => import('@/features/market/views/MarketListingDetailView.vue')) },

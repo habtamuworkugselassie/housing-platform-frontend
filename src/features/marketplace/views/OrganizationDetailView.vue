@@ -665,6 +665,7 @@
 import SampleBadge from '@/shared/components/SampleBadge.vue'
 import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { useInPortal } from '@/shared/composables/useInPortal'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/features/auth'
 import api, { mediaUrl } from '@/shared/api/client'
@@ -696,6 +697,7 @@ import {
 } from '@/shared/utils/sponsorshipTier'
 
 const route = useRoute()
+const inPortal = useInPortal()
 const router = useRouter()
 const { t } = useI18n()
 const authStore = useAuthStore()
@@ -1001,7 +1003,9 @@ async function loadSponsorshipApplications(orgId) {
   showSponsorshipApplicationsSection.value = false
   sponsorshipApplications.value = []
 
-  if (!orgId || !authStore.isAuthenticated) {
+  // The company's sponsorship applications are management information: shown in the admin
+  // portal and the workspace only, never on the public page.
+  if (!orgId || !authStore.isAuthenticated || !inPortal) {
     return
   }
 

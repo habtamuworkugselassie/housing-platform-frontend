@@ -188,13 +188,6 @@
                 {{ $t('nav.admin') }}
               </router-link>
               <router-link
-                v-if="authStore.isAdmin"
-                to="/sponsorships"
-                class="px-3 py-2 text-sm font-medium text-gray-300 hover:text-primary-400"
-              >
-                {{ $t('nav.sponsorships') }}
-              </router-link>
-              <router-link
                 v-if="!authStore.isAdmin"
                 :to="accountHome(authStore)"
                 class="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-gray-300 hover:text-primary-400"
@@ -466,7 +459,6 @@ const accountItems = computed(() => {
     { key: 'workspace', to: '/workspace', icon: 'dashboard', label: t('nav.dashboard'), show: !authStore.isAdmin && hasCompany },
     { key: 'go-live', to: '/go-live', icon: 'sensors', label: t('nav.goLive'), show: authStore.isAdmin },
     { key: 'admin', to: '/admin', icon: 'admin_panel_settings', label: t('nav.adminPortal'), show: authStore.isAdmin },
-    { key: 'sponsorships', to: '/admin/sponsorships', icon: 'handshake', label: t('nav.sponsorships'), show: authStore.isAdmin },
     { key: 'dashboard', to: accountHome(authStore), icon: 'dashboard', label: t('nav.dashboard'), show: !authStore.isAdmin && !hasCompany },
     { key: 'profile', to: '/profile', icon: 'person', label: t('common.profile') || 'Profile', show: true }
   ].filter((e) => e.show)
