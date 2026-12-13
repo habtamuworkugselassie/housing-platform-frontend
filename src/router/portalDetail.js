@@ -28,10 +28,16 @@ const FRAME_OF = {
   RegisterCompany: 'registerCompany',
   RegisterAgent: 'registerAgent',
   ProductOrderCreate: 'productOrder',
-  PurchaseOrderCreate: 'purchaseOrder'
+  PurchaseOrderCreate: 'purchaseOrder',
+  // Browsing what is on offer (to buy, to bid on) from inside the workspace.
+  Properties: 'browseProperties',
+  MarketHub: 'browseMarket',
+  MarketProducts: 'browseProducts',
+  MarketServices: 'browseServices',
+  TenderBoard: 'browseTenders'
 }
 /** Forms with no record behind them: opened as they are, with nothing in the address to check. */
-const NO_PARAMS = new Set(['reserve', 'registerVisitor', 'submitProperty', 'registerCompany', 'registerAgent', 'productOrder'])
+const NO_PARAMS = new Set(['reserve', 'registerVisitor', 'submitProperty', 'registerCompany', 'registerAgent', 'productOrder', 'browseProperties', 'browseMarket', 'browseProducts', 'browseServices', 'browseTenders'])
 /** Frames that create something: when one finishes, the page behind is shown afresh. */
 export const FORM_FRAMES = new Set(['reserve', 'registerVisitor', 'submitProperty', 'registerCompany', 'registerAgent', 'productOrder', 'purchaseOrder'])
 const PUBLIC_NAME_OF = Object.fromEntries(Object.entries(FRAME_OF).map(([name, frame]) => [frame, name]))
@@ -65,6 +71,11 @@ export function openPortalDetail(detail) {
 }
 
 /** One step back inside the pop-up; closes it when there is nothing to go back to. */
+/** The view on top changed its own address (a filter, a tab): same step, new address. */
+export function replacePortalDetail(detail) {
+  portalDetail.stack.splice(-1, 1, detail)
+}
+
 export function backPortalDetail() {
   portalDetail.stack.pop()
 }

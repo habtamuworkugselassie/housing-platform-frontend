@@ -65,7 +65,7 @@ describe('detailFor', () => {
     expect(detailFor(property, page('/admin'), user)).toBeNull()
     expect(detailFor({ name: 'AdminListingView', params: { slug: 's1' }, meta: { frame: 'listing' } }, START, admin)).toBeNull()
     // Pages that are not a detail page go through.
-    expect(detailFor({ name: 'Properties', params: {}, meta: {} }, page('/admin'), admin)).toBeNull()
+    expect(detailFor({ name: 'Home', params: {}, meta: {} }, page('/admin'), admin)).toBeNull()
   })
 })
 

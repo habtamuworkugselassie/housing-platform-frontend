@@ -5,7 +5,7 @@
       ← {{ $t('common.back') }}
     </button>
     <div class="portal-detail overflow-hidden rounded-xl bg-white text-gray-900" @click="onLinkClick">
-      <component :is="view" :key="route.fullPath" embedded :modal="isForm || undefined" />
+      <component :is="view" :key="route.path" embedded :modal="isForm || undefined" />
     </div>
   </PopUp>
 </template>
@@ -14,7 +14,7 @@
 import { computed, defineAsyncComponent, provide, reactive, watch } from 'vue'
 import { routeLocationKey, routerKey, useRouter } from 'vue-router'
 import PopUp from './PopUp.vue'
-import { backPortalDetail, closePortalDetail, detailFor, finishPortalForm, FORM_FRAMES, portalDetail } from '@/router/portalDetail'
+import { backPortalDetail, closePortalDetail, detailFor, finishPortalForm, FORM_FRAMES, portalDetail, replacePortalDetail } from '@/router/portalDetail'
 import { portalOf } from '@/router/portalLinks'
 import { useAuthStore } from '@/features/auth'
 
@@ -31,7 +31,12 @@ const VIEWS = {
   registerCompany: defineAsyncComponent(() => import('@/features/identity/views/RegisterCompanyView.vue')),
   registerAgent: defineAsyncComponent(() => import('@/features/identity/views/RegisterAgentView.vue')),
   productOrder: defineAsyncComponent(() => import('@/features/market/views/ProductOrderCreateView.vue')),
-  purchaseOrder: defineAsyncComponent(() => import('@/features/purchase/views/PurchaseOrderCreateView.vue'))
+  purchaseOrder: defineAsyncComponent(() => import('@/features/purchase/views/PurchaseOrderCreateView.vue')),
+  browseProperties: defineAsyncComponent(() => import('@/features/property/views/PropertiesView.vue')),
+  browseMarket: defineAsyncComponent(() => import('@/features/market/views/MarketHubView.vue')),
+  browseProducts: defineAsyncComponent(() => import('@/features/market/views/MarketBrowseView.vue')),
+  browseServices: defineAsyncComponent(() => import('@/features/market/views/MarketBrowseView.vue')),
+  browseTenders: defineAsyncComponent(() => import('@/features/market/views/TenderBoardView.vue'))
 }
 
 const router = useRouter()
@@ -82,8 +87,15 @@ inPopUp.go = (n) => (n < 0 ? backPortalDetail() : router.go(n))
 //  - a page of the public site (a form that says "back to the listings" when it is done): the
 //    pop-up closes instead, and the portal page behind is shown with what was just saved.
 function follow(to, how) {
-  const target = router.resolve(to)
-  if (detailFor(target, router.currentRoute.value, auth) || portalOf(target)) return router[how](to)
+  // "Change my query" (a filter on a list) means the view's own address, not the page behind.
+  const own = to && typeof to === 'object' && !('path' in to) && !('name' in to)
+  const target = router.resolve(own ? { name: route.name, params: route.params, ...to } : to)
+  const detail = detailFor(target, router.currentRoute.value, auth)
+  if (detail && (how === 'replace' || own)) {
+    replacePortalDetail(detail)
+    return Promise.resolve()
+  }
+  if (detail || portalOf(target)) return router[how](target.fullPath)
   finishPortalForm()
   return Promise.resolve()
 }

@@ -206,7 +206,7 @@ const routes = [
     name: 'AdminMarketOrder',
     component: () => import('@/features/market/views/ProductOrderDetailView.vue'),
     props: { admin: true },
-    meta: { requiresAuth: true, requiresAdmin: true, noindex: true }
+    meta: { requiresAuth: true, requiresAdmin: true, noindex: true, hideLayout: true }
   },
   {
     path: '/organizations/:id',
@@ -625,7 +625,7 @@ const routes = [
     path: '/loan-applications/:id',
     name: 'LoanApplicationDetails',
     component: () => import('@/features/loan/views/LoanApplicationDetailsView.vue'),
-    meta: { requiresAuth: true, noindex: true }
+    meta: { requiresAuth: true, noindex: true, hideLayout: true }
   },
   {
     path: '/banking/loan-applications',
@@ -637,7 +637,7 @@ const routes = [
     path: '/buildings',
     name: 'Buildings',
     component: () => import('@/features/property/views/BuildingsView.vue'),
-    meta: { hideLayout: true }
+    meta: { requiresAuth: true, noindex: true, hideLayout: true }
   },
   {
     path: '/buildings/:id',
@@ -922,8 +922,10 @@ router.beforeEach(async (to, from, next) => {
 
   if (to.meta.requiresAuth && !authStore.isAuthenticated) {
     next({ name: 'Login', query: { redirect: to.fullPath } })
-  } else if (to.meta.buyerHome && authStore.isAuthenticated && accountHome(authStore) === '/workspace') {
-    next({ path: '/workspace' })
+  } else if (to.meta.buyerHome && authStore.isAuthenticated) {
+    // The old dashboard was a signed-in page on the public site's layout. "Dashboard" is the
+    // account's portal now: the admin portal for an admin, the workspace for everyone else.
+    next({ path: accountHome(authStore) })
   } else if (to.meta.requiresRealtor && !authStore.hasRole('REALTOR')) {
     next(to.meta.realtorElse ? { path: to.meta.realtorElse } : { name: 'Dashboard' })
   } else if (to.meta.requiresAdmin && !authStore.isAdmin) {

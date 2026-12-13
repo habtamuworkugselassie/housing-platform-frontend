@@ -22,14 +22,15 @@
         <router-view :key="portalDetail.refresh" />
       </PublicLayout>
       <router-view v-else :key="portalDetail.refresh" />
+      <!-- Details and forms opened from inside the admin portal or the workspace (see
+           router/portalDetail.js). Inside app-canvas, so they look as they do as pages. -->
+      <PortalDetailPopUp />
     </div>
     <Footer v-if="!route.meta?.hideLayout" />
     <PublicSupportChat v-if="!route.meta?.hideLayout" />
     <!-- Rendered on every route, including the ones that hide the rest of the layout:
          analytics would otherwise load there without ever having asked. -->
     <CookieConsentBanner />
-    <!-- Details opened from inside the admin portal or the workspace; see router/portalDetail.js. -->
-    <PortalDetailPopUp />
   </div>
 </template>
 

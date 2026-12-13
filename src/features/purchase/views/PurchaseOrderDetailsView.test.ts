@@ -52,6 +52,7 @@ function mountView() {
       plugins: [i18n],
       stubs: {
         WorkspaceLayout: Layout,
+        AdminLayout: Layout,
         RouterLink: { props: ['to'], template: '<a :data-to="typeof to === \'string\' ? to : JSON.stringify(to)"><slot /></a>' },
         BalanceCard: true,
         PropertyDocumentsList: true,

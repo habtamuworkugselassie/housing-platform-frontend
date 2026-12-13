@@ -11,9 +11,9 @@ describe('accountHome', () => {
     expect(accountHome(account(['REALTOR'], 'o1'))).toBe('/workspace')
     expect(accountHome(account(['BUYER', 'SUPPLIER'], 'o1'))).toBe('/workspace')
   })
-  it('keeps admins and accounts still setting up a company on the dashboard', () => {
-    expect(accountHome(account([], null, true))).toBe('/dashboard')
-    expect(accountHome(account(['REALTOR']))).toBe('/dashboard')
-    expect(accountHome(account(['BANKER']))).toBe('/dashboard')
+  it('takes an admin to the admin portal, and an account still setting up a company to its workspace', () => {
+    expect(accountHome(account([], null, true))).toBe('/admin')
+    expect(accountHome(account(['REALTOR']))).toBe('/workspace')
+    expect(accountHome(account(['BANKER']))).toBe('/workspace')
   })
 })
