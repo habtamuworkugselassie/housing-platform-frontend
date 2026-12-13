@@ -5,7 +5,7 @@
       ← {{ $t('common.back') }}
     </button>
     <div class="portal-detail overflow-hidden rounded-xl bg-white text-gray-900" @click="onLinkClick">
-      <component :is="view" :key="route.fullPath" embedded />
+      <component :is="view" :key="route.fullPath" embedded :modal="isForm || undefined" />
     </div>
   </PopUp>
 </template>
@@ -14,7 +14,9 @@
 import { computed, defineAsyncComponent, provide, reactive, watch } from 'vue'
 import { routeLocationKey, routerKey, useRouter } from 'vue-router'
 import PopUp from './PopUp.vue'
-import { backPortalDetail, closePortalDetail, portalDetail } from '@/router/portalDetail'
+import { backPortalDetail, closePortalDetail, detailFor, finishPortalForm, FORM_FRAMES, portalDetail } from '@/router/portalDetail'
+import { portalOf } from '@/router/portalLinks'
+import { useAuthStore } from '@/features/auth'
 
 const VIEWS = {
   property: defineAsyncComponent(() => import('@/features/property/views/PropertyDetailsView.vue')),
@@ -24,12 +26,20 @@ const VIEWS = {
   organization: defineAsyncComponent(() => import('@/features/marketplace/views/OrganizationDetailView.vue')),
   reserve: defineAsyncComponent(() => import('@/features/reservation/views/ReservePackageView.vue')),
   reservationStatus: defineAsyncComponent(() => import('@/features/reservation/views/ReservationStatusView.vue')),
-  registerVisitor: defineAsyncComponent(() => import('@/features/visitor/views/VisitorRegisterView.vue'))
+  registerVisitor: defineAsyncComponent(() => import('@/features/visitor/views/VisitorRegisterView.vue')),
+  submitProperty: defineAsyncComponent(() => import('@/features/property/views/SubmitPropertyView.vue')),
+  registerCompany: defineAsyncComponent(() => import('@/features/identity/views/RegisterCompanyView.vue')),
+  registerAgent: defineAsyncComponent(() => import('@/features/identity/views/RegisterAgentView.vue')),
+  productOrder: defineAsyncComponent(() => import('@/features/market/views/ProductOrderCreateView.vue')),
+  purchaseOrder: defineAsyncComponent(() => import('@/features/purchase/views/PurchaseOrderCreateView.vue'))
 }
 
 const router = useRouter()
+const auth = useAuthStore()
 const current = computed(() => portalDetail.stack[portalDetail.stack.length - 1] || null)
 const view = computed(() => (current.value ? VIEWS[current.value.frame] : null))
+/** Forms drop the portal chrome they wear as a page (prop `modal`, as FormModalHost passes it). */
+const isForm = computed(() => !!current.value && FORM_FRAMES.has(current.value.frame))
 
 /**
  * The detail views read what to show from the route (route.params.id, route.path for share
@@ -66,15 +76,19 @@ watch(
 const inPopUp = Object.create(router)
 inPopUp.back = () => backPortalDetail()
 inPopUp.go = (n) => (n < 0 ? backPortalDetail() : router.go(n))
-// A form that sends the person "home" when it is done has finished: the pop-up closes and the
-// portal page behind is where they are. Anything else goes through the router as usual, which
-// opens another detail in this pop-up or, for a portal page, navigates to it.
-const isHome = (to) => {
-  const path = router.resolve(to).path.replace(/^\/am(?=\/|$)/, '') || '/'
-  return path === '/'
+// Where a view inside the pop-up sends the person next:
+//  - another detail or form: the router's guard opens it in this pop-up;
+//  - a page of the portal (the order just placed, the dashboard): the portal goes there;
+//  - a page of the public site (a form that says "back to the listings" when it is done): the
+//    pop-up closes instead, and the portal page behind is shown with what was just saved.
+function follow(to, how) {
+  const target = router.resolve(to)
+  if (detailFor(target, router.currentRoute.value, auth) || portalOf(target)) return router[how](to)
+  finishPortalForm()
+  return Promise.resolve()
 }
-inPopUp.push = (to) => (isHome(to) ? Promise.resolve(closePortalDetail()) : router.push(to))
-inPopUp.replace = (to) => (isHome(to) ? Promise.resolve(closePortalDetail()) : router.replace(to))
+inPopUp.push = (to) => follow(to, 'push')
+inPopUp.replace = (to) => follow(to, 'replace')
 
 /**
  * Plain links inside the views (<a href="/reserve/EBC-1">) would reload the browser onto the public

@@ -19,9 +19,9 @@
           <ExhibitionTopSection />
           <LandingHero />
         </template>
-        <router-view />
+        <router-view :key="portalDetail.refresh" />
       </PublicLayout>
-      <router-view v-else />
+      <router-view v-else :key="portalDetail.refresh" />
     </div>
     <Footer v-if="!route.meta?.hideLayout" />
     <PublicSupportChat v-if="!route.meta?.hideLayout" />
@@ -39,6 +39,7 @@ import { useRoute } from 'vue-router'
 import { stripLocale } from '@/i18n/localeRoutes'
 import { NavBar, PublicLayout, Footer, LandingHero, SplashScreen, PublicSupportChat, CookieConsentBanner, SeasonalGreetingBanner } from '@/shared/components'
 import PortalDetailPopUp from '@/shared/components/PortalDetailPopUp.vue'
+import { portalDetail } from '@/router/portalDetail'
 import ExhibitionTopSection from '@/features/exhibition/components/ExhibitionTopSection.vue'
 import { useDisplaySettings } from '@/shared/composables/useDisplaySettings'
 

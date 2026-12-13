@@ -22,14 +22,22 @@ const FRAME_OF = {
   // register a visitor.
   ReservePackage: 'reserve',
   ReservationStatus: 'reservationStatus',
-  RegisterVisitor: 'registerVisitor'
+  RegisterVisitor: 'registerVisitor',
+  // Create forms that used to be pages of their own.
+  SubmitProperty: 'submitProperty',
+  RegisterCompany: 'registerCompany',
+  RegisterAgent: 'registerAgent',
+  ProductOrderCreate: 'productOrder',
+  PurchaseOrderCreate: 'purchaseOrder'
 }
 /** Forms with no record behind them: opened as they are, with nothing in the address to check. */
-const NO_PARAMS = new Set(['reserve', 'registerVisitor'])
+const NO_PARAMS = new Set(['reserve', 'registerVisitor', 'submitProperty', 'registerCompany', 'registerAgent', 'productOrder'])
+/** Frames that create something: when one finishes, the page behind is shown afresh. */
+export const FORM_FRAMES = new Set(['reserve', 'registerVisitor', 'submitProperty', 'registerCompany', 'registerAgent', 'productOrder', 'purchaseOrder'])
 const PUBLIC_NAME_OF = Object.fromEntries(Object.entries(FRAME_OF).map(([name, frame]) => [frame, name]))
 
 /** What is open: a stack, so a property opened from an organization goes back to it. */
-export const portalDetail = reactive({ stack: [] })
+export const portalDetail = reactive({ stack: [], refresh: 0 })
 
 /**
  * The pop-up a navigation should become, or null to let the navigation through.
@@ -40,12 +48,13 @@ export function detailFor(to, from, auth) {
   const portal = portalOf(from)
   if (!portal) return null
   if (portal === 'admin' && !auth.isAdmin) return null
+  // A form the person's role may not open is left to the router, which sends them where it always did.
+  if (to.meta?.requiresRealtor && !auth.hasRole?.('REALTOR')) return null
   // Either the public page, or its older in-portal twin (/workspace/properties/:id, /admin/view/...).
   // The public route keeps its own name, so an Amharic link stays Amharic in the pop-up.
   const name = to.meta?.frame ? PUBLIC_NAME_OF[to.meta.frame] : to.name
   const frame = to.meta?.frame || FRAME_OF[to.meta?.baseName || to.name]
   if (!name || !PUBLIC_NAME_OF[frame]) return null
-  if (!frame) return null
   const params = { ...(to.params || {}) }
   if (!NO_PARAMS.has(frame) && !Object.values(params).some(Boolean)) return null
   return { frame, name, params, query: { ...(to.query || {}) }, portal }
@@ -62,4 +71,11 @@ export function backPortalDetail() {
 
 export function closePortalDetail() {
   portalDetail.stack.splice(0)
+}
+
+/** A form in the pop-up has finished: close it and show the page behind with what was just saved. */
+export function finishPortalForm() {
+  const wasForm = portalDetail.stack.some((d) => FORM_FRAMES.has(d.frame))
+  closePortalDetail()
+  if (wasForm) portalDetail.refresh++
 }

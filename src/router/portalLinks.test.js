@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { portalOf } from './portalLinks'
-import { backPortalDetail, closePortalDetail, detailFor, openPortalDetail, portalDetail } from './portalDetail'
+import { backPortalDetail, closePortalDetail, detailFor, finishPortalForm, openPortalDetail, portalDetail } from './portalDetail'
 
 const page = (path, meta = {}) => ({ path, meta, matched: [{}] })
 const START = { path: '/', meta: {}, matched: [] }
@@ -34,6 +34,28 @@ describe('detailFor', () => {
     expect(detailFor({ name: 'ReservationStatus', params: { reference: 'EBC-1' }, query: { email: 'a@b.c' }, meta: {} }, workspace, user)).toMatchObject({ frame: 'reservationStatus', query: { email: 'a@b.c' } })
     // From the public site the form is still a page.
     expect(detailFor({ name: 'ReservePackage', params: {}, meta: {} }, page('/'), admin)).toBeNull()
+  })
+
+  it('opens the create forms that used to be pages of their own', () => {
+    const realtor = { ...user, hasRole: (r) => r === 'REALTOR' }
+    expect(detailFor({ name: 'SubmitProperty', params: {}, query: { buildingId: 'b1' }, meta: { requiresRealtor: true } }, workspace, realtor)).toMatchObject({ frame: 'submitProperty', query: { buildingId: 'b1' } })
+    expect(detailFor({ name: 'RegisterCompany', params: {}, meta: {} }, workspace, user)).toMatchObject({ frame: 'registerCompany' })
+    expect(detailFor({ name: 'ProductOrderCreate', params: {}, query: { listing: 'cement' }, meta: {} }, workspace, user)).toMatchObject({ frame: 'productOrder' })
+    expect(detailFor({ name: 'PurchaseOrderCreate', params: { id: 'p1' }, meta: {} }, workspace, user)).toMatchObject({ frame: 'purchaseOrder' })
+    // Someone whose role may not open the form is left to the router.
+    expect(detailFor({ name: 'SubmitProperty', params: {}, meta: { requiresRealtor: true } }, workspace, { ...user, hasRole: () => false })).toBeNull()
+  })
+
+  it('shows the page behind afresh when a form finishes, not when a detail is closed', () => {
+    closePortalDetail()
+    const before = portalDetail.refresh
+    openPortalDetail({ frame: 'property' })
+    finishPortalForm()
+    expect(portalDetail.refresh).toBe(before)
+    openPortalDetail({ frame: 'submitProperty' })
+    finishPortalForm()
+    expect(portalDetail.refresh).toBe(before + 1)
+    expect(portalDetail.stack).toEqual([])
   })
 
   it('leaves the public site and direct links alone', () => {

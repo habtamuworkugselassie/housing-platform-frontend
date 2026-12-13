@@ -1,5 +1,5 @@
 <template>
-  <WorkspaceLayout active="propertiesHome">
+  <component :is="modal ? 'div' : WorkspaceLayout" v-bind="modal ? {} : { active: 'propertiesHome' }">
     <div class="text-gray-900">
       <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div class="w-full rounded-3xl border border-gray-200 bg-white p-8 shadow-[0_24px_60px_-30px_rgba(46,16,101,0.35)] sm:p-10">
@@ -77,7 +77,7 @@
         </div>
       </div>
     </div>
-  </WorkspaceLayout>
+  </component>
 </template>
 
 <script setup>
@@ -86,6 +86,8 @@ import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import api from '@/shared/api/client'
 
+/** modal: shown in the portal pop-up, without the portal's own menu around it. */
+defineProps({ modal: Boolean, embedded: Boolean })
 const router = useRouter()
 
 const form = ref({
