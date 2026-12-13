@@ -17,6 +17,13 @@
         </router-link>
       </div>
 
+      <!-- Signed in, but not as a buyer -->
+      <div v-else-if="authStore.isAuthenticated && !authStore.hasRole('BUYER')" class="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-center">
+        <p class="font-semibold text-amber-900">{{ $t('purchase.account.notABuyer') }}</p>
+        <p class="mt-1 text-sm text-amber-800">{{ $t('purchase.account.notABuyerHelp') }}</p>
+        <router-link :to="`/properties/${propertyId}`" class="mt-4 inline-block font-medium text-primary-700 hover:underline">{{ $t('purchase.backToProperty') }}</router-link>
+      </div>
+
       <!-- One open order per buyer and property: send them to the one they have -->
       <div v-else-if="form.preview?.existingOrder" class="rounded-2xl border border-primary-200 bg-primary-50 p-6 text-center" data-testid="existing-order">
         <p class="font-semibold text-gray-900">{{ $t('purchase.existingOrder.title', { number: form.preview.existingOrder.orderNumber }) }}</p>
@@ -36,13 +43,7 @@
               <PurchaseWizardSteps :steps="form.steps" :current="form.step" :completed="form.stepValid" @select="form.goTo" />
             </div>
 
-            <template v-if="form.step === 'account'">
-              <!-- Signed in with an account that cannot buy (a company, a bank, an admin): not a dead
-                   end. The same step lets them create a buyer account or sign in with one. -->
-              <p v-if="notABuyer" class="mb-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900" data-testid="not-a-buyer">{{ $t('purchase.account.notABuyerContinue') }}</p>
-              <PurchaseAccountStep @authenticated="onAuthenticated" />
-            </template>
-
+            <PurchaseAccountStep v-if="form.step === 'account'" @authenticated="onAuthenticated" />
 
             <form v-else novalidate @submit.prevent="onPrimary">
               <PurchaseContactStep v-if="form.step === 'contact'" :attempted="attempted.contact" />
@@ -188,9 +189,8 @@ async function load() {
       propertyError.value = 'purchase.errors.notPurchasable'
       return
     }
-    // Visitors get an account step first, and so does anyone signed in with an account that cannot
-    // buy; the preview itself is public.
-    await form.init(propertyId.value, canBuy.value ? (authStore.user as any) : null, undefined, !canBuy.value)
+    // Visitors get an account step first; the preview itself is public.
+    await form.init(propertyId.value, authStore.user as any, undefined, !authStore.isAuthenticated)
   } catch (err: any) {
     propertyError.value = err?.response?.status === 404 ? 'property.notFound' : 'purchase.errors.previewFailed'
   } finally {
@@ -198,14 +198,7 @@ async function load() {
   }
 }
 
-/** Only a buyer account places a purchase order. */
-const canBuy = computed(() => authStore.isAuthenticated && authStore.hasRole('BUYER'))
-/** Signed in, but with a company, bank or admin account. */
-const notABuyer = computed(() => authStore.isAuthenticated && !authStore.hasRole('BUYER'))
-
 async function onAuthenticated(details: AccountDetails) {
-  // Signed in again with an account that still cannot buy: stay on the account step, which says so.
-  if (!canBuy.value) return
   await form.accountReady(details)
 }
 

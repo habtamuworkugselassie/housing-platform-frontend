@@ -50,21 +50,4 @@ describe('PurchaseOrderCreateView', () => {
     expect(w.findComponent(RouterLinkStub).props('to')).toBe('/purchase-orders/order-9')
     expect(w.find('form').exists()).toBe(false)
   })
-
-  it('offers someone signed in with a company or admin account a buyer account, not a dead end', async () => {
-    const auth = useAuthStore()
-    auth.token = 'token'
-    auth.user = { id: 'a1', email: 'admin@x.et', firstName: 'Super', lastName: 'Admin', roles: ['ADMIN', 'REALTOR'], scopes: [] }
-    vi.mocked(purchaseApi.preview).mockResolvedValue({ propertyId: 'prop-1', listedPrice: 3_200_000, currency: 'ETB', purchaseType: 'CASH', financingAvailable: false, financingOffers: [], agreementsToSign: [] } as any)
-
-    const w = mount(PurchaseOrderCreateView, {
-      global: { plugins: [i18n], stubs: { RouterLink: RouterLinkStub, Breadcrumbs: true, PurchaseAccountStep: { template: '<div data-testid="account-step" />' }, PurchaseSummaryCard: true } }
-    })
-    await flushPromises()
-
-    // The step where a buyer account is created or signed in with, and a line saying why.
-    expect(w.find('[data-testid="account-step"]').exists()).toBe(true)
-    expect(w.find('[data-testid="not-a-buyer"]').text()).toContain('Create a buyer account')
-    expect(w.text()).not.toContain('This account cannot place purchase orders')
-  })
 })

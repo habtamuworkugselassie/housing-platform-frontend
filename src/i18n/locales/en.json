@@ -2938,7 +2938,6 @@
       "preferPassword": "Prefer email and password?",
       "passwordLogin": "Sign in the classic way",
       "notABuyer": "This account cannot place purchase orders",
-      "notABuyerContinue": "You are signed in with a company, bank or admin account, which cannot buy a property. Create a buyer account below, or sign in with one, to continue.",
       "notABuyerHelp": "You are signed in as a company or bank user. Sign in with a buyer account to order a property.",
       "errors": {
         "nameRequired": "Enter your full name.",

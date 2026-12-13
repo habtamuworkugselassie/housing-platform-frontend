@@ -86,7 +86,6 @@ by the next one.
 | 2026-12-13 | Forms that sat inline in a page open in a pop-up. |
 | 2026-12-13 | An admin does not see a visitor's enquiry, quote, order, bid or contact form on a record. |
 | 2026-12-13 | The public site and the portals share no record screen: the portals have their own record views and browse lists. |
-| 2026-12-13 | A call to action on a public page never ends in a dead end: "Place purchase order" lets anyone register a buyer account or sign in with one, whatever account they are signed in with. |
 | 2026-12-13 | Research before changing; do not fix only the screen that was reported; do not miss the other places a rule applies. |
 
 ## Before changing anything here
