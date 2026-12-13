@@ -20,8 +20,6 @@ import { portalOf } from '@/router/portalLinks'
 import { useAuthStore } from '@/features/auth'
 
 
-// Views shown here are in a portal: they may offer the buttons that manage a record.
-provideInPortal()
 const VIEWS = {
   property: defineAsyncComponent(() => import('@/features/property/views/PropertyDetailsView.vue')),
   building: defineAsyncComponent(() => import('@/features/property/views/BuildingDetailsView.vue')),
@@ -46,6 +44,9 @@ const VIEWS = {
 const router = useRouter()
 const auth = useAuthStore()
 const current = computed(() => portalDetail.stack[portalDetail.stack.length - 1] || null)
+// Views shown here are in a portal, the one the page behind belongs to: they may offer the buttons
+// that manage a record, and in the admin portal they leave out what a visitor does.
+provideInPortal(() => current.value?.portal)
 const view = computed(() => (current.value ? VIEWS[current.value.frame] : null))
 /** Forms drop the portal chrome they wear as a page (prop `modal`, as FormModalHost passes it). */
 const isForm = computed(() => !!current.value && FORM_FRAMES.has(current.value.frame))

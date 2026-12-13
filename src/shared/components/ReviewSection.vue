@@ -131,7 +131,7 @@
     </div>
 
     <!-- Review Form -->
-    <div v-if="!(isAuthenticated && hasMyReview)" class="border-t border-gray-200 pt-6">
+    <div v-if="!adminView && !(isAuthenticated && hasMyReview)" class="border-t border-gray-200 pt-6">
       <h3 class="text-lg font-bold text-gray-900 mb-4">Write a Review</h3>
       <div v-if="submitting" class="text-gray-500 mb-4 text-sm">Submitting...</div>
       <div v-if="submitError" class="text-red-600 mb-4 text-sm">{{ submitError }}</div>
@@ -171,11 +171,15 @@
 </template>
 
 <script setup>
+import { useAdminView } from '@/shared/composables/useInPortal'
 import { confirmDialog, notify } from '@/shared/dialogs'
 import { ref, watch, onMounted, computed } from 'vue'
 import { useAuthStore } from '@/features/auth'
 import api, { mediaUrl } from '@/shared/api/client'
 import PopUp from './PopUp.vue'
+
+// An admin reading a record in the admin portal sees the reviews, not the form to write one.
+const adminView = useAdminView()
 
 const props = defineProps({
   targetType: {

@@ -50,12 +50,14 @@
               </ul>
 
               <div class="mt-4 space-y-2">
+                <template v-if="!adminView">
                 <router-link v-if="tender.eligibility?.canBid" :to="localized(`/bids/${tender.id}`)" class="w-full btn btn-primary" data-testid="submit-bid"><span class="material-icons" aria-hidden="true">gavel</span>{{ tender.myBid?.status === 'SUBMITTED' || tender.myBid?.status === 'SHORTLISTED' ? $t('tender.updateBid') : $t('tender.submitBid') }}</router-link>
                 <router-link v-else-if="tender.myBid" :to="localized(`/bids/${tender.id}`)" class="w-full btn btn-secondary">{{ $t('tender.viewMyBid') }}</router-link>
                 <template v-else>
                   <button type="button" class="block w-full cursor-not-allowed rounded-full bg-gray-200 px-5 py-2.5 text-center text-sm font-bold text-gray-500" disabled data-testid="submit-bid-disabled">{{ $t('tender.submitBid') }}</button>
                   <p class="text-xs text-gray-600" data-testid="bid-reason">{{ tender.eligibility?.reason || '' }}</p>
                   <button v-if="!tender.eligibility?.signedIn" type="button" class="w-full btn btn-secondary" data-testid="sign-in" @click="accountOpen = true"><span class="material-icons" aria-hidden="true">login</span>{{ $t('accountSheet.signInToBid') }}</button>
+                </template>
                 </template>
                 <router-link v-if="inPortal && tender.eligibility?.owner" :to="localized(`/developer/tenders/${tender.id}`)" class="w-full btn btn-outline">{{ $t('tender.manage') }}</router-link>
                 <button type="button" class="w-full btn btn-outline" data-testid="share" @click="share"><span class="material-icons" aria-hidden="true">ios_share</span>{{ $t('market.share') }}</button>
@@ -113,7 +115,7 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { useInPortal } from '@/shared/composables/useInPortal'
+import { useAdminView, useInPortal } from '@/shared/composables/useInPortal'
 import { useI18n } from 'vue-i18n'
 import { VerifiedBadge } from '@/shared/components'
 import Breadcrumbs from '@/shared/components/Breadcrumbs.vue'
@@ -126,6 +128,8 @@ import TenderStatusBadge from '../components/TenderStatusBadge.vue'
 const route = useRoute()
 // Managing or creating a record belongs to the portals: hidden on the public page.
 const inPortal = useInPortal()
+// An admin reading the record in the admin portal: no enquiry, order, bid, contact or review form.
+const adminView = useAdminView()
 const { t, locale } = useI18n()
 const tender = ref(null)
 const loading = ref(true)

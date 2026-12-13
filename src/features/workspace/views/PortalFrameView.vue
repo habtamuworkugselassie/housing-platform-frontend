@@ -17,7 +17,7 @@ import WorkspaceLayout from '../components/WorkspaceLayout.vue'
  */
 
 // Views shown here are in a portal: they may offer the buttons that manage a record.
-provideInPortal()
+provideInPortal('workspace')
 const FRAMES = {
   property: { active: 'propertiesHome', view: defineAsyncComponent(() => import('@/features/property/views/PropertyDetailsView.vue')) },
   listing: { active: 'listings', view: defineAsyncComponent(() => import('@/features/market/views/MarketListingDetailView.vue')) },

@@ -60,6 +60,7 @@
             {{ property.status }}
           </span>
           <button
+            v-if="!adminView"
             @click="toggleFavorite"
             :class="['flex h-9 w-9 items-center justify-center rounded-full border transition-colors', isFavorite ? 'border-red-200 bg-red-50' : 'border-gray-200 bg-white hover:border-primary-300']"
             :aria-label="isFavorite ? 'Remove from favorites' : 'Add to favorites'"
@@ -291,6 +292,7 @@
               <p v-if="!property.priceETB && !property.priceUSD" class="text-base text-gray-500">{{ $t('property.priceNotSet') }}</p>
 
               <button
+                v-if="!adminView"
                 @click="showContactModal = true"
                 class="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-primary-600 px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-primary-700"
               >
@@ -324,7 +326,7 @@
             </div>
 
             <!-- Ask about this property (desktop; phones use the contact sheet) -->
-            <div id="enquire" class="hidden rounded-2xl border border-gray-200 bg-white p-6 shadow-sm lg:block">
+            <div v-if="!adminView" id="enquire" class="hidden rounded-2xl border border-gray-200 bg-white p-6 shadow-sm lg:block">
               <p class="text-xs font-semibold uppercase tracking-wide text-primary-600">{{ $t('enquiry.eyebrow') }}</p>
               <h2 class="mt-1 text-lg font-bold text-gray-900">{{ $t('enquiry.propertyTitle') }}</h2>
               <p class="mt-1 text-sm text-gray-500">{{ $t('enquiry.propertySubtitle') }}</p>
@@ -619,7 +621,7 @@
       leave-to-class="translate-y-full"
     >
       <div
-        v-if="property && showStickyCta"
+        v-if="property && showStickyCta && !adminView"
         class="lg:hidden fixed inset-x-0 bottom-0 z-[55] border-t border-gray-200 bg-white/95 backdrop-blur-sm shadow-[0_-4px_16px_rgba(0,0,0,0.08)] pb-[env(safe-area-inset-bottom)]"
       >
         <div class="flex items-center gap-3 px-4 py-3 pe-[5.5rem]">
@@ -640,6 +642,7 @@
             <span class="material-icons !text-[20px] leading-none" aria-hidden="true">call</span>
           </a>
           <button
+            v-if="!adminView"
             type="button"
             class="inline-flex h-11 shrink-0 items-center justify-center rounded-xl bg-primary-600 px-4 text-sm font-semibold text-white hover:bg-primary-700"
             @click="showContactModal = true"
@@ -655,7 +658,7 @@
 <script setup>
 import { ref, onMounted, onUnmounted, computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useInPortal } from '@/shared/composables/useInPortal'
+import { useAdminView, useInPortal } from '@/shared/composables/useInPortal'
 import { useI18n } from 'vue-i18n'
 import api, { mediaUrl } from '@/shared/api/client'
 import ListingEnquiryForm from '@/features/enquiry/components/ListingEnquiryForm.vue'
@@ -857,6 +860,7 @@ const showLoanModal = ref(false)
  */
 const canPlacePurchaseOrder = computed(() => {
   if (!property.value || property.value.category !== 'FOR_SALE' || property.value.status !== 'AVAILABLE') return false
+  if (adminView.value) return false
   if (!authStore.isAuthenticated) return true
   return authStore.hasRole('BUYER')
 })
@@ -865,6 +869,8 @@ const isFavorite = ref(false)
 // A management action: offered in the admin portal and the workspace only, never on the public
 // page, even to a signed-in seller or admin.
 const inPortal = useInPortal()
+// An admin reading the record in the admin portal: no enquiry, order, bid, contact or review form.
+const adminView = useAdminView()
 const canCreatePropertyLoan = computed(
   () =>
     inPortal &&

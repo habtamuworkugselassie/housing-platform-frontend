@@ -384,7 +384,7 @@
             </div>
           </div>
 
-          <div id="enquire" class="rounded-2xl border border-gray-200 bg-white p-5 sm:p-6">
+          <div v-if="!adminView" id="enquire" class="rounded-2xl border border-gray-200 bg-white p-5 sm:p-6">
             <p class="text-xs font-semibold uppercase tracking-wide text-primary-600">{{ $t('enquiry.eyebrow') }}</p>
             <h2 class="mt-1 text-xl font-extrabold tracking-tight text-gray-900">{{ $t('enquiry.organizationTitle') }}</h2>
             <p class="mt-1 text-sm text-gray-500">{{ $t('enquiry.organizationSubtitle', { company: organization.name }) }}</p>
@@ -665,7 +665,7 @@
 import SampleBadge from '@/shared/components/SampleBadge.vue'
 import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useInPortal } from '@/shared/composables/useInPortal'
+import { useAdminView, useInPortal } from '@/shared/composables/useInPortal'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/features/auth'
 import api, { mediaUrl } from '@/shared/api/client'
@@ -698,6 +698,8 @@ import {
 
 const route = useRoute()
 const inPortal = useInPortal()
+// An admin reading the record in the admin portal: no enquiry, order, bid, contact or review form.
+const adminView = useAdminView()
 const router = useRouter()
 const { t } = useI18n()
 const authStore = useAuthStore()

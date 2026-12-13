@@ -19,7 +19,7 @@
               <p v-if="listing.priceModel !== 'ON_REQUEST'" class="text-xs text-gray-500">{{ listing.vatInclusive ? $t('market.vatIncl') : $t('market.vatExcl') }}</p>
               <p v-if="listing.kind === 'PRODUCT' && listing.stockQty != null" class="mt-2 text-sm font-semibold" :class="listing.stockQty > 0 ? 'text-green-700' : 'text-red-600'">{{ listing.stockQty > 0 ? $t('market.inStockQty', { n: Math.round(listing.stockQty), unit: listing.unit || '' }) : $t('market.outOfStock') }}</p>
 
-              <div class="mt-5 flex flex-col gap-2">
+              <div v-if="!adminView" class="mt-5 flex flex-col gap-2">
                 <button v-if="canOrderNow(listing)" type="button" class="btn btn-primary" data-testid="order-now" @click="orderNow"><span class="material-icons" aria-hidden="true">shopping_cart</span>{{ $t('orders.orderNow') }}</button>
                 <button type="button" class="btn" :class="canOrderNow(listing) ? 'btn-secondary' : 'btn-primary'" data-testid="request-quote" @click="openQuote"><span class="material-icons" aria-hidden="true">request_quote</span>{{ $t('market.requestQuote') }}</button>
                 <div class="grid grid-cols-2 gap-2">
@@ -144,7 +144,7 @@
                 <MarketListingCard v-for="l in more" :key="l.id" :listing="l" :compare="false" />
               </div>
             </section>
-            <div id="enquire" class="rounded-2xl border border-gray-200 bg-white p-5">
+            <div v-if="!adminView" id="enquire" class="rounded-2xl border border-gray-200 bg-white p-5">
               <p class="text-xs font-semibold uppercase tracking-wide text-primary-600">{{ $t('enquiry.eyebrow') }}</p>
               <h2 class="mt-1 text-lg font-extrabold tracking-tight">{{ listing.kind === 'SERVICE' || listing.priceModel === 'ON_REQUEST' ? $t('market.requestQuoteTitle') : $t('market.enquireTitle') }}</h2>
               <p class="mt-1 text-sm text-gray-500">{{ $t('market.enquireSubtitle', { seller: listing.seller.name }) }}</p>
@@ -165,6 +165,7 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { useAdminView } from '@/shared/composables/useInPortal'
 import { useI18n } from 'vue-i18n'
 import { useHead } from '@unhead/vue'
 import { mediaUrl } from '@/shared/api/client'
@@ -184,6 +185,8 @@ import CompareTray from '../components/CompareTray.vue'
 import PriceHistoryChart from '../components/PriceHistoryChart.vue'
 
 const route = useRoute()
+// An admin reading the record in the admin portal: no order, quote, compare or enquiry.
+const adminView = useAdminView()
 const router = useRouter()
 const { t, locale } = useI18n()
 const tray = useCompareTray()

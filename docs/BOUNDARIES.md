@@ -25,6 +25,10 @@ A route is a portal page when it is under `/admin` or has `requiresAuth: true` a
    - Allowed on public pages: the entrance to the account's portal in the top menu ("Admin" or
      "Dashboard"), the account menu, and what a visitor does to take part (contact, order, purchase,
      place a bid, write a review).
+   - The reverse holds in the admin portal: an admin opening a record is reading it, not shopping.
+     What a visitor does (enquire, request a quote, order, compare, bid, contact, favourite, write a
+     review) is hidden there with `useAdminView()`. In the workspace those stay: companies and buyers
+     do buy.
 2. **Every signed-in page lives inside a portal**, never on the public layout. "Dashboard" is the admin
    portal for an admin and the workspace for everyone else (`accountHome`).
 3. **An admin stays in the admin portal.** A page both sides read (an order, a purchase order, a loan

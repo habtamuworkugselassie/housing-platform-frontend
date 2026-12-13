@@ -123,6 +123,25 @@ describe('public site / portal boundary', () => {
     expect(found, `Use confirmDialog / promptDialog / notify from shared/dialogs.js:\n${found.join('\n')}`).toEqual([])
   })
 
+  it('hides what a visitor does (enquire, order, bid, contact) from an admin reading a record', () => {
+    // The views the portal pop-up shows to an admin.
+    const views = ['features/market/views/MarketListingDetailView.vue', 'features/market/views/TenderDetailView.vue', 'features/property/views/PropertyDetailsView.vue', 'features/property/views/BuildingDetailsView.vue', 'features/marketplace/views/OrganizationDetailView.vue']
+    const VISITOR = /<ListingEnquiryForm|data-testid="(order-now|request-quote|submit-bid)"|@click="showContactModal = true"|@click="toggleFavorite"/
+    const found = []
+    for (const f of views) {
+      const source = read(f)
+      const lines = source.slice(0, source.lastIndexOf('</template>')).split('\n')
+      // The phone contact sheet is opened only by the contact buttons, which are themselves hidden.
+      const inContactSheet = (i) => lines.slice(Math.max(0, i - 30), i).some((l) => /v-if="showContactModal"/.test(l))
+      lines.forEach((line, i) => {
+        if (!VISITOR.test(line) || inContactSheet(i)) return
+        const around = lines.slice(Math.max(0, i - 12), i + 2).join(' ')
+        if (!/adminView/.test(around)) found.push(`${f}:${i + 1}  ${line.trim().slice(0, 100)}`)
+      })
+    }
+    expect(found, `Guard it with useAdminView():\n${found.join('\n')}`).toEqual([])
+  })
+
   it('opens no page of the app in a new tab from a portal screen', () => {
     const portalPages = routes().filter((r) => r.component && (r.path === '/admin' || r.path.startsWith('/admin/') || (r.meta.includes('requiresAuth: true') && r.meta.includes('hideLayout: true')))).map((r) => r.component)
     const found = []

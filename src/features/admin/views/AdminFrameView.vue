@@ -20,7 +20,7 @@ import AdminLayout from '../components/AdminLayout.vue'
  */
 
 // Views shown here are in a portal: they may offer the buttons that manage a record.
-provideInPortal()
+provideInPortal('admin')
 const FRAMES = {
   property: defineAsyncComponent(() => import('@/features/property/views/PropertyDetailsView.vue')),
   building: defineAsyncComponent(() => import('@/features/property/views/BuildingDetailsView.vue')),

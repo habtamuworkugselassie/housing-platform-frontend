@@ -9,6 +9,8 @@ The owner's rules for the public site, the admin portal and the workspace. In sh
 - A public page shows a signed-in user what it shows a visitor: **no management buttons on public
   pages**, even for an admin or the owner. They live in the portals (`useInPortal()` guards the shared
   detail views).
+- In the admin portal a record is read, not shopped: **no enquiry, quote, order, bid, contact or review
+  form for an admin** (`useAdminView()`).
 - Every signed-in page is inside a portal. An admin stays in the admin portal.
 - Inside a portal, **view, create, edit and delete open as a closeable pop-up** (`router/portalDetail.js`,
   `FormModalHost.vue`, `PopUp.vue`). Never the public page, never a new tab.
