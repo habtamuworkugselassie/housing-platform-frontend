@@ -5,6 +5,7 @@ import { createHead } from '@unhead/vue'
 import App from './App.vue'
 import router from './router'
 import i18n, { ensureLocaleMessages } from './i18n'
+import autoText, { ensureAutoText } from './i18n/autoText'
 import { localeFromPath } from './i18n/localeRoutes'
 import { normalizeLocale } from './i18n/localeConfig'
 import { initAnalytics } from './utils/analytics'
@@ -39,7 +40,9 @@ async function start() {
   // The language of the first screen is loaded before anything renders: the address decides
   // (`/am` is Amharic), otherwise the reader's stored choice.
   const fromUrl = localeFromPath(window.location.pathname)
-  await ensureLocaleMessages(fromUrl !== 'en' ? fromUrl : normalizeLocale(localStorage.getItem('locale')))
+  const startLocale = fromUrl !== 'en' ? fromUrl : normalizeLocale(localStorage.getItem('locale'))
+  await ensureLocaleMessages(startLocale)
+  ensureAutoText(startLocale)
 
   const app = createApp(App)
   const head = createHead()
@@ -48,6 +51,8 @@ async function start() {
   app.use(head)
   app.use(router)
   app.use(i18n)
+  // $tr: every piece of template text is translated through it (see vite/autoTranslate.js).
+  app.use(autoText)
   installReveal(app)
 
   app.mount('#app')

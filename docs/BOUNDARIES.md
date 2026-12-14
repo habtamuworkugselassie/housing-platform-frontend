@@ -38,7 +38,7 @@ A route is a portal page when it is under `/admin` or has `requiresAuth: true` a
    - The only public pages a portal pop-up may show are the **action forms** listed in
      `SHARED_ACTION_FORMS` in `boundaries.test.js`, each with its reason: placing an order, starting a
      property purchase, registering a company, and an exhibitor's own reservation status. They are
-     the single implementation of an action a signed-in buyer or company also takes (rule 11). A
+     the single implementation of an action a signed-in buyer or company also takes (rule 12). A
      record or a list is never added to that list.
 2. **Every signed-in page lives inside a portal**, never on the public layout. There is no dashboard
    page: `/dashboard` leads to the admin portal for an admin and to the workspace for everyone else
@@ -64,8 +64,15 @@ A route is a portal page when it is under `/admin` or has `requiresAuth: true` a
 9. **Every admin setting is on the Settings page** (`/admin/settings`), grouped by the part of the
    platform it governs. Templates (for example the outreach emails) are settings. No setting is edited
    on the page of the feature it configures.
-10. **The colour theme is not changed.**
-11. **Reuse before building.** If the app already does something similar, use it.
+10. **Text is written in plain English in the page, and translated automatically.** The build sends
+    every piece of text a person reads through `$tr` (`vite/autoTranslate.js`), so nothing can be
+    left in English by mistake and nobody invents a key for a new sentence. The Amharic comes from
+    what an admin typed in **Settings > Translations**, then from `src/i18n/auto/am.json`, then the
+    English itself. A sentence with no Amharic yet is listed in that screen. Mark an element
+    `data-no-translate` only when its text must stay as written (a code sample, a hidden field).
+    The older `$t('key')` texts keep working as they are.
+11. **The colour theme is not changed.**
+12. **Reuse before building.** If the app already does something similar, use it.
 
 ## Keeping this file true
 
@@ -86,6 +93,8 @@ by the next one.
 | 2026-12-13 | Forms that sat inline in a page open in a pop-up. |
 | 2026-12-13 | An admin does not see a visitor's enquiry, quote, order, bid or contact form on a record. |
 | 2026-12-13 | The public site and the portals share no record screen: the portals have their own record views and browse lists. |
+| 2026-12-13 | Text stays in English on the Amharic site only when nobody translated it yet, never because it was written into a page: all page text is translatable automatically, and missing Amharic is filled in under Settings > Translations. |
+| 2026-12-13 | "Place purchase order" as a signed-in company, bank or admin account shows "This account cannot place purchase orders"; that is the intended behaviour (a change to offer a buyer account there was reverted at the owner's request). |
 | 2026-12-13 | Research before changing; do not fix only the screen that was reported; do not miss the other places a rule applies. |
 
 ## Before changing anything here
