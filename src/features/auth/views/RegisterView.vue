@@ -9,7 +9,9 @@
           {{ $t('register.subtitle') }}
         </p>
       </div>
-      <form class="mt-8 space-y-6" @submit.prevent="handleRegister">
+      <!-- A Google account registers a buyer in one tap; a company registers with the form below. -->
+      <GoogleSignInButton class="mt-8" @signed-in="afterGoogle" />
+      <form class="mt-6 space-y-6" @submit.prevent="handleRegister">
         <div class="space-y-3">
           <div>
             <label for="firstName" class="sr-only">First Name</label>
@@ -226,6 +228,8 @@ import { useAuthStore } from '@/features/auth'
 import CountryCodePhoneInput from '@/shared/components/CountryCodePhoneInput.vue'
 import { DEFAULT_COUNTRY_CODE } from '@/shared/data/countryCodes'
 import api from '@/shared/api/client'
+import { accountHome } from '@/features/workspace/accountHome'
+import GoogleSignInButton from '../components/GoogleSignInButton.vue'
 
 const router = useRouter()
 const authStore = useAuthStore()
@@ -321,6 +325,10 @@ watch(
     }
   }
 )
+
+function afterGoogle() {
+  router.push(accountHome(authStore))
+}
 
 const handleRegister = async () => {
   loading.value = true

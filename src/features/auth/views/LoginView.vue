@@ -6,7 +6,8 @@
           {{ $t('auth.login') }}
         </h2>
       </div>
-      <form class="mt-8 space-y-6" @submit.prevent="handleLogin">
+      <GoogleSignInButton class="mt-8" @signed-in="afterSignIn" />
+      <form class="mt-6 space-y-6" @submit.prevent="handleLogin">
         <!-- Email vs Phone toggle -->
         <div class="flex rounded-full border border-gray-200 bg-gray-100 p-1">
           <button
@@ -103,6 +104,7 @@ import { useAuthStore } from '@/features/auth'
 import CountryCodePhoneInput from '@/shared/components/CountryCodePhoneInput.vue'
 import { joinPhone, normalizePhone } from '@/features/purchase/utils/phone'
 import { accountHome } from '@/features/workspace/accountHome'
+import GoogleSignInButton from '../components/GoogleSignInButton.vue'
 
 const router = useRouter()
 const route = useRoute()
@@ -126,6 +128,11 @@ const form = ref({
 const loading = ref(false)
 const error = ref('')
 
+/** Where a signed-in person goes: back to what they were after, or their own portal. */
+function afterSignIn() {
+  router.push(route.query.redirect || defaultLanding())
+}
+
 const handleLogin = async () => {
   loading.value = true
   error.value = ''
@@ -146,8 +153,7 @@ const handleLogin = async () => {
 
   try {
     await authStore.login(form.value)
-    const redirect = route.query.redirect || defaultLanding()
-    router.push(redirect)
+    afterSignIn()
   } catch (err) {
     error.value = err.message || 'Invalid credentials. Please try again.'
   } finally {
