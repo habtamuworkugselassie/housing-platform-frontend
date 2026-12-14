@@ -31,6 +31,8 @@ describe('GoogleSignInButton', () => {
     const w = show()
     await flushPromises()
     expect(w.find('[data-testid="google-button"]').exists()).toBe(true)
+    // Our own button face, the same for everyone: never Google's "Continue as <name>".
+    expect(w.find('[data-testid="google-button-face"]').text()).toBe('Continue with Google')
     credential('google-id-token')
     await flushPromises()
     expect(authApi.loginWithGoogle).toHaveBeenCalledWith({ idToken: 'google-id-token' })

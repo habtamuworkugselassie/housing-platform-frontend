@@ -3,8 +3,8 @@
        is configured (VITE_GOOGLE_CLIENT_ID) and Google's script loads; otherwise nothing renders and
        the email / phone form below is the way in. -->
   <div v-if="google.available.value" class="space-y-3" data-testid="google-sign-in">
-    <div ref="container" class="flex min-h-[44px] justify-center" data-testid="google-button"></div>
-    <p v-if="google.loading.value || busy" class="text-center text-xs text-gray-500">Loading...</p>
+    <GoogleButton @credential="onCredential" />
+    <p v-if="busy" class="text-center text-xs text-gray-500">Loading...</p>
     <p v-if="error" class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert" data-testid="google-error">{{ error }}</p>
     <div class="flex items-center gap-3 text-xs uppercase tracking-wide text-gray-400">
       <span class="h-px flex-1 bg-gray-200"></span>or<span class="h-px flex-1 bg-gray-200"></span>
@@ -13,10 +13,11 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/features/auth'
 import { authApi } from '../api/auth.api'
+import GoogleButton from './GoogleButton.vue'
 import { useGoogleIdentity } from '@/features/purchase/composables/useGoogleIdentity'
 
 /**
@@ -24,10 +25,9 @@ import { useGoogleIdentity } from '@/features/purchase/composables/useGoogleIden
  * buyer account. The page decides where to go next (`signed-in`).
  */
 const emit = defineEmits<{ 'signed-in': [] }>()
-const { t, locale } = useI18n()
+const { t } = useI18n()
 const authStore = useAuthStore()
 const google = useGoogleIdentity()
-const container = ref<HTMLElement | null>(null)
 const busy = ref(false)
 const error = ref('')
 
@@ -43,8 +43,4 @@ async function onCredential(idToken: string) {
     busy.value = false
   }
 }
-
-onMounted(async () => {
-  if (google.available.value && container.value) await google.renderButton(container.value, onCredential, locale.value)
-})
 </script>

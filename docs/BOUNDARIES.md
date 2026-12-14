@@ -96,6 +96,7 @@ by the next one.
 | 2026-12-13 | Text stays in English on the Amharic site only when nobody translated it yet, never because it was written into a page: all page text is translatable automatically, and missing Amharic is filled in under Settings > Translations. |
 | 2026-12-13 | "Place purchase order" as a signed-in company, bank or admin account shows "This account cannot place purchase orders"; that is the intended behaviour (a change to offer a buyer account there was reverted at the owner's request). |
 | 2026-12-14 | "Continue with Google" is on the Login and Register pages (and the purchase account step). A first Google sign-in creates a buyer account; a company registers its company afterwards. The same Google web client id serves the website, the backend and the mobile app. |
+| 2026-12-14 | The Google button always reads "Continue with Google" (`GoogleButton.vue`, the one button for every sign-in place). Google's own button is not shown, because after sign-out it reads "Continue as <name>" and looks like a signed-in session. Signing out of the site does not sign anyone out of Google. |
 | 2026-12-13 | Research before changing; do not fix only the screen that was reported; do not miss the other places a rule applies. |
 
 ## Before changing anything here

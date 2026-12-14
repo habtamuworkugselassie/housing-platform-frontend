@@ -8,6 +8,7 @@ import { ref, computed, type Ref } from 'vue'
 import { defineStore } from 'pinia'
 import { sanitizeProfileImageUrl } from '@/shared/api/client'
 import { authApi } from '../api/auth.api'
+import { forgetGoogleSelection } from '@/features/purchase/composables/useGoogleIdentity'
 import type {
   LoginRequest,
   RegisterRequest,
@@ -118,6 +119,7 @@ export const useAuthStore = defineStore('auth', () => {
       localStorage.removeItem('accessToken')
       localStorage.removeItem('refreshToken')
       localStorage.removeItem('user')
+      forgetGoogleSelection()
     }
   }
 
