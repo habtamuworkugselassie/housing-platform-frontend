@@ -43,6 +43,18 @@ export function loadGoogleIdentity(): Promise<void> {
   return loader
 }
 
+/**
+ * Called on sign-out: tells Google not to pick this browser's Google account by itself the next
+ * time. Signing out of this site does not sign anyone out of Google.
+ */
+export function forgetGoogleSelection(): void {
+  try {
+    window.google?.accounts?.id?.disableAutoSelect?.()
+  } catch {
+    // Google's script is not loaded or refused; there is nothing to forget.
+  }
+}
+
 export interface UseGoogleIdentity {
   /** False when no client id is configured or the script could not load. */
   available: Ref<boolean>

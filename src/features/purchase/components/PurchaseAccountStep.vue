@@ -7,8 +7,7 @@
 
     <!-- Google -->
     <div v-if="google.available.value" class="space-y-2">
-      <div ref="googleContainer" class="flex min-h-[44px] justify-center" data-testid="google-button"></div>
-      <p v-if="google.loading.value" class="text-center text-xs text-gray-400">{{ $t('common.loading') }}</p>
+      <GoogleButton @credential="onGoogleCredential" />
       <div class="flex items-center gap-3 text-xs uppercase tracking-wide text-gray-400">
         <span class="h-px flex-1 bg-gray-200"></span>{{ $t('common.or') }}<span class="h-px flex-1 bg-gray-200"></span>
       </div>
@@ -97,7 +96,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onMounted, reactive, ref, toRef } from 'vue'
+import { computed, reactive, ref, toRef } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { authApi } from '@/features/auth/api/auth.api'
@@ -107,6 +106,7 @@ import CountryCodePhoneInput from '@/shared/components/CountryCodePhoneInput.vue
 import { usePhoneParts } from '../composables/usePhoneParts'
 import { isValidEmail, isValidPhone, normalizePhone } from '../utils/phone'
 import { useGoogleIdentity } from '../composables/useGoogleIdentity'
+import GoogleButton from '@/features/auth/components/GoogleButton.vue'
 
 /**
  * Step 0 of the wizard for visitors. Three doors, all ending in a signed-in BUYER:
@@ -127,7 +127,6 @@ const route = useRoute()
 const { t, te, locale } = useI18n()
 const authStore = useAuthStore()
 const google = useGoogleIdentity()
-const googleContainer = ref<HTMLElement | null>(null)
 
 const mode = ref<'register' | 'login'>('register')
 const attempted = ref(false)
@@ -271,13 +270,6 @@ async function onGoogleCredential(idToken: string) {
   }
 }
 
-async function mountGoogle() {
-  await nextTick()
-  if (googleContainer.value) {
-    await google.renderButton(googleContainer.value, onGoogleCredential, locale.value)
-  }
-}
-onMounted(mountGoogle)
 /** A manual tab switch starts clean; a programmatic switch (409 → sign in) keeps its message. */
 function switchMode(next: 'register' | 'login') {
   mode.value = next
