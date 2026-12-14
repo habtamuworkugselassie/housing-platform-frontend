@@ -5,6 +5,7 @@ import { createPinia } from 'pinia'
 import { createRouter, createMemoryHistory } from 'vue-router'
 import DeveloperTenderDetailView from './DeveloperTenderDetailView.vue'
 import { developerTenderApi } from '../api/tender.api'
+import api from '@/shared/api/client'
 
 // The app's own confirm/prompt pop-ups, answered here through the browser spies the tests set up.
 vi.mock('@/shared/dialogs', () => ({
@@ -96,5 +97,21 @@ describe('DeveloperTenderDetailView', () => {
     await flushPromises()
     expect(w.find('[data-testid="score-b1-popup"]').exists()).toBe(false)
     expect(w.find('[data-testid="scores-b1"]').text()).toBe('70 / 60 / 90')
+  })
+
+  it('finds companies to invite by the tender\'s company types and matches the name here', async () => {
+    vi.mocked(developerTenderApi.one).mockResolvedValue(tender() as never)
+    vi.mocked(developerTenderApi.bids).mockResolvedValue([] as never)
+    const get = vi.spyOn(api, 'get').mockResolvedValue({ data: [{ id: 'o1', name: 'Alpha Builders', type: 'CONTRACTOR' }, { id: 'o2', name: 'Beta Civil', type: 'CONTRACTOR' }, { id: 'd1', name: 'Ayat', type: 'CONTRACTOR' }] } as never)
+    const w = await mountView()
+    await w.find('[data-testid="tab-invitations"]').trigger('click')
+    await w.find('[data-testid="invitations-panel"] input[type="search"]').setValue('alpha')
+    await w.find('[data-testid="invitations-panel"] button').trigger('click')
+    await flushPromises()
+    expect(get).toHaveBeenCalledWith('/organizations/marketplace', { params: { type: 'CONTRACTOR' } })
+    const names = w.find('[data-testid="invitations-panel"] ul').text()
+    expect(names).toContain('Alpha Builders')
+    expect(names).not.toContain('Beta Civil')
+    get.mockRestore()
   })
 })

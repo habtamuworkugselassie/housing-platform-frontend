@@ -368,7 +368,8 @@ const createProject = async () => {
   submitting.value = true
   createError.value = ''
   try {
-    await api.post('/construction-projects', projectForm.value)
+    // The server files the project under the signed-in user's company and requires its id.
+    await api.post('/construction-projects', { ...projectForm.value, realEstateCompanyId: authStore.user?.organizationId })
     showCreateModal.value = false
     resetForm()
     loadProjects()

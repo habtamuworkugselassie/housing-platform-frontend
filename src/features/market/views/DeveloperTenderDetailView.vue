@@ -206,7 +206,7 @@ import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import api from '@/shared/api/client'
 import { money } from '../api/market.api'
-import { developerTenderApi } from '../api/tender.api'
+import { developerTenderApi, ORG_TYPES } from '../api/tender.api'
 import TenderStatusBadge from '../components/TenderStatusBadge.vue'
 
 const route = useRoute()
@@ -318,9 +318,14 @@ function answer(q) {
 }
 async function searchOrgs() {
   try {
-    const res = await api.get('/organizations/marketplace', { params: { search: inviteQuery.value, size: 10 } })
+    // The marketplace list needs the company types and does not search by name, so the name is matched here.
+    const types = tender.value.eligibleOrgTypes?.length ? tender.value.eligibleOrgTypes : ORG_TYPES
+    const res = await api.get('/organizations/marketplace', { params: { type: types.join(',') } })
     const list = Array.isArray(res.data) ? res.data : res.data.content || []
-    orgResults.value = list.filter((o) => o.id !== tender.value.developer.id)
+    const q = inviteQuery.value.toLowerCase()
+    orgResults.value = list
+      .filter((o) => o.id !== tender.value.developer.id && (!q || (o.name || '').toLowerCase().includes(q)))
+      .slice(0, 10)
   } catch {
     orgResults.value = []
   }
