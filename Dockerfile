@@ -12,6 +12,13 @@ ENV VITE_API_BASE_URL=${VITE_API_BASE_URL}
 # indexes them as two separate copies of the whole site.
 ARG VITE_PUBLIC_SITE_URL=https://ethiobuildconnect.et
 ENV VITE_PUBLIC_SITE_URL=${VITE_PUBLIC_SITE_URL}
+
+# "Continue with Google": the web client id of the Google Cloud project "Ethio Build Connect".
+# Public by nature (it is in every page that shows the button), so it lives here, not in a secret.
+# Its authorized origin is https://ethiobuildconnect.et; the backend checks sign-ins against the
+# same id (google.oauth.client-id). Build with an empty value to switch the button off.
+ARG VITE_GOOGLE_CLIENT_ID=206754264893-5a744d6jfq3h6n6hhhs3ghtita301l0l.apps.googleusercontent.com
+ENV VITE_GOOGLE_CLIENT_ID=${VITE_GOOGLE_CLIENT_ID}
 # The release this build is; shown in the admin portal footer. A local build says "dev".
 ARG VITE_APP_VERSION=dev
 ARG VITE_GIT_SHA=
