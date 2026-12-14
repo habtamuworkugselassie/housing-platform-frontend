@@ -1,14 +1,21 @@
 <template>
-  <section v-if="balance" class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm" data-testid="balance-card">
+  <section v-if="balance && (!closed || balance.payments.length)" class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm" data-testid="balance-card">
     <div class="flex items-start justify-between gap-3">
       <div>
         <h2 class="text-lg font-bold text-gray-900">{{ $t('purchase.balance.title') }}</h2>
         <p class="text-sm text-gray-500">{{ $t('purchase.balance.subtitle') }}</p>
       </div>
-      <span class="rounded-full px-2.5 py-0.5 text-xs font-semibold" :class="balance.fullyPaid ? 'bg-green-100 text-green-700' : 'bg-blue-100 text-blue-700'">
+      <span v-if="closed" class="rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-semibold text-gray-700" data-testid="balance-closed">Closed</span>
+      <span v-else class="rounded-full px-2.5 py-0.5 text-xs font-semibold" :class="balance.fullyPaid ? 'bg-green-100 text-green-700' : 'bg-blue-100 text-blue-700'">
         {{ balance.fullyPaid ? $t('purchase.balance.paidInFull') : $t('purchase.balance.open') }}
       </span>
     </div>
+
+    <!-- A closed order owes nothing more; what was paid is listed below with its refund. -->
+    <p v-if="closed && refundDue > 0" class="mt-4 flex justify-between rounded-xl bg-amber-50 p-3 text-sm text-amber-900" data-testid="balance-refund-due">
+      <span>Payments to be refunded in full</span><span class="font-bold">{{ money(refundDue) }}</span>
+    </p>
+    <template v-if="!closed">
 
     <!-- Summary -->
     <dl class="mt-4 grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
@@ -129,6 +136,8 @@
     <!-- Seller (or admin) tools -->
     <BalanceSellerTools v-if="isSeller" class="mt-5" :order-id="orderId" :balance="balance" @updated="balance = $event" />
 
+    </template>
+
     <!-- History -->
     <template v-if="balance.payments.length">
       <h3 class="mt-5 text-sm font-semibold text-gray-900">{{ $t('purchase.balance.history') }}</h3>
@@ -167,8 +176,8 @@ import PopUpForm from '@/shared/components/PopUpForm.vue'
  * receipt the seller or an admin confirms. Sellers also manage the schedule here.
  */
 const props = withDefaults(
-  defineProps<{ orderId: string; isBuyer?: boolean; isSeller?: boolean; navigate?: (url: string) => void }>(),
-  { isBuyer: false, isSeller: false, navigate: (url: string) => window.location.assign(url) }
+  defineProps<{ orderId: string; isBuyer?: boolean; isSeller?: boolean; /** The order was cancelled, declined or expired: nothing more is owed. */ closed?: boolean; navigate?: (url: string) => void }>(),
+  { isBuyer: false, isSeller: false, closed: false, navigate: (url: string) => window.location.assign(url) }
 )
 const emit = defineEmits<{ changed: [balance: PurchaseBalanceResponse] }>()
 const { t } = useI18n()
@@ -225,6 +234,8 @@ const transferReference = computed(() => {
   return purpose.value === 'FEES' ? ref.replace(/-BAL$/, '-FEE') : ref
 })
 const validAmount = computed(() => amount.value != null && amount.value > 0 && amount.value <= payMax.value + 1e-9)
+/** Paid money a closed order still has to send back. */
+const refundDue = computed(() => (balance.value?.payments ?? []).filter((p) => p.status === 'REFUND_PENDING').reduce((sum, p) => sum + Number(p.amount), 0))
 const percent = computed(() => {
   const b = balance.value
   if (!b || b.balanceDue <= 0) return 100
@@ -356,5 +367,7 @@ onMounted(async () => {
   await load()
 })
 watch(() => props.orderId, load)
+// Closing the order turns what was paid into refunds owed; show that without a page reload.
+watch(() => props.closed, load)
 defineExpose({ reload: load })
 </script>

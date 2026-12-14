@@ -15,6 +15,9 @@
             <div class="flex justify-between"><dt>{{ $t('sales.cancel.refund') }}</dt><dd class="font-bold" data-testid="cancel-refund">{{ money(outcome.refundAmount) }}</dd></div>
             <div v-if="keepsSomething" class="flex justify-between"><dt>{{ $t('sales.cancel.retained') }}</dt><dd class="font-bold" data-testid="cancel-retained">{{ money(outcome.retainedAmount) }}</dd></div>
           </dl>
+          <p v-if="alsoRefunded > 0" class="mt-3 flex justify-between border-t border-current/20 pt-3" data-testid="cancel-also-refunded">
+            <span>Balance payments, refunded in full</span><span class="font-bold">{{ money(alsoRefunded) }}</span>
+          </p>
         </div>
 
         <label for="cancel-reason" class="mt-4 block text-sm font-medium text-gray-700">{{ $t('sales.cancel.reason') }}</label>
@@ -35,13 +38,15 @@ import { computed, onMounted, ref } from 'vue'
 import { formatPrice } from '@/shared/utils'
 import type { CancellationOutcome } from '@/features/sales/sales.api'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   /** Asks the server what cancelling now would refund; nothing is changed by it. */
   loadPreview: () => Promise<CancellationOutcome>
   /** Cancels with the given reason; the dialog closes when it resolves. */
   cancel: (reason: string) => Promise<unknown>
   currency: string
-}>()
+  /** Money paid beyond what the rule covers (balance payments), which goes back in full. */
+  alsoRefunded?: number
+}>(), { alsoRefunded: 0 })
 const emit = defineEmits<{ close: []; cancelled: [] }>()
 
 const outcome = ref<CancellationOutcome | null>(null)

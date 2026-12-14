@@ -77,6 +77,29 @@ describe('BalanceCard', () => {
     expect(w.text()).not.toContain('Cash')
   })
 
+  it('on a closed order shows only what was paid and what goes back', async () => {
+    vi.mocked(purchaseApi.getBalance).mockResolvedValue({
+      ...structuredClone(BALANCE),
+      payable: false,
+      payments: [{ id: 'p1', channel: 'RECORDED', status: 'REFUND_PENDING', amount: 1_000_000, currency: 'ETB' } as any]
+    })
+    const w = mountCard({ closed: true })
+    await flushPromises()
+    expect(w.find('[data-testid="balance-closed"]').text()).toBe('Closed')
+    expect(w.find('[data-testid="balance-refund-due"]').text()).toContain('1,000,000')
+    // Nothing is owed any more: no amount due, no schedule, no way to pay.
+    expect(w.find('[data-testid="balance-due"]').exists()).toBe(false)
+    expect(w.find('[data-testid="balance-pay"]').exists()).toBe(false)
+    expect(w.text()).not.toContain('On signing')
+    expect(w.find('[data-testid="balance-payment-p1"]').exists()).toBe(true)
+  })
+
+  it('is not shown on a closed order nothing was paid on', async () => {
+    const w = mountCard({ closed: true })
+    await flushPromises()
+    expect(w.find('[data-testid="balance-card"]').exists()).toBe(false)
+  })
+
   it('pays part of the balance online with the chosen method', async () => {
     vi.mocked(purchaseApi.payBalanceOnline).mockResolvedValue({ checkoutUrl: 'https://checkout/x' } as any)
     const navigate = vi.fn()

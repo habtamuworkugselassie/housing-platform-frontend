@@ -106,12 +106,12 @@
 
               <!-- Money owed back on the deposit after the order closed -->
               <RefundCard
-                v-if="depositRefundState"
-                :state="depositRefundState"
-                :refund-amount="order.deposit!.refundAmount ?? (depositRefundState === 'FORFEITED' ? 0 : order.deposit!.amount)"
-                :retained-amount="order.deposit!.retainedAmount"
-                :currency="order.deposit!.currency"
-                :reference="order.deposit!.refundReference"
+                v-if="depositRefundState || balanceRefundDue > 0"
+                :state="depositRefundState ?? 'PENDING'"
+                :refund-amount="depositRefundState ? (order.deposit!.refundAmount ?? (depositRefundState === 'FORFEITED' ? 0 : order.deposit!.amount)) : balanceRefundDue"
+                :retained-amount="depositRefundState ? order.deposit!.retainedAmount : null"
+                :currency="order.deposit?.currency || order.pricing.currency"
+                :reference="depositRefundState ? order.deposit!.refundReference : null"
                 :account="isSeller && !auth.isAdmin ? null : order.refundAccount"
                 :can-set-account="isBuyer"
                 :save-account="saveRefundAccount"
@@ -164,7 +164,7 @@
               </section>
 
               <!-- Balance: price − deposit − loan, paid to the provider after acceptance -->
-              <BalanceCard :order-id="order.id" :is-buyer="isBuyer" :is-seller="isSeller" @changed="balanceRemaining = $event.remaining + ($event.fees?.remaining ?? 0)" />
+              <BalanceCard :order-id="order.id" :is-buyer="isBuyer" :is-seller="isSeller" :closed="orderClosed" @changed="onBalance" />
 
               <!-- Official property documents (Annex A of the Promise to Purchase) -->
               <section class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
@@ -275,6 +275,7 @@
         :load-preview="() => purchaseApi.cancellationPreview(order!.id)"
         :cancel="cancelWithReason"
         :currency="order.deposit?.currency || order.pricing.currency"
+        :also-refunded="balancePaid"
         @close="cancelling = false"
       />
 
@@ -336,7 +337,7 @@ import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { formatPrice } from '@/shared/utils'
 import { purchaseApi } from '../api/purchase.api'
-import type { AgreementStatus, PurchaseAgreementResponse, PurchaseOrderResponse } from '../api/purchase.types'
+import type { AgreementStatus, PurchaseAgreementResponse, PurchaseOrderResponse, PurchaseBalanceResponse } from '../api/purchase.types'
 import { renderMarkdown } from '../utils/markdown'
 import PurchaseOrderStatusBadge from '../components/PurchaseOrderStatusBadge.vue'
 import SellerOrderActions from '../components/SellerOrderActions.vue'
@@ -387,6 +388,17 @@ function depositClass(status: DepositStatus) {
 const orderDocuments = ref<PropertyDocument[]>([])
 /** From the balance card; the seller cannot complete the sale while anything is left. */
 const balanceRemaining = ref<number | null>(null)
+/** Balance and fee payments already received; a cancellation sends them back in full. */
+const balancePaid = ref(0)
+/** Balance payments a closed order still has to send back. */
+const balanceRefundDue = ref(0)
+function onBalance(b: PurchaseBalanceResponse) {
+  balanceRemaining.value = b.remaining + (b.fees?.remaining ?? 0)
+  balancePaid.value = Number(b.paid || 0) + Number(b.fees?.paid || 0)
+  balanceRefundDue.value = b.payments.filter((p) => p.status === 'REFUND_PENDING').reduce((sum, p) => sum + Number(p.amount), 0)
+}
+/** Cancelled, declined or expired: nothing more is owed on it. */
+const orderClosed = computed(() => ['CANCELLED', 'REJECTED', 'EXPIRED'].includes(order.value?.status ?? ''))
 const DEPOSIT_METHODS: DepositPaymentMethod[] = ['TELEBIRR', 'CBE_BIRR', 'MPESA', 'AWASH_BIRR', 'CARD']
 const depositMethod = ref<DepositPaymentMethod | null>(null)
 watch(
