@@ -110,3 +110,4 @@ the others, is what these rules exist to prevent.
 
 When a new case does not fit a rule, add it to the allow-list in `boundaries.test.js` with its reason,
 so the exception is written down rather than silent.
+| 2026-12-15 | An admin, and the owning company's realtor users, can delete a property (admin portal Properties, workspace Properties). Its pictures, documents, 360° tour and reviews go with it. A property with purchase orders is not deleted (the orders are the buyers' records): the message says to set it to Withdrawn instead. Deleting a building deletes all its properties too; if one of them has purchase orders, nothing is deleted. |

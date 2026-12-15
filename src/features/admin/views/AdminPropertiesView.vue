@@ -131,9 +131,16 @@
                   </button>
                   <button
                     @click="editProperty(property)"
-                    class="text-blue-300 hover:text-primary-400 transition-colors"
+                    class="text-blue-300 hover:text-primary-400 mr-4 transition-colors"
                   >
                     Edit
+                  </button>
+                  <button
+                    :data-testid="`delete-property-${property.id}`"
+                    @click="deleteProperty(property)"
+                    class="text-admin-danger hover:text-primary-400 transition-colors"
+                  >
+                    Delete
                   </button>
                 </td>
               </tr>
@@ -804,7 +811,7 @@
 </template>
 
 <script setup>
-import { notify } from '@/shared/dialogs'
+import { confirmDialog, notify } from '@/shared/dialogs'
 import { ref, computed, onMounted } from 'vue'
 import { Combobox, ComboboxButton, ComboboxInput, ComboboxOption, ComboboxOptions } from '@headlessui/vue'
 import { mediaUrl } from '@/shared/api/client'
@@ -937,6 +944,16 @@ const getStatusClass = (status) => {
     WITHDRAWN: 'bg-red-500/30 text-admin-danger'
   }
   return classes[status] || 'bg-gray-500/30 text-admin-muted'
+}
+
+const deleteProperty = async (property) => {
+  if (!(await confirmDialog(`Delete the property "${property.title}"? Its pictures, documents, 360° tour and reviews are deleted with it.`))) return
+  try {
+    await adminApi.deleteProperty(property.id)
+    await loadProperties()
+  } catch (err) {
+    notify(err?.response?.data?.message || err?.message || 'Failed to delete property')
+  }
 }
 
 const viewProperty = (property) => {

@@ -152,6 +152,7 @@
                   <div class="mt-2 flex gap-2">
                     <router-link :to="`/workspace/properties/${property.id}`" class="btn btn-outline btn-sm"><span class="material-icons" aria-hidden="true">visibility</span>{{ $t('seller.view') }}</router-link>
                     <button type="button" class="btn btn-outline btn-sm" @click="editProperty(property)"><span class="material-icons" aria-hidden="true">edit</span>{{ $t('common.edit') }}</button>
+                    <button type="button" class="btn btn-outline btn-sm text-red-600" @click="deleteProperty(property)"><span class="material-icons" aria-hidden="true">delete</span>{{ $t('common.delete') }}</button>
                   </div>
                 </li>
               </ul>
@@ -172,6 +173,7 @@
                         <div class="flex justify-end gap-1">
                           <router-link :to="`/workspace/properties/${property.id}`" class="btn btn-ghost btn-sm" :aria-label="$t('seller.view')"><span class="material-icons" aria-hidden="true">visibility</span></router-link>
                           <button type="button" class="btn btn-ghost btn-sm" :aria-label="$t('common.edit')" :data-testid="`edit-property-${property.id}`" @click="editProperty(property)"><span class="material-icons" aria-hidden="true">edit</span></button>
+                          <button type="button" class="btn btn-ghost btn-sm text-red-600" :aria-label="$t('common.delete')" :data-testid="`delete-property-${property.id}`" @click="deleteProperty(property)"><span class="material-icons" aria-hidden="true">delete</span></button>
                         </div>
                       </td>
                     </tr>
@@ -1665,6 +1667,16 @@ const removeSelectedFile = (index) => {
     URL.revokeObjectURL(selectedFiles.value[index].preview)
   }
   selectedFiles.value.splice(index, 1)
+}
+
+const deleteProperty = async (property) => {
+  if (!(await confirmDialog(`Delete the property "${property.title}"? Its pictures, documents, 360° tour and reviews are deleted with it.`))) return
+  try {
+    await api.delete(`/properties/${property.id}`)
+    await loadProperties()
+  } catch (err) {
+    notify(err?.response?.data?.message || 'Failed to delete property')
+  }
 }
 
 const deletePropertyImage = async (propertyId, imageId) => {
