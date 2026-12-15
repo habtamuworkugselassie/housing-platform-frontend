@@ -41,7 +41,7 @@
           <li v-for="l in rows" :key="l.id">
             <button type="button" class="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left hover:bg-violet-50" :data-testid="`pick-${l.slug}`" @click="pick(l)">
               <div class="h-12 w-14 shrink-0 overflow-hidden rounded-lg bg-gray-100">
-                <img v-if="l.images?.[0]" :src="mediaUrl(l.images[0].imageUrl)" :alt="l.title" class="h-full w-full object-cover" />
+                <img v-if="l.images?.[0]" :src="thumbUrl(l.images[0].imageUrl, 320)" :alt="l.title" class="h-full w-full object-cover" />
               </div>
               <div class="min-w-0 flex-1">
                 <p class="truncate text-sm font-semibold text-gray-900">{{ l.title }}</p>
@@ -62,7 +62,7 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { mediaUrl } from '@/shared/api/client'
+import { thumbUrl } from '@/shared/api/client'
 import { marketApi, money } from '@/features/market/api/market.api'
 
 /**

@@ -10,6 +10,7 @@ import { localeFromPath } from './i18n/localeRoutes'
 import { normalizeLocale } from './i18n/localeConfig'
 import { initAnalytics } from './utils/analytics'
 import { analyticsAllowed, onConsentChange, CONSENT_GRANTED } from './utils/cookieConsent'
+import { installThumbFallback } from './shared/api/client'
 import './style.css'
 import './styles/reveal.css'
 import './styles/admin-theme.css'
@@ -44,6 +45,7 @@ async function start() {
   await ensureLocaleMessages(startLocale)
   ensureAutoText(startLocale)
 
+  installThumbFallback()
   const app = createApp(App)
   const head = createHead()
 

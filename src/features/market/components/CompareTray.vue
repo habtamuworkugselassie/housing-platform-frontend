@@ -4,7 +4,7 @@
       <div class="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3 sm:px-6 lg:px-8">
         <div class="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto">
           <div v-for="id in tray.state.ids" :key="id" class="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg border border-gray-200 bg-gray-100" :title="tray.state.items[id]?.title">
-            <img v-if="tray.state.items[id]?.images?.[0]" :src="mediaUrl(tray.state.items[id].images[0].imageUrl)" :alt="tray.state.items[id]?.title" class="h-full w-full object-cover" />
+            <img v-if="tray.state.items[id]?.images?.[0]" :src="thumbUrl(tray.state.items[id].images[0].imageUrl, 320)" :alt="tray.state.items[id]?.title" class="h-full w-full object-cover" />
             <span v-else class="material-icons flex h-full w-full items-center justify-center text-gray-400" aria-hidden="true">inventory_2</span>
             <button type="button" class="absolute -right-0 -top-0 flex h-4 w-4 items-center justify-center rounded-bl bg-gray-900/70 text-[10px] text-white" :aria-label="$t('common.remove')" @click="remove(id)">✕</button>
           </div>
@@ -22,7 +22,7 @@
 <script setup>
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { mediaUrl } from '@/shared/api/client'
+import { thumbUrl } from '@/shared/api/client'
 import { useCompareTray } from '../composables/useCompareTray'
 
 const tray = useCompareTray()

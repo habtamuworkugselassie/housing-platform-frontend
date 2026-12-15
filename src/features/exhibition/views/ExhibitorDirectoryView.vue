@@ -31,7 +31,7 @@
         <div v-else class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" data-testid="directory-grid">
           <router-link v-for="e in filtered" :key="e.organizationId" :to="`/organizations/${e.organizationId}`" class="group flex gap-4 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-primary-300 hover:shadow-md" :data-testid="`exhibitor-${e.organizationId}`">
             <div class="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-gray-100 bg-gray-50">
-              <img v-if="e.logoUrl" :src="mediaUrl(e.logoUrl)" :alt="e.name" class="h-full w-full object-contain p-1" loading="lazy" />
+              <img v-if="e.logoUrl" :src="thumbUrl(e.logoUrl, 320)" :alt="e.name" class="h-full w-full object-contain p-1" loading="lazy" />
               <span v-else class="text-2xl font-extrabold text-primary-300">{{ initials(e.name) }}</span>
             </div>
             <div class="min-w-0">
@@ -52,7 +52,7 @@ import SampleBadge from '@/shared/components/SampleBadge.vue'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { getExhibitors } from '@/features/exhibition/api/exhibition.api'
-import { mediaUrl } from '@/shared/api/client'
+import { thumbUrl } from '@/shared/api/client'
 import { localePrefix } from '@/i18n/localeRoutes'
 
 const { t, locale } = useI18n()

@@ -307,6 +307,17 @@
                 </div>
               </div>
 
+              <BuildingMediaEditor
+                v-if="showEditModal && editingBuilding"
+                v-model="editingBuilding.images"
+                :building-id="editingBuilding.id"
+                dark
+                class="border-t border-admin-line/10 pt-4"
+              />
+              <p v-else class="text-xs text-admin-subtle">Save the building, then add its photos and videos here.</p>
+              <div v-if="showEditModal && editingBuilding" class="border-t pt-4" :class="'border-admin-line/10'">
+                <PropertyTourEditor :property-id="editingBuilding.id" kind="buildings" variant="admin" />
+              </div>
               <p v-if="buildingError" class="text-sm text-admin-danger" role="alert" data-testid="building-error">{{ buildingError }}</p>
               <div class="flex justify-end gap-3 pt-4">
                 <button
@@ -337,6 +348,8 @@ import { confirmDialog, notify } from '@/shared/dialogs'
 import { ref, onMounted } from 'vue'
 import AdminLayout from '../components/AdminLayout.vue'
 import { OsmMapPicker } from '@/shared/components'
+import BuildingMediaEditor from '@/features/property/components/BuildingMediaEditor.vue'
+import PropertyTourEditor from '@/features/property/components/PropertyTourEditor.vue'
 import { adminApi } from '../api/admin.api'
 
 const loading = ref(false)
@@ -392,10 +405,14 @@ const submitBuilding = async () => {
   try {
     if (showEditModal.value && editingBuilding.value) {
       await adminApi.updateBuilding(buildingForm.value.organizationId, editingBuilding.value.id, buildingForm.value)
+      closeModal()
     } else {
-      await adminApi.createBuilding(buildingForm.value.organizationId, buildingForm.value)
+      const created = await adminApi.createBuilding(buildingForm.value.organizationId, buildingForm.value)
+      // Stay in the pop-up, now editing the new building, so its photos can be added at once.
+      editingBuilding.value = { ...created, images: created?.images || [] }
+      showCreateModal.value = false
+      showEditModal.value = true
     }
-    closeModal()
     loadBuildings()
   } catch (err) {
     buildingError.value = err?.response?.data?.message || 'Failed to save building'
@@ -405,6 +422,7 @@ const submitBuilding = async () => {
 }
 
 const editBuilding = (building) => {
+  if (!building.images) building.images = []
   editingBuilding.value = building
   buildingForm.value = {
     organizationId: building.realEstateCompanyId || '',

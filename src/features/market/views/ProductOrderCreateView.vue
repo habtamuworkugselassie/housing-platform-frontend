@@ -19,7 +19,7 @@
             <h2 class="font-bold">{{ $t('orders.sectionItem') }}</h2>
             <div class="mt-3 flex items-center gap-4">
               <div class="h-20 w-24 shrink-0 overflow-hidden rounded-xl bg-gray-100">
-                <img v-if="listing.images?.[0]" :src="mediaUrl(listing.images[0].imageUrl)" :alt="listing.title" class="h-full w-full object-cover" />
+                <img v-if="listing.images?.[0]" :src="thumbUrl(listing.images[0].imageUrl, 320)" :alt="listing.title" class="h-full w-full object-cover" />
               </div>
               <div class="min-w-0 flex-1">
                 <router-link :to="localized(`/marketplace/listings/${listing.slug}`)" class="block truncate font-semibold hover:underline">{{ listing.title }}</router-link>
@@ -105,7 +105,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import PageHeader from '@/shared/components/PageHeader.vue'
-import { mediaUrl } from '@/shared/api/client'
+import { thumbUrl } from '@/shared/api/client'
 import { useAuthStore } from '@/features/auth'
 import { useDynamicSeo } from '@/shared/composables/useDynamicSeo'
 import PurchaseAccountStep from '@/features/purchase/components/PurchaseAccountStep.vue'

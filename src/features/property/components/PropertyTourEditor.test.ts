@@ -6,7 +6,9 @@ import { answerDialog, dialogs } from '@/shared/dialogs'
 
 vi.mock('../api/tour.api', async (orig) => {
   const actual: any = await orig()
-  return { ...actual, tourApi: { get: vi.fn(), addScene: vi.fn(), updateScene: vi.fn(), removeScene: vi.fn(), setExternalUrl: vi.fn() } }
+  const mocked = { get: vi.fn(), addScene: vi.fn(), updateScene: vi.fn(), removeScene: vi.fn(), setExternalUrl: vi.fn() }
+  // The editor asks for the API of its kind (a property's or a building's); both are this mock.
+  return { ...actual, tourApi: mocked, tourApiFor: () => mocked }
 })
 vi.mock('../tour/loadSphereViewer', () => ({ loadSphereViewer: vi.fn(async () => function () { return { addEventListener() {}, destroy() {} } }) }))
 

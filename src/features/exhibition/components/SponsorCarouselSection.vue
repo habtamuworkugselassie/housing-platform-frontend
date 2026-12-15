@@ -34,7 +34,7 @@
                    leaves empty, so the band reads as part of the violet site, not a grey strip. -->
               <template v-if="slideEchoSrc(slide, index)">
                 <img
-                  :src="mediaUrl(slideEchoSrc(slide, index))"
+                  :src="thumbUrl(slideEchoSrc(slide, index), 320)"
                   alt=""
                   aria-hidden="true"
                   :loading="index === 0 ? 'eager' : 'lazy'"
@@ -62,7 +62,7 @@
                 <template v-else>
                   <img
                     :key="'img-' + slide.id + index + '-' + getSlideActiveMedia(index).url"
-                    :src="mediaUrl(getSlideActiveMedia(index).url)"
+                    :src="thumbUrl(getSlideActiveMedia(index).url, 1280)"
                     :alt="slide.realEstateCompanyName || slide.title"
                     :loading="index <= currentIndex + 1 || (currentIndex === slides.length - 1 && index === 0) ? 'eager' : 'lazy'"
                     class="relative w-full h-full object-contain transition-opacity duration-500"
@@ -95,7 +95,7 @@
                     class="mb-0 sm:mb-4 md:mb-0 h-9 w-9 sm:h-24 sm:w-24 md:h-24 md:w-24 lg:h-28 lg:w-28 flex-shrink-0 rounded-md sm:rounded-xl md:rounded-2xl overflow-hidden bg-white/[0.08] flex items-center justify-center ring-1 ring-white/15 md:ring-2 md:ring-white/20 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)]"
                   >
                     <img
-                      :src="mediaUrl(slide.logoUrl)"
+                      :src="thumbUrl(slide.logoUrl, 320)"
                       :alt="slide.realEstateCompanyName || slide.title"
                       loading="lazy"
                       class="h-full w-full object-contain p-0.5 sm:p-1 md:p-2"
@@ -178,7 +178,7 @@
         >
           <img
             v-if="slide.logoUrl"
-            :src="mediaUrl(slide.logoUrl)"
+            :src="thumbUrl(slide.logoUrl, 320)"
             :alt="slide.realEstateCompanyName || slide.title"
             loading="lazy"
             class="h-full w-full object-contain p-1"
@@ -199,8 +199,7 @@
 import SampleBadge from '@/shared/components/SampleBadge.vue'
 import { ref, computed, onUnmounted, watch } from 'vue'
 import { ChevronLeftIcon, ChevronRightIcon } from '@heroicons/vue/24/solid'
-import { mediaUrl } from '@/shared/api/client'
-import { useMediaWarmup } from '@/shared/composables/useMediaWarmup'
+import { mediaUrl, thumbUrl } from '@/shared/api/client'
 import { useDisplaySettings } from '@/shared/composables/useDisplaySettings'
 import { useAds } from '@/shared/composables/useAds'
 import { getTierModalTheme } from '@/shared/utils/exhibitionSponsorshipTierTheme'
@@ -306,17 +305,7 @@ function markSlideActive(index) {
   }
 }
 
-const sponsorSlideMediaUrlsForWarmup = computed(() => {
-  const urls = []
-  for (const s of slides.value) {
-    if (s?.logoUrl) urls.push(s.logoUrl)
-    const items = getMediaItemsForSlide(s)
-    items.forEach(i => urls.push(i.url))
-  }
-  return urls
-})
 
-useMediaWarmup(sponsorSlideMediaUrlsForWarmup)
 
 /** Still image used for the blurred echo behind a slide: the active image, else the poster. */
 function slideEchoSrc(slide, index) {

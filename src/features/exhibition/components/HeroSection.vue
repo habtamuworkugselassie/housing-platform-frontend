@@ -67,7 +67,7 @@
               <div class="h-10 w-16 sm:h-12 sm:w-24 flex items-center justify-center overflow-hidden rounded bg-white/10">
                 <img
                   v-if="partner.logoUrl"
-                  :src="mediaUrl(partner.logoUrl)"
+                  :src="thumbUrl(partner.logoUrl, 320)"
                   :alt="partner.name"
                   class="max-h-full max-w-full object-contain"
                 />
@@ -100,7 +100,7 @@
 <script setup>
 import { ref, onMounted, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { mediaUrl } from '@/shared/api/client'
+import { thumbUrl } from '@/shared/api/client'
 import { getExclusiveOrganizations } from '@/features/exhibition/api/exhibition.api'
 
 const { locale } = useI18n()

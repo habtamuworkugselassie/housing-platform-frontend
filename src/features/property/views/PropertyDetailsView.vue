@@ -216,7 +216,7 @@
             <div class="group relative overflow-hidden rounded-2xl bg-gray-100">
               <div class="aspect-[4/3] w-full sm:aspect-[16/10]">
                 <img
-                  :src="mediaUrl(images[currentImageIndex]?.imageUrl)"
+                  :src="thumbUrl(images[currentImageIndex]?.imageUrl, 1280)"
                   :alt="property.title"
                   class="h-full w-full cursor-zoom-in object-cover transition duration-300"
                   @click="openGallery(currentImageIndex)"
@@ -251,7 +251,7 @@
                 :class="['h-16 w-24 shrink-0 overflow-hidden rounded-lg ring-2 transition sm:h-20 sm:w-28', currentImageIndex === index ? 'ring-primary-500' : 'ring-transparent opacity-70 hover:opacity-100']"
                 :aria-label="`Photo ${index + 1}`"
               >
-                <img :src="mediaUrl(image.imageUrl)" :alt="`${property.title} photo ${index + 1}`" class="h-full w-full object-cover" loading="lazy" />
+                <img :src="thumbUrl(image.imageUrl, 320)" :alt="`${property.title} photo ${index + 1}`" class="h-full w-full object-cover" loading="lazy" />
               </button>
             </div>
           </section>
@@ -448,7 +448,7 @@
               <p class="mb-3 text-xs font-semibold uppercase tracking-wide text-primary-600">{{ $t('property.realEstateCompany') }}</p>
               <div class="flex items-center gap-3">
                 <div v-if="company && company.logoUrl" class="h-12 w-12 shrink-0 overflow-hidden rounded-xl border border-gray-200 bg-white">
-                  <img :src="mediaUrl(company.logoUrl)" :alt="company.name" class="h-full w-full object-contain p-1" />
+                  <img :src="thumbUrl(company.logoUrl, 320)" :alt="company.name" class="h-full w-full object-contain p-1" />
                 </div>
                 <div v-else class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary-100 text-lg font-bold text-primary-700">
                   {{ companyName.charAt(0).toUpperCase() || '?' }}
@@ -705,78 +705,8 @@
     </div>
 
     <!-- Gallery Modal -->
-    <div
-      v-if="showGalleryModal && property.images && property.images.length > 0"
-      class="fixed inset-0 bg-violet-950/95 flex items-center justify-center z-50"
-      @click.self="showGalleryModal = false"
-    >
-      <button
-        @click="showGalleryModal = false"
-        class="absolute top-4 right-4 text-gray-900 hover:text-primary-400 z-10"
-      >
-        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-        </svg>
-      </button>
-
-      <div class="w-full h-full flex flex-col">
-        <!-- Main Image -->
-        <div class="flex-1 flex items-center justify-center p-4">
-          <img
-            :src="mediaUrl(property.images[galleryIndex]?.imageUrl)"
-            :alt="`${property.title} - Image ${galleryIndex + 1}`"
-            class="max-w-full max-h-full object-contain"
-          />
-        </div>
-
-        <!-- Navigation -->
-        <div class="flex items-center justify-between p-4 bg-violet-950/50">
-          <button
-            @click="previousGalleryImage"
-            class="text-gray-900 hover:text-gray-600 p-2"
-          >
-            <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
-            </svg>
-          </button>
-
-          <div class="flex-1 text-center text-gray-900">
-            <p class="text-sm font-medium">{{ galleryIndex + 1 }} / {{ property.images.length }}</p>
-            <p class="text-xs text-gray-500 mt-1">{{ property.title }}</p>
-          </div>
-
-          <button
-            @click="nextGalleryImage"
-            class="text-gray-900 hover:text-gray-600 p-2"
-          >
-            <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-            </svg>
-          </button>
-        </div>
-
-        <!-- Thumbnail Strip -->
-        <div class="p-4 bg-violet-950/50 overflow-x-auto">
-          <div class="flex gap-2 justify-center">
-            <button
-              v-for="(image, index) in property.images"
-              :key="index"
-              @click="galleryIndex = index"
-              :class="[
-                'flex-shrink-0 w-20 h-20 rounded-lg overflow-hidden border-2 transition-all',
-                galleryIndex === index ? 'border-white' : 'border-transparent opacity-50 hover:opacity-75'
-              ]"
-            >
-              <img
-                :src="mediaUrl(image.imageUrl)"
-                :alt="`${property.title} - Thumbnail ${index + 1}`"
-                class="w-full h-full object-cover"
-              />
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
+    <!-- Full-screen photos, above everything on the page. -->
+    <MediaViewer v-model:open="showGalleryModal" v-model:start="galleryIndex" :items="galleryItems" :title="property?.title || ''" />
 
 
     <!-- Sticky mobile contact bar -->
@@ -825,7 +755,7 @@
 import { ref, onMounted, onUnmounted, computed, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import api, { mediaUrl } from '@/shared/api/client'
+import api, { mediaUrl, thumbUrl } from '@/shared/api/client'
 import ListingEnquiryForm from '@/features/enquiry/components/ListingEnquiryForm.vue'
 import {
   getPublicSiteUrl,
@@ -837,12 +767,12 @@ import {
   buildAggregateRating
 } from '@/utils/seo'
 import { useDynamicSeo } from '@/shared/composables/useDynamicSeo'
-import { useMediaWarmup } from '@/shared/composables/useMediaWarmup'
 import { formatPrice as formatCurrencyPrice, formatOrganizationPhones, getVerificationLevel } from '@/shared/utils'
 import { VerifiedBadge, OsmMap, Breadcrumbs, ListingCard } from '@/shared/components'
 import OrganizationSocialLinks from '@/shared/components/OrganizationSocialLinks.vue'
 import ReviewSection from '@/shared/components/ReviewSection.vue'
 import PropertyTourSection from '../components/PropertyTourSection.vue'
+import MediaViewer from '@/shared/components/MediaViewer.vue'
 import { tourApi } from '../api/tour.api'
 import { tourHasContent } from '../tour/tourHosts'
 import { areaBreakdown } from '../utils/areaBreakdown'
@@ -1006,7 +936,7 @@ const hasTour = computed(() => tourHasContent(tour.value))
 const moreFromCompany = ref([])
 
 const images = computed(() => (Array.isArray(property.value?.images) ? property.value.images : []))
-const heroImage = computed(() => mediaUrl(images.value[0]?.imageUrl) || '')
+const heroImage = computed(() => thumbUrl(images.value[0]?.imageUrl, 1280) || '')
 const companyName = computed(() => company.value?.name || property.value?.realEstateCompanyName || '')
 const place = computed(() => [property.value?.address, property.value?.city].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(', '))
 const fullAddress = computed(() => [property.value?.address, property.value?.city, property.value?.state, property.value?.country].filter(Boolean).join(', '))
@@ -1068,19 +998,7 @@ const canPlacePurchaseOrder = computed(() => {
 const galleryIndex = ref(0)
 const isFavorite = ref(false)
 
-const propertyPageMediaUrlsForWarmup = computed(() => {
-  const urls = []
-  const imgs = property.value?.images
-  if (Array.isArray(imgs)) {
-    imgs.forEach((i) => {
-      if (i?.imageUrl) urls.push(i.imageUrl)
-    })
-  }
-  if (company.value?.logoUrl) urls.push(company.value.logoUrl)
-  return urls
-})
 
-useMediaWarmup(propertyPageMediaUrlsForWarmup)
 
 const FAVORITES_STORAGE_KEY = 'housing_platform_favorites'
 
@@ -1203,43 +1121,16 @@ const previousImage = () => {
   }
 }
 
+/** The photos for the full-screen viewer. */
+const galleryItems = computed(() => (property.value?.images || []).filter((i) => i?.imageUrl).map((i) => ({ url: i.imageUrl, caption: i.caption || '' })))
+
 const openGallery = (index) => {
   galleryIndex.value = index
   showGalleryModal.value = true
 }
 
-const nextGalleryImage = () => {
-  if (property.value?.images && property.value.images.length > 0) {
-    galleryIndex.value = (galleryIndex.value + 1) % property.value.images.length
-  }
-}
-
-const previousGalleryImage = () => {
-  if (property.value?.images && property.value.images.length > 0) {
-    galleryIndex.value = galleryIndex.value === 0 
-      ? property.value.images.length - 1 
-      : galleryIndex.value - 1
-  }
-}
-
-
-// Keyboard navigation for gallery
-const handleKeyPress = (e) => {
-  if (!showGalleryModal.value) return
-  
-  if (e.key === 'ArrowLeft') {
-    previousGalleryImage()
-  } else if (e.key === 'ArrowRight') {
-    nextGalleryImage()
-  } else if (e.key === 'Escape') {
-    showGalleryModal.value = false
-  }
-}
-
-
 onMounted(() => {
   loadProperty()
-  window.addEventListener('keydown', handleKeyPress)
 })
 
 // The card only exists once the property has loaded and v-if has rendered the
@@ -1262,7 +1153,6 @@ watch(
 )
 
 onUnmounted(() => {
-  window.removeEventListener('keydown', handleKeyPress)
   contactCardObserver?.disconnect()
   removeJsonLdById(PROPERTY_JSON_LD_ID)
 })

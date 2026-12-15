@@ -53,7 +53,7 @@
           <li v-for="l in rows" :key="l.id" class="rounded-2xl border border-gray-200 bg-white p-4">
             <div class="flex items-start gap-3">
               <input type="checkbox" class="mt-1" :checked="selected.has(l.id)" @change="toggleOne(l.id)" />
-              <div class="h-14 w-16 shrink-0 overflow-hidden rounded-lg bg-gray-100"><img v-if="l.images?.[0]" :src="mediaUrl(l.images[0].imageUrl)" :alt="l.title" class="h-full w-full object-cover" /></div>
+              <div class="h-14 w-16 shrink-0 overflow-hidden rounded-lg bg-gray-100"><img v-if="l.images?.[0]" :src="thumbUrl(l.images[0].imageUrl, 320)" :alt="l.title" class="h-full w-full object-cover" /></div>
               <div class="min-w-0 flex-1">
                 <router-link :to="localized(`/seller/listings/${l.id}`)" class="block font-semibold leading-snug hover:underline">{{ l.title }}</router-link>
                 <p class="text-xs text-gray-500">{{ (locale === 'am' && l.categoryNameAm) || l.categoryNameEn }}</p>
@@ -92,7 +92,7 @@
                 <td class="p-3">
                   <div class="flex items-center gap-3">
                     <div class="h-12 w-14 shrink-0 overflow-hidden rounded-lg bg-gray-100">
-                      <img v-if="l.images?.[0]" :src="mediaUrl(l.images[0].imageUrl)" :alt="l.title" class="h-full w-full object-cover" />
+                      <img v-if="l.images?.[0]" :src="thumbUrl(l.images[0].imageUrl, 320)" :alt="l.title" class="h-full w-full object-cover" />
                     </div>
                     <div class="min-w-0">
                       <router-link :to="localized(`/seller/listings/${l.id}`)" class="block truncate font-semibold hover:underline">{{ l.title }}</router-link>
@@ -125,7 +125,7 @@
 import { confirmDialog } from '@/shared/dialogs'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { mediaUrl } from '@/shared/api/client'
+import { thumbUrl } from '@/shared/api/client'
 import { sellerApi, priceLabel } from '../api/market.api'
 import ReturnPolicyCard from '../components/ReturnPolicyCard.vue'
 import WorkspaceNav from '@/features/workspace/components/WorkspaceNav.vue'

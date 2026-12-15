@@ -112,7 +112,7 @@
              normal flow it simply gets the height it needs at any width. -->
         <div class="flex flex-col gap-4 p-4 sm:flex-row sm:items-start sm:gap-5 sm:p-6">
           <div v-if="organization.logoUrl" class="h-16 w-16 sm:h-20 sm:w-20 shrink-0 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
-            <img :src="mediaUrl(organization.logoUrl)" :alt="organization.name" class="h-full w-full object-contain p-1" />
+            <img :src="thumbUrl(organization.logoUrl, 320)" :alt="organization.name" class="h-full w-full object-contain p-1" />
           </div>
           <div v-else class="flex h-16 w-16 sm:h-20 sm:w-20 shrink-0 items-center justify-center rounded-xl border border-gray-200 bg-gray-100 text-2xl font-bold text-gray-900">
             {{ organizationInitial }}
@@ -511,98 +511,13 @@
       </section>
 
     <!-- Gallery Modal -->
-    <div
-      v-if="showGalleryModal && galleryMedia.length > 0"
-      class="fixed inset-0 bg-violet-950/95 flex items-center justify-center z-50"
-      @click.self="showGalleryModal = false"
-    >
-      <button
-        @click="showGalleryModal = false"
-        class="absolute top-4 right-4 text-gray-900 hover:text-primary-400 z-10"
-      >
-        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-        </svg>
-      </button>
-
-      <div class="w-full h-full flex flex-col">
-        <!-- Main Image -->
-        <div class="flex-1 flex items-center justify-center p-4">
-          <img
-            v-if="!isVideoItem(galleryMedia[galleryIndex])"
-            :src="mediaUrl(galleryMedia[galleryIndex]?.url)"
-            :alt="`${organization?.name} - Image ${galleryIndex + 1}`"
-            class="max-w-full max-h-full object-contain"
-          />
-          <video
-            v-else
-            :src="mediaUrl(galleryMedia[galleryIndex]?.url)"
-            class="max-w-full max-h-full object-contain"
-            controls
-            autoplay
-            muted
-            playsinline
-            preload="metadata"
-          />
-        </div>
-
-        <!-- Navigation -->
-        <div class="flex items-center justify-between p-4 bg-violet-950/50">
-          <button
-            @click="previousGalleryImage"
-            class="text-gray-900 hover:text-gray-600 p-2"
-          >
-            <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
-            </svg>
-          </button>
-
-          <div class="flex-1 text-center text-gray-900">
-            <p class="text-sm font-medium">{{ galleryIndex + 1 }} / {{ galleryMedia.length }}</p>
-            <p class="text-xs text-gray-500 mt-1">{{ organization?.name }}</p>
-          </div>
-
-          <button
-            @click="nextGalleryImage"
-            class="text-gray-900 hover:text-gray-600 p-2"
-          >
-            <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-            </svg>
-          </button>
-        </div>
-
-        <!-- Thumbnail Strip -->
-        <div class="p-4 bg-violet-950/50 overflow-x-auto">
-          <div class="flex gap-2 justify-center">
-            <button
-              v-for="(item, index) in galleryMedia"
-              :key="index"
-              @click="galleryIndex = index"
-              :class="[
-                'flex-shrink-0 w-20 h-20 rounded-lg overflow-hidden border-2 transition-all',
-                galleryIndex === index ? 'border-white' : 'border-transparent opacity-50 hover:opacity-75'
-              ]"
-            >
-              <img
-                v-if="!isVideoItem(item)"
-                :src="mediaUrl(item.url)"
-                :alt="`Thumbnail ${index + 1}`"
-                class="w-full h-full object-cover"
-              />
-              <video
-                v-else
-                :src="mediaUrl(item.url)"
-                class="w-full h-full object-cover"
-                muted
-                playsinline
-                preload="none"
-              />
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
+    <!-- Full-screen photos and videos, above everything on the page. -->
+    <MediaViewer
+      v-model:open="showGalleryModal"
+      v-model:start="galleryIndex"
+      :items="galleryMedia.map((m) => ({ url: m.url, isVideo: isVideoItem(m) }))"
+      :title="organization?.name || ''"
+    />
     </div> <!-- Closes the organization block -->
 
     <div v-else class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
@@ -619,7 +534,8 @@ import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/features/auth'
-import api, { mediaUrl } from '@/shared/api/client'
+import api, { mediaUrl, thumbUrl } from '@/shared/api/client'
+import MediaViewer from '@/shared/components/MediaViewer.vue'
 import ListingEnquiryForm from '@/features/enquiry/components/ListingEnquiryForm.vue'
 import MarketListingCard from '@/features/market/components/MarketListingCard.vue'
 import TenderCard from '@/features/market/components/TenderCard.vue'
@@ -635,7 +551,6 @@ import {
   buildAggregateRating
 } from '@/utils/seo'
 import { useDynamicSeo } from '@/shared/composables/useDynamicSeo'
-import { useMediaWarmup } from '@/shared/composables/useMediaWarmup'
 import { formatOrganizationPhones, formatPrice as formatCurrencyPrice, getVerificationLevel } from '@/shared/utils'
 import ReviewSection from '@/shared/components/ReviewSection.vue'
 import Breadcrumbs from '@/shared/components/Breadcrumbs.vue'
@@ -789,18 +704,7 @@ const galleryMedia = computed(() => {
   return items
 })
 
-const organizationMediaUrlsForWarmup = computed(() => {
-  const org = organization.value
-  if (!org) return []
-  const urls = []
-  if (org.logoUrl) urls.push(org.logoUrl)
-  galleryMedia.value.forEach((item) => {
-    if (item?.url) urls.push(item.url)
-  })
-  return urls
-})
 
-useMediaWarmup(organizationMediaUrlsForWarmup)
 
 const isVideoItem = (item) => {
   const kind = String(item?.mediaKind || '').toUpperCase()
@@ -903,20 +807,6 @@ function nextMedia() {
 const openGallery = (index) => {
   galleryIndex.value = index
   showGalleryModal.value = true
-}
-
-const nextGalleryImage = () => {
-  if (galleryMedia.value && galleryMedia.value.length > 0) {
-    galleryIndex.value = (galleryIndex.value + 1) % galleryMedia.value.length
-  }
-}
-
-const previousGalleryImage = () => {
-  if (galleryMedia.value && galleryMedia.value.length > 0) {
-    galleryIndex.value = galleryIndex.value === 0 
-      ? galleryMedia.value.length - 1 
-      : galleryIndex.value - 1
-  }
 }
 
 function formatDate(value) {

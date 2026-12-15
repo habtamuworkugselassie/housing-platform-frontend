@@ -6,7 +6,7 @@
     @click="$router.push(detailPath)"
   >
     <div class="relative aspect-[4/3] w-full overflow-hidden bg-gray-100">
-      <img v-if="image" :src="mediaUrl(image)" :alt="listing.title" class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" loading="lazy" />
+      <img v-if="image" :src="thumbUrl(image, 640)" :alt="listing.title" class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" loading="lazy" />
       <div v-else class="flex h-full w-full items-center justify-center">
         <span class="material-icons !text-5xl text-gray-300" aria-hidden="true">{{ listing.kind === 'SERVICE' ? 'engineering' : 'inventory_2' }}</span>
       </div>
@@ -56,7 +56,7 @@
 <script setup>
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { mediaUrl } from '@/shared/api/client'
+import { thumbUrl } from '@/shared/api/client'
 import { VerifiedBadge } from '@/shared/components'
 import SampleBadge from '@/shared/components/SampleBadge.vue'
 import { priceLabel } from '../api/market.api'

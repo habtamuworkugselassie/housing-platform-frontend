@@ -10,7 +10,8 @@ import en from '@/i18n/locales/en.json'
 const get = vi.fn()
 vi.mock('@/shared/api/client', () => ({
   default: { get: (...a: any[]) => get(...a) },
-  mediaUrl: (p: string) => p || ''
+  mediaUrl: (p: string) => p || '',
+  thumbUrl: (p: string) => p || ''
 }))
 const Viewer = vi.fn(function (this: any) {
   this.addEventListener = vi.fn()
