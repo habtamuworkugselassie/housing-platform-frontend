@@ -511,106 +511,13 @@
       </section>
 
     <!-- Gallery Modal -->
-    <!-- Above the site header, the price bar and the chat button (they hid its close button). -->
-    <Teleport to="body">
-    <div
-      v-if="showGalleryModal && galleryMedia.length > 0"
-      class="fixed inset-0 z-[100] flex items-center justify-center bg-violet-950"
-      role="dialog"
-      aria-modal="true"
-      @click.self="showGalleryModal = false"
-    >
-      <button
-        type="button"
-        aria-label="Close"
-        data-testid="gallery-close"
-        @click="showGalleryModal = false"
-        class="absolute right-3 top-[max(0.75rem,env(safe-area-inset-top))] z-10 flex h-11 w-11 items-center justify-center rounded-full bg-black/60 text-white ring-1 ring-white/30 hover:bg-black/80"
-      >
-        <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-        </svg>
-      </button>
-
-      <div class="w-full h-full flex flex-col">
-        <!-- Main Image -->
-        <div class="flex-1 flex items-center justify-center p-4">
-          <img
-            v-if="!isVideoItem(galleryMedia[galleryIndex])"
-            :src="mediaUrl(galleryMedia[galleryIndex]?.url)"
-            :alt="`${organization?.name} - Image ${galleryIndex + 1}`"
-            class="max-w-full max-h-full object-contain"
-          />
-          <video
-            v-else
-            :src="mediaUrl(galleryMedia[galleryIndex]?.url)"
-            class="max-w-full max-h-full object-contain"
-            controls
-            autoplay
-            muted
-            playsinline
-            preload="metadata"
-          />
-        </div>
-
-        <!-- Navigation -->
-        <div class="flex items-center justify-between p-4 bg-violet-950/50">
-          <button
-            @click="previousGalleryImage"
-            class="text-white hover:text-white/70 p-2"
-          >
-            <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
-            </svg>
-          </button>
-
-          <div class="flex-1 text-center text-white">
-            <p class="text-sm font-medium">{{ galleryIndex + 1 }} / {{ galleryMedia.length }}</p>
-            <p class="text-xs text-white/70 mt-1">{{ organization?.name }}</p>
-          </div>
-
-          <button
-            @click="nextGalleryImage"
-            class="text-white hover:text-white/70 p-2"
-          >
-            <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-            </svg>
-          </button>
-        </div>
-
-        <!-- Thumbnail Strip -->
-        <div class="p-4 bg-violet-950/50 overflow-x-auto">
-          <div class="flex gap-2 justify-center">
-            <button
-              v-for="(item, index) in galleryMedia"
-              :key="index"
-              @click="galleryIndex = index"
-              :class="[
-                'flex-shrink-0 w-20 h-20 rounded-lg overflow-hidden border-2 transition-all',
-                galleryIndex === index ? 'border-white' : 'border-transparent opacity-50 hover:opacity-75'
-              ]"
-            >
-              <img
-                v-if="!isVideoItem(item)"
-                :src="mediaUrl(item.url)"
-                :alt="`Thumbnail ${index + 1}`"
-                class="w-full h-full object-cover"
-              />
-              <video
-                v-else
-                :src="mediaUrl(item.url)"
-                class="w-full h-full object-cover"
-                muted
-                playsinline
-                preload="none"
-              />
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-    </Teleport>
+    <!-- Full-screen photos and videos, above everything on the page. -->
+    <MediaViewer
+      v-model:open="showGalleryModal"
+      v-model:start="galleryIndex"
+      :items="galleryMedia.map((m) => ({ url: m.url, isVideo: isVideoItem(m) }))"
+      :title="organization?.name || ''"
+    />
     </div> <!-- Closes the organization block -->
 
     <div v-else class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
@@ -628,6 +535,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/features/auth'
 import api, { mediaUrl, thumbUrl } from '@/shared/api/client'
+import MediaViewer from '@/shared/components/MediaViewer.vue'
 import ListingEnquiryForm from '@/features/enquiry/components/ListingEnquiryForm.vue'
 import MarketListingCard from '@/features/market/components/MarketListingCard.vue'
 import TenderCard from '@/features/market/components/TenderCard.vue'
@@ -899,20 +807,6 @@ function nextMedia() {
 const openGallery = (index) => {
   galleryIndex.value = index
   showGalleryModal.value = true
-}
-
-const nextGalleryImage = () => {
-  if (galleryMedia.value && galleryMedia.value.length > 0) {
-    galleryIndex.value = (galleryIndex.value + 1) % galleryMedia.value.length
-  }
-}
-
-const previousGalleryImage = () => {
-  if (galleryMedia.value && galleryMedia.value.length > 0) {
-    galleryIndex.value = galleryIndex.value === 0 
-      ? galleryMedia.value.length - 1 
-      : galleryIndex.value - 1
-  }
 }
 
 function formatDate(value) {

@@ -29,7 +29,9 @@
       <div v-if="media.length" class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm" data-testid="building-gallery">
         <div class="aspect-[16/9] w-full bg-gray-100">
           <video v-if="isVideoUrl(media[current].imageUrl)" :key="media[current].id" :src="mediaUrl(media[current].imageUrl)" class="h-full w-full object-contain bg-black" controls playsinline preload="metadata" />
-          <img v-else :src="thumbUrl(media[current].imageUrl, 1280)" :alt="media[current].caption || building.name" class="h-full w-full object-cover" fetchpriority="high" />
+          <button v-else type="button" class="h-full w-full cursor-zoom-in" :aria-label="`Open photo ${current + 1}`" data-testid="building-photo-open" @click="viewerOpen = true">
+            <img :src="thumbUrl(media[current].imageUrl, 1280)" :alt="media[current].caption || building.name" class="h-full w-full object-cover" fetchpriority="high" />
+          </button>
         </div>
         <p v-if="media[current].caption" class="px-4 pt-2 text-sm text-gray-600">{{ media[current].caption }}</p>
         <div v-if="media.length > 1" class="flex gap-2 overflow-x-auto p-3">
@@ -46,6 +48,8 @@
           </button>
         </div>
       </div>
+
+      <MediaViewer v-model:open="viewerOpen" v-model:start="current" :items="media.map((m) => ({ url: m.imageUrl, caption: m.caption || '' }))" :title="building.name" />
 
       <!-- The building's 360° tour, when it has one -->
       <PropertyTourSection v-if="hasTour" :tour="tour" :property-id="building.id" kind="buildings" :poster="media[0]?.imageUrl || ''" />
@@ -321,6 +325,7 @@ import { useRoute, useRouter } from 'vue-router'
 import api, { mediaUrl, thumbUrl } from '@/shared/api/client'
 import Breadcrumbs from '@/shared/components/Breadcrumbs.vue'
 import PropertyTourSection from '../components/PropertyTourSection.vue'
+import MediaViewer from '@/shared/components/MediaViewer.vue'
 import { buildingTourApi } from '../api/tour.api'
 import { tourHasContent } from '../tour/tourHosts'
 import {
@@ -369,6 +374,7 @@ watch(
   }
 )
 const current = ref(0)
+const viewerOpen = ref(false)
 watch(media, () => (current.value = 0))
 
 const seoOptions = ref({})
