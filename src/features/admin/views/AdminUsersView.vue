@@ -946,7 +946,9 @@ const roleOptions = [
   { value: 'REALTOR', label: 'Realtor' },
   { value: 'BANKER', label: 'Banker' },
   { value: 'SUPPLIER', label: 'Supplier' },
-  { value: 'ADMIN', label: 'Admin' }
+  { value: 'ADMIN', label: 'Admin' },
+  // Reads the ledger only; granted by a super admin, like Admin.
+  { value: 'FINANCE_ADMIN', label: 'Finance admin' }
 ]
 
 const openCreateUser = async () => {

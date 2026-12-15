@@ -7,6 +7,8 @@
  * a route the roles cannot open is never listed, whatever the type says.
  */
 
+import { tr } from '@/i18n/autoText'
+
 /** Organization type to the portal "kind" that decides grouping and overview content. */
 export function portalKind(orgType) {
   switch (orgType) {
@@ -64,7 +66,8 @@ export function workspaceGroups(auth, t, orgType = null) {
       items: [
         { key: 'listings', to: '/seller/listings', icon: 'sell', label: t('seller.nav.listings'), text: t('workspace.items.listings') },
         { key: 'quotes', to: '/seller/quotes', icon: 'request_quote', label: t('seller.nav.quotes'), text: t('workspace.items.quotes') },
-        { key: 'orders', to: '/seller/orders', icon: 'local_mall', label: t('seller.nav.orders'), text: t('workspace.items.orders'), show: !servicesLabel }
+        { key: 'orders', to: '/seller/orders', icon: 'local_mall', label: t('seller.nav.orders'), text: t('workspace.items.orders'), show: !servicesLabel },
+        { key: 'payouts', to: '/seller/payouts', icon: 'payments', label: tr('Payouts'), text: tr('What Ethio Build Connect owes you and has paid you') }
       ]
     },
     {

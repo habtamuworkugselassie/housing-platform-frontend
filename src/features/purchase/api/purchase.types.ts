@@ -339,6 +339,8 @@ export interface BalanceInstalment {
 export interface BalancePayment {
   id: string
   channel: BalancePaymentChannel
+  /** For a bank transfer: whose account the buyer sent it to. */
+  paidTo?: 'SELLER' | 'PLATFORM' | null
   purpose: BalancePurpose
   status: BalancePaymentStatus
   amount: number
@@ -379,6 +381,8 @@ export interface PurchaseBalanceResponse {
   onlineMaxPerPayment?: number | null
   paymentMethods: DepositPaymentMethod[]
   bankAccount: ProviderBankAccount | null
+  /** The seller's own account, for a transfer sent straight to them. */
+  sellerBankAccount?: ProviderBankAccount | null
   transferReference: string
   instalments: BalanceInstalment[]
   payments: BalancePayment[]

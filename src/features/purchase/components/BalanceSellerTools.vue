@@ -5,8 +5,21 @@
       <p class="text-sm font-semibold text-amber-900">{{ $t('purchase.balance.seller.toConfirm') }}</p>
       <div v-for="p in submitted" :key="p.id" class="space-y-2 rounded-lg bg-white p-3 text-sm" :data-testid="`review-${p.id}`">
         <p class="font-medium text-gray-900">{{ money(p.amount) }}<span v-if="p.purpose === 'FEES'"> · {{ $t('purchase.fees.purpose.FEES') }}</span> · {{ p.reference }}<span v-if="p.paidOn" class="text-gray-500"> · {{ p.paidOn }}</span></p>
-        <div class="flex flex-wrap items-center gap-2">
+        <!-- Sent to the platform's account: the seller cannot see that account, so the platform confirms. -->
+        <div v-if="p.paidTo === 'PLATFORM' && !auth.isAdmin" class="flex flex-wrap items-center gap-2" :data-testid="`platform-confirms-${p.id}`">
           <button type="button" class="text-xs font-semibold text-primary-700 hover:underline" @click="openSlip(p.id)">{{ $t('purchase.balance.viewReceipt') }}</button>
+          <span class="text-xs text-gray-600">Sent to Ethio Build Connect's account. Ethio Build Connect confirms it and pays it out to you.</span>
+        </div>
+        <div v-else class="flex flex-wrap items-center gap-2">
+          <button type="button" class="text-xs font-semibold text-primary-700 hover:underline" @click="openSlip(p.id)">{{ $t('purchase.balance.viewReceipt') }}</button>
+          <!-- The platform can correct where the money actually arrived: a buyer may have said nothing, or the wrong one. -->
+          <label v-if="auth.isAdmin && p.paidTo && p.purpose !== 'FEES'" class="text-xs text-gray-600">Arrived in
+            <select v-model="arrived[p.id]" class="ml-1 rounded-lg border border-gray-300 px-2 py-1 text-xs" :data-testid="`arrived-${p.id}`">
+              <option value="SELLER">{{ $tr("the seller's account") }}</option>
+              <option value="PLATFORM">{{ $tr("Ethio Build Connect's account") }}</option>
+            </select>
+          </label>
+          <span v-else-if="p.paidTo" class="text-xs text-gray-600">{{ $tr(p.paidTo === 'PLATFORM' ? 'Sent to Ethio Build Connect.' : 'Sent to the seller.') }}</span>
           <input v-model="notes[p.id]" type="text" maxlength="2000" :placeholder="$t('purchase.balance.seller.notePlaceholder')" class="min-w-[10rem] flex-1 rounded-lg border border-gray-300 px-2 py-1 text-xs" />
           <button type="button" class="rounded-lg bg-green-600 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-60" :disabled="busy" :data-testid="`approve-${p.id}`" @click="review(p.id, true)">{{ $t('purchase.balance.seller.approve') }}</button>
           <button type="button" class="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-60" :disabled="busy" :data-testid="`decline-${p.id}`" @click="review(p.id, false)">{{ $t('purchase.balance.seller.decline') }}</button>
@@ -61,7 +74,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, watchEffect } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatPrice } from '@/shared/utils'
 import { openProtectedFile } from '@/shared/api/protectedFile'
@@ -81,10 +94,13 @@ const busy = ref(false)
 const error = ref<string | null>(null)
 const panel = ref<'record' | 'schedule' | null>(null)
 const notes = reactive<Record<string, string>>({})
+/** Where an admin says each transfer arrived; starts as what the buyer said. */
+const arrived = reactive<Record<string, 'SELLER' | 'PLATFORM'>>({})
 const record = reactive({ amount: 0, reference: '', paidOn: '', purpose: 'BALANCE' as BalancePurpose })
 const lines = ref<{ label: string; amount: number; dueDate: string }[]>([])
 
 const submitted = computed(() => props.balance.payments.filter((p) => p.status === 'SUBMITTED'))
+watchEffect(() => submitted.value.forEach((p) => (arrived[p.id] ??= p.paidTo || 'SELLER')))
 /** Sellers set the schedule until money is paid; the platform can always change it. */
 const canEditSchedule = computed(() => !props.balance.fullyPaid && (props.balance.paid === 0 || auth.isAdmin))
 const scheduleTotal = computed(() => Math.round(lines.value.reduce((s, l) => s + (Number(l.amount) || 0), 0) * 100) / 100)
@@ -109,7 +125,7 @@ async function run(action: () => Promise<PurchaseBalanceResponse>) {
 }
 
 function review(paymentId: string, approve: boolean) {
-  return run(() => purchaseApi.reviewBalanceTransfer(props.orderId, paymentId, approve, notes[paymentId]))
+  return run(() => purchaseApi.reviewBalanceTransfer(props.orderId, paymentId, approve, notes[paymentId], auth.isAdmin ? arrived[paymentId] : undefined))
 }
 
 async function saveRecord() {

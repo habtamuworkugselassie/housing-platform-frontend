@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { accountHome } from './accountHome'
+import { accountHome, canSeeFinance } from './accountHome'
 
 const account = (roles: string[], organizationId: string | null = null, isAdmin = false) => ({ isAdmin, user: { organizationId }, hasRole: (r: string) => roles.includes(r) })
 
@@ -15,5 +15,11 @@ describe('accountHome', () => {
     expect(accountHome(account([], null, true))).toBe('/admin')
     expect(accountHome(account(['REALTOR']))).toBe('/workspace')
     expect(accountHome(account(['BANKER']))).toBe('/workspace')
+  })
+  it('takes a finance admin to the ledger, and keeps the books from an admin who is not the owner', () => {
+    expect(accountHome(account(['FINANCE_ADMIN']))).toBe('/admin/ledger')
+    expect(canSeeFinance(account(['FINANCE_ADMIN']))).toBe(true)
+    expect(canSeeFinance(account(['SUPER_ADMIN'], null, true))).toBe(true)
+    expect(canSeeFinance(account(['ADMIN'], null, true))).toBe(false)
   })
 })

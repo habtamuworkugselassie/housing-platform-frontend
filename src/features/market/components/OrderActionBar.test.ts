@@ -14,7 +14,7 @@ vi.mock('../api/market.api', () => ({
 
 const i18n = createI18n({ legacy: false, globalInjection: true, locale: 'en', messages: { en } })
 const ORDER = { id: 'o1', total: 1000, currency: 'ETB', transferReference: 'MO-1', returnReason: 'Wrong size', actions: [] as string[] }
-const mountBar = (actions: string[]) => mount(OrderActionBar, { props: { order: { ...ORDER, actions } }, global: { plugins: [i18n] } })
+const mountBar = (actions: string[]) => mount(OrderActionBar, { props: { order: { ...ORDER, actions } }, global: { plugins: [i18n], mocks: { $tr: (t: string) => t } } })
 const failure = (message: string) => ({ response: { data: { message } } })
 
 describe('OrderActionBar', () => {
@@ -36,7 +36,8 @@ describe('OrderActionBar', () => {
     expect(w.findAll('[role="alert"]')).toHaveLength(1)
     await w.find('[data-testid="slip-upload"]').trigger('submit')
     await flushPromises()
-    expect(orderApi.uploadSlip).toHaveBeenLastCalledWith('o1', file, 'FT1')
+    // Nothing said about where it went: it is taken as sent to the seller.
+    expect(orderApi.uploadSlip).toHaveBeenLastCalledWith('o1', file, 'FT1', 'SELLER')
     expect(w.emitted('updated')).toHaveLength(1)
     expect(w.find('[data-testid="slip-popup"]').exists()).toBe(false)
   })

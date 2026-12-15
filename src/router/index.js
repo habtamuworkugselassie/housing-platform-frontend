@@ -1,4 +1,4 @@
-import { accountHome } from '@/features/workspace/accountHome'
+import { accountHome, canSeeFinance } from '@/features/workspace/accountHome'
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/features/auth'
 import { closePortalDetail, detailFor, openPortalDetail } from './portalDetail'
@@ -115,6 +115,13 @@ const routes = [
     path: '/seller/orders',
     name: 'SellerOrders',
     component: () => import('@/features/market/views/SellerOrdersView.vue'),
+    meta: { requiresAuth: true, noindex: true, hideLayout: true }
+  },
+  {
+    // A company's own money with the platform: what it is owed and has been paid.
+    path: '/seller/payouts',
+    name: 'SellerPayouts',
+    component: () => import('@/features/ledger/SellerPayoutsView.vue'),
     meta: { requiresAuth: true, noindex: true, hideLayout: true }
   },
   {
@@ -519,6 +526,13 @@ const routes = [
     name: 'AdminRefunds',
     component: () => import('@/features/admin/views/AdminRefundsView.vue'),
     meta: { requiresAuth: true, requiresAdmin: true, noindex: true, hideLayout: true }
+  },
+  {
+    // The books: a super admin or a finance admin, not every admin.
+    path: '/admin/ledger',
+    name: 'AdminLedger',
+    component: () => import('@/features/ledger/AdminLedgerView.vue'),
+    meta: { requiresAuth: true, requiresAdmin: true, finance: true, noindex: true, hideLayout: true }
   },
   {
     path: '/admin/purchase-orders',
@@ -938,7 +952,10 @@ router.beforeEach(async (to, from, next) => {
     next({ name: 'Login', query: { redirect: to.fullPath } })
   } else if (to.meta.requiresRealtor && !authStore.hasRole('REALTOR')) {
     next(to.meta.realtorElse ? { path: to.meta.realtorElse } : { name: 'Dashboard' })
-  } else if (to.meta.requiresAdmin && !authStore.isAdmin) {
+  } else if (to.meta.finance && !canSeeFinance(authStore)) {
+    // The ledger is for the owner and finance; another admin goes back to their own home.
+    next({ path: authStore.isAdmin ? '/admin' : '/workspace' })
+  } else if (to.meta.requiresAdmin && !to.meta.finance && !authStore.isAdmin) {
     next({ name: 'Dashboard' })
   } else if (to.meta.requiresBanker && !authStore.hasRole('BANKER')) {
     next({ name: 'Dashboard' })

@@ -189,12 +189,13 @@ export const purchaseApi = {
   confirmBalance: async (orderId: string): Promise<PurchaseBalanceResponse> =>
     (await api.post<PurchaseBalanceResponse>(`/purchase-orders/${orderId}/balance/confirm`)).data,
 
-  reportBalanceTransfer: async (orderId: string, input: { amount: number; reference: string; paidOn?: string; slip: File; purpose?: BalancePurpose }): Promise<PurchaseBalanceResponse> => {
+  reportBalanceTransfer: async (orderId: string, input: { amount: number; reference: string; paidOn?: string; slip: File; purpose?: BalancePurpose; paidTo?: 'SELLER' | 'PLATFORM' }): Promise<PurchaseBalanceResponse> => {
     const form = new FormData()
     if (input.purpose) form.append('purpose', input.purpose)
     form.append('amount', String(input.amount))
     form.append('reference', input.reference)
     if (input.paidOn) form.append('paidOn', input.paidOn)
+    if (input.paidTo) form.append('paidTo', input.paidTo)
     form.append('slip', input.slip)
     return (await api.post<PurchaseBalanceResponse>(`/purchase-orders/${orderId}/balance/transfers`, form)).data
   },
@@ -204,8 +205,9 @@ export const purchaseApi = {
   setBalanceSchedule: async (orderId: string, instalments: BalanceInstalmentLine[]): Promise<PurchaseBalanceResponse> =>
     (await api.put<PurchaseBalanceResponse>(`/purchase-orders/${orderId}/balance/schedule`, { instalments })).data,
 
-  reviewBalanceTransfer: async (orderId: string, paymentId: string, approve: boolean, note?: string): Promise<PurchaseBalanceResponse> =>
-    (await api.post<PurchaseBalanceResponse>(`/purchase-orders/${orderId}/balance/payments/${paymentId}/review`, { approve, note: note || null })).data,
+  /** `paidTo`: an admin's correction of whose account the transfer actually arrived in. */
+  reviewBalanceTransfer: async (orderId: string, paymentId: string, approve: boolean, note?: string, paidTo?: 'SELLER' | 'PLATFORM'): Promise<PurchaseBalanceResponse> =>
+    (await api.post<PurchaseBalanceResponse>(`/purchase-orders/${orderId}/balance/payments/${paymentId}/review`, { approve, note: note || null, paidTo: paidTo || null })).data,
 
   recordBalancePayment: async (orderId: string, input: { amount: number; reference: string; paidOn?: string | null; note?: string; purpose?: BalancePurpose }): Promise<PurchaseBalanceResponse> =>
     (await api.post<PurchaseBalanceResponse>(`/purchase-orders/${orderId}/balance/payments`, input)).data,

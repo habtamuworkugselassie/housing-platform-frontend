@@ -19,19 +19,15 @@
     <!-- Buyer: bank transfer -->
     <div v-if="has('uploadSlip')" class="rounded-xl border border-gray-200 bg-white p-4">
       <p class="font-semibold">{{ $t('orders.transferTitle') }}</p>
-      <dl v-if="order.bankAccount" class="mt-2 grid gap-1 text-sm sm:grid-cols-2">
-        <div><dt class="text-xs text-gray-500">{{ $t('orders.bankName') }}</dt><dd class="font-semibold">{{ order.bankAccount.bankName }}</dd></div>
-        <div><dt class="text-xs text-gray-500">{{ $t('orders.bankAccount') }}</dt><dd class="font-semibold">{{ order.bankAccount.accountNumber }}</dd></div>
-        <div v-if="order.bankAccount.accountName"><dt class="text-xs text-gray-500">{{ $t('orders.bankHolder') }}</dt><dd class="font-semibold">{{ order.bankAccount.accountName }}</dd></div>
-        <div><dt class="text-xs text-gray-500">{{ $t('orders.transferReference') }}</dt><dd class="font-semibold">{{ order.transferReference }}</dd></div>
-      </dl>
-      <p v-else class="mt-1 text-xs text-gray-500">{{ $t('orders.transferNoAccount') }}</p>
+      <p v-if="order.paidTo" class="mt-1 text-xs text-gray-600" data-testid="order-paid-to">{{ $tr(order.paidTo === 'PLATFORM' ? 'You reported this transfer as sent to Ethio Build Connect, who will confirm it.' : 'You reported this transfer as sent to the seller, who will confirm it.') }}</p>
+      <p v-else class="mt-1 text-xs text-gray-500">Send the transfer to the seller or to Ethio Build Connect, then upload the receipt and say which.</p>
       <p v-if="order.paymentStatus === 'SUBMITTED'" class="mt-2 text-xs font-semibold text-amber-700">{{ $t('orders.slipSubmitted') }}</p>
       <!-- The receipt is sent from a pop-up; a failure is shown there. -->
       <div class="mt-3">
         <PopUpForm ref="slipForm" :label="$t('orders.uploadSlip')" :title="$t('orders.uploadSlip')" testid="slip" size="md" button-class="btn btn-primary btn-sm" :disabled="busy" :closeable="!busy" @open="formOpened('slip')" @close="formClosed">
           <form class="space-y-3" novalidate @submit.prevent="slip && upload()">
             <p class="text-xs text-gray-600">{{ $t('orders.transferReference') }}: <span class="font-semibold">{{ order.transferReference }}</span></p>
+            <TransferRecipientPicker v-model="paidTo" :seller-account="order.sellerBankAccount" :platform-account="order.bankAccount" :reference="order.transferReference" />
             <input type="file" accept="application/pdf,image/jpeg,image/png" class="block w-full text-xs" data-testid="slip-file" @change="onSlip" />
             <input v-model="reference" type="text" class="w-full rounded-lg border border-gray-300 px-3 py-1.5 text-sm" :placeholder="$t('orders.transferRefHint')" :aria-label="$t('orders.transferRefHint')" data-testid="slip-reference" />
             <button type="submit" class="btn btn-primary btn-sm" :disabled="busy || !slip" data-testid="slip-upload">{{ $t('orders.uploadSlip') }}</button>
@@ -117,7 +113,13 @@
           </template>
         </PopUpForm>
         <button v-if="has('accept')" type="button" class="btn btn-primary btn-sm" :disabled="busy" data-testid="accept" @click="act(() => sellerOrderApi.accept(order.id, note))">{{ $t('orders.accept') }}</button>
-        <button v-if="has('confirmPayment')" type="button" class="rounded-full bg-indigo-600 px-4 py-1.5 text-xs font-bold text-white disabled:opacity-50" :disabled="busy" data-testid="confirm-payment" @click="act(() => (admin ? adminOrderApi : sellerOrderApi).confirmPayment(order.id, note))">{{ $t('orders.confirmPayment') }}</button>
+        <label v-if="admin && has('confirmPayment') && order.paymentMethod === 'BANK_TRANSFER'" class="text-xs text-gray-600">Arrived in
+          <select v-model="arrivedAt" class="ml-1 rounded-lg border border-gray-300 px-2 py-1 text-xs" data-testid="confirm-arrived">
+            <option value="SELLER">{{ $tr("the seller's account") }}</option>
+            <option value="PLATFORM">{{ $tr("Ethio Build Connect's account") }}</option>
+          </select>
+        </label>
+        <button v-if="has('confirmPayment')" type="button" class="rounded-full bg-indigo-600 px-4 py-1.5 text-xs font-bold text-white disabled:opacity-50" :disabled="busy" data-testid="confirm-payment" @click="act(() => (admin ? adminOrderApi.confirmPayment(order.id, note, order.paymentMethod === 'BANK_TRANSFER' ? arrivedAt : undefined) : sellerOrderApi.confirmPayment(order.id, note)))">{{ $t('orders.confirmPayment') }}</button>
         <button v-if="has('dispatch')" type="button" class="rounded-full bg-violet-600 px-4 py-1.5 text-xs font-bold text-white disabled:opacity-50" :disabled="busy" data-testid="dispatch" @click="act(() => sellerOrderApi.dispatch(order.id, note))">{{ $t('orders.dispatch') }}</button>
         <button v-if="has('reject')" type="button" class="btn btn-danger btn-sm" :disabled="busy" data-testid="reject" @click="confirmThen(() => sellerOrderApi.reject(order.id, note), $t('orders.confirmReject'))">{{ $t('orders.reject') }}</button>
         <button v-if="has('adminCancel')" type="button" class="btn btn-danger btn-sm" :disabled="busy" @click="confirmThen(() => adminOrderApi.cancel(order.id, note), $t('orders.confirmCancel'))">{{ $t('orders.cancel') }}</button>
@@ -145,6 +147,7 @@ import { orderApi, sellerOrderApi, adminOrderApi, money } from '../api/market.ap
 import CancelOrderDialog from '@/shared/components/sales/CancelOrderDialog.vue'
 import PopUp from '@/shared/components/PopUp.vue'
 import PopUpForm from '@/shared/components/PopUpForm.vue'
+import TransferRecipientPicker from '@/shared/components/TransferRecipientPicker.vue'
 
 const props = defineProps({
   order: { type: Object, required: true },
@@ -158,6 +161,9 @@ const error = ref('')
 const note = ref('')
 const reference = ref('')
 const slip = ref(null)
+const paidTo = ref('SELLER')
+/** Where an admin says a bank transfer arrived; starts as what the buyer said. */
+const arrivedAt = ref(props.order.paidTo || 'SELLER')
 const method = ref(null)
 const reason = ref('')
 const returning = ref(false)
@@ -221,7 +227,7 @@ function onSlip(e) {
   slip.value = e.target.files?.[0] || null
 }
 function upload() {
-  act(() => orderApi.uploadSlip(props.order.id, slip.value, reference.value))
+  act(() => orderApi.uploadSlip(props.order.id, slip.value, reference.value, paidTo.value))
 }
 async function pay() {
   busy.value = true

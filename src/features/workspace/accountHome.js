@@ -5,5 +5,12 @@
  * company yet, the workspace's invitation to register one).
  */
 export function accountHome(auth) {
-  return auth.isAdmin ? '/admin' : '/workspace'
+  if (auth.isAdmin) return '/admin'
+  // A finance admin is in the admin portal for the books only.
+  return auth.hasRole?.('FINANCE_ADMIN') ? '/admin/ledger' : '/workspace'
+}
+
+/** The ledger and the money screens: the owner and finance, not every admin. */
+export function canSeeFinance(auth) {
+  return !!auth.hasRole && (auth.hasRole('SUPER_ADMIN') || auth.hasRole('FINANCE_ADMIN'))
 }

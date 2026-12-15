@@ -104,14 +104,18 @@
       </template>
 
       <template v-else>
-        <div v-if="balance.bankAccount" class="rounded-xl border border-gray-200 bg-gray-50 p-3 text-sm" data-testid="bank-account">
-          <p class="text-xs font-medium uppercase tracking-wide text-gray-500">{{ $t('purchase.balance.transferTo') }}</p>
-          <p class="mt-1 font-semibold text-gray-900">{{ balance.bankAccount.bankName }}<span v-if="balance.bankAccount.branch" class="font-normal text-gray-600"> · {{ balance.bankAccount.branch }}</span></p>
-          <p class="text-gray-800">{{ balance.bankAccount.accountName }}</p>
-          <p class="font-mono text-gray-900">{{ balance.bankAccount.accountNumber }}</p>
-          <p class="mt-2 text-xs text-gray-600">{{ $t('purchase.balance.quoteReference') }} <strong class="font-mono">{{ transferReference }}</strong></p>
-        </div>
-        <p v-else class="rounded-lg bg-amber-50 p-3 text-xs text-amber-800">{{ $t('purchase.balance.noBankAccount') }}</p>
+        <!-- The service fee is the platform's own money, so it has one destination. -->
+        <template v-if="purpose === 'FEES'">
+          <div v-if="balance.bankAccount" class="rounded-xl border border-gray-200 bg-gray-50 p-3 text-sm" data-testid="bank-account">
+            <p class="text-xs font-medium uppercase tracking-wide text-gray-500">{{ $t('purchase.balance.transferTo') }}</p>
+            <p class="mt-1 font-semibold text-gray-900">{{ balance.bankAccount.bankName }}<span v-if="balance.bankAccount.branch" class="font-normal text-gray-600"> · {{ balance.bankAccount.branch }}</span></p>
+            <p class="text-gray-800">{{ balance.bankAccount.accountName }}</p>
+            <p class="font-mono text-gray-900">{{ balance.bankAccount.accountNumber }}</p>
+            <p class="mt-2 text-xs text-gray-600">{{ $t('purchase.balance.quoteReference') }} <strong class="font-mono">{{ transferReference }}</strong></p>
+          </div>
+          <p v-else class="rounded-lg bg-amber-50 p-3 text-xs text-amber-800">{{ $t('purchase.balance.noBankAccount') }}</p>
+        </template>
+        <TransferRecipientPicker v-else v-model="transfer.paidTo" :seller-account="balance.sellerBankAccount" :platform-account="balance.bankAccount" :reference="transferReference" />
         <div class="grid gap-2 sm:grid-cols-2">
           <label class="text-xs font-medium text-gray-700">{{ $t('purchase.balance.bankReference') }}
             <input v-model="transfer.reference" type="text" maxlength="255" class="mt-1 w-full rounded-xl border border-gray-300 px-3 py-2 text-sm" data-testid="transfer-reference" />
@@ -144,7 +148,7 @@
       <ul class="mt-2 divide-y divide-gray-100 rounded-xl border border-gray-200 text-sm">
         <li v-for="p in [...balance.payments].reverse()" :key="p.id" class="flex flex-wrap items-center gap-2 px-3 py-2" :data-testid="`balance-payment-${p.id}`">
           <span class="min-w-0 flex-1">
-            <span class="block font-medium text-gray-900">{{ money(p.amount) }}<span v-if="p.purpose === 'FEES'"> · {{ $t('purchase.fees.purpose.FEES') }}</span> · {{ $t(`purchase.balance.channel.${p.channel}`) }}<span v-if="p.paymentMethod || p.preferredMethod"> · {{ p.paymentMethod || $t(`purchase.payment.methods.${p.preferredMethod}.label`) }}</span></span>
+            <span class="block font-medium text-gray-900">{{ money(p.amount) }}<span v-if="p.purpose === 'FEES'"> · {{ $t('purchase.fees.purpose.FEES') }}</span> · {{ $t(`purchase.balance.channel.${p.channel}`) }}<span v-if="p.paidTo" :data-testid="`paid-to-${p.id}`"> · {{ $tr(p.paidTo === 'PLATFORM' ? 'sent to Ethio Build Connect' : 'sent to the seller') }}</span><span v-if="p.paymentMethod || p.preferredMethod"> · {{ p.paymentMethod || $t(`purchase.payment.methods.${p.preferredMethod}.label`) }}</span></span>
             <span class="block text-xs text-gray-500">{{ [p.reference, p.paidOn ? formatDay(p.paidOn) : null, formatDay(p.createdAt)].filter(Boolean).join(' · ') }}</span>
             <span v-if="p.note && (p.status === 'REJECTED' || p.status === 'FAILED')" class="block text-xs text-red-600">{{ p.note }}</span>
           </span>
@@ -164,6 +168,8 @@ import { useI18n } from 'vue-i18n'
 import { formatPrice } from '@/shared/utils'
 import { openProtectedFile } from '@/shared/api/protectedFile'
 import { useAuthStore } from '@/features/auth'
+import TransferRecipientPicker from '@/shared/components/TransferRecipientPicker.vue'
+import type { TransferRecipient } from '@/shared/components/TransferRecipientPicker.vue'
 import { purchaseApi } from '../api/purchase.api'
 import type { BalancePurpose, DepositPaymentMethod, PurchaseBalanceResponse } from '../api/purchase.types'
 import DepositMethodPicker from './DepositMethodPicker.vue'
@@ -203,7 +209,7 @@ const payTab = ref<'online' | 'transfer'>('online')
 const amount = ref<number | null>(null)
 const authStore = useAuthStore()
 const method = ref<DepositPaymentMethod | null>(null)
-const transfer = reactive({ reference: '', paidOn: '', slip: null as File | null })
+const transfer = reactive({ reference: '', paidOn: '', slip: null as File | null, paidTo: 'SELLER' as TransferRecipient })
 /** The payment form is open in its pop-up: its failures are shown there. */
 const paying = ref(false)
 const payForm = ref<{ close: () => void } | null>(null)
@@ -336,9 +342,10 @@ function reportTransfer() {
       reference: transfer.reference.trim(),
       paidOn: transfer.paidOn || undefined,
       slip: transfer.slip!,
-      purpose: purpose.value
+      purpose: purpose.value,
+      paidTo: purpose.value === 'FEES' ? 'PLATFORM' : transfer.paidTo
     })
-    Object.assign(transfer, { reference: '', paidOn: '', slip: null })
+    Object.assign(transfer, { reference: '', paidOn: '', slip: null, paidTo: 'SELLER' })
     // Sent: back to the card, which now shows the transfer awaiting confirmation.
     payForm.value?.close()
     return b

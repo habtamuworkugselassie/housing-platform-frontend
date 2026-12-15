@@ -27,6 +27,16 @@ The owner's rules for the public site, the admin portal and the workspace. In sh
 `src/router/boundaries.test.js` enforces these. If it fails, fix the code, not the test; a real exception
 goes in its allow-list with a reason.
 
+## Money and the ledger
+
+The ledger screen is `src/features/ledger/` at `/admin/ledger`, open to super admins and finance admins
+only (`canSeeFinance` in `accountHome.js`; a plain admin has no access). It only reads what the backend
+recorded: money is never entered or corrected in a screen directly, it goes through a finance entry that
+a second person approves. A record that money was paid for links to its ledger with `moneyAction`. A
+buyer reporting a bank transfer chooses its destination with `TransferRecipientPicker` (the seller by
+default); a seller's own money is at `/seller/payouts`. The
+accounts and entry types are in the backend's `docs/LEDGER.md`.
+
 ## How to work here
 
 - **Keep `docs/BOUNDARIES.md` true.** When the owner states a rule, corrects a decision or approves an

@@ -517,6 +517,10 @@ export interface ProductOrder {
   onlineMaxPerPayment: number | null
   onlineMethods: string[]
   bankAccount: BankAccount | null
+  /** The seller's own account, for a transfer sent straight to them. */
+  sellerBankAccount?: BankAccount | null
+  /** For a transfer already reported: whose account it was sent to. */
+  paidTo?: 'SELLER' | 'PLATFORM' | null
   transferReference: string
   paymentReference: string | null
   paidAt: string | null
@@ -645,10 +649,11 @@ export const orderApi = {
   async confirmPayment(id: string): Promise<ProductOrder> {
     return (await api.post<ProductOrder>(`/market/orders/${id}/confirm-payment`)).data
   },
-  async uploadSlip(id: string, file: File, reference?: string): Promise<ProductOrder> {
+  async uploadSlip(id: string, file: File, reference?: string, paidTo?: 'SELLER' | 'PLATFORM'): Promise<ProductOrder> {
     const fd = new FormData()
     fd.append('file', file)
     if (reference) fd.append('reference', reference)
+    if (paidTo) fd.append('paidTo', paidTo)
     return (await api.post<ProductOrder>(`/market/orders/${id}/slip`, fd, { headers: { 'Content-Type': 'multipart/form-data' } })).data
   },
   async confirmDelivery(id: string, note?: string): Promise<ProductOrder> {
@@ -727,8 +732,9 @@ export const adminOrderApi = {
   async list(params: { status?: OrderStatus | null; q?: string; page?: number; size?: number }): Promise<OrderPage> {
     return (await api.get<OrderPage>('/admin/market/orders', { params })).data
   },
-  async confirmPayment(id: string, reference?: string): Promise<ProductOrder> {
-    return (await api.post<ProductOrder>(`/admin/market/orders/${id}/confirm-payment`, { reference })).data
+  /** `paidTo`: whose account a bank transfer actually arrived in, when the admin corrects it. */
+  async confirmPayment(id: string, reference?: string, paidTo?: 'SELLER' | 'PLATFORM'): Promise<ProductOrder> {
+    return (await api.post<ProductOrder>(`/admin/market/orders/${id}/confirm-payment`, { reference, paidTo })).data
   },
   async cancel(id: string, reason?: string): Promise<ProductOrder> {
     return (await api.post<ProductOrder>(`/admin/market/orders/${id}/cancel`, { reason })).data

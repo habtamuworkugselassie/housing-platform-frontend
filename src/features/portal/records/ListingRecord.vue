@@ -26,6 +26,7 @@ import RecordShell from './RecordShell.vue'
 import RecordFacts from './RecordFacts.vue'
 import RecordGallery from './RecordGallery.vue'
 import RecordSection from './RecordSection.vue'
+import { moneyAction } from '@/features/ledger/moneyLink'
 
 /** A product or service listing as the portals read it. */
 const props = defineProps({ recordId: { type: String, required: true }, portal: { type: String, default: 'workspace' } })
@@ -75,7 +76,7 @@ const canQuote = computed(() => buyer.value)
 const actions = computed(() => {
   const l = listing.value
   if (!l) return []
-  if (admin.value) return [{ key: 'admin', to: `/admin/market/listings/${l.id}`, label: t('record.actions.manageInAdmin') }]
+  if (admin.value) return [{ key: 'admin', to: `/admin/market/listings/${l.id}`, label: t('record.actions.manageInAdmin') }, moneyAction(auth, props.portal, 'MARKET_LISTING', l.id)].filter(Boolean)
   if (mine.value) return [{ key: 'edit', to: `/seller/listings/${l.id}`, label: t('common.edit') }]
   return canOrderNow(l) ? [{ key: 'order', to: `/marketplace/orders/new?listing=${l.slug}`, label: t('record.actions.order') }] : []
 })

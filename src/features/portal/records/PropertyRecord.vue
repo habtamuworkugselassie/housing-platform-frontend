@@ -25,6 +25,7 @@ import RecordShell from './RecordShell.vue'
 import RecordFacts from './RecordFacts.vue'
 import RecordGallery from './RecordGallery.vue'
 import RecordSection from './RecordSection.vue'
+import { moneyAction } from '@/features/ledger/moneyLink'
 
 /** A property as the portals read it: its facts, and what this portal can do with it. */
 const props = defineProps({ recordId: { type: String, required: true }, portal: { type: String, default: 'workspace' } })
@@ -76,6 +77,8 @@ const actions = computed(() => {
   if (admin.value) out.push({ key: 'admin', to: '/admin/properties', label: t('record.actions.manageInAdmin') })
   else if (mine.value) out.push({ key: 'manage', to: '/workspace/properties', label: t('record.actions.manageMine') })
   else if (auth.hasRole('BUYER') && p.category === 'FOR_SALE' && p.status === 'AVAILABLE') out.push({ key: 'buy', to: `/properties/${p.id}/purchase`, label: t('record.actions.buy') })
+  const money = moneyAction(auth, props.portal, 'PROPERTY', p.id)
+  if (money) out.push(money)
   return out
 })
 </script>

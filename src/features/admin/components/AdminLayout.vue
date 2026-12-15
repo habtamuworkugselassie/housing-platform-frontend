@@ -147,6 +147,8 @@ import { useAdmin } from '../composables/useAdmin'
 import { useAdminTheme } from '../composables/useAdminTheme'
 import UserDropdown from '@/shared/components/UserDropdown.vue'
 import { enquiryApi } from '@/features/enquiry/api/enquiry.api'
+import { canSeeFinance } from '@/features/workspace/accountHome'
+import { tr } from '@/i18n/autoText'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -160,6 +162,7 @@ const { stats, loadStats } = useAdmin()
 const pendingApprovals = computed(() => stats.value?.pendingApprovals ?? 0)
 const newEnquiries = ref(0)
 onMounted(async () => {
+  if (!authStore.isAdmin) return
   try {
     newEnquiries.value = await enquiryApi.adminCountNew()
   } catch {
@@ -174,7 +177,15 @@ const isActive = (path) => {
 
 // Navigation, grouped by workflow. The expo group follows the funnel: outreach -> leads ->
 // reservations -> exhibitors & sponsors -> visitors.
-const navGroups = computed(() => [
+// A finance admin sees the books and nothing else; an admin who is neither finance nor the owner
+// does not see the books.
+const financeOnly = computed(() => !authStore.isAdmin && authStore.hasRole('FINANCE_ADMIN'))
+const navGroups = computed(() =>
+  allNavGroups.value
+    .map((g) => ({ ...g, items: g.items.filter((i) => (i.finance ? canSeeFinance(authStore) : !financeOnly.value)) }))
+    .filter((g) => g.items.length)
+)
+const allNavGroups = computed(() => [
   {
     key: 'overview',
     label: t('admin.navGroups.overview'),
@@ -213,6 +224,7 @@ const navGroups = computed(() => [
     key: 'finance',
     label: t('admin.navGroups.finance'),
     items: [
+      { name: tr('Ledger'), path: '/admin/ledger', finance: true, badge: null, iconPath: 'M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z' },
       { name: t('admin.nav.banking'), path: '/admin/banking', badge: null, iconPath: 'M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z' },
       { name: t('admin.nav.loans'), path: '/admin/loans', badge: null, iconPath: 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z' }
     ]
@@ -236,6 +248,6 @@ const navGroups = computed(() => [
 ])
 
 onMounted(() => {
-  loadStats()
+  if (authStore.isAdmin) loadStats()
 })
 </script>

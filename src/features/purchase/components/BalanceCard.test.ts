@@ -49,7 +49,7 @@ const BALANCE: PurchaseBalanceResponse = {
 }
 
 function mountCard(props: Record<string, unknown> = {}) {
-  return mount(BalanceCard, { props: { orderId: 'o1', isBuyer: true, ...props }, global: { plugins: [i18n] } })
+  return mount(BalanceCard, { props: { orderId: 'o1', isBuyer: true, ...props }, global: { plugins: [i18n], mocks: { $tr: (t: string) => t } } })
 }
 /** The payment form is not in the page: the buyer opens it in a pop-up. */
 async function openPay(w: ReturnType<typeof mountCard>) {
@@ -114,13 +114,16 @@ describe('BalanceCard', () => {
     expect(navigate).toHaveBeenCalledWith('https://checkout/x')
   })
 
-  it('shows the bank account and sends a transfer with its receipt', async () => {
+  it('takes a transfer as sent to the seller unless the buyer says it went to the platform', async () => {
     vi.mocked(purchaseApi.reportBalanceTransfer).mockResolvedValue({ ...BALANCE, inProgress: 1_168_000 } as any)
+    vi.mocked(purchaseApi.getBalance).mockResolvedValue({ ...BALANCE, sellerBankAccount: { bankName: 'Awash Bank', accountName: 'Ayat Real Estate', accountNumber: '0133777', branch: null } } as any)
     const w = mountCard()
     await flushPromises()
     await openPay(w)
     await w.find('[data-testid="balance-tab-transfer"]').trigger('click')
-    expect(w.find('[data-testid="bank-account"]').text()).toContain('1000123456789')
+    // The seller is the default, and it is the seller's account that is shown.
+    expect(w.find('[data-testid="paid-to-SELLER"]').attributes('aria-checked')).toBe('true')
+    expect(w.find('[data-testid="transfer-account"]').text()).toContain('0133777')
     expect(w.text()).toContain('PPO-2026-1F99D681-BAL')
     await w.find('[data-testid="transfer-reference"]').setValue('FT26092512')
     const slip = new File(['%PDF'], 'receipt.pdf', { type: 'application/pdf' })
@@ -129,9 +132,29 @@ describe('BalanceCard', () => {
     await input.trigger('change')
     await w.find('[data-testid="transfer-submit"]').trigger('click')
     await flushPromises()
-    expect(purchaseApi.reportBalanceTransfer).toHaveBeenCalledWith('o1', expect.objectContaining({ amount: 1168000, reference: 'FT26092512', slip }))
+    expect(purchaseApi.reportBalanceTransfer).toHaveBeenCalledWith('o1', expect.objectContaining({ amount: 1168000, reference: 'FT26092512', slip, paidTo: 'SELLER' }))
     // Sent: the pop-up closes.
     expect(w.find('[data-testid="balance-pay-popup"]').exists()).toBe(false)
+  })
+
+  it('shows the platform account and says so when the buyer sends the money to the platform', async () => {
+    vi.mocked(purchaseApi.reportBalanceTransfer).mockResolvedValue({ ...BALANCE, inProgress: 1_168_000 } as any)
+    const w = mountCard()
+    await flushPromises()
+    await openPay(w)
+    await w.find('[data-testid="balance-tab-transfer"]').trigger('click')
+    // No account from the seller yet: the buyer is told to ask for it.
+    expect(w.find('[data-testid="transfer-no-seller-account"]').exists()).toBe(true)
+    await w.find('[data-testid="paid-to-PLATFORM"]').trigger('click')
+    expect(w.find('[data-testid="transfer-account"]').text()).toContain('1000123456789')
+    await w.find('[data-testid="transfer-reference"]').setValue('FT9')
+    const slip = new File(['%PDF'], 'receipt.pdf', { type: 'application/pdf' })
+    const input = w.find('[data-testid="transfer-slip"]')
+    Object.defineProperty(input.element, 'files', { value: [slip] })
+    await input.trigger('change')
+    await w.find('[data-testid="transfer-submit"]').trigger('click')
+    await flushPromises()
+    expect(purchaseApi.reportBalanceTransfer).toHaveBeenCalledWith('o1', expect.objectContaining({ paidTo: 'PLATFORM' }))
   })
 
   it('shows a failed payment inside the pop-up, which stays open', async () => {
@@ -181,7 +204,7 @@ describe('BalanceCard', () => {
     await flushPromises()
     await w.find('[data-testid="approve-t1"]').trigger('click')
     await flushPromises()
-    expect(purchaseApi.reviewBalanceTransfer).toHaveBeenCalledWith('o1', 't1', true, undefined)
+    expect(purchaseApi.reviewBalanceTransfer).toHaveBeenCalledWith('o1', 't1', true, undefined, undefined)
     expect(w.find('[data-testid="balance-remaining"]').text()).toContain('2,000,000')
   })
 

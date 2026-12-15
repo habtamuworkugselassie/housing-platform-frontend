@@ -21,12 +21,15 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { tenderApi } from '@/features/market/api/tender.api'
+import { useAuthStore } from '@/features/auth'
 import RecordShell from './RecordShell.vue'
 import RecordFacts from './RecordFacts.vue'
 import RecordSection from './RecordSection.vue'
+import { moneyAction } from '@/features/ledger/moneyLink'
 
 /** A tender as the portals read it. */
 const props = defineProps({ recordId: { type: String, required: true }, portal: { type: String, default: 'workspace' } })
+const auth = useAuthStore()
 const { t, locale } = useI18n()
 
 const tender = ref(null)
@@ -67,7 +70,7 @@ const facts = computed(() => {
 const actions = computed(() => {
   const x = tender.value
   if (!x) return []
-  if (admin.value) return [{ key: 'admin', to: '/admin/market', label: t('record.actions.manageInAdmin') }]
+  if (admin.value) return [{ key: 'admin', to: '/admin/market', label: t('record.actions.manageInAdmin') }, moneyAction(auth, props.portal, 'TENDER', x.id)].filter(Boolean)
   if (x.eligibility?.owner) return [{ key: 'manage', to: `/developer/tenders/${x.id}`, label: t('record.actions.manageTender') }]
   if (x.eligibility?.canBid) return [{ key: 'bid', to: `/bids/${x.id}`, label: t('record.actions.placeBid') }]
   if (x.myBid) return [{ key: 'my-bid', to: `/bids/${x.id}`, label: t('record.actions.viewMyBid') }]
