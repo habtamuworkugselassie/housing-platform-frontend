@@ -346,6 +346,7 @@ import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue
 import { ref, computed, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import api from '@/shared/api/client'
+import { constructionApi, quantityChange } from '../api/construction.api'
 import { useAuthStore } from '@/features/auth'
 import { formatPrice as formatCurrencyPrice } from '@/shared/utils'
 
@@ -460,11 +461,8 @@ const saveAdjustment = async () => {
   submitting.value = true
   adjustError.value = ''
   try {
-    await api.post(`/material-inventory/${adjustmentForm.value.inventoryId}/adjust`, {
-      adjustmentType: adjustmentForm.value.adjustmentType,
-      quantity: adjustmentForm.value.quantity,
-      reason: adjustmentForm.value.reason
-    })
+    const f = adjustmentForm.value
+    await constructionApi.adjustInventory(f.inventoryId, quantityChange(f.adjustmentType, f.quantity, f.currentQuantity), f.reason)
     showAdjustModal.value = false
     loadInventory()
   } catch (err) {

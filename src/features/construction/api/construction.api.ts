@@ -91,8 +91,9 @@ export const constructionApi = {
     return response.data
   },
 
-  adjustInventory: async (id: string, adjustment: { adjustmentType: string; quantity: number; reason?: string }): Promise<void> => {
-    await api.post(`/material-inventory/${id}/adjust`, adjustment)
+  /** Adds [quantityChange] (negative to take away) to the stock; the server takes it as query parameters. */
+  adjustInventory: async (id: string, quantityChange: number, reason?: string): Promise<void> => {
+    await api.put(`/material-inventory/${id}/adjust`, null, { params: { quantityChange, reason: reason?.trim() || undefined } })
   },
 
   // Material Usage
@@ -130,4 +131,12 @@ export const boqApi = {
   async remove(id: string): Promise<void> {
     await api.delete(`/bills-of-quantities/${id}`)
   }
+}
+
+/** The change in stock for an adjustment: add, take away, or set the count to [quantity]. */
+export function quantityChange(type: string, quantity: number, current: number): number {
+  const q = Number(quantity) || 0
+  if (type === 'SUBTRACT') return -q
+  if (type === 'SET') return q - (Number(current) || 0)
+  return q
 }
