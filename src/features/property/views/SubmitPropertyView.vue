@@ -13,6 +13,18 @@
           </router-link>
         </div>
 
+        <div v-else-if="createdId" class="space-y-5" data-testid="submit-property-done">
+          <!-- Submitted: the next step on the same screen is the 360° tour, then back to the workspace. -->
+          <div class="rounded-md bg-green-50 p-4 text-sm text-green-800">{{ success }}</div>
+          <div class="rounded-lg border border-gray-200 p-4">
+            <p class="text-base font-semibold text-gray-900">Add a 360° virtual tour (optional)</p>
+            <p class="mt-1 text-sm text-gray-600">Buyers can look around every room before they visit. You can also add it later from the property's edit window.</p>
+            <PropertyTourEditor class="mt-4" :property-id="createdId" />
+          </div>
+          <div class="flex justify-end">
+            <button type="button" class="rounded-md bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700" data-testid="submit-property-finish" @click="finish">Done</button>
+          </div>
+        </div>
         <form @submit.prevent="handleSubmit" v-else>
           <div class="space-y-6">
             <div class="grid grid-cols-1 gap-6 sm:grid-cols-2">
@@ -443,6 +455,7 @@ import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import api from '@/shared/api/client'
 import { OsmMapPicker } from '@/shared/components'
+import PropertyTourEditor from '@/features/property/components/PropertyTourEditor.vue'
 
 /** modal: shown in the portal pop-up, without the portal's own menu around it. */
 defineProps({ modal: Boolean, embedded: Boolean })
@@ -482,6 +495,13 @@ const form = ref({
 const loading = ref(false)
 const error = ref('')
 const success = ref('')
+/** The property just submitted: the screen then offers its 360° tour. */
+const createdId = ref('')
+
+/** Back to the company's properties (inside the pop-up this closes it, like any portal form). */
+function finish() {
+  router.push('/workspace/properties')
+}
 const selectedFiles = ref([])
 const fileInput = ref(null)
 const approvedBanks = ref([])
@@ -678,9 +698,8 @@ const handleSubmit = async () => {
     success.value = failedOffersCount > 0
       ? `${t('submitProperty.propertySubmitted')} (${failedOffersCount} credit offer(s) failed to save.)`
       : t('submitProperty.propertySubmitted')
-    setTimeout(() => {
-      router.push('/properties')
-    }, 2000)
+    // Stay here for the optional 360° tour; "Done" goes back to the workspace's properties.
+    createdId.value = createdProperty.id
   } catch (err) {
     error.value = err.response?.data?.message || t('submitProperty.submitFailed')
   } finally {
