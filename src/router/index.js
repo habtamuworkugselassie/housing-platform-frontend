@@ -224,6 +224,13 @@ const routes = [
     component: () => import('@/features/property/views/PropertyDetailsView.vue')
   },
   {
+    // The property's 360° tour alone, full screen (shared links, the mobile app's in-app browser).
+    path: '/properties/:id/tour',
+    name: 'PropertyTour',
+    component: () => import('@/features/property/views/PropertyTourView.vue'),
+    meta: { noindex: true, hideLayout: true }
+  },
+  {
     path: '/register',
     name: 'Register',
     component: () => import('@/features/auth/views/RegisterView.vue'),

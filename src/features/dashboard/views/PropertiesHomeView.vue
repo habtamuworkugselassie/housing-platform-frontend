@@ -1032,6 +1032,8 @@
           </div>
           <!-- Official documents: uploaded right away for admin review, listed in buyers' agreements. -->
           <PropertyDocumentsPanel v-if="editingProperty?.id" class="mt-6" :property-id="editingProperty.id" />
+          <!-- 360° tour: rooms and a hosted tour link, saved at once like the documents. -->
+          <PropertyTourEditor v-if="editingProperty?.id" class="mt-6 border-t border-gray-100 pt-6" :property-id="editingProperty.id" />
         <p v-if="propertyError" class="text-sm text-red-600" role="alert" data-testid="property-edit-error">{{ propertyError }}</p>
         <div class="flex flex-col sm:flex-row justify-end gap-2 sm:gap-3 pt-4">
           <button
@@ -1095,6 +1097,7 @@
 import { confirmDialog, notify } from '@/shared/dialogs'
 import { ref, computed, onMounted, nextTick, watch } from 'vue'
 import PropertyDocumentsPanel from '@/features/property/components/PropertyDocumentsPanel.vue'
+import PropertyTourEditor from '@/features/property/components/PropertyTourEditor.vue'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/features/auth'
 import { useRouter } from 'vue-router'

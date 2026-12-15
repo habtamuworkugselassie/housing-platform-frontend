@@ -1,5 +1,5 @@
 <template>
-  <div class="property-details-page min-h-screen bg-violet-50 pb-14">
+  <div class="property-details-page min-h-screen bg-violet-50 pb-24 lg:pb-14">
     <!-- Loading State -->
     <div v-if="loading" class="max-w-7xl mx-auto px-3 sm:px-4 lg:px-8 py-12">
       <div class="text-center">
@@ -19,188 +19,163 @@
     </div>
 
     <!-- Property Content -->
-    <div v-else class="max-w-7xl mx-auto px-3 sm:px-4 lg:px-8 py-6 sm:py-8">
+    <div v-else class="mx-auto max-w-7xl px-4 py-5 sm:px-6 sm:py-8 lg:px-8" data-testid="property-page">
       <Breadcrumbs :crumbs="breadcrumbs" />
 
-      <!-- Back -->
-      <button
-        @click="router.back()"
-        class="mb-4 -ms-2 inline-flex items-center gap-2 rounded-md px-2 py-2.5 text-sm font-medium text-gray-600 hover:text-primary-600 transition-colors"
-      >
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-        </svg>
-        Back
-      </button>
-
-      <!-- Title row -->
-      <div class="mb-5 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div class="min-w-0">
-          <div class="mb-2 flex items-center gap-1.5 text-sm text-gray-500">
-            <svg class="h-4 w-4 shrink-0 text-primary-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-            </svg>
-            <span class="truncate">{{ property.address }}, {{ property.city }}{{ property.country ? `, ${property.country}` : '' }}</span>
-          </div>
-          <h1 class="flex flex-wrap items-center gap-2.5 text-2xl font-bold tracking-tight text-gray-900 sm:text-3xl lg:text-4xl">
-            {{ property.title }}
-            <VerifiedBadge :level="getVerificationLevel(property)" size="md" />
-          </h1>
-        </div>
-        <div class="flex shrink-0 items-center gap-2">
-          <span
-            :class="{
-              'bg-green-100 text-green-700 border-green-200': property.status === 'AVAILABLE',
-              'bg-primary-100 text-primary-700 border-primary-200': property.status === 'RESERVED',
-              'bg-gray-100 text-gray-700 border-gray-200': property.status === 'SOLD'
-            }"
-            class="rounded-full border px-3 py-1.5 text-xs font-semibold uppercase tracking-wide"
-          >
-            {{ property.status }}
-          </span>
-          <button
-            @click="toggleFavorite"
-            :class="['flex h-9 w-9 items-center justify-center rounded-full border transition-colors', isFavorite ? 'border-red-200 bg-red-50' : 'border-gray-200 bg-white hover:border-primary-300']"
-            :aria-label="isFavorite ? 'Remove from favorites' : 'Add to favorites'"
-          >
-            <svg :class="['h-4 w-4', isFavorite ? 'fill-current text-red-600' : 'text-gray-500']" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
-            </svg>
-          </button>
-        </div>
-      </div>
-
-      <!-- Hero gallery -->
-      <div class="mb-8">
-        <div v-if="property.images && property.images.length" class="grid grid-cols-1 gap-2 sm:gap-3 lg:grid-cols-4">
-          <div class="group relative overflow-hidden rounded-2xl bg-gray-100 lg:col-span-3">
-            <div class="aspect-[16/10] w-full">
-              <img
-                :src="mediaUrl(property.images[currentImageIndex]?.imageUrl)"
-                :alt="property.title"
-                class="h-full w-full object-cover transition duration-300"
-              />
-            </div>
+      <!-- Hero: the first photo, the name, and where to go next -->
+      <section class="on-dark relative overflow-hidden rounded-3xl bg-primary-950 shadow-xl" data-testid="property-hero">
+        <img
+          v-if="heroImage"
+          :src="heroImage"
+          :alt="property.title"
+          class="absolute inset-0 h-full w-full object-cover"
+          fetchpriority="high"
+        />
+        <div class="absolute inset-0 bg-gradient-to-t from-primary-950 via-primary-950/70 to-primary-950/30" aria-hidden="true"></div>
+        <div class="relative flex min-h-[460px] flex-col justify-between gap-8 p-5 pb-16 sm:min-h-[520px] sm:p-8 sm:pb-20 lg:min-h-[580px] lg:p-12 lg:pb-24">
+          <div class="flex items-start justify-between gap-3">
             <button
-              v-if="property.images.length > 1"
-              @click="previousImage"
-              class="absolute left-3 top-1/2 -translate-y-1/2 rounded-full bg-white/90 p-2 text-gray-900 shadow-md transition hover:bg-white"
-              aria-label="Previous image"
+              type="button"
+              class="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-2 text-sm font-semibold text-white backdrop-blur-sm transition-colors hover:bg-white/25"
+              @click="router.back()"
             >
-              <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" /></svg>
+              <span class="material-icons !text-[18px] leading-none" aria-hidden="true">arrow_back</span>
+              <span>Back</span>
             </button>
-            <button
-              v-if="property.images.length > 1"
-              @click="nextImage"
-              class="absolute right-3 top-1/2 -translate-y-1/2 rounded-full bg-white/90 p-2 text-gray-900 shadow-md transition hover:bg-white"
-              aria-label="Next image"
-            >
-              <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" /></svg>
-            </button>
-            <span class="absolute bottom-3 left-3 rounded-full bg-black/60 px-2.5 py-1 text-xs font-medium text-white backdrop-blur-sm">
-              {{ currentImageIndex + 1 }} / {{ property.images.length }}
-            </span>
-            <button
-              @click="showGalleryModal = true"
-              class="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-lg bg-white/90 px-3 py-1.5 text-xs font-semibold text-gray-900 shadow-md transition hover:bg-white"
-            >
-              <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
-              View all photos
-            </button>
-          </div>
-          <div v-if="property.images.length > 1" class="hidden grid-rows-3 gap-3 lg:grid">
-            <button
-              v-for="(image, index) in property.images.slice(1, 4)"
-              :key="index"
-              @click="currentImageIndex = index + 1"
-              class="group relative overflow-hidden rounded-xl bg-gray-100 ring-2 ring-transparent transition hover:ring-primary-300"
-            >
-              <img :src="mediaUrl(image.imageUrl)" :alt="`${property.title} photo ${index + 2}`" class="h-full w-full object-cover" />
-              <div
-                v-if="index === 2 && property.images.length > 4"
-                @click.stop="showGalleryModal = true"
-                class="absolute inset-0 flex items-center justify-center bg-black/50 text-sm font-semibold text-white"
+            <div class="flex shrink-0 items-center gap-2">
+              <span
+                :class="{
+                  'bg-green-100 text-green-700': property.status === 'AVAILABLE',
+                  'bg-primary-100 text-primary-700': property.status === 'RESERVED',
+                  'bg-gray-100 text-gray-700': property.status === 'SOLD'
+                }"
+                class="rounded-full px-3 py-1.5 text-xs font-semibold uppercase tracking-wide shadow-sm"
               >
-                +{{ property.images.length - 4 }} more
-              </div>
-            </button>
-          </div>
-        </div>
-        <div v-else class="flex aspect-[16/9] items-center justify-center rounded-2xl border border-gray-200 bg-gray-100">
-          <svg class="h-16 w-16 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-          </svg>
-        </div>
-      </div>
-
-      <!-- Two columns -->
-      <div class="flex flex-col gap-6 lg:grid lg:grid-cols-3 lg:gap-8">
-        <!-- Main -->
-        <div class="order-2 min-w-0 space-y-6 lg:order-none lg:col-span-2 lg:space-y-8">
-          <!-- Key facts -->
-          <div class="grid grid-cols-2 divide-x divide-y divide-gray-200 overflow-hidden rounded-2xl border border-gray-200 bg-white sm:grid-cols-4 sm:divide-y-0">
-            <div v-if="property.bedrooms" class="flex flex-col items-center gap-1 p-4 sm:p-5">
-              <svg class="h-6 w-6 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" /></svg>
-              <p class="text-lg font-bold text-gray-900">{{ property.bedrooms }}</p>
-              <p class="text-xs text-gray-500">{{ $t('property.bedrooms') }}</p>
-            </div>
-            <div v-if="property.bathrooms" class="flex flex-col items-center gap-1 p-4 sm:p-5">
-              <svg class="h-6 w-6 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 14v3m4-3v3m4-3v3M3 21h18M3 10h18M3 7l9-4 9 4M4 10h16v11H4V10z" /></svg>
-              <p class="text-lg font-bold text-gray-900">{{ property.bathrooms }}</p>
-              <p class="text-xs text-gray-500">{{ $t('property.bathrooms') }}</p>
-            </div>
-            <div v-if="property.area" class="flex flex-col items-center gap-1 p-4 sm:p-5">
-              <svg class="h-6 w-6 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" /></svg>
-              <p class="text-lg font-bold text-gray-900">{{ property.area }}<span class="text-sm font-medium text-gray-500"> {{ $t('property.areaUnit') || 'm²' }}</span></p>
-              <p class="text-xs text-gray-500">{{ $t('property.sqMeters') }}</p>
-            </div>
-            <div v-if="property.floorNumber" class="flex flex-col items-center gap-1 p-4 sm:p-5">
-              <svg class="h-6 w-6 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" /></svg>
-              <p class="text-lg font-bold text-gray-900">{{ property.floorNumber }}{{ property.totalFloors ? `/${property.totalFloors}` : '' }}</p>
-              <p class="text-xs text-gray-500">{{ $t('property.floor') }}</p>
+                {{ property.status }}
+              </span>
+              <button
+                type="button"
+                @click="toggleFavorite"
+                :class="['flex h-9 w-9 items-center justify-center rounded-full shadow-sm transition-colors', isFavorite ? 'bg-red-50' : 'bg-white/90 hover:bg-white']"
+                :aria-label="isFavorite ? 'Remove from favorites' : 'Add to favorites'"
+              >
+                <svg :class="['h-4 w-4', isFavorite ? 'fill-current text-red-600' : 'text-gray-600']" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                </svg>
+              </button>
             </div>
           </div>
 
+          <div class="max-w-3xl text-white">
+            <p v-if="heroEyebrow" class="text-xs font-bold uppercase tracking-[0.14em] text-gold-300 sm:text-[13px]" data-testid="hero-eyebrow">{{ heroEyebrow }}</p>
+            <h1 class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-3xl font-extrabold leading-[1.08] tracking-tight sm:text-4xl lg:text-5xl">
+              <span>{{ property.title }}</span>
+              <VerifiedBadge :level="getVerificationLevel(property)" size="md" />
+            </h1>
+            <p class="mt-3 flex flex-wrap items-center gap-x-2 text-sm text-white/85 sm:text-base">
+              <span v-if="typeLabel">{{ typeLabel }}</span>
+              <span v-if="typeLabel" aria-hidden="true">·</span>
+              <span>{{ property.category === 'FOR_RENTAL' ? $t('common.forRental') : $t('common.forSale') }}</span>
+              <span v-if="place" aria-hidden="true">·</span>
+              <span v-if="place" class="inline-flex items-center gap-1">
+                <span class="material-icons !text-[16px] leading-none" aria-hidden="true">location_on</span>{{ place }}
+              </span>
+            </p>
+            <div class="mt-6 flex flex-wrap gap-2.5 sm:gap-3">
+              <router-link
+                :to="{ hash: '#overview' }"
+                class="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-semibold text-primary-900 shadow-sm transition-colors hover:bg-primary-50"
+                data-testid="hero-details"
+              >
+                <span>See details</span>
+                <span class="material-icons !text-[18px] leading-none" aria-hidden="true">south</span>
+              </router-link>
+              <router-link
+                v-if="hasTour"
+                :to="{ hash: '#virtual-tour' }"
+                class="inline-flex items-center gap-2 rounded-xl bg-gold-400 px-5 py-3 text-sm font-semibold text-primary-950 shadow-sm transition-colors hover:bg-gold-500"
+                data-testid="hero-tour"
+              >
+                <span class="material-icons !text-[18px] leading-none" aria-hidden="true">360</span>
+                <span>360° virtual tour</span>
+              </router-link>
+              <button
+                v-if="images.length"
+                type="button"
+                class="inline-flex items-center gap-2 rounded-xl border border-white/40 bg-white/10 px-5 py-3 text-sm font-semibold text-white backdrop-blur-sm transition-colors hover:bg-white/20"
+                @click="openGallery(0)"
+              >
+                <span class="material-icons !text-[18px] leading-none" aria-hidden="true">photo_library</span>
+                <span>View photos</span>
+                <span class="rounded-full bg-white/20 px-2 py-0.5 text-xs">{{ images.length }}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Key facts -->
+      <dl
+        class="relative z-10 mx-2 -mt-10 grid grid-cols-2 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-lg sm:mx-6 sm:-mt-12 sm:grid-cols-4 lg:mx-12"
+        data-testid="key-facts"
+      >
+        <div class="border-b border-e border-gray-100 p-4 sm:border-b-0 sm:p-5">
+          <dt class="text-xs font-semibold uppercase tracking-wide text-gray-500">{{ $t('property.bedrooms') }}</dt>
+          <dd class="mt-1 text-lg font-bold text-gray-900 sm:text-xl">{{ property.bedrooms || '—' }}</dd>
+        </div>
+        <div class="border-b border-gray-100 p-4 sm:border-b-0 sm:border-e sm:p-5">
+          <dt class="text-xs font-semibold uppercase tracking-wide text-gray-500">Size</dt>
+          <dd class="mt-1 text-lg font-bold text-gray-900 sm:text-xl">
+            <template v-if="property.area">{{ property.area }}<span class="text-sm font-medium text-gray-500"> m²</span></template>
+            <template v-else>—</template>
+          </dd>
+        </div>
+        <div class="border-e border-gray-100 p-4 sm:p-5">
+          <dt class="text-xs font-semibold uppercase tracking-wide text-gray-500">Price</dt>
+          <dd class="mt-1 text-lg font-bold text-gray-900 sm:text-xl" data-testid="key-price">
+            <span v-if="priceOnRequest" class="text-base sm:text-lg">Price on request</span>
+            <template v-else>{{ mainPrice }}<span v-if="property.category === 'FOR_RENTAL'" class="text-sm font-medium text-gray-500">/{{ $t('property.month') || 'month' }}</span></template>
+          </dd>
+        </div>
+        <div v-if="hasTour" class="p-4 sm:p-5">
+          <dt class="text-xs font-semibold uppercase tracking-wide text-gray-500">Virtual tour</dt>
+          <dd class="mt-1">
+            <router-link :to="{ hash: '#virtual-tour' }" class="inline-flex items-center gap-1 text-lg font-bold text-primary-700 hover:underline sm:text-xl" data-testid="key-tour">
+              <span class="material-icons !text-[22px] leading-none" aria-hidden="true">360</span>360°
+            </router-link>
+          </dd>
+        </div>
+        <div v-else class="p-4 sm:p-5">
+          <dt class="text-xs font-semibold uppercase tracking-wide text-gray-500">{{ $t('property.bathrooms') }}</dt>
+          <dd class="mt-1 text-lg font-bold text-gray-900 sm:text-xl">{{ property.bathrooms || '—' }}</dd>
+        </div>
+      </dl>
+
+      <!-- Two columns: the home on the left, price and contact on the right -->
+      <div class="mt-8 grid grid-cols-1 gap-6 lg:mt-12 lg:grid-cols-3 lg:gap-8">
+        <div class="min-w-0 space-y-6 lg:col-span-2 lg:space-y-8">
           <!-- Overview -->
-          <section v-if="property.description" class="rounded-2xl border border-gray-200 bg-white p-6 sm:p-8">
-            <h2 class="mb-3 text-xl font-extrabold tracking-tight text-gray-900">{{ $t('property.description') }}</h2>
-            <p class="whitespace-pre-line leading-relaxed text-gray-600">{{ property.description }}</p>
-          </section>
+          <section id="overview" class="scroll-mt-24 rounded-2xl border border-gray-200 bg-white p-5 sm:p-8" data-testid="overview">
+            <p class="text-[13px] font-bold uppercase tracking-[0.12em] text-primary-600">Overview</p>
+            <h2 class="mt-1 text-2xl font-extrabold tracking-tight text-gray-900 sm:text-3xl">About this home</h2>
+            <p class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm font-medium text-gray-700" data-testid="spec-line">
+              <span v-if="property.bedrooms" class="inline-flex items-center gap-1"><span class="material-icons !text-[18px] leading-none text-primary-500" aria-hidden="true">bed</span>{{ property.bedrooms }} {{ $t('property.bedrooms') }}</span>
+              <span v-if="property.bathrooms" class="inline-flex items-center gap-1"><span class="material-icons !text-[18px] leading-none text-primary-500" aria-hidden="true">shower</span>{{ property.bathrooms }} {{ $t('property.bathrooms') }}</span>
+              <span v-if="property.area" class="inline-flex items-center gap-1"><span class="material-icons !text-[18px] leading-none text-primary-500" aria-hidden="true">square_foot</span>{{ property.area }} m²</span>
+              <span v-if="property.floorNumber" class="inline-flex items-center gap-1"><span class="material-icons !text-[18px] leading-none text-primary-500" aria-hidden="true">layers</span>{{ $t('property.floor') }} {{ property.floorNumber }}{{ property.totalFloors ? `/${property.totalFloors}` : '' }}</span>
+            </p>
+            <p v-if="property.description" class="mt-5 whitespace-pre-line leading-relaxed text-gray-600">{{ property.description }}</p>
 
-          <!-- Details -->
-          <section class="rounded-2xl border border-gray-200 bg-white p-6 sm:p-8">
-            <h2 class="mb-5 text-xl font-extrabold tracking-tight text-gray-900">{{ $t('property.propertyDetails') }}</h2>
-            <dl class="grid grid-cols-1 gap-x-10 sm:grid-cols-2">
-              <div class="flex items-center justify-between gap-4 border-b border-gray-100 py-3">
-                <dt class="text-sm text-gray-500">{{ $t('property.type') }}</dt>
-                <dd class="text-sm font-semibold text-gray-900">{{ property.type || $t('property.na') }}</dd>
-              </div>
-              <div class="flex items-center justify-between gap-4 border-b border-gray-100 py-3">
-                <dt class="text-sm text-gray-500">{{ $t('property.category') }}</dt>
-                <dd>
-                  <span :class="{ 'bg-blue-100 text-blue-700': property.category === 'FOR_SALE', 'bg-green-100 text-green-700': property.category === 'FOR_RENTAL' }" class="rounded-full px-2.5 py-0.5 text-xs font-semibold">
-                    {{ property.category === 'FOR_SALE' ? $t('common.forSale') : $t('common.forRental') }}
-                  </span>
-                </dd>
-              </div>
-              <div v-if="property.constructionStatus" class="flex items-center justify-between gap-4 border-b border-gray-100 py-3">
-                <dt class="text-sm text-gray-500">{{ $t('property.construction') }}</dt>
-                <dd class="text-sm font-semibold text-gray-900">{{ property.constructionStatus }}</dd>
-              </div>
-              <div v-if="property.isFullyFurnished" class="flex items-center justify-between gap-4 border-b border-gray-100 py-3">
-                <dt class="text-sm text-gray-500">{{ $t('property.furnished') }}</dt>
-                <dd><span class="rounded-full bg-purple-100 px-2.5 py-0.5 text-xs font-semibold text-purple-700">{{ $t('common.fullyFurnished') }}</span></dd>
-              </div>
-              <div v-if="property.state" class="flex items-center justify-between gap-4 border-b border-gray-100 py-3">
-                <dt class="text-sm text-gray-500">{{ $t('property.state') }}</dt>
-                <dd class="text-sm font-semibold text-gray-900">{{ property.state }}</dd>
-              </div>
-              <div v-if="property.zipCode" class="flex items-center justify-between gap-4 border-b border-gray-100 py-3">
-                <dt class="text-sm text-gray-500">{{ $t('property.zipCode') }}</dt>
-                <dd class="text-sm font-semibold text-gray-900">{{ property.zipCode }}</dd>
-              </div>
-            </dl>
+            <div v-if="areaRows.length" class="mt-6" data-testid="area-breakdown">
+              <h3 class="text-sm font-bold uppercase tracking-wide text-gray-900">Area breakdown</h3>
+              <dl class="mt-3 grid grid-cols-1 gap-x-8 sm:grid-cols-2">
+                <div v-for="row in areaRows" :key="row.label" class="flex items-center justify-between gap-4 border-b border-gray-100 py-2.5">
+                  <dt class="text-sm text-gray-600">{{ row.label }}</dt>
+                  <dd class="text-sm font-semibold text-gray-900">{{ row.sizes.join(' + ') }} m²</dd>
+                </div>
+              </dl>
+            </div>
+
             <div v-if="property.constructionPercentage !== null && property.constructionPercentage !== undefined" class="mt-6">
               <div class="mb-1.5 flex items-center justify-between text-sm">
                 <span class="text-gray-500">{{ $t('property.progress') }}</span>
@@ -212,41 +187,173 @@
             </div>
           </section>
 
+          <!-- Gallery -->
+          <section v-if="images.length" class="rounded-2xl border border-gray-200 bg-white p-5 sm:p-8" data-testid="gallery">
+            <div class="mb-4 flex items-end justify-between gap-3">
+              <div>
+                <p class="text-[13px] font-bold uppercase tracking-[0.12em] text-primary-600">Gallery</p>
+                <h2 class="mt-1 text-2xl font-extrabold tracking-tight text-gray-900 sm:text-3xl">Photos</h2>
+              </div>
+              <button type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-700 transition-colors hover:border-primary-400 hover:bg-primary-50" @click="openGallery(currentImageIndex)">
+                <span class="material-icons !text-[18px] leading-none" aria-hidden="true">fullscreen</span>
+                <span>View all photos</span>
+              </button>
+            </div>
+            <div class="group relative overflow-hidden rounded-2xl bg-gray-100">
+              <div class="aspect-[4/3] w-full sm:aspect-[16/10]">
+                <img
+                  :src="mediaUrl(images[currentImageIndex]?.imageUrl)"
+                  :alt="property.title"
+                  class="h-full w-full cursor-zoom-in object-cover transition duration-300"
+                  @click="openGallery(currentImageIndex)"
+                />
+              </div>
+              <button
+                v-if="images.length > 1"
+                @click="previousImage"
+                class="absolute left-3 top-1/2 -translate-y-1/2 rounded-full bg-white/90 p-2 text-gray-900 shadow-md transition hover:bg-white"
+                aria-label="Previous image"
+              >
+                <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" /></svg>
+              </button>
+              <button
+                v-if="images.length > 1"
+                @click="nextImage"
+                class="absolute right-3 top-1/2 -translate-y-1/2 rounded-full bg-white/90 p-2 text-gray-900 shadow-md transition hover:bg-white"
+                aria-label="Next image"
+              >
+                <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" /></svg>
+              </button>
+              <span class="absolute bottom-3 left-3 rounded-full bg-black/60 px-2.5 py-1 text-xs font-medium text-white backdrop-blur-sm">
+                {{ currentImageIndex + 1 }} / {{ images.length }}
+              </span>
+            </div>
+            <div v-if="images.length > 1" class="mt-3 flex gap-2 overflow-x-auto pb-1">
+              <button
+                v-for="(image, index) in images"
+                :key="image.id || index"
+                type="button"
+                @click="currentImageIndex = index"
+                :class="['h-16 w-24 shrink-0 overflow-hidden rounded-lg ring-2 transition sm:h-20 sm:w-28', currentImageIndex === index ? 'ring-primary-500' : 'ring-transparent opacity-70 hover:opacity-100']"
+                :aria-label="`Photo ${index + 1}`"
+              >
+                <img :src="mediaUrl(image.imageUrl)" :alt="`${property.title} photo ${index + 1}`" class="h-full w-full object-cover" loading="lazy" />
+              </button>
+            </div>
+          </section>
+
+          <!-- 360° virtual tour -->
+          <PropertyTourSection v-if="hasTour" :tour="tour" :property-id="property.id" :poster="images[0]?.imageUrl || ''" />
+
+          <!-- Features -->
+          <section class="rounded-2xl border border-gray-200 bg-white p-5 sm:p-8" data-testid="amenities">
+            <p class="text-[13px] font-bold uppercase tracking-[0.12em] text-primary-600">Features</p>
+            <h2 class="mt-1 text-2xl font-extrabold tracking-tight text-gray-900 sm:text-3xl">What it offers</h2>
+            <ul class="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
+              <li v-if="typeLabel" class="rounded-xl border border-gray-100 bg-violet-50/60 p-4">
+                <span class="material-icons !text-[24px] leading-none text-primary-600" aria-hidden="true">home_work</span>
+                <p class="mt-2 text-sm font-bold text-gray-900">{{ typeLabel }}</p>
+                <p class="text-xs text-gray-500">{{ $t('property.type') }}</p>
+              </li>
+              <li class="rounded-xl border border-gray-100 bg-violet-50/60 p-4">
+                <span class="material-icons !text-[24px] leading-none text-primary-600" aria-hidden="true">sell</span>
+                <p class="mt-2 text-sm font-bold text-gray-900">{{ property.category === 'FOR_RENTAL' ? $t('common.forRental') : $t('common.forSale') }}</p>
+                <p class="text-xs text-gray-500">{{ $t('property.category') }}</p>
+              </li>
+              <li v-if="property.bedrooms" class="rounded-xl border border-gray-100 bg-violet-50/60 p-4">
+                <span class="material-icons !text-[24px] leading-none text-primary-600" aria-hidden="true">bed</span>
+                <p class="mt-2 text-sm font-bold text-gray-900">{{ property.bedrooms }}</p>
+                <p class="text-xs text-gray-500">{{ $t('property.bedrooms') }}</p>
+              </li>
+              <li v-if="property.bathrooms" class="rounded-xl border border-gray-100 bg-violet-50/60 p-4">
+                <span class="material-icons !text-[24px] leading-none text-primary-600" aria-hidden="true">shower</span>
+                <p class="mt-2 text-sm font-bold text-gray-900">{{ property.bathrooms }}</p>
+                <p class="text-xs text-gray-500">{{ $t('property.bathrooms') }}</p>
+              </li>
+              <li v-if="property.area" class="rounded-xl border border-gray-100 bg-violet-50/60 p-4">
+                <span class="material-icons !text-[24px] leading-none text-primary-600" aria-hidden="true">square_foot</span>
+                <p class="mt-2 text-sm font-bold text-gray-900">{{ property.area }} m²</p>
+                <p class="text-xs text-gray-500">{{ $t('property.sqMeters') }}</p>
+              </li>
+              <li v-if="property.floorNumber" class="rounded-xl border border-gray-100 bg-violet-50/60 p-4">
+                <span class="material-icons !text-[24px] leading-none text-primary-600" aria-hidden="true">layers</span>
+                <p class="mt-2 text-sm font-bold text-gray-900">{{ property.floorNumber }}{{ property.totalFloors ? `/${property.totalFloors}` : '' }}</p>
+                <p class="text-xs text-gray-500">{{ $t('property.floor') }}</p>
+              </li>
+              <li v-if="property.isFullyFurnished" class="rounded-xl border border-gray-100 bg-violet-50/60 p-4">
+                <span class="material-icons !text-[24px] leading-none text-primary-600" aria-hidden="true">weekend</span>
+                <p class="mt-2 text-sm font-bold text-gray-900">{{ $t('common.fullyFurnished') }}</p>
+                <p class="text-xs text-gray-500">{{ $t('property.furnished') }}</p>
+              </li>
+              <li v-if="property.constructionStatus" class="rounded-xl border border-gray-100 bg-violet-50/60 p-4">
+                <span class="material-icons !text-[24px] leading-none text-primary-600" aria-hidden="true">construction</span>
+                <p class="mt-2 text-sm font-bold text-gray-900">{{ property.constructionStatus }}</p>
+                <p class="text-xs text-gray-500">{{ $t('property.construction') }}</p>
+              </li>
+              <li v-if="property.buildingName" class="rounded-xl border border-gray-100 bg-violet-50/60 p-4">
+                <span class="material-icons !text-[24px] leading-none text-primary-600" aria-hidden="true">apartment</span>
+                <p class="mt-2 text-sm font-bold text-gray-900">{{ property.buildingName }}<span v-if="property.unitNumber"> · {{ property.unitNumber }}</span></p>
+                <p class="text-xs text-gray-500">Building</p>
+              </li>
+              <li v-if="property.state" class="rounded-xl border border-gray-100 bg-violet-50/60 p-4">
+                <span class="material-icons !text-[24px] leading-none text-primary-600" aria-hidden="true">map</span>
+                <p class="mt-2 text-sm font-bold text-gray-900">{{ property.state }}</p>
+                <p class="text-xs text-gray-500">{{ $t('property.state') }}</p>
+              </li>
+              <li v-if="property.zipCode" class="rounded-xl border border-gray-100 bg-violet-50/60 p-4">
+                <span class="material-icons !text-[24px] leading-none text-primary-600" aria-hidden="true">markunread_mailbox</span>
+                <p class="mt-2 text-sm font-bold text-gray-900">{{ property.zipCode }}</p>
+                <p class="text-xs text-gray-500">{{ $t('property.zipCode') }}</p>
+              </li>
+              <li v-if="hasTour" class="rounded-xl border border-gray-100 bg-violet-50/60 p-4">
+                <span class="material-icons !text-[24px] leading-none text-primary-600" aria-hidden="true">360</span>
+                <p class="mt-2 text-sm font-bold text-gray-900">360° virtual tour</p>
+                <p class="text-xs text-gray-500">Visit online</p>
+              </li>
+            </ul>
+          </section>
+
           <!-- Location -->
-          <section class="rounded-2xl border border-gray-200 bg-white p-6 sm:p-8">
-            <h2 class="mb-5 text-xl font-extrabold tracking-tight text-gray-900">{{ $t('property.locationMap') }}</h2>
-            <div class="overflow-hidden rounded-xl border border-gray-200">
+          <section class="rounded-2xl border border-gray-200 bg-white p-5 sm:p-8" data-testid="location">
+            <p class="text-[13px] font-bold uppercase tracking-[0.12em] text-primary-600">Location</p>
+            <h2 class="mt-1 text-2xl font-extrabold tracking-tight text-gray-900 sm:text-3xl">Where it is</h2>
+            <p class="mt-3 flex items-start gap-2 text-sm text-gray-700">
+              <span class="material-icons !text-[18px] leading-none text-primary-500" aria-hidden="true">location_on</span>
+              <span>{{ fullAddress }}</span>
+            </p>
+            <div class="mt-4 overflow-hidden rounded-xl border border-gray-200">
               <OsmMap
-                v-if="property.latitude != null && property.longitude != null"
+                v-if="hasCoordinates"
                 :latitude="property.latitude"
                 :longitude="property.longitude"
                 :marker-title="property.title"
-                height="380px"
+                height="340px"
                 :zoom="15"
               />
-              <div v-else class="flex items-center justify-center bg-gray-100" style="height: 380px;">
-                <p class="px-4 text-gray-500">{{ $t('property.locationNotAvailable') || 'Location not available' }}</p>
+              <div v-else class="flex h-40 items-center justify-center bg-gray-50 sm:h-48">
+                <p class="px-4 text-sm text-gray-500">{{ $t('property.locationNotAvailable') || 'Location not available' }}</p>
               </div>
             </div>
             <a
-              v-if="property.latitude != null && property.longitude != null"
+              v-if="hasCoordinates"
               :href="googleMapsDirectionsUrl(property.latitude, property.longitude)"
               target="_blank"
               rel="noopener noreferrer"
               class="mt-4 inline-flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 transition-colors hover:border-primary-400 hover:bg-primary-50"
             >
-              <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+              <span class="material-icons !text-[18px] leading-none" aria-hidden="true">directions</span>
               {{ $t('common.openInGoogleMaps') || 'Open in Google Maps' }}
             </a>
           </section>
 
           <!-- Financing -->
-          <section v-if="financingOffers.length" class="rounded-2xl border border-gray-200 bg-white p-6 sm:p-8">
-            <h2 class="mb-5 text-xl font-extrabold tracking-tight text-gray-900">{{ $t('property.financingOptions') }}</h2>
+          <section v-if="financingOffers.length" class="rounded-2xl border border-gray-200 bg-white p-5 sm:p-8" data-testid="financing">
+            <p class="text-[13px] font-bold uppercase tracking-[0.12em] text-primary-600">Financing</p>
+            <h2 class="mb-5 mt-1 text-2xl font-extrabold tracking-tight text-gray-900 sm:text-3xl">{{ $t('property.financingOptions') }}</h2>
             <div class="space-y-4">
               <div v-for="offer in financingOffers" :key="offer.id" class="hover-lift rounded-2xl border border-gray-200 bg-gray-50 p-5 hover:border-primary-300">
                 <div class="mb-2 flex flex-wrap items-center gap-3">
-                  <h4 class="text-base font-bold text-gray-900">{{ offer.creditProductName || 'Financing Offer' }}</h4>
+                  <h3 class="text-base font-bold text-gray-900">{{ offer.creditProductName || 'Financing Offer' }}</h3>
                   <span class="rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-semibold text-green-700">{{ $t('banking.active') }}</span>
                 </div>
                 <p v-if="offer.creditProductDescription" class="mb-3 text-sm text-gray-600">{{ offer.creditProductDescription }}</p>
@@ -261,34 +368,25 @@
               </div>
             </div>
           </section>
-
-          <!-- Reviews -->
-          <ReviewSection
-            v-if="property"
-            target-type="property"
-            :target-id="property.id"
-            :average-rating="property.averageRating"
-            :review-count="property.reviewCount"
-            @review-added="fetchProperty"
-          />
         </div>
 
-        <!-- Sidebar -->
-        <aside class="order-1 lg:order-none lg:col-span-1">
+        <!-- Price, enquiry and the company -->
+        <aside class="lg:col-span-1">
           <div class="space-y-4 lg:sticky lg:top-24">
-            <!-- Price + contact -->
-            <div ref="contactCardEl" class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
+            <div ref="contactCardEl" class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm" data-testid="price-card">
               <div class="mb-1 flex items-center gap-2">
                 <span :class="{ 'bg-blue-100 text-blue-700': property.category === 'FOR_SALE', 'bg-green-100 text-green-700': property.category === 'FOR_RENTAL' }" class="rounded-full px-2.5 py-0.5 text-xs font-semibold">
                   {{ property.category === 'FOR_SALE' ? $t('common.forSale') : $t('common.forRental') }}
                 </span>
               </div>
-              <div v-if="property.priceETB" class="flex items-baseline gap-1">
-                <span class="text-3xl font-bold tracking-tight text-gray-900">{{ formatPrice(property.priceETB, 'ETB') }}</span>
-                <span v-if="property.category === 'FOR_RENTAL'" class="text-sm font-medium text-gray-500">/{{ $t('property.month') || 'month' }}</span>
-              </div>
-              <p v-if="property.priceUSD" class="mt-0.5 text-base font-semibold text-gray-500">{{ formatPrice(property.priceUSD, 'USD') }}</p>
-              <p v-if="!property.priceETB && !property.priceUSD" class="text-base text-gray-500">{{ $t('property.priceNotSet') }}</p>
+              <p v-if="priceOnRequest" class="text-2xl font-bold tracking-tight text-gray-900">Price on request</p>
+              <template v-else>
+                <div v-if="property.priceETB" class="flex items-baseline gap-1">
+                  <span class="text-3xl font-bold tracking-tight text-gray-900">{{ formatPrice(property.priceETB, 'ETB') }}</span>
+                  <span v-if="property.category === 'FOR_RENTAL'" class="text-sm font-medium text-gray-500">/{{ $t('property.month') || 'month' }}</span>
+                </div>
+                <p v-if="property.priceUSD" class="mt-0.5 text-base font-semibold text-gray-500">{{ formatPrice(property.priceUSD, 'USD') }}</p>
+              </template>
 
               <button
                 @click="showContactModal = true"
@@ -331,18 +429,18 @@
             </div>
 
             <!-- Listed by -->
-            <div v-if="company || property.realEstateCompanyName" class="rounded-2xl border border-gray-200 bg-white p-6">
+            <div v-if="company || property.realEstateCompanyName" class="rounded-2xl border border-gray-200 bg-white p-6" data-testid="listed-by">
               <p class="mb-3 text-xs font-semibold uppercase tracking-wide text-primary-600">{{ $t('property.realEstateCompany') }}</p>
               <div class="flex items-center gap-3">
                 <div v-if="company && company.logoUrl" class="h-12 w-12 shrink-0 overflow-hidden rounded-xl border border-gray-200 bg-white">
                   <img :src="mediaUrl(company.logoUrl)" :alt="company.name" class="h-full w-full object-contain p-1" />
                 </div>
                 <div v-else class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary-100 text-lg font-bold text-primary-700">
-                  {{ ((company && company.name) || property.realEstateCompanyName || '?').charAt(0).toUpperCase() }}
+                  {{ companyName.charAt(0).toUpperCase() || '?' }}
                 </div>
                 <div class="min-w-0">
                   <p class="flex items-center gap-1.5 font-semibold text-gray-900">
-                    <span class="truncate">{{ (company && company.name) || property.realEstateCompanyName }}</span>
+                    <span class="truncate">{{ companyName }}</span>
                     <VerifiedBadge :level="getVerificationLevel(property)" size="sm" />
                   </p>
                   <p v-if="company && (company.city || company.country)" class="truncate text-xs text-gray-500">
@@ -380,6 +478,77 @@
           </div>
         </aside>
       </div>
+
+      <!-- Reviews -->
+      <div class="mt-6 lg:mt-8">
+        <ReviewSection
+          target-type="property"
+          :target-id="property.id"
+          :average-rating="property.averageRating"
+          :review-count="property.reviewCount"
+          @review-added="loadProperty"
+        />
+      </div>
+
+      <!-- More from the company -->
+      <section v-if="moreFromCompany.length" class="mt-12 lg:mt-16" data-testid="more-from-company">
+        <div class="mb-6 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p class="text-[13px] font-bold uppercase tracking-[0.12em] text-primary-600">More from</p>
+            <h2 class="mt-1 text-2xl font-extrabold tracking-tight text-gray-900 sm:text-3xl">{{ companyName }}</h2>
+          </div>
+          <router-link
+            v-if="property.realEstateCompanyId"
+            :to="`/organizations/${property.realEstateCompanyId}`"
+            class="inline-flex items-center gap-1 text-sm font-semibold text-primary-700 hover:underline"
+          >
+            <span>See the company</span>
+            <span class="material-icons !text-[18px] leading-none" aria-hidden="true">arrow_forward</span>
+          </router-link>
+        </div>
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
+          <ListingCard v-for="item in moreFromCompany" :key="item.id" :item="item" />
+        </div>
+      </section>
+
+      <!-- Closing call to action -->
+      <section class="on-dark relative mt-12 overflow-hidden rounded-3xl bg-primary-950 px-6 py-10 text-white sm:px-10 sm:py-12 lg:mt-16" data-testid="closing-cta">
+        <div class="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-primary-600/30 blur-3xl" aria-hidden="true"></div>
+        <div class="pointer-events-none absolute -bottom-20 -left-10 h-56 w-56 rounded-full bg-gold-400/20 blur-3xl" aria-hidden="true"></div>
+        <div class="relative flex flex-col gap-6 xl:flex-row xl:items-center xl:justify-between">
+          <div class="max-w-xl">
+            <p class="text-[13px] font-bold uppercase tracking-[0.12em] text-gold-300">{{ property.title }}</p>
+            <h2 class="mt-2 text-2xl font-extrabold tracking-tight sm:text-3xl">Interested in this home?</h2>
+            <p class="mt-2 text-sm leading-relaxed text-white/80 sm:text-base">Ask a question, arrange a visit, or start your purchase. The company answers you directly.</p>
+          </div>
+          <div class="flex shrink-0 flex-col gap-3 sm:flex-row">
+            <button
+              type="button"
+              class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-white px-5 py-3 text-sm font-semibold text-primary-900 transition-colors hover:bg-primary-50"
+              @click="showContactModal = true"
+            >
+              <span class="material-icons !text-[18px] leading-none" aria-hidden="true">chat</span>
+              {{ $t('property.contact') }}
+            </button>
+            <router-link
+              v-if="canPlacePurchaseOrder"
+              :to="`/properties/${property.id}/purchase`"
+              class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-gold-400 px-5 py-3 text-sm font-semibold text-primary-950 transition-colors hover:bg-gold-500"
+            >
+              <span class="material-icons !text-[18px] leading-none" aria-hidden="true">verified</span>
+              {{ $t('purchase.cta.cash') }}
+            </router-link>
+            <router-link
+              v-if="hasTour"
+              :to="{ hash: '#virtual-tour' }"
+              class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-white/40 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-white/10"
+            >
+              <span class="material-icons !text-[18px] leading-none" aria-hidden="true">360</span>
+              <span>Take the 360° tour</span>
+            </router-link>
+          </div>
+        </div>
+      </section>
     </div>
 
     <!-- Contact Modal -->
@@ -604,15 +773,16 @@
     >
       <div
         v-if="property && showStickyCta"
+        data-testid="sticky-cta"
         class="lg:hidden fixed inset-x-0 bottom-0 z-[55] border-t border-gray-200 bg-white/95 backdrop-blur-sm shadow-[0_-4px_16px_rgba(0,0,0,0.08)] pb-[env(safe-area-inset-bottom)]"
       >
         <div class="flex items-center gap-3 px-4 py-3 pe-[5.5rem]">
           <div class="min-w-0 flex-1">
-            <p v-if="property.priceETB" class="truncate text-base font-bold leading-tight text-gray-900">
+            <p v-if="priceOnRequest" class="truncate text-base font-bold leading-tight text-gray-900">Price on request</p>
+            <p v-else-if="property.priceETB" class="truncate text-base font-bold leading-tight text-gray-900">
               {{ formatPrice(property.priceETB, 'ETB') }}<span v-if="property.category === 'FOR_RENTAL'" class="text-xs font-medium text-gray-500">/{{ $t('property.month') || 'month' }}</span>
             </p>
             <p v-else-if="property.priceUSD" class="truncate text-base font-bold leading-tight text-gray-900">{{ formatPrice(property.priceUSD, 'USD') }}</p>
-            <p v-else class="truncate text-sm text-gray-500">{{ $t('property.priceNotSet') }}</p>
             <p class="truncate text-xs text-gray-500">{{ property.title }}</p>
           </div>
           <a
@@ -637,7 +807,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted, computed, watch } from 'vue'
+import { ref, onMounted, onUnmounted, computed, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import api, { mediaUrl } from '@/shared/api/client'
@@ -654,16 +824,18 @@ import {
 import { useDynamicSeo } from '@/shared/composables/useDynamicSeo'
 import { useMediaWarmup } from '@/shared/composables/useMediaWarmup'
 import { formatPrice as formatCurrencyPrice, formatOrganizationPhones, getVerificationLevel } from '@/shared/utils'
-import { VerifiedBadge, OsmMap, Breadcrumbs } from '@/shared/components'
+import { VerifiedBadge, OsmMap, Breadcrumbs, ListingCard } from '@/shared/components'
 import OrganizationSocialLinks from '@/shared/components/OrganizationSocialLinks.vue'
-import { useAuthStore } from '@/features/auth'
 import ReviewSection from '@/shared/components/ReviewSection.vue'
+import PropertyTourSection from '../components/PropertyTourSection.vue'
+import { tourApi } from '../api/tour.api'
+import { tourHasContent } from '../tour/tourHosts'
+import { areaBreakdown } from '../utils/areaBreakdown'
 
 const route = useRoute()
 // Injected, not the global $router: inside the portal pop-up "back" steps back within the pop-up.
 const router = useRouter()
 const { t } = useI18n()
-const authStore = useAuthStore()
 
 const PROPERTY_JSON_LD_ID = 'dynamic-property-jsonld'
 const breadcrumbs = ref([])
@@ -809,6 +981,39 @@ function hasSocialOnOrg(org) {
 }
 const financingOffers = ref([])
 const loading = ref(true)
+
+// The 360° tour, fetched only for a property that has one (hasVirtualTour on the property).
+const tour = ref(null)
+const hasTour = computed(() => tourHasContent(tour.value))
+// Up to three other homes from the same company, for "More from".
+const moreFromCompany = ref([])
+
+const images = computed(() => (Array.isArray(property.value?.images) ? property.value.images : []))
+const heroImage = computed(() => mediaUrl(images.value[0]?.imageUrl) || '')
+const companyName = computed(() => company.value?.name || property.value?.realEstateCompanyName || '')
+const place = computed(() => [property.value?.address, property.value?.city].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(', '))
+const fullAddress = computed(() => [property.value?.address, property.value?.city, property.value?.state, property.value?.country].filter(Boolean).join(', '))
+const heroEyebrow = computed(() => [companyName.value, property.value?.address || property.value?.city].filter(Boolean).join(' · '))
+const typeLabel = computed(() => {
+  const raw = String(property.value?.type || '').replace(/_/g, ' ').toLowerCase()
+  return raw ? raw.charAt(0).toUpperCase() + raw.slice(1) : ''
+})
+const hasCoordinates = computed(() => property.value?.latitude != null && property.value?.longitude != null)
+const areaRows = computed(() => areaBreakdown(property.value?.description))
+/**
+ * A price the company has not published. The platform stores ETB 1 for such a home (the smallest
+ * price the database accepts), which is not a price anyone should read as one.
+ */
+const priceOnRequest = computed(() => {
+  const p = property.value || {}
+  const etb = Number(p.priceETB) || 0
+  const usd = Number(p.priceUSD) || 0
+  return etb <= 1 && usd <= 1
+})
+const mainPrice = computed(() => {
+  const p = property.value || {}
+  return Number(p.priceETB) > 1 ? formatPrice(p.priceETB, 'ETB') : formatPrice(p.priceUSD, 'USD')
+})
 const currentImageIndex = ref(0)
 const showContactModal = ref(false)
 
@@ -904,29 +1109,34 @@ const toggleFavorite = () => {
 
 const loadProperty = async () => {
   try {
-    const response = await api.get(`/properties/${route.params.id}`)
+    const id = route.params.id
+    const response = await api.get(`/properties/${id}`)
     property.value = response.data
 
     // Check favorite status
     checkFavorite()
 
-    // Load company information
-    if (property.value.realEstateCompanyId) {
-      try {
-        const companyResponse = await api.get(`/organizations/${property.value.realEstateCompanyId}`)
-        company.value = companyResponse.data
-      } catch (err) {
-        console.error('Failed to load company:', err)
-      }
-    }
-
-    // Load financing offers
-    try {
-      const offersResponse = await api.get(`/properties/${route.params.id}/financing-offers`)
-      financingOffers.value = offersResponse.data
-    } catch (err) {
-      console.error('Failed to load financing offers:', err)
-    }
+    // The company, its financing offers, the tour and the company's other homes load side by side;
+    // the page shows without any of them.
+    const companyId = property.value.realEstateCompanyId
+    const [companyRes, offersRes, tourRes, moreRes] = await Promise.allSettled([
+      companyId ? api.get(`/organizations/${companyId}`) : Promise.resolve(null),
+      api.get(`/properties/${id}/financing-offers`),
+      property.value.hasVirtualTour ? tourApi.get(id) : Promise.resolve(null),
+      companyId ? api.get(`/properties/organization/${companyId}/list`) : Promise.resolve(null)
+    ])
+    if (route.params.id !== id) return
+    if (companyRes.status === 'fulfilled') company.value = companyRes.value?.data || null
+    else console.error('Failed to load company:', companyRes.reason)
+    if (offersRes.status === 'fulfilled') financingOffers.value = Array.isArray(offersRes.value?.data) ? offersRes.value.data : []
+    else console.error('Failed to load financing offers:', offersRes.reason)
+    tour.value = tourRes.status === 'fulfilled' ? tourRes.value : null
+    const others = moreRes.status === 'fulfilled' ? moreRes.value?.data : null
+    const list = Array.isArray(others) ? others : Array.isArray(others?.content) ? others.content : []
+    moreFromCompany.value = list
+      .filter((p) => p && p.id !== id)
+      .slice(0, 3)
+      .map((p) => ({ ...p, propertyType: p.type, type: 'property' }))
 
     syncPropertySeo(property.value)
   } catch (err) {
@@ -940,6 +1150,16 @@ const loadProperty = async () => {
     applyNoindexRobots()
   } finally {
     loading.value = false
+  }
+  // A link to a part of the page (/properties/:id#virtual-tour, from the app or a share) lands
+  // there once the part exists.
+  if (route.hash && typeof document !== 'undefined') {
+    await nextTick()
+    try {
+      document.querySelector(route.hash)?.scrollIntoView({ behavior: 'smooth' })
+    } catch {
+      /* not a valid selector */
+    }
   }
 }
 
@@ -1014,6 +1234,9 @@ watch(
   () => {
     loading.value = true
     showStickyCta.value = false
+    tour.value = null
+    moreFromCompany.value = []
+    currentImageIndex.value = 0
     removeJsonLdById(PROPERTY_JSON_LD_ID)
     loadProperty()
   }

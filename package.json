@@ -25,6 +25,7 @@
   "dependencies": {
     "@headlessui/vue": "^1.7.23",
     "@heroicons/vue": "^2.1.1",
+    "@photo-sphere-viewer/core": "^5.15.1",
     "@unhead/vue": "1.8.12",
     "axios": "^1.6.7",
     "hls.js": "^1.7.1",
