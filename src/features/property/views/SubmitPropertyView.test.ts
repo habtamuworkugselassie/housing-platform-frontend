@@ -41,4 +41,23 @@ describe('SubmitPropertyView', () => {
     await w.find('[data-testid="submit-property-finish"]').trigger('click')
     expect(push).toHaveBeenCalledWith('/workspace/properties')
   })
+
+  it('a shop has no bedroom, bathroom or furnished fields, and none are sent', async () => {
+    const w = mount(SubmitPropertyView, { props: { modal: true }, global: { plugins: [i18n] } })
+    await flushPromises()
+    expect(w.find('#bedrooms').exists()).toBe(true)
+    const type = w.find('select')
+    expect(type.findAll('option').map((o) => o.attributes('value'))).toContain('SHOP')
+    await type.setValue('SHOP')
+    expect(w.find('#bedrooms').exists()).toBe(false)
+    expect(w.find('#bathrooms').exists()).toBe(false)
+    expect(w.find('#isFullyFurnished').exists()).toBe(false)
+    await w.find('form').trigger('submit')
+    await flushPromises()
+    const sent = vi.mocked(api.post).mock.calls.find((c) => c[0] === '/properties')![1] as Record<string, unknown>
+    expect(sent.type).toBe('SHOP')
+    expect(sent.bedrooms).toBeNull()
+    expect(sent.bathrooms).toBeNull()
+    expect(sent.isFullyFurnished).toBe(false)
+  })
 })

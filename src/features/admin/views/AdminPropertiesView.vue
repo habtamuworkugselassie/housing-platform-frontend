@@ -211,11 +211,11 @@
                   <label class="block text-sm font-medium text-admin-subtle">Description</label>
                   <p class="mt-1 text-sm text-admin-fg">{{ viewingProperty.description || 'N/A' }}</p>
                 </div>
-                <div>
+                <div v-if="hasRooms(viewingProperty.type)">
                   <label class="block text-sm font-medium text-admin-subtle">Bedrooms</label>
                   <p class="mt-1 text-sm text-admin-fg">{{ viewingProperty.bedrooms || 'N/A' }}</p>
                 </div>
-                <div>
+                <div v-if="hasRooms(viewingProperty.type)">
                   <label class="block text-sm font-medium text-admin-subtle">Bathrooms</label>
                   <p class="mt-1 text-sm text-admin-fg">{{ viewingProperty.bathrooms || 'N/A' }}</p>
                 </div>
@@ -292,6 +292,7 @@
                   <option value="CONDOMINIUM">Condominium</option>
                   <option value="TOWNHOUSE">Townhouse</option>
                   <option value="LAND">Land</option>
+                  <option value="SHOP">Shop</option>
                   <option value="COMMERCIAL">Commercial</option>
                 </select>
               </div>
@@ -442,7 +443,7 @@
               />
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div>
+              <div v-if="hasRooms(editForm.type)">
                 <label class="block text-sm font-medium text-admin-subtle mb-1">Bedrooms</label>
                 <input
                   v-model.number="editForm.bedrooms"
@@ -451,7 +452,7 @@
                   class="block w-full border border-admin-line/20 bg-admin-field/5 text-admin-fg rounded-md py-2 px-3 focus:ring-2 focus:ring-primary-400 focus:border-primary-400"
                 />
               </div>
-              <div>
+              <div v-if="hasRooms(editForm.type)">
                 <label class="block text-sm font-medium text-admin-subtle mb-1">Bathrooms</label>
                 <input
                   v-model.number="editForm.bathrooms"
@@ -496,7 +497,7 @@
               </div>
             </div>
             <div class="flex items-center gap-4">
-              <label class="flex items-center gap-2 text-sm text-admin-subtle">
+              <label v-if="hasRooms(editForm.type)" class="flex items-center gap-2 text-sm text-admin-subtle">
                 <input
                   v-model="editForm.isFullyFurnished"
                   type="checkbox"
@@ -652,6 +653,7 @@
                   <option value="CONDOMINIUM">Condominium</option>
                   <option value="TOWNHOUSE">Townhouse</option>
                   <option value="LAND">Land</option>
+                  <option value="SHOP">Shop</option>
                   <option value="COMMERCIAL">Commercial</option>
                 </select>
               </div>
@@ -753,11 +755,11 @@
               />
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div>
+              <div v-if="hasRooms(createForm.type)">
                 <label class="block text-sm font-medium text-admin-subtle mb-1">Bedrooms</label>
                 <input v-model.number="createForm.bedrooms" type="number" min="0" class="block w-full border border-admin-line/20 bg-admin-field/5 text-admin-fg rounded-md py-2 px-3 focus:ring-2 focus:ring-primary-400 focus:border-primary-400" />
               </div>
-              <div>
+              <div v-if="hasRooms(createForm.type)">
                 <label class="block text-sm font-medium text-admin-subtle mb-1">Bathrooms</label>
                 <input v-model.number="createForm.bathrooms" type="number" min="0" class="block w-full border border-admin-line/20 bg-admin-field/5 text-admin-fg rounded-md py-2 px-3 focus:ring-2 focus:ring-primary-400 focus:border-primary-400" />
               </div>
@@ -810,6 +812,7 @@ import AdminLayout from '../components/AdminLayout.vue'
 import { OsmMapPicker } from '@/shared/components'
 import PropertyLoanLinkModal from '@/features/banking/components/PropertyLoanLinkModal.vue'
 import PropertyTourEditor from '@/features/property/components/PropertyTourEditor.vue'
+import { hasRooms } from '@/features/property/propertyTypes'
 import { adminApi } from '../api/admin.api'
 import { formatPrice, isVideoUrl } from '@/shared/utils'
 

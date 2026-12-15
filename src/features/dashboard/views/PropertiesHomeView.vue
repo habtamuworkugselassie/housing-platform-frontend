@@ -718,6 +718,7 @@
                 <option value="CONDOMINIUM">{{ $t('propertyTypes.condominium') }}</option>
                 <option value="TOWNHOUSE">{{ $t('propertyTypes.townhouse') }}</option>
                 <option value="LAND">{{ $t('propertyTypes.land') }}</option>
+                <option value="SHOP">Shop</option>
                 <option value="COMMERCIAL">{{ $t('dashboard.commercial') }}</option>
               </select>
             </div>
@@ -865,7 +866,7 @@
                 class="block w-full border border-gray-300 bg-white text-gray-900 rounded-md py-2 px-3 focus:ring-2 focus:ring-primary-400 focus:border-primary-400"
               />
             </div>
-            <div>
+            <div v-if="hasRooms(propertyForm.type)">
               <label for="edit-bedrooms" class="block text-sm font-medium text-gray-500 mb-1">{{ $t('property.bedrooms') }}</label>
               <input
                 id="edit-bedrooms"
@@ -875,7 +876,7 @@
                 class="block w-full border border-gray-300 bg-white text-gray-900 rounded-md py-2 px-3 focus:ring-2 focus:ring-primary-400 focus:border-primary-400"
               />
             </div>
-            <div>
+            <div v-if="hasRooms(propertyForm.type)">
               <label for="edit-bathrooms" class="block text-sm font-medium text-gray-500 mb-1">{{ $t('property.bathrooms') }}</label>
               <input
                 id="edit-bathrooms"
@@ -922,7 +923,7 @@
             />
           </div>
           
-          <div class="flex items-center">
+          <div v-if="hasRooms(propertyForm.type)" class="flex items-center">
             <input
               v-model="propertyForm.isFullyFurnished"
               type="checkbox"
@@ -1098,6 +1099,7 @@ import { confirmDialog, notify } from '@/shared/dialogs'
 import { ref, computed, onMounted, nextTick, watch } from 'vue'
 import PropertyDocumentsPanel from '@/features/property/components/PropertyDocumentsPanel.vue'
 import PropertyTourEditor from '@/features/property/components/PropertyTourEditor.vue'
+import { hasRooms, dropRoomFields } from '@/features/property/propertyTypes'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/features/auth'
 import { useRouter } from 'vue-router'
@@ -1620,7 +1622,8 @@ const editProperty = async (propertyData) => {
     bedrooms: propertyData.bedrooms || null,
     bathrooms: propertyData.bathrooms || null,
     area: propertyData.area || null,
-    floorNumber: propertyData.floorNumber || null,
+    // Floor 0 is the ground floor (a shop's usual floor), not "no floor".
+    floorNumber: propertyData.floorNumber ?? null,
     totalFloors: propertyData.totalFloors || null,
     constructionStatus: propertyData.constructionStatus || '',
     category: propertyData.category || '',
@@ -1724,6 +1727,7 @@ const updateProperty = async () => {
       return
     }
     
+    dropRoomFields(payload)
     await api.put(`/properties/${editingProperty.value.id}`, payload)
     
     // Then upload new files if any and use response so new images show

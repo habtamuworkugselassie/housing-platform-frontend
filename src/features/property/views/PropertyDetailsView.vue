@@ -119,9 +119,18 @@
         class="relative z-10 mx-2 -mt-10 grid grid-cols-2 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-lg sm:mx-6 sm:-mt-12 sm:grid-cols-4 lg:mx-12"
         data-testid="key-facts"
       >
-        <div class="border-b border-e border-gray-100 p-4 sm:border-b-0 sm:p-5">
+        <div v-if="withRooms" class="border-b border-e border-gray-100 p-4 sm:border-b-0 sm:p-5">
           <dt class="text-xs font-semibold uppercase tracking-wide text-gray-500">{{ $t('property.bedrooms') }}</dt>
           <dd class="mt-1 text-lg font-bold text-gray-900 sm:text-xl">{{ property.bedrooms || '—' }}</dd>
+        </div>
+        <!-- A shop or land: the floor instead of bedrooms. -->
+        <div v-else class="border-b border-e border-gray-100 p-4 sm:border-b-0 sm:p-5" data-testid="key-floor">
+          <dt class="text-xs font-semibold uppercase tracking-wide text-gray-500">Floor</dt>
+          <dd class="mt-1 text-lg font-bold text-gray-900 sm:text-xl">
+            <template v-if="property.floorNumber === 0">Ground floor</template>
+            <template v-else-if="property.floorNumber != null">{{ property.floorNumber }}</template>
+            <template v-else>—</template>
+          </dd>
         </div>
         <div class="border-b border-gray-100 p-4 sm:border-b-0 sm:border-e sm:p-5">
           <dt class="text-xs font-semibold uppercase tracking-wide text-gray-500">Size</dt>
@@ -145,9 +154,13 @@
             </router-link>
           </dd>
         </div>
-        <div v-else class="p-4 sm:p-5">
+        <div v-else-if="withRooms" class="p-4 sm:p-5">
           <dt class="text-xs font-semibold uppercase tracking-wide text-gray-500">{{ $t('property.bathrooms') }}</dt>
           <dd class="mt-1 text-lg font-bold text-gray-900 sm:text-xl">{{ property.bathrooms || '—' }}</dd>
+        </div>
+        <div v-else class="p-4 sm:p-5">
+          <dt class="text-xs font-semibold uppercase tracking-wide text-gray-500">{{ $t('property.type') }}</dt>
+          <dd class="mt-1 text-lg font-bold text-gray-900 sm:text-xl">{{ typeLabel }}</dd>
         </div>
       </dl>
 
@@ -162,7 +175,8 @@
               <span v-if="property.bedrooms" class="inline-flex items-center gap-1"><span class="material-icons !text-[18px] leading-none text-primary-500" aria-hidden="true">bed</span>{{ property.bedrooms }} {{ $t('property.bedrooms') }}</span>
               <span v-if="property.bathrooms" class="inline-flex items-center gap-1"><span class="material-icons !text-[18px] leading-none text-primary-500" aria-hidden="true">shower</span>{{ property.bathrooms }} {{ $t('property.bathrooms') }}</span>
               <span v-if="property.area" class="inline-flex items-center gap-1"><span class="material-icons !text-[18px] leading-none text-primary-500" aria-hidden="true">square_foot</span>{{ property.area }} m²</span>
-              <span v-if="property.floorNumber" class="inline-flex items-center gap-1"><span class="material-icons !text-[18px] leading-none text-primary-500" aria-hidden="true">layers</span>{{ $t('property.floor') }} {{ property.floorNumber }}{{ property.totalFloors ? `/${property.totalFloors}` : '' }}</span>
+              <span v-if="property.floorNumber === 0" class="inline-flex items-center gap-1"><span class="material-icons !text-[18px] leading-none text-primary-500" aria-hidden="true">layers</span>Ground floor</span>
+              <span v-else-if="property.floorNumber" class="inline-flex items-center gap-1"><span class="material-icons !text-[18px] leading-none text-primary-500" aria-hidden="true">layers</span>{{ $t('property.floor') }} {{ property.floorNumber }}{{ property.totalFloors ? `/${property.totalFloors}` : '' }}</span>
             </p>
             <p v-if="property.description" class="mt-5 whitespace-pre-line leading-relaxed text-gray-600">{{ property.description }}</p>
 
@@ -275,9 +289,10 @@
                 <p class="mt-2 text-sm font-bold text-gray-900">{{ property.area }} m²</p>
                 <p class="text-xs text-gray-500">{{ $t('property.sqMeters') }}</p>
               </li>
-              <li v-if="property.floorNumber" class="rounded-xl border border-gray-100 bg-violet-50/60 p-4">
+              <li v-if="property.floorNumber != null && (property.floorNumber || !withRooms)" class="rounded-xl border border-gray-100 bg-violet-50/60 p-4">
                 <span class="material-icons !text-[24px] leading-none text-primary-600" aria-hidden="true">layers</span>
-                <p class="mt-2 text-sm font-bold text-gray-900">{{ property.floorNumber }}{{ property.totalFloors ? `/${property.totalFloors}` : '' }}</p>
+                <p v-if="property.floorNumber === 0" class="mt-2 text-sm font-bold text-gray-900">Ground floor</p>
+                <p v-else class="mt-2 text-sm font-bold text-gray-900">{{ property.floorNumber }}{{ property.totalFloors ? `/${property.totalFloors}` : '' }}</p>
                 <p class="text-xs text-gray-500">{{ $t('property.floor') }}</p>
               </li>
               <li v-if="property.isFullyFurnished" class="rounded-xl border border-gray-100 bg-violet-50/60 p-4">
@@ -831,6 +846,7 @@ import PropertyTourSection from '../components/PropertyTourSection.vue'
 import { tourApi } from '../api/tour.api'
 import { tourHasContent } from '../tour/tourHosts'
 import { areaBreakdown } from '../utils/areaBreakdown'
+import { hasRooms } from '../propertyTypes'
 
 const route = useRoute()
 // Injected, not the global $router: inside the portal pop-up "back" steps back within the pop-up.
@@ -843,7 +859,7 @@ const breadcrumbs = ref([])
 /**
  * schema.org type for the home itself, by listing type.
  *
- * Accommodation subtypes carry floor area and room counts; LAND is not accommodation, so
+ * Accommodation subtypes carry floor area and room counts; LAND and SHOP are not accommodation, so
  * it falls back to Place, which still takes an address. schema.org has no Condominium, and
  * Apartment is the closest true statement about a unit in a shared building.
  */
@@ -853,7 +869,8 @@ const ACCOMMODATION_TYPE_BY_PROPERTY_TYPE = {
   HOUSE: 'House',
   VILLA: 'House',
   TOWNHOUSE: 'House',
-  LAND: 'Place'
+  LAND: 'Place',
+  SHOP: 'Place'
 }
 
 /** The home as a schema.org node, or undefined when there is nothing to say about it. */
@@ -994,6 +1011,8 @@ const companyName = computed(() => company.value?.name || property.value?.realEs
 const place = computed(() => [property.value?.address, property.value?.city].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(', '))
 const fullAddress = computed(() => [property.value?.address, property.value?.city, property.value?.state, property.value?.country].filter(Boolean).join(', '))
 const heroEyebrow = computed(() => [companyName.value, property.value?.address || property.value?.city].filter(Boolean).join(' · '))
+/** A shop or land: no bedrooms, bathrooms or furnishing to show. */
+const withRooms = computed(() => hasRooms(property.value?.type))
 const typeLabel = computed(() => {
   const raw = String(property.value?.type || '').replace(/_/g, ' ').toLowerCase()
   return raw ? raw.charAt(0).toUpperCase() + raw.slice(1) : ''

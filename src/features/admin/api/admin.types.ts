@@ -169,7 +169,7 @@ export interface SupplierSubcategoryRequest {
 export interface PropertyManagementRequest {
   title?: string
   description?: string
-  type?: 'APARTMENT' | 'HOUSE' | 'VILLA' | 'CONDOMINIUM' | 'TOWNHOUSE' | 'LAND' | 'COMMERCIAL'
+  type?: 'APARTMENT' | 'HOUSE' | 'VILLA' | 'CONDOMINIUM' | 'TOWNHOUSE' | 'LAND' | 'SHOP' | 'COMMERCIAL'
   status?: 'AVAILABLE' | 'RESERVED' | 'SOLD' | 'WITHDRAWN'
   priceETB?: number | null
   priceUSD?: number | null
