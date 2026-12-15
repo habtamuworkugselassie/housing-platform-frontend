@@ -422,6 +422,14 @@ export const adminApi = {
   },
 
   /**
+   * Delete a property with its pictures, documents, tour and reviews. Refused when it has
+   * purchase orders.
+   */
+  deleteProperty: async (propertyId: string): Promise<void> => {
+    await api.delete(`/properties/${propertyId}`)
+  },
+
+  /**
    * Delete property image
    */
   deletePropertyImage: async (propertyId: string, imageId: string): Promise<any> => {

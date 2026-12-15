@@ -425,7 +425,7 @@ const editBuilding = (building) => {
 }
 
 const confirmDelete = async (building) => {
-  if (await confirmDialog(`Are you sure you want to delete the building "${building.name}"?`)) {
+  if (await confirmDialog(`Delete the building "${building.name}"? All its properties are deleted with it.`)) {
     try {
       await adminApi.deleteBuilding(building.realEstateCompanyId, building.id)
       loadBuildings()

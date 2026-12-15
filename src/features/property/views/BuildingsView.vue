@@ -608,7 +608,7 @@ const getStatusColor = (status) => {
 
 const deleteBuilding = async (building) => {
   if (!organization.value) return
-  if (await confirmDialog(`Are you sure you want to delete the building "${building.name}"?`)) {
+  if (await confirmDialog(`Delete the building "${building.name}"? All its properties are deleted with it.`)) {
     error.value = ''
     try {
       await api.delete(`/buildings/${building.id}/companies/${organization.value.id}`)

@@ -6,6 +6,7 @@ import { createRouter, createMemoryHistory } from 'vue-router'
 import PropertiesHomeView from './PropertiesHomeView.vue'
 import { useAuthStore } from '@/features/auth'
 import api from '@/shared/api/client'
+import { dialogs, answerDialog } from '@/shared/dialogs'
 
 vi.mock('@/shared/api/client', async (orig) => {
   const actual = await orig<typeof import('@/shared/api/client')>()
@@ -69,5 +70,24 @@ describe('PropertiesHomeView', () => {
     await w.find('[data-testid="edit-company"]').trigger('click')
     await flushPromises()
     expect((w.find('#dash-org-name').element as HTMLInputElement).value).toBe('Dream Teams Trading PLC')
+  })
+
+  it('deletes a property after asking, and shows why when it is refused', async () => {
+    const w = await mountView()
+    vi.mocked(api.delete).mockResolvedValueOnce({ data: null } as never)
+    await w.find('[data-testid="delete-property-p2"]').trigger('click')
+    await flushPromises()
+    expect(dialogs.open.at(-1)?.message).toContain('CMC Villa')
+    answerDialog(dialogs.open.at(-1)!.id, true)
+    await flushPromises()
+    expect(api.delete).toHaveBeenCalledWith('/properties/p2')
+
+    vi.mocked(api.delete).mockRejectedValueOnce({ response: { data: { message: 'This property has purchase orders' } } })
+    await w.find('[data-testid="delete-property-p3"]').trigger('click')
+    await flushPromises()
+    answerDialog(dialogs.open.at(-1)!.id, true)
+    await flushPromises()
+    expect(dialogs.open.at(-1)?.message).toContain('purchase orders')
+    answerDialog(dialogs.open.at(-1)!.id, undefined)
   })
 })
