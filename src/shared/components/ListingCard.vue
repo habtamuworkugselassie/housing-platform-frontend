@@ -39,6 +39,14 @@
         </div>
       </div>
 
+      <!-- 360° tour badge (property) -->
+      <div v-if="item.type === 'property' && item.hasVirtualTour" class="absolute left-3 top-3 z-10" data-testid="tour-badge">
+        <div class="flex items-center gap-1 rounded-full bg-primary-950/80 px-2.5 py-1 text-xs font-bold text-white shadow-md ring-1 ring-white/30 backdrop-blur-sm">
+          <span class="material-icons !text-[14px] leading-none" aria-hidden="true">360</span>
+          <span>360° tour</span>
+        </div>
+      </div>
+
       <!-- Sponsored badge -->
       <div
         v-if="item.isSponsored"
@@ -72,9 +80,10 @@
       <div class="flex items-start justify-between gap-2">
         <div class="min-w-0">
           <template v-if="item.type === 'property'">
-            <p v-if="item.priceETB" class="text-xl font-bold tracking-tight text-primary-700">
+            <p v-if="item.priceETB > 1" class="text-xl font-bold tracking-tight text-primary-700">
               {{ formatPrice(item.priceETB, 'ETB') }}<span v-if="item.category === 'FOR_RENTAL'" class="text-sm font-medium text-gray-500">/{{ $t('property.month') || 'mo' }}</span>
             </p>
+            <p v-else-if="item.priceETB == 1 && !item.priceUSD" class="text-base font-semibold text-gray-500">Price on request</p>
             <p v-else class="text-base font-semibold text-gray-500">{{ $t('property.priceNotSet') }}</p>
             <p v-if="item.priceUSD" class="text-sm font-medium text-gray-500">{{ formatPrice(item.priceUSD, 'USD') }}</p>
           </template>

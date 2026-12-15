@@ -548,6 +548,10 @@
                 <span v-if="editMediaUploading" class="text-sm text-admin-subtle">Uploading…</span>
               </div>
             </div>
+            <!-- 360° tour: rooms and a hosted tour link, saved at once. -->
+            <div class="border-t border-admin-line/10 pt-4 mt-4">
+              <PropertyTourEditor :property-id="editingProperty.id" variant="admin" />
+            </div>
             <p v-if="editError" class="text-sm text-admin-danger" role="alert" data-testid="property-edit-error">{{ editError }}</p>
             <div class="flex justify-end gap-2 pt-4">
               <button
@@ -805,6 +809,7 @@ import { mediaUrl } from '@/shared/api/client'
 import AdminLayout from '../components/AdminLayout.vue'
 import { OsmMapPicker } from '@/shared/components'
 import PropertyLoanLinkModal from '@/features/banking/components/PropertyLoanLinkModal.vue'
+import PropertyTourEditor from '@/features/property/components/PropertyTourEditor.vue'
 import { adminApi } from '../api/admin.api'
 import { formatPrice, isVideoUrl } from '@/shared/utils'
 

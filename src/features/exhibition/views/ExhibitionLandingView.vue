@@ -299,6 +299,10 @@
               />
               <div v-else class="flex h-full items-center justify-center text-4xl text-gray-500">🏠</div>
               <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" aria-hidden="true" />
+              <span v-if="item?.hasVirtualTour" class="absolute left-2 top-2 flex items-center gap-1 rounded-full bg-primary-950/80 px-2.5 py-1 text-xs font-bold text-white shadow-md ring-1 ring-white/30 backdrop-blur-sm" data-testid="tour-badge">
+                <span class="material-icons !text-[14px] leading-none" aria-hidden="true">360</span>
+                <span>360° tour</span>
+              </span>
               <span class="absolute bottom-2 left-2 rounded bg-violet-950/60 px-2 py-1 text-xs font-medium text-gray-900 backdrop-blur-sm">
                 {{ item?.city ?? '' }}{{ item?.country ? `, ${item.country}` : '' }}
               </span>
