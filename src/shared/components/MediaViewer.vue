@@ -1,73 +1,60 @@
 <template>
   <!-- Full-screen photos and videos, above everything on the page (the site header, sticky bars,
-       the chat button and portal pop-ups; below the app's confirm dialogs), with a close button
-       that is always visible. Esc closes, the arrow keys
+       the chat button and portal pop-ups; below the app's confirm dialogs): a dark, blurred
+       backdrop, a plain close button top right that is always visible, round arrows at the sides
+       and "3 / 12" at the bottom. A click on the backdrop closes it too. Esc closes, the arrow keys
        and a swipe move between items, and the page behind does not scroll while it is open. -->
   <Teleport to="body">
     <div
       v-if="open && items.length"
-      class="fixed inset-0 z-[120] flex flex-col bg-violet-950 text-white"
+      ref="dialog"
+      tabindex="-1"
+      class="fixed inset-0 z-[120] bg-primary-950/90 text-white outline-none backdrop-blur-md"
       role="dialog"
       aria-modal="true"
       :aria-label="title || 'Photos'"
       data-testid="media-viewer"
+      @click.self="close"
       @touchstart.passive="touchStart"
       @touchend.passive="touchEnd"
     >
-      <div class="flex shrink-0 items-center gap-3 px-4 pb-2 pt-[max(0.75rem,env(safe-area-inset-top))]">
-        <p class="min-w-0 flex-1 truncate text-sm font-semibold">
-          <span v-if="items.length > 1" class="me-2 text-white/70">{{ index + 1 }} / {{ items.length }}</span>{{ current.caption || title }}
-        </p>
-        <button
-          ref="closeButton"
-          type="button"
-          aria-label="Close"
-          data-testid="media-viewer-close"
-          class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-black/60 text-white ring-1 ring-white/30 hover:bg-black/80"
-          @click="close"
-        >
-          <span class="material-icons !text-[26px] leading-none" aria-hidden="true">close</span>
-        </button>
-      </div>
-
-      <div class="relative flex min-h-0 flex-1 items-center justify-center px-2 sm:px-14" @click.self="close">
+      <div class="absolute inset-0 flex items-center justify-center px-3 pb-20 pt-20 sm:px-20" @click.self="close">
         <video
           v-if="isVideo(current)"
           :key="current.url"
           :src="mediaUrl(current.url)"
-          class="max-h-full max-w-full"
+          class="max-h-full max-w-full shadow-2xl"
           controls
           autoplay
           playsinline
           preload="metadata"
           data-testid="media-viewer-video"
         />
-        <img v-else :key="current.url" :src="mediaUrl(current.url)" :alt="current.caption || title || `Photo ${index + 1}`" class="max-h-full max-w-full object-contain" data-testid="media-viewer-image" />
-
-        <template v-if="items.length > 1">
-          <button type="button" aria-label="Previous" data-testid="media-viewer-prev" class="absolute start-2 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/50 text-white ring-1 ring-white/20 hover:bg-black/70" @click="go(-1)">
-            <span class="material-icons !text-[28px] leading-none" aria-hidden="true">chevron_left</span>
-          </button>
-          <button type="button" aria-label="Next" data-testid="media-viewer-next" class="absolute end-2 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/50 text-white ring-1 ring-white/20 hover:bg-black/70" @click="go(1)">
-            <span class="material-icons !text-[28px] leading-none" aria-hidden="true">chevron_right</span>
-          </button>
-        </template>
+        <img v-else :key="current.url" :src="mediaUrl(current.url)" :alt="current.caption || title || `Photo ${index + 1}`" class="max-h-full max-w-full object-contain shadow-2xl" data-testid="media-viewer-image" />
       </div>
 
-      <div v-if="items.length > 1" class="shrink-0 overflow-x-auto px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3">
-        <div class="mx-auto flex w-max gap-2">
-          <button
-            v-for="(item, i) in items"
-            :key="item.url + i"
-            type="button"
-            :aria-label="`Photo ${i + 1}`"
-            :class="['relative h-14 w-20 shrink-0 overflow-hidden rounded-lg ring-2 transition', i === index ? 'ring-white' : 'ring-transparent opacity-60 hover:opacity-90']"
-            @click="index = i"
-          >
-            <span v-if="isVideo(item)" class="flex h-full w-full items-center justify-center bg-black/60"><span class="material-icons" aria-hidden="true">play_circle</span></span>
-            <img v-else :src="thumbUrl(item.url, 320)" alt="" class="h-full w-full object-cover" loading="lazy" />
-          </button>
-        </div>
+      <button
+        type="button"
+        aria-label="Close"
+        data-testid="media-viewer-close"
+        class="absolute right-2 top-[max(0.5rem,env(safe-area-inset-top))] flex h-12 w-12 items-center justify-center rounded-full text-white drop-shadow outline-none hover:text-white/70 focus-visible:ring-2 focus-visible:ring-white/60"
+        @click="close"
+      >
+        <span class="material-icons !text-[36px] leading-none" aria-hidden="true">close</span>
+      </button>
+
+      <template v-if="items.length > 1">
+        <button type="button" aria-label="Previous" data-testid="media-viewer-prev" class="absolute left-2 top-1/2 flex h-14 w-14 -translate-y-1/2 items-center justify-center rounded-full bg-primary-950/55 text-white ring-1 ring-white/20 backdrop-blur hover:bg-primary-900/70 sm:left-4" @click="go(-1)">
+          <span class="material-icons !text-[32px] leading-none" aria-hidden="true">chevron_left</span>
+        </button>
+        <button type="button" aria-label="Next" data-testid="media-viewer-next" class="absolute right-2 top-1/2 flex h-14 w-14 -translate-y-1/2 items-center justify-center rounded-full bg-primary-950/55 text-white ring-1 ring-white/20 backdrop-blur hover:bg-primary-900/70 sm:right-4" @click="go(1)">
+          <span class="material-icons !text-[32px] leading-none" aria-hidden="true">chevron_right</span>
+        </button>
+      </template>
+
+      <div class="pointer-events-none absolute inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] flex flex-col items-center gap-2 px-4">
+        <p v-if="current.caption" class="max-w-full truncate text-sm text-white/80">{{ current.caption }}</p>
+        <span v-if="items.length > 1" class="rounded-full border border-white/25 bg-primary-900/60 px-5 py-1.5 text-sm font-semibold tabular-nums" data-testid="media-viewer-count">{{ index + 1 }} / {{ items.length }}</span>
       </div>
     </div>
   </Teleport>
@@ -75,7 +62,7 @@
 
 <script setup>
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
-import { mediaUrl, thumbUrl } from '@/shared/api/client'
+import { mediaUrl } from '@/shared/api/client'
 import { isVideoUrl } from '@/shared/utils'
 
 const props = defineProps({
@@ -91,7 +78,7 @@ const props = defineProps({
 const emit = defineEmits(['update:open', 'update:start'])
 
 const index = ref(0)
-const closeButton = ref(null)
+const dialog = ref(null)
 const current = computed(() => props.items[index.value] || props.items[0] || {})
 const isVideo = (item) => Boolean(item?.isVideo) || isVideoUrl(item?.url)
 
@@ -133,7 +120,7 @@ watch(
       document.body.style.overflow = 'hidden'
       window.addEventListener('keydown', onKey, true)
       await nextTick()
-      closeButton.value?.focus?.()
+      dialog.value?.focus?.()
     } else {
       document.body.style.overflow = overflow
       window.removeEventListener('keydown', onKey, true)

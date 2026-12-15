@@ -65,4 +65,11 @@ describe('MediaViewer', () => {
     await nextTick()
     expect(el('media-viewer-image')!.getAttribute('src')).toContain('lobby.jpg')
   })
+
+  it('a tap on the dark backdrop closes it', async () => {
+    const w = mountViewer()
+    await nextTick()
+    el('media-viewer')!.click()
+    expect(w.emitted('update:open')?.[0]).toEqual([false])
+  })
 })
