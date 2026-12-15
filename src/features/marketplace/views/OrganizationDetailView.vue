@@ -112,7 +112,7 @@
              normal flow it simply gets the height it needs at any width. -->
         <div class="flex flex-col gap-4 p-4 sm:flex-row sm:items-start sm:gap-5 sm:p-6">
           <div v-if="organization.logoUrl" class="h-16 w-16 sm:h-20 sm:w-20 shrink-0 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
-            <img :src="mediaUrl(organization.logoUrl)" :alt="organization.name" class="h-full w-full object-contain p-1" />
+            <img :src="thumbUrl(organization.logoUrl, 320)" :alt="organization.name" class="h-full w-full object-contain p-1" />
           </div>
           <div v-else class="flex h-16 w-16 sm:h-20 sm:w-20 shrink-0 items-center justify-center rounded-xl border border-gray-200 bg-gray-100 text-2xl font-bold text-gray-900">
             {{ organizationInitial }}
@@ -619,7 +619,7 @@ import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/features/auth'
-import api, { mediaUrl } from '@/shared/api/client'
+import api, { mediaUrl, thumbUrl } from '@/shared/api/client'
 import ListingEnquiryForm from '@/features/enquiry/components/ListingEnquiryForm.vue'
 import MarketListingCard from '@/features/market/components/MarketListingCard.vue'
 import TenderCard from '@/features/market/components/TenderCard.vue'
@@ -635,7 +635,6 @@ import {
   buildAggregateRating
 } from '@/utils/seo'
 import { useDynamicSeo } from '@/shared/composables/useDynamicSeo'
-import { useMediaWarmup } from '@/shared/composables/useMediaWarmup'
 import { formatOrganizationPhones, formatPrice as formatCurrencyPrice, getVerificationLevel } from '@/shared/utils'
 import ReviewSection from '@/shared/components/ReviewSection.vue'
 import Breadcrumbs from '@/shared/components/Breadcrumbs.vue'
@@ -789,18 +788,7 @@ const galleryMedia = computed(() => {
   return items
 })
 
-const organizationMediaUrlsForWarmup = computed(() => {
-  const org = organization.value
-  if (!org) return []
-  const urls = []
-  if (org.logoUrl) urls.push(org.logoUrl)
-  galleryMedia.value.forEach((item) => {
-    if (item?.url) urls.push(item.url)
-  })
-  return urls
-})
 
-useMediaWarmup(organizationMediaUrlsForWarmup)
 
 const isVideoItem = (item) => {
   const kind = String(item?.mediaKind || '').toUpperCase()

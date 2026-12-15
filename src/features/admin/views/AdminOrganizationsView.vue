@@ -1533,7 +1533,6 @@ import { reservationApi } from '@/features/reservation/api/reservation.api'
 import { ref, computed, onMounted, watch, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { mediaUrl } from '@/shared/api/client'
-import { useMediaWarmup } from '@/shared/composables/useMediaWarmup'
 import CountryCodePhoneInput from '@/shared/components/CountryCodePhoneInput.vue'
 import OrganizationAccountsPanel from '@/features/admin/components/OrganizationAccountsPanel.vue'
 import { DEFAULT_COUNTRY_CODE } from '@/shared/data/countryCodes'
@@ -1978,20 +1977,7 @@ const newSubcategoryName = ref('')
 const newSubcategorySlug = ref('')
 const catalogAddBusy = ref(false)
 
-const viewingOrgMediaUrlsForWarmup = computed(() => {
-  const o = viewingOrg.value
-  if (!o) return []
-  const urls = []
-  if (o.logoUrl) urls.push(o.logoUrl)
-  if (Array.isArray(o.media)) {
-    o.media.forEach((m) => {
-      if (m?.url) urls.push(m.url)
-    })
-  }
-  return urls
-})
 
-useMediaWarmup(viewingOrgMediaUrlsForWarmup)
 
 const sampleSaving = ref(false)
 /** Sample data is a public badge, not a status: toggled on its own, outside the edit form. */

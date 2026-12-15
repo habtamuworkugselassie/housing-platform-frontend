@@ -20,7 +20,7 @@
               <th class="w-44 p-4 text-left text-xs font-semibold uppercase tracking-wide text-gray-500"></th>
               <th v-for="l in data.listings" :key="l.id" class="p-4 text-left">
                 <div class="relative aspect-[4/3] overflow-hidden rounded-xl bg-gray-100">
-                  <img v-if="l.images?.[0]" :src="mediaUrl(l.images[0].imageUrl)" :alt="l.title" class="h-full w-full object-cover" />
+                  <img v-if="l.images?.[0]" :src="thumbUrl(l.images[0].imageUrl, 640)" :alt="l.title" class="h-full w-full object-cover" />
                   <button type="button" class="absolute right-2 top-2 rounded-full bg-white/90 px-2 py-0.5 text-xs font-semibold shadow" :aria-label="$t('common.remove')" @click="remove(l.id)">✕</button>
                 </div>
                 <router-link :to="localized(`/marketplace/listings/${l.slug}`)" class="mt-2 block font-bold hover:underline">{{ l.title }}</router-link>
@@ -77,7 +77,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import PageHeader from '@/shared/components/PageHeader.vue'
 import { VerifiedBadge } from '@/shared/components'
-import { mediaUrl } from '@/shared/api/client'
+import { thumbUrl } from '@/shared/api/client'
 import { useDynamicSeo } from '@/shared/composables/useDynamicSeo'
 import { getPublicSiteUrl } from '@/utils/seo'
 import { marketApi } from '../api/market.api'

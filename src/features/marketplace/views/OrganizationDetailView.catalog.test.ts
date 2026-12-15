@@ -18,7 +18,6 @@ vi.mock('@/features/market/api/tender.api', async (orig) => {
   return { ...actual, tenderApi: { ...actual.tenderApi, board: vi.fn() } }
 })
 vi.mock('@/shared/composables/useDynamicSeo', () => ({ useDynamicSeo: () => {} }))
-vi.mock('@/shared/composables/useMediaWarmup', () => ({ useMediaWarmup: () => ({ warm: () => {} }) }))
 vi.mock('@/shared/components/ReviewSection.vue', () => ({ default: { template: '<div />' } }))
 vi.mock('@/shared/components', () => ({
   VerifiedBadge: { template: '<span />' },

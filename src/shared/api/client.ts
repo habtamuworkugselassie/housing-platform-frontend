@@ -55,6 +55,59 @@ export function mediaUrl(path: string | null | undefined): string {
   return origin + (path.startsWith('/') ? path : '/' + path)
 }
 
+/** Widths the site's nginx makes copies of (nginx.conf, location /img/). */
+export type ThumbWidth = 320 | 640 | 1280
+
+const UPLOADS = '/api/v1/uploads/'
+const THUMB = /\/img\/(?:320|640|1280)\//
+
+/**
+ * A copy of an uploaded picture at most `width` pixels wide, for cards, lists and logos: the full
+ * photo is often 500 KB or more where a card shows a few hundred pixels. nginx makes the copy once
+ * and caches it. Anything that is not a public upload (a video, a private document, an outside
+ * link), and every non-production build (no nginx in front), keeps the original address. If a copy
+ * cannot be made the page falls back to the original by itself (installThumbFallback).
+ */
+export function thumbUrl(path: string | null | undefined, width: ThumbWidth): string {
+  const url = mediaUrl(path)
+  if (!url || !import.meta.env.PROD) return url
+  const at = url.indexOf(UPLOADS)
+  if (at < 0 || isVideoPath(url)) return url
+  const rest = url.slice(at + UPLOADS.length)
+  if (rest.startsWith('private/') || !/\.(jpe?g|png|webp|gif)$/i.test(rest.split('?')[0])) return url
+  return `${url.slice(0, at)}/img/${width}/${rest}`
+}
+
+/** The original upload a copy made by thumbUrl came from. */
+export function originalOfThumb(url: string): string | null {
+  const m = THUMB.exec(url)
+  return m ? url.slice(0, m.index) + UPLOADS + url.slice(m.index + m[0].length) : null
+}
+
+function isVideoPath(url: string): boolean {
+  return /\.(mp4|webm|mov|m4v)(\?|$)/i.test(url)
+}
+
+/**
+ * When a picture copy fails to load (a format the image filter cannot read, say), shows the
+ * original instead, before the picture's own error handler can hide it. Installed once.
+ */
+export function installThumbFallback(target: Window = window): void {
+  target.addEventListener(
+    'error',
+    (e) => {
+      const img = e.target
+      if (!(img instanceof HTMLImageElement)) return
+      const original = originalOfThumb(img.currentSrc || img.src)
+      if (!original) return
+      e.stopImmediatePropagation()
+      img.removeAttribute('srcset')
+      img.src = original
+    },
+    true
+  )
+}
+
 /**
  * User profile must not use property image URLs (legacy bad data). Prefer /api/v1/uploads/... from
  * GET /users/me or re-upload.

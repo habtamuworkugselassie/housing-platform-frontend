@@ -256,7 +256,6 @@ import { computed, ref, watch, onUnmounted } from 'vue'
 import { useDisplaySettings } from '@/shared/composables/useDisplaySettings'
 import { useRouter } from 'vue-router'
 import { mediaUrl } from '@/shared/api/client'
-import { useMediaWarmup } from '@/shared/composables/useMediaWarmup'
 import { formatPrice as formatCurrencyPrice } from '@/shared/utils'
 import { getTierModalTheme } from '@/shared/utils/exhibitionSponsorshipTierTheme'
 import VerifiedBadge from './VerifiedBadge.vue'
@@ -349,24 +348,7 @@ const sidebarVideoPosterSrc = computed(() => {
   return String(props.adContent?.logoUrl || '').trim()
 })
 
-const adMediaUrlsForWarmup = computed(() => {
-  const urls = []
-  if (Array.isArray(props.adContents)) {
-    props.adContents.forEach((ad) => {
-      const u = bannerThumbUrl(ad)
-      if (u) urls.push(u)
-    })
-  }
-  const single = bannerThumbUrl(props.adContent)
-  if (single) urls.push(single)
-  if (props.adContent?.videoUrl) urls.push(props.adContent.videoUrl)
-  sidebarMediaItems.value.forEach((m) => {
-    if (m?.url) urls.push(m.url)
-  })
-  return urls
-})
 
-useMediaWarmup(adMediaUrlsForWarmup)
 
 const resetSidebarMediaRotation = () => {
   if (sidebarMediaInterval) {

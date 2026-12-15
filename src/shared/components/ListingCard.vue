@@ -15,7 +15,7 @@
       </div>
       <img
         v-else
-        :src="mediaUrl(item.images?.[0]?.imageUrl || item.imageUrls?.[0])"
+        :src="thumbUrl(item.images?.[0]?.imageUrl || item.imageUrls?.[0], 640)"
         :alt="item.title || item.name"
         class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
         @error="imageFailed = true"
@@ -158,7 +158,7 @@
 <script setup>
 import { ref } from 'vue'
 import SampleBadge from '@/shared/components/SampleBadge.vue'
-import { mediaUrl } from '@/shared/api/client'
+import { thumbUrl } from '@/shared/api/client'
 import { formatPrice as formatCurrencyPrice, getVerificationLevel } from '@/shared/utils'
 import { VerifiedBadge } from '@/shared/components'
 import { isPremierListingTier, isGoldListingTier } from '@/shared/utils/sponsorshipTier'

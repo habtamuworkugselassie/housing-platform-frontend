@@ -37,7 +37,7 @@
             <div class="rounded-2xl border border-gray-200 bg-white p-5">
               <div class="flex items-center gap-3">
                 <div class="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-gray-200 bg-gray-50">
-                  <img v-if="listing.seller.logoUrl" :src="mediaUrl(listing.seller.logoUrl)" :alt="listing.seller.name" class="h-full w-full object-contain" />
+                  <img v-if="listing.seller.logoUrl" :src="thumbUrl(listing.seller.logoUrl, 320)" :alt="listing.seller.name" class="h-full w-full object-contain" />
                   <span v-else class="material-icons text-2xl text-gray-300" aria-hidden="true">storefront</span>
                 </div>
                 <div class="min-w-0">
@@ -57,14 +57,14 @@
             <!-- Gallery -->
             <section class="overflow-hidden rounded-2xl border border-gray-200 bg-white">
               <div class="relative aspect-[16/10] bg-gray-100">
-                <img v-if="images.length" :src="mediaUrl(images[activeImage].imageUrl)" :alt="listing.title" class="h-full w-full object-cover" />
+                <img v-if="images.length" :src="thumbUrl(images[activeImage].imageUrl, 1280)" :alt="listing.title" class="h-full w-full object-cover" />
                 <div v-else class="flex h-full items-center justify-center"><span class="material-icons !text-7xl text-gray-300" aria-hidden="true">{{ listing.kind === 'SERVICE' ? 'engineering' : 'inventory_2' }}</span></div>
                 <span class="absolute left-4 top-4 rounded-full bg-white/90 px-3 py-1 text-xs font-bold uppercase tracking-wide text-primary-900">{{ listing.kind === 'SERVICE' ? $t('market.service') : $t('market.product') }}</span>
                 <SampleBadge v-if="listing.sample" class="absolute right-4 top-4" />
               </div>
               <div v-if="images.length > 1" class="flex gap-2 overflow-x-auto p-3">
                 <button v-for="(img, i) in images" :key="img.id" type="button" class="h-16 w-20 shrink-0 overflow-hidden rounded-lg border-2" :class="i === activeImage ? 'border-primary-500' : 'border-transparent'" @click="activeImage = i">
-                  <img :src="mediaUrl(img.imageUrl)" :alt="img.caption || ''" class="h-full w-full object-cover" />
+                  <img :src="thumbUrl(img.imageUrl, 320)" :alt="img.caption || ''" class="h-full w-full object-cover" />
                 </button>
               </div>
             </section>
@@ -167,7 +167,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useHead } from '@unhead/vue'
-import { mediaUrl } from '@/shared/api/client'
+import { mediaUrl, thumbUrl } from '@/shared/api/client'
 import { VerifiedBadge } from '@/shared/components'
 import Breadcrumbs from '@/shared/components/Breadcrumbs.vue'
 import SampleBadge from '@/shared/components/SampleBadge.vue'

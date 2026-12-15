@@ -16,7 +16,7 @@
         <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           <router-link v-for="o in sponsored" :key="o.id" :to="localized(`/organizations/${o.id}`)" class="hover-lift flex flex-col rounded-2xl border border-gold-300/60 bg-white p-4 hover:border-gold-400">
             <div class="flex h-20 items-center justify-center overflow-hidden rounded-xl bg-gray-50">
-              <img v-if="o.logoUrl" :src="mediaUrl(o.logoUrl)" :alt="o.name" class="max-h-16 max-w-full object-contain" />
+              <img v-if="o.logoUrl" :src="thumbUrl(o.logoUrl, 320)" :alt="o.name" class="max-h-16 max-w-full object-contain" />
               <span v-else class="material-icons !text-4xl text-gray-300" aria-hidden="true">storefront</span>
             </div>
             <p class="mt-3 truncate font-semibold">{{ o.name }}</p>
@@ -54,7 +54,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import PageHeader from '@/shared/components/PageHeader.vue'
-import api, { mediaUrl } from '@/shared/api/client'
+import api, { thumbUrl } from '@/shared/api/client'
 import { useDynamicSeo } from '@/shared/composables/useDynamicSeo'
 import { DIRECTORY_CATEGORIES } from '../directoryCategories'
 
