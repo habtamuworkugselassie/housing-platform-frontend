@@ -81,6 +81,9 @@
               : 'bg-white border border-gray-200'
           ]"
         >
+          <div v-if="coverOf(building)" class="-mx-6 -mt-6 mb-4 aspect-[16/9] overflow-hidden rounded-t-lg bg-gray-100">
+            <img :src="thumbUrl(coverOf(building), 640)" :alt="building.name" class="h-full w-full object-cover" loading="lazy" />
+          </div>
           <div class="flex items-start justify-between mb-4 gap-2 flex-wrap">
             <h3 class="text-lg font-semibold text-gray-900 flex items-center gap-2 flex-wrap min-w-0">
               {{ building.name }}
@@ -397,6 +400,13 @@
               </div>
 
               <p v-if="buildingFormError" class="text-sm text-red-600" role="alert" data-testid="building-save-error">{{ buildingFormError }}</p>
+              <BuildingMediaEditor
+                v-if="showEditModal && editingBuilding"
+                v-model="editingBuilding.images"
+                :building-id="editingBuilding.id"
+                class="border-t border-gray-200 pt-4"
+              />
+              <p v-else class="text-xs text-gray-500">Save the building, then add its photos and videos here.</p>
               <div class="flex justify-end gap-3 pt-4">
                 <button
                   type="button"
@@ -426,10 +436,11 @@ import { confirmDialog } from '@/shared/dialogs'
 import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import api from '@/shared/api/client'
+import api, { thumbUrl } from '@/shared/api/client'
 import { useAuthStore } from '@/features/auth'
-import { getVerificationLevel } from '@/shared/utils'
+import { getVerificationLevel, isVideoUrl } from '@/shared/utils'
 import { VerifiedBadge, OsmMapPicker } from '@/shared/components'
+import BuildingMediaEditor from '@/features/property/components/BuildingMediaEditor.vue'
 import { isPremierListingTier, isGoldListingTier } from '@/shared/utils/sponsorshipTier'
 
 const router = useRouter()
@@ -554,10 +565,14 @@ const submitBuilding = async () => {
   try {
     if (showEditModal.value && editingBuilding.value) {
       await api.put(`/buildings/${editingBuilding.value.id}/companies/${organization.value.id}`, buildingForm.value)
+      closeModal()
     } else {
-      await api.post(`/buildings/companies/${organization.value.id}`, buildingForm.value)
+      const { data } = await api.post(`/buildings/companies/${organization.value.id}`, buildingForm.value)
+      // Stay in the pop-up, now editing the new building, so its photos can be added at once.
+      editingBuilding.value = { ...data, images: data?.images || [] }
+      showCreateModal.value = false
+      showEditModal.value = true
     }
-    closeModal()
     loadBuildings()
   } catch (err) {
     buildingFormError.value = err?.response?.data?.message || 'Failed to save building'
@@ -567,6 +582,7 @@ const submitBuilding = async () => {
 }
 
 const editBuilding = (building) => {
+  if (!building.images) building.images = []
   editingBuilding.value = building
   buildingForm.value = {
     name: building.name,
@@ -591,6 +607,9 @@ const editBuilding = (building) => {
   }
   showEditModal.value = true
 }
+
+/** The building's first photo (not a video), for its card. */
+const coverOf = (building) => (building.images || []).find((m) => m?.imageUrl && !isVideoUrl(m.imageUrl))?.imageUrl || ''
 
 const viewBuilding = (buildingId) => {
   router.push(`/workspace/buildings/${buildingId}`)

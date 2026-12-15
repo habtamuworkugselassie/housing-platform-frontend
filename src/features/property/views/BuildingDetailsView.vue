@@ -25,6 +25,28 @@
 
     <!-- Building Details -->
     <div v-if="!loading && building" class="space-y-6">
+      <!-- The building's own photos and videos -->
+      <div v-if="media.length" class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm" data-testid="building-gallery">
+        <div class="aspect-[16/9] w-full bg-gray-100">
+          <video v-if="isVideoUrl(media[current].imageUrl)" :key="media[current].id" :src="mediaUrl(media[current].imageUrl)" class="h-full w-full object-contain bg-black" controls playsinline preload="metadata" />
+          <img v-else :src="thumbUrl(media[current].imageUrl, 1280)" :alt="media[current].caption || building.name" class="h-full w-full object-cover" fetchpriority="high" />
+        </div>
+        <p v-if="media[current].caption" class="px-4 pt-2 text-sm text-gray-600">{{ media[current].caption }}</p>
+        <div v-if="media.length > 1" class="flex gap-2 overflow-x-auto p-3">
+          <button
+            v-for="(m, i) in media"
+            :key="m.id"
+            type="button"
+            :aria-label="`Photo ${i + 1}`"
+            :class="['relative h-16 w-24 shrink-0 overflow-hidden rounded-lg ring-2 transition', current === i ? 'ring-primary-500' : 'ring-transparent opacity-70 hover:opacity-100']"
+            @click="current = i"
+          >
+            <span v-if="isVideoUrl(m.imageUrl)" class="flex h-full w-full items-center justify-center bg-gray-800 text-white"><span class="material-icons" aria-hidden="true">play_circle</span></span>
+            <img v-else :src="thumbUrl(m.imageUrl, 320)" :alt="m.caption || `Photo ${i + 1}`" class="h-full w-full object-cover" loading="lazy" />
+          </button>
+        </div>
+      </div>
+
       <!-- Building Info Card -->
       <div class="bg-white border border-gray-200 rounded-2xl shadow-sm p-6">
         <div class="flex items-start justify-between mb-4">
@@ -293,7 +315,7 @@
 <script setup>
 import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import api from '@/shared/api/client'
+import api, { mediaUrl, thumbUrl } from '@/shared/api/client'
 import Breadcrumbs from '@/shared/components/Breadcrumbs.vue'
 import {
   truncateMetaDescription,
@@ -302,11 +324,12 @@ import {
   removeJsonLdById,
   applyNoindexRobots,
   setBreadcrumbJsonLd,
-  buildAggregateRating
+  buildAggregateRating,
+  resolveAbsoluteMediaUrl
 } from '@/utils/seo'
 import { useDynamicSeo } from '@/shared/composables/useDynamicSeo'
 import { useAuthStore } from '@/features/auth'
-import { formatPrice as formatCurrencyPrice, formatOrganizationPhones, getVerificationLevel } from '@/shared/utils'
+import { formatPrice as formatCurrencyPrice, formatOrganizationPhones, getVerificationLevel, isVideoUrl } from '@/shared/utils'
 import { VerifiedBadge, OsmMap } from '@/shared/components'
 import OrganizationSocialLinks from '@/shared/components/OrganizationSocialLinks.vue'
 
@@ -322,6 +345,10 @@ const loading = ref(false)
 const unitsLoading = ref(false)
 const error = ref('')
 const building = ref(null)
+/** The building's own photos and videos, and the one shown large. */
+const media = computed(() => (building.value?.images || []).filter((m) => m?.imageUrl))
+const current = ref(0)
+watch(media, () => (current.value = 0))
 
 const seoOptions = ref({})
 useDynamicSeo(seoOptions)
@@ -346,10 +373,12 @@ function syncBuildingSeo(b) {
       [b.status, locationLine].filter(Boolean).join(' · ') ||
       'Building details on Ethio Build Connect.'
   )
+  const cover = (b.images || []).find((m) => m?.imageUrl && !isVideoUrl(m.imageUrl))?.imageUrl
   seoOptions.value = {
     title,
     description,
-    pagePath: `/buildings/${b.id}`
+    pagePath: `/buildings/${b.id}`,
+    imageUrl: cover || undefined
   }
   const ld = {
     '@context': 'https://schema.org',
@@ -357,6 +386,7 @@ function syncBuildingSeo(b) {
     name: b.name,
     url: `${getPublicSiteUrl()}/buildings/${b.id}`
   }
+  if (cover) ld.image = resolveAbsoluteMediaUrl(cover)
   if (locationLine) {
     ld.address = {
       '@type': 'PostalAddress',
