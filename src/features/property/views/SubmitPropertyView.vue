@@ -54,6 +54,7 @@
                   <option value="CONDOMINIUM">{{ $t('propertyTypes.condominium') }}</option>
                   <option value="TOWNHOUSE">{{ $t('propertyTypes.townhouse') }}</option>
                   <option value="LAND">{{ $t('propertyTypes.land') }}</option>
+                  <option value="SHOP">Shop</option>
                 </select>
               </div>
 
@@ -100,7 +101,7 @@
                 />
               </div>
 
-              <div class="flex items-center">
+              <div v-if="hasRooms(form.type)" class="flex items-center">
                 <input
                   id="isFullyFurnished"
                   v-model="form.isFullyFurnished"
@@ -212,7 +213,7 @@
                 />
               </div>
 
-              <div>
+              <div v-if="hasRooms(form.type)">
                 <label for="bedrooms" class="block text-sm font-medium text-gray-700">{{ $t('property.bedrooms') }}</label>
                 <input
                   id="bedrooms"
@@ -223,7 +224,7 @@
                 />
               </div>
 
-              <div>
+              <div v-if="hasRooms(form.type)">
                 <label for="bathrooms" class="block text-sm font-medium text-gray-700">{{ $t('property.bathrooms') }}</label>
                 <input
                   id="bathrooms"
@@ -456,6 +457,7 @@ import { useI18n } from 'vue-i18n'
 import api from '@/shared/api/client'
 import { OsmMapPicker } from '@/shared/components'
 import PropertyTourEditor from '@/features/property/components/PropertyTourEditor.vue'
+import { hasRooms, dropRoomFields } from '@/features/property/propertyTypes'
 
 /** modal: shown in the portal pop-up, without the portal's own menu around it. */
 defineProps({ modal: Boolean, embedded: Boolean })
@@ -663,6 +665,8 @@ const handleSubmit = async () => {
     const propertyData = {
       ...form.value
     }
+    // A shop or land has no bedrooms, bathrooms or furnishing.
+    dropRoomFields(propertyData)
 
     // Remove images from propertyData as we'll upload them separately
     delete propertyData.images
