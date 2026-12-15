@@ -231,6 +231,13 @@ const routes = [
     meta: { noindex: true, hideLayout: true }
   },
   {
+    // A building's 360° tour alone, full screen: the same page as a property's.
+    path: '/buildings/:id/tour',
+    name: 'BuildingTour',
+    component: () => import('@/features/property/views/PropertyTourView.vue'),
+    meta: { noindex: true, hideLayout: true, tourOf: 'buildings' }
+  },
+  {
     path: '/register',
     name: 'Register',
     component: () => import('@/features/auth/views/RegisterView.vue'),

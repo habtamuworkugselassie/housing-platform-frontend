@@ -62,12 +62,14 @@ import { orderedScenes } from '../api/tour.api'
 import VirtualTourViewer from './VirtualTourViewer.vue'
 
 /**
- * The "360° virtual tour" part of the public property page: a poster with "Start 360° tour", so
+ * The "360° virtual tour" part of the public property and building pages: a poster with "Start 360° tour", so
  * the viewer (and its code) loads only for a visitor who asks for it.
  */
 const props = defineProps({
   tour: { type: Object, required: true },
   propertyId: { type: String, required: true },
+  /** Whose tour: 'properties' (default) or 'buildings'; propertyId is then the building's id. */
+  kind: { type: String, default: 'properties' },
   /** The property's own photo, shown behind the start button when the tour has no scenes. */
   poster: { type: String, default: '' }
 })
@@ -76,7 +78,7 @@ const started = ref(false)
 const startAt = ref(null)
 const sceneChips = computed(() => orderedScenes(props.tour))
 const posterSrc = computed(() => mediaUrl(sceneChips.value[0]?.imageUrl || props.poster) || '')
-const fullScreenPath = computed(() => `/properties/${props.propertyId}/tour`)
+const fullScreenPath = computed(() => `/${props.kind}/${props.propertyId}/tour`)
 
 function begin(sceneId) {
   startAt.value = sceneId

@@ -47,6 +47,9 @@
         </div>
       </div>
 
+      <!-- The building's 360° tour, when it has one -->
+      <PropertyTourSection v-if="hasTour" :tour="tour" :property-id="building.id" kind="buildings" :poster="media[0]?.imageUrl || ''" />
+
       <!-- Building Info Card -->
       <div class="bg-white border border-gray-200 rounded-2xl shadow-sm p-6">
         <div class="flex items-start justify-between mb-4">
@@ -317,6 +320,9 @@ import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import api, { mediaUrl, thumbUrl } from '@/shared/api/client'
 import Breadcrumbs from '@/shared/components/Breadcrumbs.vue'
+import PropertyTourSection from '../components/PropertyTourSection.vue'
+import { buildingTourApi } from '../api/tour.api'
+import { tourHasContent } from '../tour/tourHosts'
 import {
   truncateMetaDescription,
   getPublicSiteUrl,
@@ -347,6 +353,21 @@ const error = ref('')
 const building = ref(null)
 /** The building's own photos and videos, and the one shown large. */
 const media = computed(() => (building.value?.images || []).filter((m) => m?.imageUrl))
+/** The building's 360° tour, read only for a building that has one. */
+const tour = ref(null)
+const hasTour = computed(() => tourHasContent(tour.value))
+watch(
+  () => building.value?.id,
+  async (id) => {
+    tour.value = null
+    if (!id || !building.value?.hasVirtualTour) return
+    try {
+      tour.value = await buildingTourApi.get(id)
+    } catch {
+      // The page still shows without its tour.
+    }
+  }
+)
 const current = ref(0)
 watch(media, () => (current.value = 0))
 

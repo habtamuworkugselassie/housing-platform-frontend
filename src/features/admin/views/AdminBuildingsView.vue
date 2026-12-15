@@ -315,6 +315,9 @@
                 class="border-t border-admin-line/10 pt-4"
               />
               <p v-else class="text-xs text-admin-subtle">Save the building, then add its photos and videos here.</p>
+              <div v-if="showEditModal && editingBuilding" class="border-t pt-4" :class="'border-admin-line/10'">
+                <PropertyTourEditor :property-id="editingBuilding.id" kind="buildings" variant="admin" />
+              </div>
               <p v-if="buildingError" class="text-sm text-admin-danger" role="alert" data-testid="building-error">{{ buildingError }}</p>
               <div class="flex justify-end gap-3 pt-4">
                 <button
@@ -346,6 +349,7 @@ import { ref, onMounted } from 'vue'
 import AdminLayout from '../components/AdminLayout.vue'
 import { OsmMapPicker } from '@/shared/components'
 import BuildingMediaEditor from '@/features/property/components/BuildingMediaEditor.vue'
+import PropertyTourEditor from '@/features/property/components/PropertyTourEditor.vue'
 import { adminApi } from '../api/admin.api'
 
 const loading = ref(false)

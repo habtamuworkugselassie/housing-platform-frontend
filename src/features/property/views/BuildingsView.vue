@@ -407,6 +407,9 @@
                 class="border-t border-gray-200 pt-4"
               />
               <p v-else class="text-xs text-gray-500">Save the building, then add its photos and videos here.</p>
+              <div v-if="showEditModal && editingBuilding" class="border-t pt-4" :class="'border-gray-200'">
+                <PropertyTourEditor :property-id="editingBuilding.id" kind="buildings" variant="workspace" />
+              </div>
               <div class="flex justify-end gap-3 pt-4">
                 <button
                   type="button"
@@ -441,6 +444,7 @@ import { useAuthStore } from '@/features/auth'
 import { getVerificationLevel, isVideoUrl } from '@/shared/utils'
 import { VerifiedBadge, OsmMapPicker } from '@/shared/components'
 import BuildingMediaEditor from '@/features/property/components/BuildingMediaEditor.vue'
+import PropertyTourEditor from '@/features/property/components/PropertyTourEditor.vue'
 import { isPremierListingTier, isGoldListingTier } from '@/shared/utils/sponsorshipTier'
 
 const router = useRouter()

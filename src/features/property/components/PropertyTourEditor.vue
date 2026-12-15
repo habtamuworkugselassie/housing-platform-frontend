@@ -29,7 +29,7 @@
       <span v-else-if="error.kind === 'tooLarge'">The photo is larger than 25 MB.</span>
       <span v-else-if="error.kind === 'notPanorama'">A 360° photo is twice as wide as it is high (for example 6000 × 3000).</span>
       <span v-else-if="error.kind === 'noTitle'">Give the room a name.</span>
-      <span v-else-if="error.kind === 'tooMany'">A property can have at most 30 rooms in its tour.</span>
+      <span v-else-if="error.kind === 'tooMany'">A tour can have at most 30 rooms.</span>
       <span v-else-if="error.kind === 'badLink'">Use an https link from a 360° tour website: Kuula, Matterport, Momento360, CloudPano, Theasys, Panoee, Tourmkr or YouTube.</span>
       <span v-else>The change could not be saved. Try again.</span>
     </div>
@@ -149,17 +149,19 @@
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { mediaUrl } from '@/shared/api/client'
 import { confirmDialog } from '@/shared/dialogs'
-import { tourApi, orderedScenes } from '../api/tour.api'
+import { tourApiFor, orderedScenes } from '../api/tour.api'
 import { isAllowedTourUrl, tourHasContent } from '../tour/tourHosts'
 import VirtualTourViewer from './VirtualTourViewer.vue'
 
 /**
- * The company's (or an admin's) editor for a property's 360° tour, inside the property's edit
+ * The company's (or an admin's) editor for a property's or a building's 360° tour, inside its edit
  * pop-up: rooms (upload, rename, move, delete) and the link to a tour hosted elsewhere. Every change
  * is saved at once, and every failure is shown here.
  */
 const props = defineProps({
   propertyId: { type: String, required: true },
+  /** Whose tour: 'properties' (default) or 'buildings'; propertyId is then the building's id. */
+  kind: { type: String, default: 'properties' },
   /** 'workspace' (light pop-up) or 'admin' (the admin portal's theme tokens). */
   variant: { type: String, default: 'workspace' }
 })
@@ -189,6 +191,7 @@ const CLASSES = {
   }
 }
 const c = computed(() => CLASSES[props.variant] || CLASSES.workspace)
+const api = tourApiFor(props.kind)
 
 const tour = ref({ externalUrl: null, scenes: [] })
 const scenes = computed(() => orderedScenes(tour.value))
@@ -222,7 +225,7 @@ async function load() {
   loading.value = true
   error.value = null
   try {
-    setTour(await tourApi.get(props.propertyId))
+    setTour(await api.get(props.propertyId))
   } catch (err) {
     if (err?.response?.status === 404) setTour(null)
     else fail(err, 'load')
@@ -280,7 +283,7 @@ async function upload() {
   const ratio = await ratioOf(file.value)
   if (ratio !== null && (ratio < 1.9 || ratio > 2.1)) return (error.value = { kind: 'notPanorama' })
   uploading.value = true
-  const ok = await run(() => tourApi.addScene(props.propertyId, file.value, title))
+  const ok = await run(() => api.addScene(props.propertyId, file.value, title))
   uploading.value = false
   if (ok) {
     newTitle.value = ''
@@ -293,7 +296,7 @@ function rename(s) {
   const title = (titles[s.id] || '').trim()
   if (!title) return (error.value = { kind: 'noTitle' })
   if (title === s.title) return
-  return run(() => tourApi.updateScene(props.propertyId, s.id, { title }))
+  return run(() => api.updateScene(props.propertyId, s.id, { title }))
 }
 
 /** Moves a room one place: the server puts it at its new (0-based) place and renumbers the rest. */
@@ -301,23 +304,23 @@ function move(index, step) {
   const to = index + step
   const s = scenes.value[index]
   if (!s || to < 0 || to >= scenes.value.length) return
-  return run(() => tourApi.updateScene(props.propertyId, s.id, { sortOrder: to }))
+  return run(() => api.updateScene(props.propertyId, s.id, { sortOrder: to }))
 }
 
 async function remove(s) {
   if (!(await confirmDialog(`Delete the room "${s.title}" from the 360° tour?`))) return
-  return run(() => tourApi.removeScene(props.propertyId, s.id))
+  return run(() => api.removeScene(props.propertyId, s.id))
 }
 
 function saveLink() {
   const value = (link.value || '').trim()
   if (value && !isAllowedTourUrl(value)) return (error.value = { kind: 'badLink' })
-  return run(() => tourApi.setExternalUrl(props.propertyId, value || null))
+  return run(() => api.setExternalUrl(props.propertyId, value || null))
 }
 
 function clearLink() {
   link.value = ''
-  return run(() => tourApi.setExternalUrl(props.propertyId, null))
+  return run(() => api.setExternalUrl(props.propertyId, null))
 }
 
 onMounted(load)
