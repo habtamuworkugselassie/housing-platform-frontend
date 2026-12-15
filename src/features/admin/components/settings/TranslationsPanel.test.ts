@@ -65,4 +65,22 @@ describe('Settings > Translations', () => {
     expect(document.querySelector('[data-testid="translation-popup"]')).not.toBeNull()
     w.unmount()
   })
+
+  it('a mobile app sentence with values asks to keep {1}, and will not save without it', async () => {
+    vi.mocked(translationsApi.sentences).mockResolvedValue([{ text: '{1} new orders to accept', files: ['mobile app: lib/w.dart'] }])
+    vi.mocked(translationsApi.saved).mockResolvedValue([])
+    vi.mocked(translationsApi.save).mockClear()
+    const w = await show()
+    await w.find('[data-testid="translation-edit-0"]').trigger('click')
+    const popup = document.querySelector('[data-testid="translation-popup"]')!
+    expect(popup.querySelector('[data-testid="translation-slots"]')!.textContent).toContain('{1}')
+    const input = popup.querySelector('[data-testid="translation-input"]') as HTMLTextAreaElement
+    input.value = 'አዲስ ትዕዛዞች'
+    input.dispatchEvent(new Event('input'))
+    popup.querySelector('form')!.dispatchEvent(new Event('submit'))
+    await flushPromises()
+    expect(translationsApi.save).not.toHaveBeenCalled()
+    expect(document.querySelector('[data-testid="translation-error"]')!.textContent).toContain('{1}')
+    w.unmount()
+  })
 })

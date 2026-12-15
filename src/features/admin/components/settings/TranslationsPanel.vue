@@ -46,6 +46,9 @@
           <span class="text-xs font-semibold uppercase tracking-wide text-admin-subtle">Amharic</span>
           <textarea v-model="draft" rows="4" lang="am" class="mt-1 w-full rounded-lg border border-admin-line/20 bg-admin-sunken/40 px-3 py-2 text-sm text-admin-fg" data-testid="translation-input" />
         </label>
+        <p v-if="slots.length" class="rounded-lg bg-admin-sunken/40 px-3 py-2 text-xs text-admin-fg" data-testid="translation-slots">
+          The app fills in <span class="font-semibold" data-no-translate>{{ slots.join(' ') }}</span> with a number, an amount, a date or a name. Keep each one in the Amharic, where the sentence needs it.
+        </p>
         <p class="text-[11px] text-admin-subtle">Leave it empty and save to remove what was typed here.</p>
         <p v-if="saveError" class="text-sm text-red-500" role="alert" data-testid="translation-error">{{ saveError }}</p>
         <div class="flex justify-end gap-2">
@@ -121,6 +124,10 @@ const draft = ref('')
 const saving = ref(false)
 const saveError = ref('')
 
+/** The value slots of a mobile app sentence, `{1}`, `{2}`: the Amharic must keep every one. */
+const SLOT = /\{\d+\}/g
+const slots = computed(() => [...new Set(editing.value?.text.match(SLOT) ?? [])])
+
 function open(r: { text: string; files: string[]; translation: string }) {
   editing.value = { text: r.text, files: r.files }
   draft.value = r.translation
@@ -131,6 +138,11 @@ async function save() {
   if (!editing.value) return
   const source = editing.value.text
   const value = draft.value.trim()
+  const lost = value ? slots.value.filter((slot) => !value.includes(slot)) : []
+  if (lost.length) {
+    saveError.value = `Keep ${lost.join(' and ')} in the Amharic: the app puts the value there.`
+    return
+  }
   // Nothing typed for a sentence that has only the built-in translation: nothing to remove.
   saving.value = true
   saveError.value = ''
