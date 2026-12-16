@@ -300,8 +300,17 @@ useDynamicSeo(computed(() => ({
   pagePath: route.path
 })))
 
+// A product with neither a price nor reviews ("price on request") is not marked up as a Product:
+// Google requires offers, a review or an aggregateRating and reports each one without as an error
+// in Product snippets. The same rule as the crawler page (SeoJsonLd.listing).
+const hasProductMarkup = computed(() => {
+  const l = listing.value
+  if (!l) return false
+  return l.kind === 'SERVICE' || Boolean(l.unitPrice || l.priceFrom) || (Number(l.ratingCount) > 0 && l.ratingAvg != null)
+})
+
 useHead(computed(() => ({
-  script: listing.value
+  script: hasProductMarkup.value
     ? [{
         type: 'application/ld+json',
         children: JSON.stringify({
