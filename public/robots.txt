@@ -10,6 +10,8 @@ Disallow: /api/v1/public/
 Disallow: /api/v1/auth/
 Disallow: /swagger-ui/
 Disallow: /v3/api-docs
+# Placeholder drawings of the sample listings: not pages, and not photos worth showing in search.
+Disallow: /api/v1/market/samples/
 
 # Build output, not URLs. /prerender/*.html are the prerendered copies nginx serves for
 # /, /exhibition and /ethiopia-real-estate-market; each one names its real URL as
