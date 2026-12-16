@@ -261,3 +261,8 @@ A tour can have at most 30 rooms.,አንድ ጉብኝት ቢበዛ 30 ክፍሎ�
 Back to the building,ወደ ሕንፃው ተመለስ,,building 360° tour,,
 See the building,ሕንፃውን ይመልከቱ,,building 360° tour,,
 This building has no virtual tour yet.,ይህ ሕንፃ እስካሁን ምናባዊ ጉብኝት የለውም።,,building 360° tour,,
+Construction project,የግንባታ ፕሮጀክት,,admin portal: Construction,,
+Edit construction project,የግንባታ ፕሮጀክትን አስተካክል,,admin portal: Construction,,
+Currency *,ምንዛሬ *,,admin portal: Construction,,
+Name *,ስም *,,admin portal: Construction,,
+No construction projects yet. Companies add theirs in their workspace.,እስካሁን የግንባታ ፕሮጀክቶች የሉም። ድርጅቶች የራሳቸውን በሥራ ቦታቸው ያክላሉ።,,admin portal: Construction,,
