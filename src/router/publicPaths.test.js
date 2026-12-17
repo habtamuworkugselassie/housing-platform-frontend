@@ -47,6 +47,16 @@ describe('public addresses', () => {
     expect(router.resolve('/marketplace/properties').name).toBe('Properties')
     expect(router.resolve('/marketplace/properties/p1').name).toBe('PropertyDetails')
     expect(router.resolve('/marketplace/buildings/b1').name).toBe('BuildingDetails')
+    // Retired pages and portal pages that moved.
+    expect(redirectOf('/exhibition')).toBe('/')
+    expect(redirectOf('/am/exhibition')).toBe('/am')
+    const interest = router.resolve('/register-interest')
+    expect(interest.matched.at(-1).redirect(interest)).toMatchObject({ path: '/', hash: '#register' })
+    expect(redirectOf('/exhibitors')).toBe('/directory')
+    expect(router.resolve('/admin/market').matched.at(-1).redirect).toBe('/admin/marketplace')
+    expect(router.resolve('/admin/marketplace').name).toBe('AdminMarket')
+    expect(router.resolve('/buildings').matched.at(-1).redirect()).toBe('/workspace/buildings')
+    expect(router.resolve('/workspace/buildings').name).toBe('Buildings')
     // The signed-in purchase form keeps its address.
     expect(router.resolve('/properties/p1/purchase').name).toBe('PurchaseOrderCreate')
   })

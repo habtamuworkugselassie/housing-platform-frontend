@@ -26,7 +26,8 @@ import {
 
 /** An address that moved: same language, same query. */
 function moved(to, path) {
-  return { path: `${to.meta?.locale === 'am' ? '/am' : ''}${path}`, query: to.query, hash: to.hash }
+  const am = to.meta?.locale === 'am'
+  return { path: am ? (path === '/' ? '/am' : `/am${path}`) : path, query: to.query, hash: to.hash }
 }
 
 const routes = [
@@ -276,11 +277,11 @@ const routes = [
     component: () => import('@/features/reservation/views/ReservationStatusView.vue'),
     meta: { noindex: true, hideLayout: true }
   },
-  {
-    path: '/exhibitors',
-    name: 'ExhibitorDirectory',
-    component: () => import('@/features/exhibition/views/ExhibitorDirectoryView.vue')
-  },
+  // Retired pages (2026-12-17, docs/BOUNDARIES.md): each moves permanently to the page that
+  // replaces it, so printed QR codes and old links keep working. nginx answers them with a 301.
+  { path: '/exhibitors', redirect: (to) => moved(to, '/directory') },
+  { path: '/register-interest', redirect: (to) => ({ ...moved(to, '/'), hash: '#register' }) },
+  { path: '/exhibition', redirect: (to) => ({ ...moved(to, '/'), hash: to.hash }) },
   {
     path: '/reserve',
     name: 'ReservePackage',
@@ -299,12 +300,6 @@ const routes = [
     name: 'VisitorBadge',
     component: () => import('@/features/visitor/views/VisitorBadgeView.vue'),
     meta: { noindex: true, hideLayout: true }
-  },
-  {
-    path: '/register-interest',
-    name: 'RegisterInterest',
-    component: () => import('@/features/exhibition/views/ExhibitionRegisterInterestView.vue'),
-    meta: { hideLayout: true }
   },
   {
     path: '/login',
@@ -584,8 +579,9 @@ const routes = [
     component: () => import('@/features/admin/views/AdminVisitorsView.vue'),
     meta: { requiresAuth: true, requiresAdmin: true, noindex: true, hideLayout: true }
   },
+  { path: '/admin/market', redirect: '/admin/marketplace' },
   {
-    path: '/admin/market',
+    path: '/admin/marketplace',
     name: 'AdminMarket',
     component: () => import('@/shared/components/FormModalHost.vue'),
     meta: { requiresAuth: true, requiresAdmin: true, noindex: true, hideLayout: true, formHost: 'adminMarket' }
@@ -676,10 +672,16 @@ const routes = [
     meta: { requiresAuth: true, requiresBanker: true, noindex: true, hideLayout: true }
   },
   {
-    path: '/buildings',
+    // A company's buildings, in its workspace. (An admin's are at /admin/buildings.)
+    path: '/workspace/buildings',
     name: 'Buildings',
     component: () => import('@/features/property/views/BuildingsView.vue'),
     meta: { requiresAuth: true, noindex: true, hideLayout: true }
+  },
+  {
+    // Its old address: each portal's own buildings page.
+    path: '/buildings',
+    redirect: () => (useAuthStore().isAdmin ? '/admin/buildings' : '/workspace/buildings')
   },
   {
     path: '/construction/dashboard',
@@ -740,16 +742,6 @@ const routes = [
     name: 'SupplierDashboard',
     component: () => import('@/features/construction/views/SupplierDashboardView.vue'),
     meta: { requiresAuth: true, requiresSupplier: true, noindex: true, hideLayout: true }
-  },
-  {
-    // The home page *is* the expo page — same component, and the route is read only
-    // for the `?interest=` query and the `#section` hash. `/` is the URL that carries
-    // the site's inbound links, so it owns the expo keywords and this path
-    // canonicalises to it; the URL stays live for printed material and QR codes.
-    path: '/exhibition',
-    name: 'ExhibitionLanding',
-    component: () => import('@/features/exhibition/views/ExhibitionLandingView.vue'),
-    meta: { canonicalPath: '/' }
   },
   {
     path: '/ethiopia-real-estate-market',

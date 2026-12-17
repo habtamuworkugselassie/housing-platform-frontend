@@ -116,22 +116,9 @@ export const seoByRouteName = {
     description:
       'View company details, contact information, and listings on Ethio Build Connect.'
   },
-  // Identical to Home on purpose: this route renders the same component and
-  // canonicalises to `/`, so describing it differently would advertise two pages
-  // where there is one.
-  ExhibitionLanding: {
-    title: 'Ethiopia Real Estate Expo and Construction Exhibition 2027',
-    description:
-      "Ethiopia's real estate and construction expo: 9-13 January 2027 at the Addis Convention Center, Addis Ababa. See exhibitors, sponsors and property listings."
-  },
   Register: {
     title: 'Create Account - Ethio Build Connect',
     description: 'Register for Ethio Build Connect to list properties and access the marketplace.'
-  },
-  ExhibitorDirectory: {
-    title: 'Who Is Exhibiting - Ethio Build Connect Expo 2027',
-    description:
-      'Confirmed exhibitors and sponsors of the Ethio Build Connect Expo 2027 at Addis International Convention Center, 9-13 January 2027: developers, banks, insurers, contractors, consultants, suppliers and finishing trades, with their booths.'
   },
   ReservePackage: {
     title: 'Reserve a Sponsorship Package - Ethio Build Connect Expo 2027',
@@ -142,10 +129,6 @@ export const seoByRouteName = {
     title: 'Register to Visit - Ethio Build Connect Expo 2027',
     description:
       'Free visitor registration for the Ethio Build Connect Expo, 9-13 January 2027 at the Addis International Convention Center. Get your QR entry badge by email.'
-  },
-  RegisterInterest: {
-    title: 'Register Interest - Ethio Build Connect',
-    description: 'Register your interest for the Ethiopia Property and Construction Expo.'
   },
   Login: {
     title: 'Sign In - Ethio Build Connect',
@@ -210,22 +193,12 @@ export const seoByRouteName = {
  * duplicate, not a translation, so Amharic serves them without being indexed.
  */
 export const amSeoByRouteName = {
-  ExhibitorDirectory: {
-    title: 'እነማን ያሳያሉ - ኢትዮ ቢልድ ኮኔክት ኤክስፖ 2027',
-    description:
-      'በአዲስ ኢንተርናሽናል ኮንቬንሽን ሴንተር ከጥር 1-5 2019 ዓ.ም የሚካሄደው የኢትዮ ቢልድ ኮኔክት ኤክስፖ 2027 የተረጋገጡ አሳታፊዎችና ስፖንሰሮች፣ ከዳሶቻቸው ጋር።'
-  },
   RegisterVisitor: {
     title: 'ለመጎብኘት ይመዝገቡ - ኢትዮ ቢልድ ኮኔክት ኤክስፖ 2027',
     description:
       'ለኢትዮ ቢልድ ኮኔክት ኤክስፖ (ጥር 01–05, 2019 ዓ.ም፣ አዲስ ዓለም አቀፍ ኮንቬንሽን ሴንተር) ነፃ የጎብኚ ምዝገባ። የQR መግቢያ ባጅዎን በኢሜይል ያግኙ።'
   },
   Home: {
-    title: 'የኢትዮጵያ የሪል እስቴት ኤክስፖ እና የግንባታ ኤግዚቢሽን 2027',
-    description:
-      '9–13 ጃንዋሪ 2027፣ በአዲስ ኮንቬንሽን ማእከል፣ አዲስ አበባ። የንብረት ኩባንያዎች፣ ተቋራጮች፣ አቅራቢዎች እና ኮንሳልታንቶች ፕሮጀክቶቻቸውን ለገዢዎች፣ ባለሃብቶች እና አጋሮች የሚያሳዩበት መድረክ።'
-  },
-  ExhibitionLanding: {
     title: 'የኢትዮጵያ የሪል እስቴት ኤክስፖ እና የግንባታ ኤግዚቢሽን 2027',
     description:
       '9–13 ጃንዋሪ 2027፣ በአዲስ ኮንቬንሽን ማእከል፣ አዲስ አበባ። የንብረት ኩባንያዎች፣ ተቋራጮች፣ አቅራቢዎች እና ኮንሳልታንቶች ፕሮጀክቶቻቸውን ለገዢዎች፣ ባለሃብቶች እና አጋሮች የሚያሳዩበት መድረክ።'

@@ -152,7 +152,7 @@ const loading = ref(true)
 const error = ref('')
 const notice = ref('')
 const justCreated = computed(() => route.query.created === '1')
-const backPath = computed(() => (props.admin ? '/admin/market' : props.seller ? '/seller/orders' : '/my/orders'))
+const backPath = computed(() => (props.admin ? '/admin/marketplace' : props.seller ? '/seller/orders' : '/my/orders'))
 const backLabel = computed(() => (props.admin ? 'admin.market.title' : props.seller ? 'orders.sellerBoard' : 'orders.myOrders'))
 
 function localized(p) {

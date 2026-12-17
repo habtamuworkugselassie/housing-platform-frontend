@@ -4,7 +4,7 @@
       <div class="mx-auto max-w-4xl space-y-6">
         <div class="flex items-center justify-between gap-3">
           <div>
-            <router-link v-if="!modal" :to="adminMode ? '/admin/market' : localized('/seller/listings')" class="text-sm font-semibold text-primary-700 hover:underline">‹ {{ adminMode ? $t('seller.backToAdmin') : $t('seller.backToListings') }}</router-link>
+            <router-link v-if="!modal" :to="adminMode ? '/admin/marketplace' : localized('/seller/listings')" class="text-sm font-semibold text-primary-700 hover:underline">‹ {{ adminMode ? $t('seller.backToAdmin') : $t('seller.backToListings') }}</router-link>
             <h1 class="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">{{ isNew ? $t('seller.newListing') : $t('seller.editListing') }}</h1>
             <p v-if="adminMode" class="mt-1 text-sm text-gray-600">{{ $t('seller.adminModeHint') }}</p>
           </div>

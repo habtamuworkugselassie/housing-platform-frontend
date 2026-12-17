@@ -25,7 +25,7 @@ const lazy = (loader) => defineAsyncComponent(loader)
 const listingForm = lazy(() => import('@/features/market/views/SellerListingFormView.vue'))
 const HOSTS = {
   sellerListings: { behind: lazy(() => import('@/features/market/views/SellerListingsView.vue')), form: listingForm, back: '/seller/listings' },
-  adminMarket: { behind: lazy(() => import('@/features/admin/views/AdminMarketView.vue')), form: listingForm, back: '/admin/market' },
+  adminMarket: { behind: lazy(() => import('@/features/admin/views/AdminMarketView.vue')), form: listingForm, back: '/admin/marketplace' },
   developerTenders: { behind: lazy(() => import('@/features/market/views/DeveloperTendersView.vue')), form: lazy(() => import('@/features/market/views/DeveloperTenderFormView.vue')), back: '/developer/tenders' },
   bids: { behind: lazy(() => import('@/features/market/views/BidderConsoleView.vue')), form: lazy(() => import('@/features/market/views/BidFormView.vue')), back: '/bids', wide: true },
   agents: { behind: lazy(() => import('@/features/dashboard/views/PropertiesHomeView.vue')), form: lazy(() => import('@/features/identity/views/CreateAgentView.vue')), back: '/workspace/properties' }

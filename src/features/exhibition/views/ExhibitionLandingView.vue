@@ -231,7 +231,7 @@
     <section id="partners" class="py-16 bg-violet-50 scroll-mt-24">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
         <p class="text-sm font-semibold text-primary-600 mb-8">{{ $t('exhibition.partners.foundationPartners') }}</p>
-        <router-link :to="localized('/exhibitors')" class="mb-8 inline-flex items-center gap-2 rounded-full border border-primary-200 bg-white px-5 py-2 text-sm font-bold text-primary-700 hover:bg-primary-50" data-testid="see-exhibitors">{{ $t('exhibition.directory.seeAll') }}</router-link>
+        <router-link :to="localized('/directory')" class="mb-8 inline-flex items-center gap-2 rounded-full border border-primary-200 bg-white px-5 py-2 text-sm font-bold text-primary-700 hover:bg-primary-50" data-testid="see-exhibitors">{{ $t('nav.directory') }}</router-link>
         <div v-reveal data-stagger class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-6 md:gap-8 items-center justify-items-center">
           <template v-if="partnersList.length">
             <a

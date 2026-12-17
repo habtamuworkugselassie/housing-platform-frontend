@@ -71,7 +71,7 @@ const facts = computed(() => {
 const actions = computed(() => {
   const x = tender.value
   if (!x) return []
-  if (admin.value) return [{ key: 'admin', to: '/admin/market', label: t('record.actions.manageInAdmin') }, moneyAction(auth, props.portal, 'TENDER', x.id)].filter(Boolean)
+  if (admin.value) return [{ key: 'admin', to: '/admin/marketplace', label: t('record.actions.manageInAdmin') }, moneyAction(auth, props.portal, 'TENDER', x.id)].filter(Boolean)
   if (x.eligibility?.owner) return [{ key: 'manage', to: `/developer/tenders/${x.id}`, label: t('record.actions.manageTender') }]
   if (x.eligibility?.canBid) return [{ key: 'bid', to: `/bids/${x.id}`, label: t('record.actions.placeBid') }]
   if (x.myBid) return [{ key: 'my-bid', to: `/bids/${x.id}`, label: t('record.actions.viewMyBid') }]

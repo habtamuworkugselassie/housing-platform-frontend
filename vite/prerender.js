@@ -337,23 +337,16 @@ export default function prerenderMarketingPages() {
 
       const shell = await fs.readFile(path.join(outDir, 'index.html'), 'utf8')
 
-      // Home and the expo page in both languages. The alternates are reciprocal, which is
+      // The home page (the expo page) in both languages. The alternates are reciprocal, which is
       // what hreflang requires: each edition names the other and itself.
       const expoAlternates = { en: '/', am: '/am' }
       const pages = [
-        // `/` and `/exhibition` render the same view, and `/exhibition` canonicalises to
-        // `/` — so both get the same body and both name `/` as canonical.
         { file: 'home.html', routeName: 'Home', canonical: '/', body: expoBody(t),
-          alternates: expoAlternates, jsonLd: expoEventJsonLd(t) },
-        { file: 'exhibition.html', routeName: 'ExhibitionLanding', canonical: '/', body: expoBody(t),
           alternates: expoAlternates, jsonLd: expoEventJsonLd(t) },
         // The Amharic edition. Only the expo pages are prerendered in Amharic: they are
         // the only marketing pages whose copy is genuinely translated. The market guide
         // is English by design, so it has no `/am` edition to bake.
         { file: 'am-home.html', routeName: 'Home', canonical: '/am', locale: 'am',
-          body: expoBody(catalogues.am), alternates: expoAlternates,
-          jsonLd: expoEventJsonLd(catalogues.am) },
-        { file: 'am-exhibition.html', routeName: 'ExhibitionLanding', canonical: '/am', locale: 'am',
           body: expoBody(catalogues.am), alternates: expoAlternates,
           jsonLd: expoEventJsonLd(catalogues.am) },
         {

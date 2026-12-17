@@ -411,7 +411,7 @@ const onMarketplaceBlur = () => {
 
 const isExhibitionPage = computed(() => {
   const path = stripLocale(route.path)
-  return path === '/' || path === '/exhibition'
+  return path === '/'
 })
 
 // The drawer is one grouped, collapsible list: a section header per group, its rows
@@ -434,7 +434,6 @@ const jumpLinks = computed(() => {
     )
   }
   links.push(
-    { key: 'exhibitors', to: '/exhibitors', label: t('nav.exhibitors') },
     { key: 'properties', to: '/marketplace/properties', label: t('nav.properties') },
     { key: 'live', to: '/live', label: t('nav.live'), live: true }
   )
