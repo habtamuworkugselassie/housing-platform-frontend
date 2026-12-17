@@ -68,7 +68,7 @@ describe('WorkspaceView', () => {
     expect(attention).toContain('1 quote requests waiting for a reply')
     expect(attention).toContain('"Roofing works" closes in 2 days')
     expect(attention).toContain('Add a company logo')
-    expect(w.find('[data-testid="attention-quotes"]').attributes('href')).toBe('/seller/quotes')
+    expect(w.find('[data-testid="attention-quotes"]').attributes('href')).toBe('/workspace/marketplace/quotes')
     expect(w.find('[data-testid="activity"]').text()).toContain('Villa design')
     expect(w.find('[data-testid="workspace-sidebar"]').exists()).toBe(true)
   })

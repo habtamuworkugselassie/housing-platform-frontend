@@ -24,7 +24,9 @@ const ALLOWED = {
   // Broadcasting page: a public page whose role list depends on who is broadcasting.
   'features/exhibition/views/GoLiveView.vue': 'broadcaster role list',
   // Buyer checkout: tells a signed-in non-buyer why it cannot buy.
-  'features/purchase/views/PurchaseOrderCreateView.vue': 'buyer checkout'
+  'features/purchase/views/PurchaseOrderCreateView.vue': 'buyer checkout',
+  // A sent quote request: the link to follow it in the sender's own account (workspace, My quotes).
+  'features/market/components/QuoteRequestSheet.vue': 'follow a request just sent'
 }
 
 /**

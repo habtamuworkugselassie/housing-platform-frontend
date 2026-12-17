@@ -6,7 +6,7 @@
     <router-link to="/seller/purchase-orders" class="rounded-lg px-3 py-1.5 transition-colors" :class="active === 'property' ? 'bg-white text-primary-700 shadow-sm' : 'text-gray-600 hover:text-gray-900'" :aria-current="active === 'property' ? 'page' : undefined">
       {{ $t('purchase.seller.tabs.property') }}
     </router-link>
-    <router-link to="/seller/orders" class="rounded-lg px-3 py-1.5 transition-colors" :class="active === 'market' ? 'bg-white text-primary-700 shadow-sm' : 'text-gray-600 hover:text-gray-900'" :aria-current="active === 'market' ? 'page' : undefined">
+    <router-link to="/workspace/marketplace/orders" class="rounded-lg px-3 py-1.5 transition-colors" :class="active === 'market' ? 'bg-white text-primary-700 shadow-sm' : 'text-gray-600 hover:text-gray-900'" :aria-current="active === 'market' ? 'page' : undefined">
       {{ $t('purchase.seller.tabs.market') }}
     </router-link>
   </nav>

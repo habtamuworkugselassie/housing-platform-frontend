@@ -7,7 +7,7 @@
           <p class="mt-2 text-sm text-admin-subtle">{{ $t('admin.market.subtitle') }}</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
-          <router-link to="/admin/market/listings/new" class="rounded-full bg-gold-400 px-4 py-2 text-sm font-bold text-primary-950" data-testid="new-listing">{{ $t('admin.market.newListing') }}</router-link>
+          <router-link to="/admin/marketplace/listings/new" class="rounded-full bg-gold-400 px-4 py-2 text-sm font-bold text-primary-950" data-testid="new-listing">{{ $t('admin.market.newListing') }}</router-link>
           <button v-if="samplePresent === false" type="button" class="rounded-full border border-admin-line/20 px-4 py-2 text-sm font-semibold text-admin-muted disabled:opacity-50" :disabled="sampleBusy" data-testid="sample-add" @click="sampleSeed">{{ $t('admin.market.sampleAdd') }}</button>
           <button v-if="samplePresent === true && developerPresent === false" type="button" class="rounded-full border border-admin-line/20 px-4 py-2 text-sm font-semibold text-admin-muted disabled:opacity-50" :disabled="sampleBusy" data-testid="sample-developer" @click="sampleDeveloper">{{ $t('admin.market.sampleDeveloper') }}</button>
           <button v-if="samplePresent === true" type="button" class="rounded-full border border-red-300/40 px-4 py-2 text-sm font-semibold text-red-300 disabled:opacity-50" :disabled="sampleBusy" data-testid="sample-remove" @click="sampleRemove">{{ $t('admin.market.sampleRemove') }}</button>
@@ -59,7 +59,7 @@
               <button v-if="row.status !== 'PUBLISHED'" type="button" class="rounded-lg bg-gold-400 px-2.5 py-1 text-xs font-semibold text-primary-950" :data-testid="`approve-${row.id}`" @click="approve(row)">{{ $t('admin.market.approve') }}</button>
               <button v-if="row.status === 'PENDING_REVIEW'" type="button" class="rounded-lg border border-admin-line/20 px-2.5 py-1 text-xs font-semibold text-admin-muted" @click="reject(row)">{{ $t('admin.market.reject') }}</button>
               <button type="button" class="rounded-lg border border-admin-line/20 px-2.5 py-1 text-xs font-semibold text-admin-muted" @click="feature(row)">{{ row.featured ? $t('admin.market.unfeature') : $t('admin.market.feature') }}</button>
-              <router-link :to="`/admin/market/listings/${row.id}`" class="rounded-lg border border-admin-line/20 px-2.5 py-1 text-xs font-semibold text-admin-muted">{{ $t('common.edit') }}</router-link>
+              <router-link :to="`/admin/marketplace/listings/${row.id}`" class="rounded-lg border border-admin-line/20 px-2.5 py-1 text-xs font-semibold text-admin-muted">{{ $t('common.edit') }}</router-link>
               <router-link v-if="row.status === 'PUBLISHED'" :to="`/admin/view/listings/${row.slug}`" class="rounded-lg border border-admin-line/20 px-2.5 py-1 text-xs font-semibold text-admin-muted">{{ $t('seller.view') }}</router-link>
             </div>
           </template>
@@ -78,7 +78,7 @@
         </div>
         <AdminDataTable :columns="orderColumns" :rows="orderRows" :loading="ordersLoading" :empty-text="$t('orders.boardEmpty')" :row-test-id="(r) => `order-${r.id}`" :page="orderPage" :total-pages="orderTotalPages" min-width="64rem" @page="loadOrders">
           <template #cell-order="{ row }">
-            <router-link :to="`/admin/market/orders/${row.id}`" class="font-medium text-admin-fg hover:underline">{{ row.orderNumber }}</router-link>
+            <router-link :to="`/admin/marketplace/orders/${row.id}`" class="font-medium text-admin-fg hover:underline">{{ row.orderNumber }}</router-link>
             <p class="text-xs text-admin-subtle">{{ new Date(row.createdAt).toLocaleDateString() }} · {{ row.items[0]?.quantity }} {{ row.items[0]?.unit || '' }} {{ row.items[0]?.title }}</p>
           </template>
           <template #cell-parties="{ row }">

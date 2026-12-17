@@ -34,7 +34,7 @@ only (`canSeeFinance` in `accountHome.js`; a plain admin has no access). It only
 recorded: money is never entered or corrected in a screen directly, it goes through a finance entry that
 a second person approves. A record that money was paid for links to its ledger with `moneyAction`. A
 buyer reporting a bank transfer chooses its destination with `TransferRecipientPicker` (the seller by
-default); a seller's own money is at `/seller/payouts`. The
+default); a seller's own money is at `/workspace/marketplace/payouts`. The
 accounts and entry types are in the backend's `docs/LEDGER.md`.
 
 ## How to work here

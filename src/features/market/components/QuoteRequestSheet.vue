@@ -13,7 +13,7 @@
       <div v-if="sent" class="rounded-xl bg-green-50 p-4 text-sm text-green-800" data-testid="quote-sent">
         <p class="font-semibold">{{ $t('quotes.sentTitle') }}</p>
         <p class="mt-1">{{ $t('quotes.sentText') }}</p>
-        <router-link :to="localized(`/my/quotes/${sent.id}`)" class="mt-2 inline-block font-semibold text-primary-700 hover:underline">{{ $t('quotes.viewRequest') }}</router-link>
+        <router-link :to="localized(`/workspace/marketplace/my-quotes/${sent.id}`)" class="mt-2 inline-block font-semibold text-primary-700 hover:underline">{{ $t('quotes.viewRequest') }}</router-link>
       </div>
 
       <template v-else>

@@ -75,7 +75,7 @@ describe('ProductOrderCreateView', () => {
     await w.find('[data-testid="order-form"]').trigger('submit')
     await flushPromises()
     expect(orderApi.place).toHaveBeenCalledWith(expect.objectContaining({ listingId: 'l1', quantity: 10, paymentMethod: 'BANK_TRANSFER', deliveryAddress: 'Bole, Addis Ababa', contactPhone: '+251911000000' }))
-    expect(router.currentRoute.value.path).toBe('/my/orders/o-1')
+    expect(router.currentRoute.value.path).toBe('/workspace/marketplace/my-orders/o-1')
     expect(router.currentRoute.value.query.created).toBe('1')
   })
 

@@ -32,9 +32,9 @@ export const seoByRouteName = {
       'How the Ethiopian real estate market works: Addis Ababa demand, pricing, financing, construction costs, and who builds and sells. Updated for 2026.'
   },
   MarketHub: {
-    title: 'Ethiopia Construction Marketplace: Products, Services, Real Estate - Ethio Build Connect',
+    title: 'Ethiopia Real Estate and Construction Marketplace - Ethio Build Connect',
     description:
-      'Browse construction materials, equipment and professional services from verified Ethiopian suppliers, contractors and architects, beside the real estate marketplace.'
+      'Properties and buildings, construction materials, professional services and open tenders from verified Ethiopian developers, suppliers, contractors and architects.'
   },
   MarketProducts: {
     title: 'Construction Materials and Products in Ethiopia - Ethio Build Connect',
@@ -202,6 +202,11 @@ export const amSeoByRouteName = {
     title: 'የኢትዮጵያ የሪል እስቴት ኤክስፖ እና የግንባታ ኤግዚቢሽን 2027',
     description:
       '9–13 ጃንዋሪ 2027፣ በአዲስ ኮንቬንሽን ማእከል፣ አዲስ አበባ። የንብረት ኩባንያዎች፣ ተቋራጮች፣ አቅራቢዎች እና ኮንሳልታንቶች ፕሮጀክቶቻቸውን ለገዢዎች፣ ባለሃብቶች እና አጋሮች የሚያሳዩበት መድረክ።'
+  },
+  MarketHub: {
+    title: 'የሪል እስቴት እና የግንባታ ገበያ',
+    description:
+      'ከተረጋገጡ የኢትዮጵያ አልሚዎች፣ አቅራቢዎች፣ ኮንትራክተሮች እና አርኪቴክቶች ንብረቶችን፣ የግንባታ ቁሳቁሶችን፣ አገልግሎቶችን እና ክፍት ጨረታዎችን ያግኙ።'
   },
   Properties: {
     title: 'ንብረቶች እና ሕንፃዎች',

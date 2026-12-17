@@ -36,7 +36,7 @@ describe('portal record views', () => {
   it('shows an admin the record and the way to manage it, with nothing a visitor does', async () => {
     const w = await show(ListingRecord, { recordId: 'cement-42', portal: 'admin' })
     expect(w.find('[data-testid="record-title"]').text()).toBe('Cement 42.5')
-    expect(w.find('[data-testid="record-action-admin"]').attributes('data-to')).toBe('/admin/market/listings/l1')
+    expect(w.find('[data-testid="record-action-admin"]').attributes('data-to')).toBe('/admin/marketplace/listings/l1')
     expect(w.find('[data-testid="record-action-order"]').exists()).toBe(false)
     expect(w.find('[data-testid="record-action-quote"]').exists()).toBe(false)
     expect(w.text()).not.toMatch(/enquire|your name|email/i)
@@ -50,7 +50,7 @@ describe('portal record views', () => {
 
     auth.user = { id: 'u2', organizationId: 'o-seller', roles: ['SUPPLIER'] } as any
     const seller = await show(ListingRecord, { recordId: 'cement-42', portal: 'workspace' })
-    expect(seller.find('[data-testid="record-action-edit"]').attributes('data-to')).toBe('/seller/listings/l1')
+    expect(seller.find('[data-testid="record-action-edit"]').attributes('data-to')).toBe('/workspace/marketplace/listings/l1')
     expect(seller.find('[data-testid="record-action-order"]').exists()).toBe(false)
     expect(seller.find('[data-testid="record-action-quote"]').exists()).toBe(false)
   })

@@ -77,8 +77,8 @@ const canQuote = computed(() => buyer.value)
 const actions = computed(() => {
   const l = listing.value
   if (!l) return []
-  if (admin.value) return [{ key: 'admin', to: `/admin/market/listings/${l.id}`, label: t('record.actions.manageInAdmin') }, moneyAction(auth, props.portal, 'MARKET_LISTING', l.id)].filter(Boolean)
-  if (mine.value) return [{ key: 'edit', to: `/seller/listings/${l.id}`, label: t('common.edit') }]
+  if (admin.value) return [{ key: 'admin', to: `/admin/marketplace/listings/${l.id}`, label: t('record.actions.manageInAdmin') }, moneyAction(auth, props.portal, 'MARKET_LISTING', l.id)].filter(Boolean)
+  if (mine.value) return [{ key: 'edit', to: `/workspace/marketplace/listings/${l.id}`, label: t('common.edit') }]
   return canOrderNow(l) ? [{ key: 'order', to: `/marketplace/orders/new?listing=${l.slug}`, label: t('record.actions.order') }] : []
 })
 </script>

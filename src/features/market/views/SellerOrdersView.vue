@@ -20,7 +20,7 @@
         <li v-for="o in visible" :key="o.id" class="rounded-2xl border border-gray-200 bg-white p-4">
           <div class="flex items-start justify-between gap-2">
             <div class="min-w-0">
-              <router-link :to="localized(`/seller/orders/${o.id}`)" class="font-semibold hover:underline">{{ o.orderNumber }}</router-link>
+              <router-link :to="localized(`/workspace/marketplace/orders/${o.id}`)" class="font-semibold hover:underline">{{ o.orderNumber }}</router-link>
               <p class="text-xs text-gray-500">{{ new Date(o.createdAt).toLocaleDateString() }} · {{ o.buyer?.name || o.buyer?.email }}<span v-if="o.buyer?.organizationName"> · {{ o.buyer.organizationName }}</span></p>
             </div>
             <OrderStatusBadge :status="o.status" />
@@ -33,7 +33,7 @@
           <div class="mt-3 flex flex-wrap gap-2">
             <button v-if="o.actions.includes('accept')" type="button" class="btn btn-primary btn-sm" :disabled="busy" @click="act(o, () => sellerOrderApi.accept(o.id))">{{ $t('orders.accept') }}</button>
             <button v-else-if="o.actions.includes('dispatch')" type="button" class="rounded-full bg-violet-600 px-4 py-1.5 text-xs font-bold text-white" :disabled="busy" @click="act(o, () => sellerOrderApi.dispatch(o.id))">{{ $t('orders.dispatch') }}</button>
-            <router-link :to="localized(`/seller/orders/${o.id}`)" class="btn btn-outline btn-sm">{{ $t('seller.view') }}</router-link>
+            <router-link :to="localized(`/workspace/marketplace/orders/${o.id}`)" class="btn btn-outline btn-sm">{{ $t('seller.view') }}</router-link>
           </div>
         </li>
       </ul>
@@ -44,7 +44,7 @@
           </thead>
           <tbody>
             <tr v-for="o in visible" :key="o.id" class="border-t border-gray-100" :data-testid="`row-${o.id}`">
-              <td class="p-3"><router-link :to="localized(`/seller/orders/${o.id}`)" class="font-semibold hover:underline">{{ o.orderNumber }}</router-link><p class="text-xs text-gray-500">{{ new Date(o.createdAt).toLocaleDateString() }}</p></td>
+              <td class="p-3"><router-link :to="localized(`/workspace/marketplace/orders/${o.id}`)" class="font-semibold hover:underline">{{ o.orderNumber }}</router-link><p class="text-xs text-gray-500">{{ new Date(o.createdAt).toLocaleDateString() }}</p></td>
               <td class="p-3">{{ o.buyer?.name || o.buyer?.email }}<p v-if="o.buyer?.organizationName" class="text-xs text-gray-500">{{ o.buyer.organizationName }}</p></td>
               <td class="p-3">{{ o.items[0]?.quantity }} {{ o.items[0]?.unit || '' }} {{ o.items[0]?.title }}</td>
               <td class="p-3 text-right font-semibold text-primary-800">{{ money(o.total, o.currency) }}</td>
@@ -53,7 +53,7 @@
               <td class="p-3 text-right">
                 <button v-if="o.actions.includes('accept')" type="button" class="btn btn-primary btn-sm" :disabled="busy" :data-testid="`accept-${o.id}`" @click="act(o, () => sellerOrderApi.accept(o.id))">{{ $t('orders.accept') }}</button>
                 <button v-else-if="o.actions.includes('dispatch')" type="button" class="rounded-full bg-violet-600 px-3 py-1 text-xs font-bold text-white" :disabled="busy" @click="act(o, () => sellerOrderApi.dispatch(o.id))">{{ $t('orders.dispatch') }}</button>
-                <router-link v-else :to="localized(`/seller/orders/${o.id}`)" class="text-xs font-semibold text-primary-700 hover:underline">{{ $t('seller.view') }}</router-link>
+                <router-link v-else :to="localized(`/workspace/marketplace/orders/${o.id}`)" class="text-xs font-semibold text-primary-700 hover:underline">{{ $t('seller.view') }}</router-link>
               </td>
             </tr>
           </tbody>

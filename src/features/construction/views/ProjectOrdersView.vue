@@ -17,7 +17,7 @@
     </div>
     <ul v-else class="space-y-3" data-testid="project-orders">
       <li v-for="o in rows" :key="o.id">
-        <router-link :to="`/my/orders/${o.id}`" class="flex flex-wrap items-center gap-4 rounded-2xl border border-gray-200 bg-white p-4 hover:border-primary-300">
+        <router-link :to="`/workspace/marketplace/my-orders/${o.id}`" class="flex flex-wrap items-center gap-4 rounded-2xl border border-gray-200 bg-white p-4 hover:border-primary-300">
           <div class="min-w-0 flex-1">
             <p class="truncate font-semibold">{{ o.seller.name }}</p>
             <p class="truncate text-xs text-gray-500">{{ o.orderNumber }} · {{ o.items.map((i) => i.title).join(', ') }} · {{ new Date(o.createdAt).toLocaleDateString() }}</p>

@@ -124,38 +124,38 @@ const routes = [
     meta: { noindex: true }
   },
   {
-    path: '/seller/listings',
+    path: '/workspace/marketplace/listings',
     name: 'SellerListings',
     component: () => import('@/shared/components/FormModalHost.vue'),
     meta: { requiresAuth: true, noindex: true, hideLayout: true, formHost: 'sellerListings' }
   },
   {
-    path: '/seller/listings/:id',
+    path: '/workspace/marketplace/listings/:id',
     name: 'SellerListingForm',
     component: () => import('@/shared/components/FormModalHost.vue'),
     meta: { requiresAuth: true, noindex: true, hideLayout: true, formHost: 'sellerListings', formOpen: true }
   },
   {
-    path: '/seller/quotes',
+    path: '/workspace/marketplace/quotes',
     name: 'SellerQuotes',
     component: () => import('@/features/market/views/SellerQuotesView.vue'),
     meta: { requiresAuth: true, noindex: true, hideLayout: true }
   },
   {
-    path: '/seller/orders',
+    path: '/workspace/marketplace/orders',
     name: 'SellerOrders',
     component: () => import('@/features/market/views/SellerOrdersView.vue'),
     meta: { requiresAuth: true, noindex: true, hideLayout: true }
   },
   {
     // A company's own money with the platform: what it is owed and has been paid.
-    path: '/seller/payouts',
+    path: '/workspace/marketplace/payouts',
     name: 'SellerPayouts',
     component: () => import('@/features/ledger/SellerPayoutsView.vue'),
     meta: { requiresAuth: true, noindex: true, hideLayout: true }
   },
   {
-    path: '/seller/orders/:id',
+    path: '/workspace/marketplace/orders/:id',
     name: 'SellerOrderDetail',
     component: () => import('@/features/market/views/ProductOrderDetailView.vue'),
     props: { seller: true },
@@ -169,19 +169,19 @@ const routes = [
     meta: { noindex: true }
   },
   {
-    path: '/my/orders',
+    path: '/workspace/marketplace/my-orders',
     name: 'MyProductOrders',
     component: () => import('@/features/market/views/MyOrdersView.vue'),
     meta: { requiresAuth: true, noindex: true, hideLayout: true }
   },
   {
-    path: '/my/orders/:id',
+    path: '/workspace/marketplace/my-orders/:id',
     name: 'MyProductOrder',
     component: () => import('@/features/market/views/ProductOrderDetailView.vue'),
     meta: { requiresAuth: true, noindex: true, hideLayout: true }
   },
   {
-    path: '/my/quotes/:id?',
+    path: '/workspace/marketplace/my-quotes/:id?',
     name: 'MyQuotes',
     component: () => import('@/features/market/views/MyQuotesView.vue'),
     meta: { requiresAuth: true, noindex: true, hideLayout: true }
@@ -233,13 +233,13 @@ const routes = [
     meta: { requiresAuth: true, noindex: true, hideLayout: true, formHost: 'bids', formOpen: true }
   },
   {
-    path: '/admin/market/listings/:id',
+    path: '/admin/marketplace/listings/:id',
     name: 'AdminMarketListingForm',
     component: () => import('@/shared/components/FormModalHost.vue'),
     meta: { requiresAuth: true, requiresAdmin: true, noindex: true, adminListing: true, hideLayout: true, formHost: 'adminMarket', formOpen: true }
   },
   {
-    path: '/admin/market/orders/:id',
+    path: '/admin/marketplace/orders/:id',
     name: 'AdminMarketOrder',
     component: () => import('@/features/market/views/ProductOrderDetailView.vue'),
     props: { admin: true },
@@ -279,6 +279,21 @@ const routes = [
   },
   // Retired pages (2026-12-17, docs/BOUNDARIES.md): each moves permanently to the page that
   // replaces it, so printed QR codes and old links keep working. nginx answers them with a 301.
+  // Portal pages that moved under their portal (2026-12-17): a company's and a buyer's marketplace
+  // pages are in the workspace, the admin's marketplace screens in the admin portal. Links in
+  // emails and notifications sent before keep working.
+  ...[
+    ['/seller/listings', '/workspace/marketplace/listings'],
+    ['/seller/quotes', '/workspace/marketplace/quotes'],
+    ['/seller/orders', '/workspace/marketplace/orders'],
+    ['/seller/payouts', '/workspace/marketplace/payouts'],
+    ['/my/orders', '/workspace/marketplace/my-orders'],
+    ['/my/quotes', '/workspace/marketplace/my-quotes'],
+    ['/admin/market', '/admin/marketplace']
+  ].flatMap(([from, to]) => [
+    { path: from, redirect: (r) => ({ path: to, query: r.query, hash: r.hash }) },
+    { path: `${from}/:rest(.*)`, redirect: (r) => ({ path: `${to}/${r.params.rest}`, query: r.query, hash: r.hash }) }
+  ]),
   { path: '/exhibitors', redirect: (to) => moved(to, '/directory') },
   { path: '/register-interest', redirect: (to) => ({ ...moved(to, '/'), hash: '#register' }) },
   { path: '/exhibition', redirect: (to) => ({ ...moved(to, '/'), hash: to.hash }) },
@@ -352,7 +367,7 @@ const routes = [
     path: '/seller/purchase-orders',
     name: 'SellerPurchaseOrders',
     component: () => import('@/features/purchase/views/SellerPurchaseOrdersView.vue'),
-    meta: { requiresAuth: true, requiresRealtor: true, realtorElse: '/seller/orders', noindex: true, hideLayout: true }
+    meta: { requiresAuth: true, requiresRealtor: true, realtorElse: '/workspace/marketplace/orders', noindex: true, hideLayout: true }
   },
   {
     // The same order page as the buyer's, at the seller's own address so its menu and
@@ -579,7 +594,6 @@ const routes = [
     component: () => import('@/features/admin/views/AdminVisitorsView.vue'),
     meta: { requiresAuth: true, requiresAdmin: true, noindex: true, hideLayout: true }
   },
-  { path: '/admin/market', redirect: '/admin/marketplace' },
   {
     path: '/admin/marketplace',
     name: 'AdminMarket',

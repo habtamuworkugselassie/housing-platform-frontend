@@ -184,9 +184,9 @@ const openTenders = computed(() => myTenders.value.filter((x) => x.status === 'O
 /** KPI tiles per organization kind; each is a link into the portal section it counts. */
 const kpis = computed(() => {
   const tile = (key, icon, label, value, to, sub = '', warn = false) => ({ key, icon, label, value, to, sub, subTone: warn ? 'warn' : '' })
-  const listingsTile = () => tile('listings', 'sell', t('workspace.kpi.listings'), published.value, '/seller/listings', pendingReview.value ? t('workspace.kpi.pendingReview', { n: pendingReview.value }) : t('workspace.kpi.live'), pendingReview.value > 0)
-  const quotesTile = () => tile('quotes', 'request_quote', t('workspace.kpi.quotes'), openQuotes.value, '/seller/quotes', openQuotes.value ? t('workspace.kpi.awaitingReply') : t('workspace.kpi.noneOpen'), openQuotes.value > 0)
-  const ordersTile = () => tile('orders', 'shopping_bag', t('workspace.kpi.orders'), ordersToAct.value, '/seller/orders', stats.value ? t('workspace.kpi.ordersSub', { d: stats.value.dispatched || 0 }) : '', ordersToAct.value > 0)
+  const listingsTile = () => tile('listings', 'sell', t('workspace.kpi.listings'), published.value, '/workspace/marketplace/listings', pendingReview.value ? t('workspace.kpi.pendingReview', { n: pendingReview.value }) : t('workspace.kpi.live'), pendingReview.value > 0)
+  const quotesTile = () => tile('quotes', 'request_quote', t('workspace.kpi.quotes'), openQuotes.value, '/workspace/marketplace/quotes', openQuotes.value ? t('workspace.kpi.awaitingReply') : t('workspace.kpi.noneOpen'), openQuotes.value > 0)
+  const ordersTile = () => tile('orders', 'shopping_bag', t('workspace.kpi.orders'), ordersToAct.value, '/workspace/marketplace/orders', stats.value ? t('workspace.kpi.ordersSub', { d: stats.value.dispatched || 0 }) : '', ordersToAct.value > 0)
   const invitationsTile = () => tile('invitations', 'mark_email_unread', t('workspace.kpi.invitations'), openInvitations.value.length, '/bids', submittedBids.value ? t('workspace.kpi.bidsSub', { n: submittedBids.value }) : t('workspace.kpi.noBids'))
   const tendersTile = () => tile('tenders', 'gavel', t('workspace.kpi.myTenders'), openTenders.value, '/developer/tenders', t('workspace.kpi.tendersSub', { n: myTenders.value.length }))
   const propertiesTile = () => tile('properties', 'home_work', t('workspace.kpi.properties'), properties.value, '/dashboard', t('workspace.kpi.propertiesSub'))
@@ -196,8 +196,8 @@ const kpis = computed(() => {
   if (personal.value) {
     return [
       tile('myPurchases', 'receipt_long', t('workspace.buyer.purchases'), myPurchases.value.length, '/purchase-orders', openMyPurchases.value ? t('workspace.buyer.inProgress', { n: openMyPurchases.value }) : t('workspace.buyer.purchasesSub'), openMyPurchases.value > 0),
-      tile('myOrders', 'shopping_bag', t('workspace.buyer.orders'), myOrders.value.length, '/my/orders', openMyOrders.value ? t('workspace.buyer.inProgress', { n: openMyOrders.value }) : t('workspace.buyer.ordersSub'), openMyOrders.value > 0),
-      tile('myQuotes', 'forum', t('workspace.buyer.quotes'), myQuotes.value.length, '/my/quotes', quotesWithOffers.value ? t('workspace.buyer.quotesAnswered', { n: quotesWithOffers.value }) : t('workspace.buyer.quotesSub'), quotesWithOffers.value > 0)
+      tile('myOrders', 'shopping_bag', t('workspace.buyer.orders'), myOrders.value.length, '/workspace/marketplace/my-orders', openMyOrders.value ? t('workspace.buyer.inProgress', { n: openMyOrders.value }) : t('workspace.buyer.ordersSub'), openMyOrders.value > 0),
+      tile('myQuotes', 'forum', t('workspace.buyer.quotes'), myQuotes.value.length, '/workspace/marketplace/my-quotes', quotesWithOffers.value ? t('workspace.buyer.quotesAnswered', { n: quotesWithOffers.value }) : t('workspace.buyer.quotesSub'), quotesWithOffers.value > 0)
     ]
   }
   switch (kind.value) {
@@ -232,22 +232,22 @@ const attention = computed(() => {
     if (o.deposit && ['DUE', 'FAILED'].includes(o.deposit.status)) list.push({ key: `deposit-${o.id}`, icon: 'payments', tone: 'warn', label: t('workspace.buyer.payDeposit', { title }), to: `/purchase-orders/${o.id}` })
     else if (o.pendingSignatures > 0) list.push({ key: `sign-${o.id}`, icon: 'draw', tone: 'warn', label: t('workspace.buyer.sign', { title }), to: `/purchase-orders/${o.id}` })
   }
-  if (quotesWithOffers.value) list.push({ key: 'my-quotes', icon: 'forum', tone: '', label: t('workspace.buyer.quotesAnswered', { n: quotesWithOffers.value }), to: '/my/quotes' })
+  if (quotesWithOffers.value) list.push({ key: 'my-quotes', icon: 'forum', tone: '', label: t('workspace.buyer.quotesAnswered', { n: quotesWithOffers.value }), to: '/workspace/marketplace/my-quotes' })
   if (org.value && org.value.status !== 'APPROVED') list.push({ key: 'org-review', icon: 'hourglass_top', tone: 'warn', label: t('workspace.att.orgReview'), to: '/exhibitor' })
   if (org.value && !org.value.logoUrl) list.push({ key: 'logo', icon: 'image', tone: '', label: t('workspace.att.logo'), to: '/exhibitor' })
   if (org.value && !org.value.description) list.push({ key: 'description', icon: 'edit_note', tone: '', label: t('workspace.att.description'), to: '/exhibitor' })
   if (purchaseOrdersPending.value) list.push({ key: 'purchase', icon: 'receipt_long', tone: 'warn', label: t('workspace.att.purchase', { n: purchaseOrdersPending.value }), to: '/seller/purchase-orders' })
-  if (openQuotes.value) list.push({ key: 'quotes', icon: 'request_quote', tone: 'warn', label: t('workspace.att.quotes', { n: openQuotes.value }), to: '/seller/quotes' })
-  if (stats.value?.placed) list.push({ key: 'placed', icon: 'inventory', tone: 'warn', label: t('workspace.att.placed', { n: stats.value.placed }), to: '/seller/orders' })
-  if (stats.value?.paid) list.push({ key: 'paid', icon: 'local_shipping', tone: 'warn', label: t('workspace.att.paid', { n: stats.value.paid }), to: '/seller/orders' })
+  if (openQuotes.value) list.push({ key: 'quotes', icon: 'request_quote', tone: 'warn', label: t('workspace.att.quotes', { n: openQuotes.value }), to: '/workspace/marketplace/quotes' })
+  if (stats.value?.placed) list.push({ key: 'placed', icon: 'inventory', tone: 'warn', label: t('workspace.att.placed', { n: stats.value.placed }), to: '/workspace/marketplace/orders' })
+  if (stats.value?.paid) list.push({ key: 'paid', icon: 'local_shipping', tone: 'warn', label: t('workspace.att.paid', { n: stats.value.paid }), to: '/workspace/marketplace/orders' })
   if (materialOrdersPending.value) list.push({ key: 'material', icon: 'move_to_inbox', tone: 'warn', label: t('workspace.att.material', { n: materialOrdersPending.value }), to: '/construction/orders' })
   if (bank.value.loansPending) list.push({ key: 'loans', icon: 'fact_check', tone: 'warn', label: t('workspace.att.loans', { n: bank.value.loansPending }), to: '/banking/loan-applications' })
-  if (pendingReview.value) list.push({ key: 'review', icon: 'fact_check', tone: '', label: t('workspace.att.review', { n: pendingReview.value }), to: '/seller/listings' })
+  if (pendingReview.value) list.push({ key: 'review', icon: 'fact_check', tone: '', label: t('workspace.att.review', { n: pendingReview.value }), to: '/workspace/marketplace/listings' })
   for (const i of openInvitations.value.filter((x) => daysLeft(x.submissionDeadline) <= 7).slice(0, 3)) {
     list.push({ key: `inv-${i.id}`, icon: 'gavel', tone: 'warn', label: t('workspace.att.closing', { title: i.title, n: Math.max(0, Math.ceil(daysLeft(i.submissionDeadline))) }), to: `/workspace/tenders/${i.reference}` })
   }
   if (kind.value === 'developer' && developer.value && !properties.value) list.push({ key: 'first-property', icon: 'add_home_work', tone: '', label: t('workspace.att.firstProperty'), to: '/submit-property' })
-  if (seller.value && kind.value !== 'developer' && !listings.value.length) list.push({ key: 'first-listing', icon: 'add_circle', tone: '', label: t('workspace.att.firstListing'), to: '/seller/listings/new' })
+  if (seller.value && kind.value !== 'developer' && !listings.value.length) list.push({ key: 'first-listing', icon: 'add_circle', tone: '', label: t('workspace.att.firstListing'), to: '/workspace/marketplace/listings/new' })
   if (kind.value === 'bank' && !bank.value.products) list.push({ key: 'first-product', icon: 'credit_card', tone: '', label: t('workspace.att.firstProduct'), to: '/banking/dashboard' })
   return list
 })
@@ -263,7 +263,7 @@ const quickActions = computed(() => {
   const list = []
   if (kind.value === 'developer' && developer.value) list.push({ key: 'submit-property', icon: 'add_home_work', label: t('nav.submitProperty'), to: '/submit-property', primary: true })
   if (developer.value) list.push({ key: 'new-tender', icon: 'gavel', label: t('tender.postTender'), to: '/developer/tenders/new', primary: kind.value !== 'developer' })
-  if (seller.value) list.push({ key: 'new-listing', icon: 'add', label: t('seller.newListing'), to: '/seller/listings/new', primary: kind.value !== 'developer' && !developer.value })
+  if (seller.value) list.push({ key: 'new-listing', icon: 'add', label: t('seller.newListing'), to: '/workspace/marketplace/listings/new', primary: kind.value !== 'developer' && !developer.value })
   if (bidder.value) list.push({ key: 'find-tenders', icon: 'search', label: t('workspace.findTenders'), to: '/marketplace/tenders', primary: false })
   if (kind.value === 'developer' || kind.value === 'builder') list.push({ key: 'projects', icon: 'foundation', label: t('construction.projects'), to: '/construction/projects', primary: false })
   if (kind.value === 'bank') list.push({ key: 'banking', icon: 'account_balance', label: t('nav.banking'), to: '/banking/dashboard', primary: true })
@@ -274,9 +274,9 @@ const quickActions = computed(() => {
 const activity = computed(() => {
   const list = []
   for (const o of myPurchases.value) list.push({ key: `mp-${o.id}`, icon: 'receipt_long', at: o.createdAt, label: t('workspace.buyer.actPurchase', { title: o.property?.title || o.orderNumber }), meta: o.orderNumber || '', to: `/purchase-orders/${o.id}` })
-  for (const o of myOrders.value) list.push({ key: `mo-${o.id}`, icon: 'shopping_bag', at: o.createdAt, label: t('workspace.buyer.actOrder', { code: o.orderNumber || '' }), meta: o.seller?.name || '', to: `/my/orders/${o.id}` })
-  for (const q of quotes.value) list.push({ key: `q-${q.id}`, icon: 'request_quote', at: q.createdAt, label: t('workspace.act.quote', { listing: q.listing?.title || '' }), meta: `${q.buyer?.name || ''} · ${t(`quotes.status.${q.status}`)}`, to: `/seller/quotes?open=${q.id}` })
-  for (const o of orders.value) list.push({ key: `o-${o.id}`, icon: 'shopping_bag', at: o.createdAt, label: t('workspace.act.order', { code: o.orderNumber || '' }), meta: `${o.buyer?.name || ''} · ${t(`orders.status.${o.status}`)}`, to: `/seller/orders/${o.id}` })
+  for (const o of myOrders.value) list.push({ key: `mo-${o.id}`, icon: 'shopping_bag', at: o.createdAt, label: t('workspace.buyer.actOrder', { code: o.orderNumber || '' }), meta: o.seller?.name || '', to: `/workspace/marketplace/my-orders/${o.id}` })
+  for (const q of quotes.value) list.push({ key: `q-${q.id}`, icon: 'request_quote', at: q.createdAt, label: t('workspace.act.quote', { listing: q.listing?.title || '' }), meta: `${q.buyer?.name || ''} · ${t(`quotes.status.${q.status}`)}`, to: `/workspace/marketplace/quotes?open=${q.id}` })
+  for (const o of orders.value) list.push({ key: `o-${o.id}`, icon: 'shopping_bag', at: o.createdAt, label: t('workspace.act.order', { code: o.orderNumber || '' }), meta: `${o.buyer?.name || ''} · ${t(`orders.status.${o.status}`)}`, to: `/workspace/marketplace/orders/${o.id}` })
   for (const b of bids.value) list.push({ key: `b-${b.id}`, icon: 'gavel', at: b.submittedAt || b.updatedAt, label: t('workspace.act.bid', { title: b.tenderTitle }), meta: t(`tender.bidStatus.${b.status}`), to: `/bids/${b.tenderId}` })
   for (const x of myTenders.value) list.push({ key: `t-${x.id}`, icon: 'campaign', at: x.publishedAt || x.updatedAt || x.createdAt, label: t('workspace.act.tender', { title: x.title }), meta: `${t(`tender.status.${x.status}`)} · ${t('tender.bidCount', { n: x.bidCount || 0 })}`, to: `/developer/tenders/${x.id}` })
   return list.filter((e) => e.at).sort((a, b) => new Date(b.at) - new Date(a.at)).slice(0, 6)

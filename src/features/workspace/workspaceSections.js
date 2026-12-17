@@ -64,10 +64,10 @@ export function workspaceGroups(auth, t, orgType = null) {
       label: servicesLabel ? t('workspace.groups.services') : t('workspace.groups.sell'),
       show: seller && !auth.isAdmin,
       items: [
-        { key: 'listings', to: '/seller/listings', icon: 'sell', label: t('seller.nav.listings'), text: t('workspace.items.listings') },
-        { key: 'quotes', to: '/seller/quotes', icon: 'request_quote', label: t('seller.nav.quotes'), text: t('workspace.items.quotes') },
-        { key: 'orders', to: '/seller/orders', icon: 'local_mall', label: t('seller.nav.orders'), text: t('workspace.items.orders'), show: !servicesLabel },
-        { key: 'payouts', to: '/seller/payouts', icon: 'payments', label: tr('Payouts'), text: tr('What Ethio Build Connect owes you and has paid you') }
+        { key: 'listings', to: '/workspace/marketplace/listings', icon: 'sell', label: t('seller.nav.listings'), text: t('workspace.items.listings') },
+        { key: 'quotes', to: '/workspace/marketplace/quotes', icon: 'request_quote', label: t('seller.nav.quotes'), text: t('workspace.items.quotes') },
+        { key: 'orders', to: '/workspace/marketplace/orders', icon: 'local_mall', label: t('seller.nav.orders'), text: t('workspace.items.orders'), show: !servicesLabel },
+        { key: 'payouts', to: '/workspace/marketplace/payouts', icon: 'payments', label: tr('Payouts'), text: tr('What Ethio Build Connect owes you and has paid you') }
       ]
     },
     {
@@ -114,8 +114,8 @@ export function workspaceGroups(auth, t, orgType = null) {
       label: t('workspace.groups.buy'),
       show: !auth.isAdmin,
       items: [
-        { key: 'myOrders', to: '/my/orders', icon: 'shopping_bag', label: t('nav.myOrders'), text: t('workspace.items.myOrders') },
-        { key: 'myQuotes', to: '/my/quotes', icon: 'forum', label: t('quotes.myQuotes'), text: t('workspace.items.myQuotes') },
+        { key: 'myOrders', to: '/workspace/marketplace/my-orders', icon: 'shopping_bag', label: t('nav.myOrders'), text: t('workspace.items.myOrders') },
+        { key: 'myQuotes', to: '/workspace/marketplace/my-quotes', icon: 'forum', label: t('quotes.myQuotes'), text: t('workspace.items.myQuotes') },
         { key: 'purchases', to: '/purchase-orders', icon: 'receipt_long', label: t('nav.myPurchases'), text: t('workspace.items.purchases'), show: buyer },
         { key: 'loans', to: '/loan-applications', icon: 'account_balance_wallet', label: t('nav.myLoans'), text: t('workspace.items.loans'), show: buyer }
       ]

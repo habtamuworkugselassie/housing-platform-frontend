@@ -89,7 +89,7 @@ describe('portalOf', () => {
   it('tells the portals apart', () => {
     expect(portalOf(page('/admin'))).toBe('admin')
     expect(portalOf(page('/administrators'))).toBeNull()
-    expect(portalOf(page('/seller/listings', { requiresAuth: true, hideLayout: true }))).toBe('workspace')
+    expect(portalOf(page('/workspace/marketplace/listings', { requiresAuth: true, hideLayout: true }))).toBe('workspace')
     expect(portalOf(page('/login', { hideLayout: true }))).toBeNull()
   })
 })

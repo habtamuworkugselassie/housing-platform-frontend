@@ -38,7 +38,7 @@
 
           <div v-for="q in selected.quotes" :key="q.id" class="rounded-xl border border-gray-200 p-3 text-sm" :class="{ 'opacity-60': q.status !== 'SENT' && q.status !== 'ACCEPTED' }">
             <p class="font-semibold">{{ money(q.total, q.currency) }} <span class="text-xs font-normal text-gray-500">({{ q.quantity }} × {{ money(q.unitPrice, q.currency) }})</span> · {{ $t(`quotes.quoteStatus.${q.status}`) }}</p>
-            <router-link v-if="q.orderId" :to="localized(`/seller/orders/${q.orderId}`)" class="text-xs font-semibold text-primary-700 hover:underline">{{ $t('quotes.viewOrder') }}</router-link>
+            <router-link v-if="q.orderId" :to="localized(`/workspace/marketplace/orders/${q.orderId}`)" class="text-xs font-semibold text-primary-700 hover:underline">{{ $t('quotes.viewOrder') }}</router-link>
           </div>
 
           <form v-if="selected.status === 'OPEN' || selected.status === 'QUOTED'" class="space-y-3 rounded-xl border border-primary-200 bg-primary-50 p-4" data-testid="quote-form" @submit.prevent="send">

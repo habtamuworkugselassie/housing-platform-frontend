@@ -24,7 +24,7 @@ import { useRoute, useRouter } from 'vue-router'
 const lazy = (loader) => defineAsyncComponent(loader)
 const listingForm = lazy(() => import('@/features/market/views/SellerListingFormView.vue'))
 const HOSTS = {
-  sellerListings: { behind: lazy(() => import('@/features/market/views/SellerListingsView.vue')), form: listingForm, back: '/seller/listings' },
+  sellerListings: { behind: lazy(() => import('@/features/market/views/SellerListingsView.vue')), form: listingForm, back: '/workspace/marketplace/listings' },
   adminMarket: { behind: lazy(() => import('@/features/admin/views/AdminMarketView.vue')), form: listingForm, back: '/admin/marketplace' },
   developerTenders: { behind: lazy(() => import('@/features/market/views/DeveloperTendersView.vue')), form: lazy(() => import('@/features/market/views/DeveloperTenderFormView.vue')), back: '/developer/tenders' },
   bids: { behind: lazy(() => import('@/features/market/views/BidderConsoleView.vue')), form: lazy(() => import('@/features/market/views/BidFormView.vue')), back: '/bids', wide: true },

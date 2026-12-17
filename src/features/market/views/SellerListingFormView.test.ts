@@ -31,8 +31,8 @@ describe('SellerListingFormView', () => {
   })
 
   it('builds the specification fields from the category schema and publishes', async () => {
-    const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/seller/listings/:id', component: SellerListingFormView }, { path: '/:pathMatch(.*)*', component: { template: '<div />' } }] })
-    await router.push('/seller/listings/new')
+    const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/workspace/marketplace/listings/:id', component: SellerListingFormView }, { path: '/:pathMatch(.*)*', component: { template: '<div />' } }] })
+    await router.push('/workspace/marketplace/listings/new')
     const w = mount(SellerListingFormView, { global: { plugins: [createPinia(), i18n, router] } })
     await flushPromises()
     expect(w.find('[data-testid="attributes"]').exists()).toBe(false)
@@ -67,8 +67,8 @@ describe('SellerListingFormView', () => {
     vi.mocked(sellerApi.update).mockImplementation(async (_id, body) => ({ id: 's1', status: 'PENDING_REVIEW', images: [], documents: [], attributes: {}, deliveryAreas: [], ...body }) as never)
     vi.mocked(sellerApi.addDocuments).mockResolvedValue({ id: 's1', status: 'DRAFT', images: [], attributes: {}, deliveryAreas: [], documents: [{ id: 'd1', fileName: 'ground-floor.dwg', url: '/x' }, { id: 'd2', fileName: 'front.pdf', url: '/y' }] } as never)
 
-    const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/seller/listings/:id', component: SellerListingFormView }, { path: '/:pathMatch(.*)*', component: { template: '<div />' } }] })
-    await router.push('/seller/listings/s1')
+    const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/workspace/marketplace/listings/:id', component: SellerListingFormView }, { path: '/:pathMatch(.*)*', component: { template: '<div />' } }] })
+    await router.push('/workspace/marketplace/listings/s1')
     const w = mount(SellerListingFormView, { global: { plugins: [createPinia(), i18n, router] } })
     await flushPromises()
 
@@ -96,8 +96,8 @@ describe('SellerListingFormView', () => {
   it('in admin mode asks for the company and creates through the admin API', async () => {
     vi.mocked(adminMarketApi.categories).mockResolvedValue(tree as never)
     vi.mocked(adminMarketApi.create).mockResolvedValue({ id: 'a1', status: 'PUBLISHED', images: [], attributes: {}, deliveryAreas: [], seller: { name: 'Derba' } } as never)
-    const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/admin/market/listings/:id', component: SellerListingFormView, meta: { adminListing: true } }, { path: '/:pathMatch(.*)*', component: { template: '<div />' } }] })
-    await router.push('/admin/market/listings/new')
+    const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/admin/marketplace/listings/:id', component: SellerListingFormView, meta: { adminListing: true } }, { path: '/:pathMatch(.*)*', component: { template: '<div />' } }] })
+    await router.push('/admin/marketplace/listings/new')
     const w = mount(SellerListingFormView, { global: { plugins: [createPinia(), i18n, router], stubs: { OrganizationLookup: { props: ['modelValue'], emits: ['update:modelValue', 'select'], template: '<button data-testid="pick-org" @click="$emit(\'update:modelValue\', \'org-9\'); $emit(\'select\', { id: \'org-9\', name: \'Derba\' })" />' } } } })
     await flushPromises()
     expect(adminMarketApi.categories).toHaveBeenCalled()

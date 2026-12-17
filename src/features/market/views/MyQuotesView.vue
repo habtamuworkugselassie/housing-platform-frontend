@@ -12,7 +12,7 @@
       <div v-else>
         <ul class="space-y-2" data-testid="quote-list">
           <li v-for="q in rows" :key="q.id">
-            <router-link :to="localized(`/my/quotes/${q.id}`)" class="block rounded-2xl border bg-white p-4" :class="q.id === selectedId ? 'border-primary-400' : 'border-gray-200 hover:border-primary-300'">
+            <router-link :to="localized(`/workspace/marketplace/my-quotes/${q.id}`)" class="block rounded-2xl border bg-white p-4" :class="q.id === selectedId ? 'border-primary-400' : 'border-gray-200 hover:border-primary-300'">
               <div class="flex items-center justify-between gap-2">
                 <p class="truncate font-semibold">{{ q.listing.title }}</p>
                 <span class="rounded-full px-2 py-0.5 text-[11px] font-bold" :class="statusCls(q.status)">{{ $t(`quotes.status.${q.status}`) }}</span>
@@ -50,7 +50,7 @@
               </div>
               <span class="rounded-full bg-white px-2 py-0.5 text-[11px] font-bold">{{ $t(`quotes.quoteStatus.${q.expired ? 'EXPIRED' : q.status}`) }}</span>
             </div>
-            <router-link v-if="q.orderId" :to="localized(`/my/orders/${q.orderId}`)" class="mt-2 inline-block text-sm font-semibold text-primary-700 hover:underline">{{ $t('quotes.viewOrder') }}</router-link>
+            <router-link v-if="q.orderId" :to="localized(`/workspace/marketplace/my-orders/${q.orderId}`)" class="mt-2 inline-block text-sm font-semibold text-primary-700 hover:underline">{{ $t('quotes.viewOrder') }}</router-link>
             <button v-else-if="q.status === 'SENT' && !q.expired" type="button" class="mt-3 btn btn-primary" data-testid="accept-quote" @click="accepting = q">{{ $t('quotes.acceptAndOrder') }}</button>
           </div>
 
@@ -108,7 +108,7 @@ const form = reactive({ deliveryAddress: '', contactPhone: auth.user?.phoneNumbe
 const selectedId = computed(() => (route.params.id ? String(route.params.id) : null))
 function closeDetail() {
   accepting.value = null
-  router.push(localized('/my/quotes'))
+  router.push(localized('/workspace/marketplace/my-quotes'))
 }
 const selected = computed(() => rows.value.find((r) => r.id === selectedId.value))
 
@@ -127,7 +127,7 @@ async function accept() {
   actionError.value = ''
   try {
     const o = await orderApi.acceptQuote(selected.value.id, accepting.value.id, { paymentMethod: form.paymentMethod, deliveryAddress: form.deliveryAddress, contactPhone: form.contactPhone, deliveryRegion: selected.value.deliveryRegion || undefined })
-    router.push({ path: localized(`/my/orders/${o.id}`), query: { created: '1' } })
+    router.push({ path: localized(`/workspace/marketplace/my-orders/${o.id}`), query: { created: '1' } })
   } catch (e) {
     actionError.value = e?.response?.data?.message || t('market.loadError')
   } finally {

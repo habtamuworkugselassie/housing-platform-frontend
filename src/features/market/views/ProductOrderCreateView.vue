@@ -168,7 +168,7 @@ async function submit() {
       contactEmail: form.contactEmail || undefined,
       notes: form.notes || undefined
     })
-    router.push({ path: localized(`/my/orders/${o.id}`), query: { created: '1' } })
+    router.push({ path: localized(`/workspace/marketplace/my-orders/${o.id}`), query: { created: '1' } })
   } catch (e) {
     error.value = e?.response?.data?.message || t('market.loadError')
   } finally {
