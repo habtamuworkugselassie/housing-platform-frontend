@@ -17,7 +17,7 @@
           <h2 class="mt-2 text-lg font-bold">{{ $t('dashboard.registerYourCompany') }}</h2>
           <p class="mt-1 text-sm text-gray-600">{{ $t('dashboard.registerCompanyDescription') }}</p>
           <div class="mt-4 flex flex-wrap justify-center gap-2">
-            <router-link to="/register-company" class="btn btn-primary"><span class="material-icons" aria-hidden="true">add_business</span>{{ $t('dashboard.registerRealEstateCompany') }}</router-link>
+            <router-link to="/workspace/register-company" class="btn btn-primary"><span class="material-icons" aria-hidden="true">add_business</span>{{ $t('dashboard.registerRealEstateCompany') }}</router-link>
             <router-link to="/workspace/register-agent" class="btn btn-outline"><span class="material-icons" aria-hidden="true">person_add</span>{{ $t('dashboard.registerAsAgentShort') }}</router-link>
           </div>
         </section>

@@ -8,7 +8,7 @@
         <p class="mt-2 text-sm text-gray-600">{{ $t('exhibitor.noOrgBody') }}</p>
         <div class="mt-5 flex flex-wrap justify-center gap-3">
           <router-link to="/reserve" class="rounded-full bg-primary-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-primary-700">{{ $t('exhibitor.reserveCta') }}</router-link>
-          <router-link to="/dashboard" class="rounded-full border border-gray-300 px-5 py-2.5 text-sm font-bold text-gray-700 hover:bg-gray-50">{{ $t('exhibitor.goDashboard') }}</router-link>
+          <router-link to="/workspace" class="rounded-full border border-gray-300 px-5 py-2.5 text-sm font-bold text-gray-700 hover:bg-gray-50">{{ $t('exhibitor.goDashboard') }}</router-link>
         </div>
       </div>
 

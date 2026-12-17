@@ -23,7 +23,7 @@
         <h2 class="text-xl font-bold">{{ $t('market.sellCtaTitle') }}</h2>
         <p class="mt-2 max-w-2xl text-sm text-gray-600">{{ $t('market.sellCtaText') }}</p>
         <div class="mt-4 flex flex-wrap gap-3">
-          <router-link :to="localized('/register-company')" class="btn btn-primary">{{ $t('market.registerToSell') }}</router-link>
+          <router-link :to="localized('/register')" class="btn btn-primary">{{ $t('market.registerToSell') }}</router-link>
           <router-link :to="localized('/directory')" class="btn btn-outline">{{ $t('nav.directory') }}</router-link>
         </div>
       </section>

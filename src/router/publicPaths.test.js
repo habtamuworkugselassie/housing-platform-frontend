@@ -86,6 +86,14 @@ describe('public addresses', () => {
       ['/profile', '/workspace/profile']
     ]) expect(go(from).path, from).toBe(to)
     expect(router.resolve('/workspace/properties/new').name).toBe('SubmitProperty')
+    // Company registration is in the workspace; its old address sends a visitor to make an account first.
+    expect(router.resolve('/workspace/register-company').name).toBe('RegisterCompany')
+    const reg = router.resolve('/register-company?type=BANK')
+    expect(reg.matched.at(-1).redirect(reg)).toMatchObject({ path: '/register', query: { type: 'BANK' } })
+    // An admin's own addresses for screens a company also has.
+    expect(router.resolve('/admin/profile').name).toBe('AdminProfile')
+    expect(router.resolve('/admin/purchase-orders/o1').name).toBe('AdminPurchaseOrder')
+    expect(router.resolve('/admin/loans/l1').name).toBe('AdminLoanApplication')
     expect(router.resolve('/workspace/construction/projects/p1').matched.at(-1).redirect).toBeUndefined()
   })
 })
@@ -114,5 +122,21 @@ describe('links to records', () => {
       })
     }
     expect(found).toEqual([])
+  })
+})
+
+describe('an admin stays in the admin portal', () => {
+  it('opens the admin twin of a workspace address', async () => {
+    setActivePinia(createPinia())
+    const { adminTwin } = await import('./index.js')
+    expect(adminTwin('/workspace/profile')).toBe('/admin/profile')
+    expect(adminTwin('/workspace/purchases/o1')).toBe('/admin/purchase-orders/o1')
+    expect(adminTwin('/workspace/properties/purchase-orders/o1')).toBe('/admin/purchase-orders/o1')
+    expect(adminTwin('/workspace/loans/l1')).toBe('/admin/loans/l1')
+    expect(adminTwin('/workspace/marketplace/my-orders/o1')).toBe('/admin/marketplace/orders/o1')
+    expect(adminTwin('/workspace/marketplace/listings/x')).toBe('/admin/marketplace/listings/x')
+    expect(adminTwin('/workspace/buildings')).toBe('/admin/buildings')
+    expect(adminTwin('/am/workspace/profile')).toBe('/admin/profile')
+    expect(adminTwin('/workspace/bids/t1')).toBe('/admin')
   })
 })

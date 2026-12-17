@@ -31,6 +31,7 @@ const VIEWS = {
   // Browsing what is on offer: the portals' own list, whose rows open the record views above.
   browse: defineAsyncComponent(() => import('@/features/portal/records/BrowseRecords.vue')),
   reservationStatus: defineAsyncComponent(() => import('@/features/reservation/views/ReservationStatusView.vue')),
+  reservePackage: defineAsyncComponent(() => import('@/features/reservation/views/ReservePackageView.vue')),
   submitProperty: defineAsyncComponent(() => import('@/features/property/views/SubmitPropertyView.vue')),
   registerCompany: defineAsyncComponent(() => import('@/features/identity/views/RegisterCompanyView.vue')),
   registerAgent: defineAsyncComponent(() => import('@/features/identity/views/RegisterAgentView.vue')),

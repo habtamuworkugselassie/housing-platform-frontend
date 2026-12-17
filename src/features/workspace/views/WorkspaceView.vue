@@ -32,7 +32,7 @@
          below, and a quiet invitation to register a company for those who also sell. -->
     <section v-if="!org && !loading" class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-dashed border-gray-300 bg-white px-5 py-4" data-testid="no-org">
       <p class="min-w-0 flex-1 text-sm text-gray-600">{{ $t('workspace.emptyText') }}</p>
-      <router-link :to="localized('/register-company')" class="btn btn-outline"><span class="material-icons" aria-hidden="true">add_business</span>{{ $t('directory.listYourCompany') }}</router-link>
+      <router-link :to="localized('/workspace/register-company')" class="btn btn-outline"><span class="material-icons" aria-hidden="true">add_business</span>{{ $t('directory.listYourCompany') }}</router-link>
     </section>
 
     <template v-if="org || personal || loading">

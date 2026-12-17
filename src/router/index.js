@@ -24,6 +24,26 @@ import {
   pathForLocale
 } from '@/i18n/localeRoutes'
 
+/** The admin portal's address for a workspace one (an admin has no workspace). */
+const ADMIN_TWINS = [
+  [/^\/workspace\/profile$/, '/admin/profile'],
+  [/^\/workspace\/(?:purchases|properties\/purchase-orders)\/([^/]+)$/, '/admin/purchase-orders/$1'],
+  [/^\/workspace\/(?:purchases|properties\/purchase-orders)$/, '/admin/purchase-orders'],
+  [/^\/workspace\/loans\/([^/]+)$/, '/admin/loans/$1'],
+  [/^\/workspace\/(?:loans|banking\/loan-applications)$/, '/admin/loans'],
+  [/^\/workspace\/marketplace\/(?:my-)?orders\/([^/]+)$/, '/admin/marketplace/orders/$1'],
+  [/^\/workspace\/marketplace\/listings\/([^/]+)$/, '/admin/marketplace/listings/$1'],
+  [/^\/workspace\/marketplace(\/.*)?$/, '/admin/marketplace'],
+  [/^\/workspace\/buildings$/, '/admin/buildings'],
+  [/^\/workspace\/properties$/, '/admin/properties'],
+  [/^\/workspace\/construction(\/.*)?$/, '/admin/construction']
+]
+export function adminTwin(path) {
+  const p = path.replace(/^\/am(?=\/)/, '')
+  for (const [re, to] of ADMIN_TWINS) if (re.test(p)) return p.replace(re, to)
+  return '/admin'
+}
+
 /** An address that moved: same language, same query. */
 function moved(to, path) {
   const am = to.meta?.locale === 'am'
@@ -352,10 +372,17 @@ const routes = [
     meta: { noindex: true }
   },
   {
-    path: '/register-company',
+    // Registering a company: in the workspace, once the person has an account. A visitor starts
+    // at /register (an account for the company), which brings them here.
+    path: '/workspace/register-company',
     name: 'RegisterCompany',
     component: () => import('@/features/identity/views/RegisterCompanyView.vue'),
-    meta: { requiresAuth: true, noindex: true }
+    meta: { requiresAuth: true, noindex: true, hideLayout: true }
+  },
+  {
+    // Its old address, linked from emails and the app: a visitor creates the account first.
+    path: '/register-company',
+    redirect: (to) => (useAuthStore().isAuthenticated ? { path: '/workspace/register-company', query: to.query } : { path: '/register', query: to.query })
   },
   {
     path: '/workspace/register-agent',
@@ -574,6 +601,25 @@ const routes = [
     name: 'AdminLedger',
     component: () => import('@/features/ledger/AdminLedgerView.vue'),
     meta: { requiresAuth: true, requiresAdmin: true, finance: true, noindex: true, hideLayout: true }
+  },
+  // The admin's own addresses for screens a company also has: an admin stays in the admin portal.
+  {
+    path: '/admin/profile',
+    name: 'AdminProfile',
+    component: () => import('@/features/identity/views/UserProfileView.vue'),
+    meta: { requiresAuth: true, requiresAdmin: true, noindex: true, hideLayout: true }
+  },
+  {
+    path: '/admin/purchase-orders/:id',
+    name: 'AdminPurchaseOrder',
+    component: () => import('@/features/purchase/views/PurchaseOrderDetailsView.vue'),
+    meta: { requiresAuth: true, requiresAdmin: true, noindex: true, hideLayout: true }
+  },
+  {
+    path: '/admin/loans/:id',
+    name: 'AdminLoanApplication',
+    component: () => import('@/features/loan/views/LoanApplicationDetailsView.vue'),
+    meta: { requiresAuth: true, requiresAdmin: true, noindex: true, hideLayout: true }
   },
   {
     path: '/admin/purchase-orders',
@@ -989,6 +1035,9 @@ router.beforeEach(async (to, from, next) => {
     next({ path: authStore.isAdmin ? '/admin' : '/workspace' })
   } else if (to.meta.requiresAdmin && !to.meta.finance && !authStore.isAdmin) {
     next({ name: 'Dashboard' })
+  } else if (authStore.isAdmin && /^\/(am\/)?workspace(\/|$)/.test(to.path)) {
+    // An admin stays in the admin portal: a workspace address opens its admin twin.
+    next({ path: adminTwin(to.path), query: to.query, hash: to.hash })
   } else if (to.meta.requiresBanker && !authStore.hasRole('BANKER')) {
     next({ name: 'Dashboard' })
   } else if (to.meta.requiresBuyer && !authStore.hasRole('BUYER')) {

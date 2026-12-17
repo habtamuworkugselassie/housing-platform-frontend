@@ -13,7 +13,7 @@ import RegisterCompanyView from './RegisterCompanyView.vue'
 
 const i18n = createI18n({ legacy: false, globalInjection: true, locale: 'en', messages: { en: {} }, missingWarn: false, fallbackWarn: false })
 const view = async () => {
-  const w = mount(RegisterCompanyView, { global: { plugins: [i18n], stubs: { 'router-link': { props: ['to'], template: '<a :href="to"><slot /></a>' }, CountryCodePhoneInput: true } } })
+  const w = mount(RegisterCompanyView, { props: { modal: true }, global: { plugins: [i18n], stubs: { 'router-link': { props: ['to'], template: '<a :href="to"><slot /></a>' }, CountryCodePhoneInput: true } } })
   await flushPromises()
   return w
 }

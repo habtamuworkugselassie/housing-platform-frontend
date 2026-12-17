@@ -139,7 +139,7 @@
                     >
                       {{ $t('admin.purchaseOrders.manage') }}
                     </button>
-                    <router-link :to="{ name: 'PurchaseOrderDetails', params: { id: o.id } }" class="text-admin-fg hover:text-primary-400 transition-colors">
+                    <router-link :to="{ name: 'AdminPurchaseOrder', params: { id: o.id } }" class="text-admin-fg hover:text-primary-400 transition-colors">
                       {{ $t('admin.purchaseOrders.view') }}
                     </router-link>
                   </td>

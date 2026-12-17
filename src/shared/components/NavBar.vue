@@ -448,7 +448,7 @@ const accountItems = computed(() => {
     { key: 'workspace', to: '/workspace', icon: 'dashboard', label: t('nav.dashboard'), show: !authStore.isAdmin && hasCompany },
     { key: 'admin', to: '/admin', icon: 'admin_panel_settings', label: t('nav.adminPortal'), show: authStore.isAdmin },
     { key: 'dashboard', to: accountHome(authStore), icon: 'dashboard', label: t('nav.dashboard'), show: !authStore.isAdmin && !hasCompany },
-    { key: 'profile', to: '/workspace/profile', icon: 'person', label: t('common.profile') || 'Profile', show: true }
+    { key: 'profile', to: authStore.isAdmin ? '/admin/profile' : '/workspace/profile', icon: 'person', label: t('common.profile') || 'Profile', show: true }
   ].filter((e) => e.show)
   account.push({ key: 'logout', action: 'logout', icon: 'logout', label: t('nav.logout') })
   return account

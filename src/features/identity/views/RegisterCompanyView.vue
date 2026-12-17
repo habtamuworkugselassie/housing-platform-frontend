@@ -1,4 +1,6 @@
 <template>
+  <!-- A signed-in form: inside the workspace, or in the portal pop-up (modal) without its menu. -->
+  <component :is="modal ? 'div' : WorkspaceLayout" v-bind="modal ? {} : { active: 'companyProfile' }">
   <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
     <div class="w-full rounded-3xl border border-gray-200 bg-white p-8 shadow-[0_24px_60px_-30px_rgba(46,16,101,0.35)] sm:p-10">
       <p class="mb-3 inline-flex items-center gap-2 rounded-full border border-primary-100 bg-primary-50 px-3 py-1 text-[12px] font-bold uppercase tracking-[0.12em] text-primary-700"><span class="h-1.5 w-1.5 rounded-full bg-gold-500" aria-hidden="true" />{{ $t('auth.registerEyebrow') }}</p><h2 class="mb-2 text-3xl font-extrabold tracking-tight text-gray-900">Register your company</h2>
@@ -13,8 +15,7 @@
               <option v-for="c in companyTypes" :key="c.type" :value="c.type">{{ $t(c.labelKey) }}</option>
             </select>
             <p v-if="!companyTypes.length" class="mt-2 text-sm text-red-700" data-testid="no-company-account">
-              <span>This is a buyer account, so it cannot register a company.</span>
-              <router-link to="/register" class="ml-1 font-semibold text-primary-700 hover:underline">Create a company account</router-link>
+              <span>This is a buyer account, so it cannot register a company. A company is registered from a company account.</span>
             </p>
           </div>
 
@@ -189,17 +190,23 @@
       </form>
     </div>
   </div>
+  </component>
 </template>
 
 <script setup>
 import { ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { DIRECTORY_CATEGORIES } from '@/features/directory/directoryCategories'
+import { portalRoleOf } from '@/features/identity/companyTypes'
+import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
 import { tr } from '@/i18n/autoText'
 import { useAuthStore } from '@/features/auth'
 import api from '@/shared/api/client'
 import CountryCodePhoneInput from '@/shared/components/CountryCodePhoneInput.vue'
 import { DEFAULT_COUNTRY_CODE } from '@/shared/data/countryCodes'
+
+/** modal: shown in the portal pop-up, without the workspace menu around it. */
+defineProps({ modal: Boolean, embedded: Boolean })
 
 const router = useRouter()
 const route = useRoute()
@@ -211,7 +218,6 @@ const auth = useAuthStore()
  * media and finishing trades, who share that portal). The backend links the person to the company
  * by the same rule (OrganizationRoles).
  */
-const portalRoleOf = (type) => (type === 'REAL_ESTATE_COMPANY' ? 'REALTOR' : type === 'BANK' ? 'BANKER' : 'SUPPLIER')
 const companyTypes = DIRECTORY_CATEGORIES.filter((c) => auth.hasRole(portalRoleOf(c.type)))
 /** ?type=BANK picks it in advance; with only one type to choose, it is chosen. */
 const presetType = companyTypes.some((c) => c.type === route.query.type)
@@ -248,7 +254,7 @@ const checkExistingOrganization = async () => {
     if (response.data) {
       hasOrganization.value = true
       // Redirect to dashboard if they already have a company
-      router.push('/dashboard')
+      router.push('/workspace')
     }
   } catch (err) {
     // User doesn't have an organization yet, allow registration
@@ -274,7 +280,7 @@ const handleSubmit = async () => {
     await api.post('/organizations', { ...rest, phoneNumbers })
     success.value = tr('Your company is registered. An administrator reviews it before it appears in the directory.')
     setTimeout(() => {
-      router.push('/dashboard')
+      router.push('/workspace')
     }, 2000)
   } catch (err) {
     error.value = err.response?.data?.message || tr('The company could not be registered. Please try again.')

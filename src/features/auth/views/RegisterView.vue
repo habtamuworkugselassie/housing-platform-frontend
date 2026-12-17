@@ -83,117 +83,53 @@
           </div>
         </div>
 
-        <!-- Organization: join verified org or register new (pending approval) -->
+        <!-- A company account: join a company that is on the platform, or register a new one in the
+             workspace once the account exists (the one form for that: /workspace/register-company). -->
         <div
           v-if="needsOrganizationChoice"
           class="rounded-2xl border border-gray-200 bg-violet-50 p-4 space-y-4"
+          data-testid="org-choice"
         >
-          <p class="text-sm font-medium text-white">Organization</p>
-          <p class="text-xs text-gray-400">
-            Join an existing verified organization on the marketplace, or register a new one (admin approval required
-            before it appears publicly).
-          </p>
+          <p class="text-sm font-semibold text-gray-900">Your company</p>
           <div class="flex flex-col gap-2">
-            <label class="inline-flex items-center gap-2 cursor-pointer text-sm text-gray-300">
-              <input v-model="form.orgMode" type="radio" value="existing" class="text-white focus:ring-primary-400" />
-              Join a verified organization
+            <label class="inline-flex items-center gap-2 cursor-pointer text-sm text-gray-800">
+              <input v-model="form.orgMode" type="radio" value="existing" class="text-primary-600 focus:ring-primary-400" />
+              <span>Join a company that is already on Ethio Build Connect</span>
             </label>
-            <label class="inline-flex items-center gap-2 cursor-pointer text-sm text-gray-300">
-              <input v-model="form.orgMode" type="radio" value="new" class="text-white focus:ring-primary-400" />
-              Register a new organization
+            <label class="inline-flex items-center gap-2 cursor-pointer text-sm text-gray-800">
+              <input v-model="form.orgMode" type="radio" value="new" class="text-primary-600 focus:ring-primary-400" />
+              <span>Register a new company</span>
             </label>
           </div>
 
           <div v-if="form.orgMode === 'existing'" class="space-y-2">
-            <label class="block text-xs font-medium text-gray-400">Select organization</label>
-            <div v-if="loadingMarketplaceOrgs" class="text-sm text-gray-600">Loading organizations…</div>
+            <label for="organizationId" class="block text-xs font-medium text-gray-700">Company</label>
+            <div v-if="loadingMarketplaceOrgs" class="text-sm text-gray-600">Loading companies…</div>
             <select
               v-else
+              id="organizationId"
               v-model="form.organizationId"
               required
-              class="block w-full border border-white/20 bg-white/5 text-white rounded-md py-2 px-3 focus:ring-2 focus:ring-primary-400 focus:border-primary-400"
+              class="block w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-gray-900 focus:border-primary-400 focus:outline-none focus:ring-2 focus:ring-primary-400"
             >
               <option disabled value="">Choose one…</option>
-              <option v-for="o in marketplaceOrgs" :key="o.id" :value="o.id">
-                {{ o.name }}
-              </option>
+              <option v-for="o in marketplaceOrgs" :key="o.id" :value="o.id">{{ o.name }}</option>
             </select>
-            <p v-if="!loadingMarketplaceOrgs && marketplaceOrgs.length === 0" class="text-xs text-amber-200/90">
-              No verified organizations yet for this category. Use “Register a new organization” instead.
+            <p v-if="!loadingMarketplaceOrgs && marketplaceOrgs.length === 0" class="text-xs text-gray-700">
+              No company of this kind is on the platform yet. Choose "Register a new company".
             </p>
           </div>
-
-          <div v-if="form.orgMode === 'new'" class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div class="sm:col-span-2">
-              <label class="block text-xs font-medium text-gray-400">Legal / display name *</label>
-              <input
-                v-model="newOrg.name"
-                type="text"
-                required
-                class="mt-1 block w-full border border-white/20 bg-white/5 text-white rounded-md py-2 px-3 focus:ring-primary-400 focus:border-primary-400"
-              />
-            </div>
-            <div class="sm:col-span-2">
-              <label class="block text-xs font-medium text-gray-400">Organization email *</label>
-              <input
-                v-model="newOrg.email"
-                type="email"
-                required
-                class="mt-1 block w-full border border-white/20 bg-white/5 text-white rounded-md py-2 px-3 focus:ring-primary-400 focus:border-primary-400"
-              />
-            </div>
-            <div>
-              <label class="block text-xs font-medium text-gray-400">City *</label>
-              <input
-                v-model="newOrg.city"
-                type="text"
-                required
-                class="mt-1 block w-full border border-white/20 bg-white/5 text-white rounded-md py-2 px-3 focus:ring-primary-400 focus:border-primary-400"
-              />
-            </div>
-            <div>
-              <label class="block text-xs font-medium text-gray-400">Country *</label>
-              <input
-                v-model="newOrg.country"
-                type="text"
-                required
-                class="mt-1 block w-full border border-white/20 bg-white/5 text-white rounded-md py-2 px-3 focus:ring-primary-400 focus:border-primary-400"
-              />
-            </div>
-            <div class="sm:col-span-2">
-              <label class="block text-xs font-medium text-gray-400">Street address</label>
-              <input
-                v-model="newOrg.address"
-                type="text"
-                class="mt-1 block w-full border border-white/20 bg-white/5 text-white rounded-md py-2 px-3 focus:ring-primary-400 focus:border-primary-400"
-              />
-            </div>
-            <div class="sm:col-span-2">
-              <label class="block text-xs font-medium text-gray-400">Registration number</label>
-              <input
-                v-model="newOrg.registrationNumber"
-                type="text"
-                class="mt-1 block w-full border border-white/20 bg-white/5 text-white rounded-md py-2 px-3 focus:ring-primary-400 focus:border-primary-400"
-              />
-            </div>
-            <div class="sm:col-span-2">
-              <label class="block text-xs font-medium text-gray-400 mb-1">Organization phone *</label>
-              <CountryCodePhoneInput
-                v-model:country-code="newOrg.phoneCountryCode"
-                v-model:number="newOrg.phoneNumber"
-                :placeholder="$t('admin.orgPhonePlaceholder')"
-              />
-            </div>
-          </div>
+          <p v-else class="text-xs text-gray-700" data-testid="org-new-note">
+            Once your account is created, you register the company in your workspace. An administrator approves it before it appears in the directory.
+          </p>
         </div>
-
         <div v-if="error" class="rounded-xl border border-red-200 bg-red-50 p-4">
           <div class="text-sm text-red-700">{{ error }}</div>
         </div>
 
         <div v-if="fieldErrors && fieldErrors.length > 0" class="rounded-xl border border-red-200 bg-red-50 p-4">
-          <div class="text-sm font-medium text-red-200 mb-2">{{ $t('register.fixErrors') }}</div>
-          <ul class="list-disc list-inside text-sm text-red-200 space-y-1">
+          <div class="text-sm font-medium text-red-700 mb-2">{{ $t('register.fixErrors') }}</div>
+          <ul class="list-disc list-inside text-sm text-red-700 space-y-1">
             <li v-for="fieldError in fieldErrors" :key="fieldError.field">
               <strong>{{ fieldError.field }}:</strong> {{ fieldError.message }}
             </li>
@@ -229,18 +165,12 @@ import CountryCodePhoneInput from '@/shared/components/CountryCodePhoneInput.vue
 import { DEFAULT_COUNTRY_CODE } from '@/shared/data/countryCodes'
 import api from '@/shared/api/client'
 import { accountHome } from '@/features/workspace/accountHome'
+import { COMPANY_ROLES, companyTypesForRole } from '@/features/identity/companyTypes'
+import { tr } from '@/i18n/autoText'
 import GoogleSignInButton from '../components/GoogleSignInButton.vue'
 
 const router = useRouter()
 const authStore = useAuthStore()
-
-const ORG_ROLES = ['REALTOR', 'BANKER', 'SUPPLIER']
-
-const ROLE_TO_MARKETPLACE_TYPE = {
-  REALTOR: 'REAL_ESTATE_COMPANY',
-  BANKER: 'BANK',
-  SUPPLIER: 'SUPPLIER'
-}
 
 const form = ref({
   firstName: '',
@@ -254,42 +184,32 @@ const form = ref({
   organizationId: ''
 })
 
-const newOrg = ref({
-  name: '',
-  email: '',
-  city: '',
-  country: '',
-  address: '',
-  registrationNumber: '',
-  phoneCountryCode: DEFAULT_COUNTRY_CODE,
-  phoneNumber: ''
-})
-
 const marketplaceOrgs = ref([])
 const loadingMarketplaceOrgs = ref(false)
-
 const loading = ref(false)
 const error = ref('')
 const fieldErrors = ref([])
 
-const needsOrganizationChoice = computed(() => ORG_ROLES.includes(form.value.role))
+const needsOrganizationChoice = computed(() => COMPANY_ROLES.includes(form.value.role))
 
-function marketplaceTypeForRole(role) {
-  return ROLE_TO_MARKETPLACE_TYPE[role] || null
-}
-
+/** The companies on the platform this account can join: every kind its portal covers. */
 async function loadMarketplaceOrgs() {
-  const type = marketplaceTypeForRole(form.value.role)
-  if (!type) {
+  const types = companyTypesForRole(form.value.role).map((c) => c.type)
+  if (!types.length) {
     marketplaceOrgs.value = []
     return
   }
   loadingMarketplaceOrgs.value = true
   try {
-    const { data } = await api.get('/organizations/marketplace', { params: { type } })
-    marketplaceOrgs.value = Array.isArray(data) ? data : []
-  } catch {
-    marketplaceOrgs.value = []
+    const lists = await Promise.all(
+      types.map((type) =>
+        api
+          .get('/organizations/marketplace', { params: { type } })
+          .then((r) => (Array.isArray(r.data) ? r.data : []))
+          .catch(() => [])
+      )
+    )
+    marketplaceOrgs.value = lists.flat().sort((a, b) => (a.name || '').localeCompare(b.name || ''))
   } finally {
     loadingMarketplaceOrgs.value = false
   }
@@ -300,29 +220,13 @@ function onRoleChange() {
   if (!needsOrganizationChoice.value) {
     form.value.orgMode = 'existing'
     marketplaceOrgs.value = []
-    return
-  }
-  newOrg.value.email = form.value.email
-  if (form.value.orgMode === 'existing') {
-    loadMarketplaceOrgs()
   }
 }
 
 watch(
   () => [form.value.role, form.value.orgMode],
   () => {
-    if (needsOrganizationChoice.value && form.value.orgMode === 'existing') {
-      loadMarketplaceOrgs()
-    }
-  }
-)
-
-watch(
-  () => form.value.email,
-  (e) => {
-    if (needsOrganizationChoice.value && form.value.orgMode === 'new' && !newOrg.value.email) {
-      newOrg.value.email = e
-    }
+    if (needsOrganizationChoice.value && form.value.orgMode === 'existing') loadMarketplaceOrgs()
   }
 )
 
@@ -335,21 +239,10 @@ const handleRegister = async () => {
   error.value = ''
   fieldErrors.value = []
 
-  if (needsOrganizationChoice.value) {
-    if (form.value.orgMode === 'existing') {
-      if (!form.value.organizationId) {
-        error.value = 'Please select a verified organization.'
-        loading.value = false
-        return
-      }
-    } else {
-      const phoneOk = (newOrg.value.phoneNumber || '').trim()
-      if (!phoneOk) {
-        error.value = 'Organization phone is required when registering a new organization.'
-        loading.value = false
-        return
-      }
-    }
+  if (needsOrganizationChoice.value && form.value.orgMode === 'existing' && !form.value.organizationId) {
+    error.value = tr('Please choose your company.')
+    loading.value = false
+    return
   }
 
   try {
@@ -357,50 +250,11 @@ const handleRegister = async () => {
     const combinedPhone = (phoneNumber || '').trim()
       ? (phoneCountryCode || DEFAULT_COUNTRY_CODE) + (phoneNumber || '').trim()
       : undefined
-
-    const payload = {
-      ...rest,
-      phoneNumber: combinedPhone
-    }
-
-    if (needsOrganizationChoice.value && orgMode === 'existing') {
-      payload.organizationId = organizationId
-    }
-
+    const payload = { ...rest, phoneNumber: combinedPhone }
+    if (needsOrganizationChoice.value && orgMode === 'existing') payload.organizationId = organizationId
     await authStore.register(payload)
-
-    if (needsOrganizationChoice.value && orgMode === 'new') {
-      const orgType = marketplaceTypeForRole(form.value.role)
-      const pn = (newOrg.value.phoneNumber || '').trim()
-      const phoneNumbers = pn
-        ? [
-            {
-              countryCode: newOrg.value.phoneCountryCode || DEFAULT_COUNTRY_CODE,
-              number: pn
-            }
-          ]
-        : []
-      try {
-        await api.post('/organizations', {
-          type: orgType,
-          name: newOrg.value.name.trim(),
-          email: (newOrg.value.email || form.value.email).trim(),
-          city: newOrg.value.city.trim(),
-          country: newOrg.value.country.trim(),
-          address: newOrg.value.address?.trim() || undefined,
-          registrationNumber: newOrg.value.registrationNumber?.trim() || undefined,
-          phoneNumbers
-        })
-      } catch (orgErr) {
-        error.value =
-          orgErr?.response?.data?.message ||
-          'Your account was created, but submitting the organization failed. Try registering the organization again from the dashboard (company / bank / supplier flow).'
-        loading.value = false
-        return
-      }
-    }
-
-    router.push('/dashboard')
+    // A new company is registered in the workspace, with the one form for it.
+    router.push(needsOrganizationChoice.value && orgMode === 'new' ? '/workspace/register-company' : '/dashboard')
   } catch (err) {
     if (err.fieldErrors && Array.isArray(err.fieldErrors)) {
       fieldErrors.value = err.fieldErrors

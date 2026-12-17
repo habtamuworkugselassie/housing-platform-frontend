@@ -35,6 +35,8 @@ describe('detailFor', () => {
     expect(detailFor({ name: 'ReservationStatus', params: { reference: 'EBC-1' }, query: { email: 'a@b.c' }, meta: {} }, workspace, user)).toMatchObject({ frame: 'reservationStatus', query: { email: 'a@b.c' } })
     // The public reservation and visitor forms are not opened inside a portal: the admin copies their link.
     expect(detailFor({ name: 'ReservePackage', params: {}, query: {}, meta: {} }, from, admin)).toBeNull()
+    // A company reserving its own package from its workspace stays in the workspace (a pop-up).
+    expect(detailFor({ name: 'ReservePackage', params: {}, query: {}, meta: {} }, workspace, user)).toMatchObject({ frame: 'reservePackage' })
     expect(detailFor({ name: 'RegisterVisitor', params: {}, meta: {} }, from, admin)).toBeNull()
   })
 
