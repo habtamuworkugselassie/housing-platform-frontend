@@ -442,10 +442,10 @@ const isSeller = computed(() => {
  */
 const sellerView = computed(() => (order.value ? isSeller.value : route.name === 'SellerPurchaseOrderDetails'))
 const backTo = computed(() => {
-  if (!sellerView.value) return { path: '/purchase-orders', label: t('purchase.myOrders') }
+  if (!sellerView.value) return { path: '/workspace/purchases', label: t('purchase.myOrders') }
   // An admin has no "received" list of its own; it came from the admin order list.
   if (auth.isAdmin) return { path: '/admin/purchase-orders', label: t('purchase.seller.backToAll') }
-  return { path: '/seller/purchase-orders', label: t('purchase.seller.title') }
+  return { path: '/workspace/properties/purchase-orders', label: t('purchase.seller.title') }
 })
 
 function translate(message: string | null) {

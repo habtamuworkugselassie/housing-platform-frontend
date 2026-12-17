@@ -83,7 +83,7 @@ const error = ref<string | null>(null)
 
 const key = (r: RefundOwed) => r.kind + r.orderId + (r.paymentId || '')
 /** Admins read a property order on the order page and a marketplace order in the admin market. */
-const orderLink = (kind: string, id: string) => (kind === 'MARKET_ORDER' ? `/admin/marketplace/orders/${id}` : `/purchase-orders/${id}`)
+const orderLink = (kind: string, id: string) => (kind === 'MARKET_ORDER' ? `/admin/marketplace/orders/${id}` : `/workspace/purchases/${id}`)
 
 async function load() {
   loading.value = true

@@ -67,7 +67,26 @@ describe('public addresses', () => {
     expect(router.resolve('/buildings').matched.at(-1).redirect()).toBe('/workspace/buildings')
     expect(router.resolve('/workspace/buildings').name).toBe('Buildings')
     // The signed-in purchase form keeps its address.
-    expect(router.resolve('/properties/p1/purchase').name).toBe('PurchaseOrderCreate')
+    expect(router.resolve('/marketplace/properties/p1/purchase').name).toBe('PurchaseOrderCreate')
+    expect(redirectOf('/properties/p1/purchase')).toBe('/marketplace/properties/p1/purchase')
+    // Signed-in pages that moved into the workspace.
+    for (const [from, to] of [
+      ['/submit-property', '/workspace/properties/new'],
+      ['/seller/purchase-orders/o1', '/workspace/properties/purchase-orders/o1'],
+      ['/developer/tenders/t1/edit', '/workspace/my-tenders/t1/edit'],
+      ['/bids/t1', '/workspace/bids/t1'],
+      ['/construction/dashboard', '/workspace/construction'],
+      ['/construction/projects/p1/boq', '/workspace/construction/projects/p1/boq'],
+      ['/supplier/dashboard', '/workspace/supply'],
+      ['/banking/dashboard', '/workspace/banking'],
+      ['/banking/b1/credit-products', '/workspace/banking/b1/credit-products'],
+      ['/purchase-orders/o1', '/workspace/purchases/o1'],
+      ['/loan-applications', '/workspace/loans'],
+      ['/exhibitor', '/workspace/company'],
+      ['/profile', '/workspace/profile']
+    ]) expect(go(from).path, from).toBe(to)
+    expect(router.resolve('/workspace/properties/new').name).toBe('SubmitProperty')
+    expect(router.resolve('/workspace/construction/projects/p1').matched.at(-1).redirect).toBeUndefined()
   })
 })
 

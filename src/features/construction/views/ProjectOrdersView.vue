@@ -2,11 +2,11 @@
   <WorkspaceLayout active="projects">
     <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div>
-        <router-link :to="`/construction/projects/${projectId}`" class="text-sm font-semibold text-primary-700 hover:underline">‹ {{ project?.name || $t('construction.project') }}</router-link>
+        <router-link :to="`/workspace/construction/projects/${projectId}`" class="text-sm font-semibold text-primary-700 hover:underline">‹ {{ project?.name || $t('construction.project') }}</router-link>
         <h1 class="mt-1 text-3xl font-bold text-gray-900">{{ $t('projectOrders.title') }}</h1>
         <p class="mt-2 text-sm text-gray-600">{{ $t('projectOrders.subtitle') }}</p>
       </div>
-      <router-link :to="`/construction/projects/${projectId}/boq`" class="btn btn-primary" data-testid="to-boq"><span class="material-icons" aria-hidden="true">local_shipping</span>{{ $t('projectOrders.orderMore') }}</router-link>
+      <router-link :to="`/workspace/construction/projects/${projectId}/boq`" class="btn btn-primary" data-testid="to-boq"><span class="material-icons" aria-hidden="true">local_shipping</span>{{ $t('projectOrders.orderMore') }}</router-link>
     </div>
     <div v-if="loading" class="h-40 animate-pulse rounded-2xl bg-white" />
     <p v-else-if="error" class="rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700" role="alert">{{ error }}</p>

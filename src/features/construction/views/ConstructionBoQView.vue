@@ -2,7 +2,7 @@
   <WorkspaceLayout active="projects">
     <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div>
-        <router-link :to="`/construction/projects/${projectId}`" class="text-sm font-semibold text-primary-700 hover:underline">‹ {{ project?.name || $t('construction.project') }}</router-link>
+        <router-link :to="`/workspace/construction/projects/${projectId}`" class="text-sm font-semibold text-primary-700 hover:underline">‹ {{ project?.name || $t('construction.project') }}</router-link>
         <h1 class="mt-1 text-3xl font-bold text-gray-900">{{ $t('boq.title') }}</h1>
         <p class="mt-2 text-sm text-gray-600">{{ $t('boq.subtitle') }}</p>
       </div>
@@ -121,7 +121,7 @@
           </ul>
           <div class="mt-4 flex flex-wrap gap-2">
             <button v-if="orderable(b).length" type="button" class="btn btn-primary btn-sm" :data-testid="`order-${b.id}`" @click="ordering = b"><span class="material-icons" aria-hidden="true">local_shipping</span>{{ $t('boq.orderFromSuppliers') }}</button>
-            <router-link :to="`/construction/projects/${projectId}/orders`" class="btn btn-outline btn-sm"><span class="material-icons" aria-hidden="true">receipt_long</span>{{ $t('projectOrders.title') }}</router-link>
+            <router-link :to="`/workspace/construction/projects/${projectId}/orders`" class="btn btn-outline btn-sm"><span class="material-icons" aria-hidden="true">receipt_long</span>{{ $t('projectOrders.title') }}</router-link>
             <button type="button" class="btn btn-outline btn-sm" :data-testid="`edit-${b.id}`" @click="startEdit(b)"><span class="material-icons" aria-hidden="true">edit</span>{{ $t('common.edit') }}</button>
             <button type="button" class="btn btn-danger btn-sm" @click="remove(b)"><span class="material-icons" aria-hidden="true">delete_outline</span>{{ $t('common.delete') }}</button>
           </div>

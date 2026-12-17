@@ -29,8 +29,8 @@ const cement = {
 }
 
 async function mountView() {
-  const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/construction/projects/:id/boq', component: ConstructionBoQView }, { path: '/:pathMatch(.*)*', component: { template: '<div />' } }] })
-  await router.push('/construction/projects/p1/boq')
+  const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/workspace/construction/projects/:id/boq', component: ConstructionBoQView }, { path: '/:pathMatch(.*)*', component: { template: '<div />' } }] })
+  await router.push('/workspace/construction/projects/p1/boq')
   const w = mount(ConstructionBoQView, { global: { plugins: [createPinia(), i18n, router], stubs: { RouterLink: { props: ['to'], template: '<a><slot /></a>' } } } })
   await flushPromises()
   return w

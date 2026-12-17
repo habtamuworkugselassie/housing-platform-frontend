@@ -205,4 +205,17 @@ describe('public site / portal boundary', () => {
     }
     expect(leaks, `Portal-only UI on a public page:\n${leaks.join('\n')}`).toEqual([])
   })
+
+  it('keeps every signed-in page inside a portal (/admin or /workspace)', () => {
+    const router = read('router/index.js')
+    const outside = []
+    for (const m of router.matchAll(/\{\s*path:\s*'([^']+)',(.*?)\n {2}\}/gs)) {
+      const [, p, body] = m
+      if (/redirect/.test(body) || !/requiresAuth: true/.test(body)) continue
+      // Registering a company is the way in for a new company, linked from the public site
+      // ("List your company"), like /login and /register.
+      if (!/^\/(admin|workspace)(\/|$)/.test(p) && p !== '/register-company') outside.push(p)
+    }
+    expect(outside).toEqual([])
+  })
 })

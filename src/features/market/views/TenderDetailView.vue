@@ -50,8 +50,8 @@
               </ul>
 
               <div class="mt-4 space-y-2">
-                <router-link v-if="tender.eligibility?.canBid" :to="localized(`/bids/${tender.id}`)" class="w-full btn btn-primary" data-testid="submit-bid"><span class="material-icons" aria-hidden="true">gavel</span>{{ tender.myBid?.status === 'SUBMITTED' || tender.myBid?.status === 'SHORTLISTED' ? $t('tender.updateBid') : $t('tender.submitBid') }}</router-link>
-                <router-link v-else-if="tender.myBid" :to="localized(`/bids/${tender.id}`)" class="w-full btn btn-secondary">{{ $t('tender.viewMyBid') }}</router-link>
+                <router-link v-if="tender.eligibility?.canBid" :to="localized(`/workspace/bids/${tender.id}`)" class="w-full btn btn-primary" data-testid="submit-bid"><span class="material-icons" aria-hidden="true">gavel</span>{{ tender.myBid?.status === 'SUBMITTED' || tender.myBid?.status === 'SHORTLISTED' ? $t('tender.updateBid') : $t('tender.submitBid') }}</router-link>
+                <router-link v-else-if="tender.myBid" :to="localized(`/workspace/bids/${tender.id}`)" class="w-full btn btn-secondary">{{ $t('tender.viewMyBid') }}</router-link>
                 <template v-else>
                   <button type="button" class="block w-full cursor-not-allowed rounded-full bg-gray-200 px-5 py-2.5 text-center text-sm font-bold text-gray-500" disabled data-testid="submit-bid-disabled">{{ $t('tender.submitBid') }}</button>
                   <p class="text-xs text-gray-600" data-testid="bid-reason">{{ tender.eligibility?.reason || '' }}</p>

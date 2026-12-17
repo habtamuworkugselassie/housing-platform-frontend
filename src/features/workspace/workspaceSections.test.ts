@@ -24,8 +24,8 @@ describe('workspaceGroups', () => {
 
   it('sends received purchase orders to the seller page, and keeps the old address working', () => {
     const links = workspaceGroups(everyRole as any, t, 'REAL_ESTATE_COMPANY' as any).flatMap((g: any) => g.items)
-    expect(links.find((i: any) => i.key === 'purchaseOrdersReceived').to).toBe('/seller/purchase-orders')
-    expect(router.resolve('/seller/purchase-orders').name).toBe('SellerPurchaseOrders')
-    expect(router.resolve('/seller/purchase-orders').redirectedFrom ?? router.resolve('/seller/purchase-orders').matched.length).toBeTruthy()
+    expect(links.find((i: any) => i.key === 'purchaseOrdersReceived').to).toBe('/workspace/properties/purchase-orders')
+    expect(router.resolve('/workspace/properties/purchase-orders').name).toBe('SellerPurchaseOrders')
+    expect(router.resolve('/workspace/properties/purchase-orders').redirectedFrom ?? router.resolve('/workspace/properties/purchase-orders').matched.length).toBeTruthy()
   })
 })

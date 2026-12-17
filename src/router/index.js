@@ -71,6 +71,7 @@ const routes = [
   { path: '/marketplace/real-estate', redirect: (to) => moved(to, PROPERTIES_PATH) },
   { path: '/properties', redirect: (to) => moved(to, PROPERTIES_PATH) },
   { path: '/properties/:id', redirect: (to) => moved(to, propertyPath(to.params.id)) },
+  { path: '/properties/:id/purchase', redirect: (to) => moved(to, `${propertyPath(to.params.id)}/purchase`) },
   { path: '/properties/:id/tour', redirect: (to) => moved(to, `${propertyPath(to.params.id)}/tour`) },
   { path: '/buildings/:id', redirect: (to) => moved(to, buildingPath(to.params.id)) },
   { path: '/buildings/:id/tour', redirect: (to) => moved(to, `${buildingPath(to.params.id)}/tour`) },
@@ -197,37 +198,37 @@ const routes = [
     component: () => import('@/features/market/views/TenderDetailView.vue')
   },
   {
-    path: '/developer/tenders',
+    path: '/workspace/my-tenders',
     name: 'DeveloperTenders',
     component: () => import('@/shared/components/FormModalHost.vue'),
     meta: { requiresAuth: true, noindex: true, hideLayout: true, formHost: 'developerTenders' }
   },
   {
-    path: '/developer/tenders/new',
+    path: '/workspace/my-tenders/new',
     name: 'DeveloperTenderNew',
     component: () => import('@/shared/components/FormModalHost.vue'),
     meta: { requiresAuth: true, noindex: true, hideLayout: true, formHost: 'developerTenders', formOpen: true }
   },
   {
-    path: '/developer/tenders/:id/edit',
+    path: '/workspace/my-tenders/:id/edit',
     name: 'DeveloperTenderEdit',
     component: () => import('@/shared/components/FormModalHost.vue'),
     meta: { requiresAuth: true, noindex: true, hideLayout: true, formHost: 'developerTenders', formOpen: true }
   },
   {
-    path: '/developer/tenders/:id',
+    path: '/workspace/my-tenders/:id',
     name: 'DeveloperTenderDetail',
     component: () => import('@/features/market/views/DeveloperTenderDetailView.vue'),
     meta: { requiresAuth: true, noindex: true, hideLayout: true }
   },
   {
-    path: '/bids',
+    path: '/workspace/bids',
     name: 'BidderConsole',
     component: () => import('@/shared/components/FormModalHost.vue'),
     meta: { requiresAuth: true, noindex: true, hideLayout: true, formHost: 'bids' }
   },
   {
-    path: '/bids/:tenderId',
+    path: '/workspace/bids/:tenderId',
     name: 'BidForm',
     component: () => import('@/shared/components/FormModalHost.vue'),
     meta: { requiresAuth: true, noindex: true, hideLayout: true, formHost: 'bids', formOpen: true }
@@ -289,7 +290,23 @@ const routes = [
     ['/seller/payouts', '/workspace/marketplace/payouts'],
     ['/my/orders', '/workspace/marketplace/my-orders'],
     ['/my/quotes', '/workspace/marketplace/my-quotes'],
-    ['/admin/market', '/admin/marketplace']
+    ['/admin/market', '/admin/marketplace'],
+    ['/submit-property', '/workspace/properties/new'],
+    ['/create-agent', '/workspace/agents/new'],
+    ['/agent/messages', '/workspace/messages'],
+    ['/seller/purchase-orders', '/workspace/properties/purchase-orders'],
+    ['/developer/tenders', '/workspace/my-tenders'],
+    ['/bids', '/workspace/bids'],
+    ['/construction/dashboard', '/workspace/construction'],
+    ['/construction', '/workspace/construction'],
+    ['/supplier/dashboard', '/workspace/supply'],
+    ['/banking/dashboard', '/workspace/banking'],
+    ['/banking', '/workspace/banking'],
+    ['/purchase-orders', '/workspace/purchases'],
+    ['/loan-applications', '/workspace/loans'],
+    ['/exhibitor', '/workspace/company'],
+    ['/profile', '/workspace/profile'],
+    ['/register-agent', '/workspace/register-agent']
   ].flatMap(([from, to]) => [
     { path: from, redirect: (r) => ({ path: to, query: r.query, hash: r.hash }) },
     { path: `${from}/:rest(.*)`, redirect: (r) => ({ path: `${to}/${r.params.rest}`, query: r.query, hash: r.hash }) }
@@ -341,19 +358,19 @@ const routes = [
     meta: { requiresAuth: true, noindex: true }
   },
   {
-    path: '/register-agent',
+    path: '/workspace/register-agent',
     name: 'RegisterAgent',
     component: () => import('@/features/identity/views/RegisterAgentView.vue'),
     meta: { requiresAuth: true, requiresRealtor: true, noindex: true, hideLayout: true }
   },
   {
-    path: '/create-agent',
+    path: '/workspace/agents/new',
     name: 'CreateAgent',
     component: () => import('@/shared/components/FormModalHost.vue'),
     meta: { requiresAuth: true, requiresRealtor: true, noindex: true, hideLayout: true, formHost: 'agents', formOpen: true }
   },
   {
-    path: '/submit-property',
+    path: '/workspace/properties/new',
     name: 'SubmitProperty',
     component: () => import('@/features/property/views/SubmitPropertyView.vue'),
     meta: { requiresAuth: true, requiresRealtor: true, noindex: true, hideLayout: true }
@@ -364,7 +381,7 @@ const routes = [
   // receive property purchase orders, so any other seller is taken to the orders it does
   // receive (products and services) instead of being turned away.
   {
-    path: '/seller/purchase-orders',
+    path: '/workspace/properties/purchase-orders',
     name: 'SellerPurchaseOrders',
     component: () => import('@/features/purchase/views/SellerPurchaseOrdersView.vue'),
     meta: { requiresAuth: true, requiresRealtor: true, realtorElse: '/workspace/marketplace/orders', noindex: true, hideLayout: true }
@@ -372,7 +389,7 @@ const routes = [
   {
     // The same order page as the buyer's, at the seller's own address so its menu and
     // "back" stay with the orders it received.
-    path: '/seller/purchase-orders/:id',
+    path: '/workspace/properties/purchase-orders/:id',
     name: 'SellerPurchaseOrderDetails',
     component: () => import('@/features/purchase/views/PurchaseOrderDetailsView.vue'),
     // No role gate: the API decides who may read an order, and the page shows the seller's
@@ -380,10 +397,10 @@ const routes = [
     meta: { requiresAuth: true, noindex: true, hideLayout: true }
   },
   // Where these pages used to be; old bookmarks and links keep working.
-  { path: '/dashboard/purchase-orders', redirect: '/seller/purchase-orders' },
-  { path: '/dashboard/purchase-orders/:id', redirect: (to) => ({ path: `/seller/purchase-orders/${to.params.id}` }) },
+  { path: '/dashboard/purchase-orders', redirect: '/workspace/properties/purchase-orders' },
+  { path: '/dashboard/purchase-orders/:id', redirect: (to) => ({ path: `/workspace/properties/purchase-orders/${to.params.id}` }) },
   {
-    path: '/agent/messages',
+    path: '/workspace/messages',
     name: 'AgentMessages',
     component: () => import('@/features/property/views/AgentMessagesView.vue'),
     meta: { requiresAuth: true, requiresRealtor: true, noindex: true, hideLayout: true }
@@ -462,13 +479,13 @@ const routes = [
     redirect: () => accountHome(useAuthStore())
   },
   {
-    path: '/exhibitor',
+    path: '/workspace/company',
     name: 'ExhibitorPortal',
     component: () => import('@/features/exhibitor/views/ExhibitorPortalView.vue'),
     meta: { requiresAuth: true, noindex: true, hideLayout: true }
   },
   {
-    path: '/profile',
+    path: '/workspace/profile',
     name: 'UserProfile',
     component: () => import('@/features/identity/views/UserProfileView.vue'),
     meta: { requiresAuth: true, noindex: true, hideLayout: true }
@@ -631,56 +648,56 @@ const routes = [
     meta: { requiresAuth: true, requiresAdmin: true, noindex: true, hideLayout: true }
   },
   {
-    path: '/banking/dashboard',
+    path: '/workspace/banking',
     name: 'BankingDashboard',
     component: () => import('@/features/banking/views/BankingDashboardView.vue'),
     meta: { requiresAuth: true, requiresBanker: true, noindex: true, hideLayout: true }
   },
   {
-    path: '/banking/:bankId/credit-products',
+    path: '/workspace/banking/:bankId/credit-products',
     name: 'CreditProducts',
     component: () => import('@/features/banking/views/CreditProductsView.vue'),
     meta: { requiresAuth: true, requiresBanker: true, noindex: true, hideLayout: true }
   },
   {
-    path: '/banking/:bankId/financing-offers',
+    path: '/workspace/banking/:bankId/financing-offers',
     name: 'FinancingOffers',
     component: () => import('@/features/banking/views/FinancingOffersView.vue'),
     meta: { requiresAuth: true, requiresBanker: true, noindex: true, hideLayout: true }
   },
   {
-    path: '/properties/:id/purchase',
+    path: '/marketplace/properties/:id/purchase',
     name: 'PurchaseOrderCreate',
     component: () => import('@/features/purchase/views/PurchaseOrderCreateView.vue'),
     // Public on purpose: a visitor signs up (Google, phone, or WhatsApp code) inside the wizard.
     meta: { noindex: true }
   },
   {
-    path: '/purchase-orders',
+    path: '/workspace/purchases',
     name: 'PurchaseOrders',
     component: () => import('@/features/purchase/views/PurchaseOrdersView.vue'),
     meta: { requiresAuth: true, requiresBuyer: true, noindex: true, hideLayout: true }
   },
   {
-    path: '/purchase-orders/:id',
+    path: '/workspace/purchases/:id',
     name: 'PurchaseOrderDetails',
     component: () => import('@/features/purchase/views/PurchaseOrderDetailsView.vue'),
     meta: { requiresAuth: true, noindex: true, hideLayout: true }
   },
   {
-    path: '/loan-applications',
+    path: '/workspace/loans',
     name: 'LoanApplications',
     component: () => import('@/features/loan/views/LoanApplicationsView.vue'),
     meta: { requiresAuth: true, requiresBuyer: true, noindex: true, hideLayout: true }
   },
   {
-    path: '/loan-applications/:id',
+    path: '/workspace/loans/:id',
     name: 'LoanApplicationDetails',
     component: () => import('@/features/loan/views/LoanApplicationDetailsView.vue'),
     meta: { requiresAuth: true, noindex: true, hideLayout: true }
   },
   {
-    path: '/banking/loan-applications',
+    path: '/workspace/banking/loan-applications',
     name: 'BankLoanApplications',
     component: () => import('@/features/banking/views/BankLoanApplicationsView.vue'),
     meta: { requiresAuth: true, requiresBanker: true, noindex: true, hideLayout: true }
@@ -698,61 +715,61 @@ const routes = [
     redirect: () => (useAuthStore().isAdmin ? '/admin/buildings' : '/workspace/buildings')
   },
   {
-    path: '/construction/dashboard',
+    path: '/workspace/construction',
     name: 'ConstructionDashboard',
     component: () => import('@/features/construction/views/ConstructionDashboardView.vue'),
     meta: { requiresAuth: true, requiresRealtor: true, noindex: true, hideLayout: true }
   },
   {
-    path: '/construction/projects',
+    path: '/workspace/construction/projects',
     name: 'ConstructionProjects',
     component: () => import('@/features/construction/views/ConstructionProjectsView.vue'),
     meta: { requiresAuth: true, noindex: true, hideLayout: true }
   },
   {
-    path: '/construction/projects/:id',
+    path: '/workspace/construction/projects/:id',
     name: 'ConstructionProjectDetails',
     component: () => import('@/features/construction/views/ConstructionProjectDetailsView.vue'),
     meta: { requiresAuth: true, noindex: true, hideLayout: true }
   },
   {
-    path: '/construction/projects/:id/orders',
+    path: '/workspace/construction/projects/:id/orders',
     name: 'ConstructionProjectOrders',
     component: () => import('@/features/construction/views/ProjectOrdersView.vue'),
     meta: { requiresAuth: true, noindex: true, hideLayout: true }
   },
   {
-    path: '/construction/projects/:id/boq',
+    path: '/workspace/construction/projects/:id/boq',
     name: 'ConstructionBoQ',
     component: () => import('@/features/construction/views/ConstructionBoQView.vue'),
     meta: { requiresAuth: true, noindex: true, hideLayout: true }
   },
   {
-    path: '/construction/orders',
+    path: '/workspace/construction/orders',
     name: 'MaterialOrders',
     component: () => import('@/features/construction/views/MaterialOrdersView.vue'),
     meta: { requiresAuth: true, noindex: true, hideLayout: true }
   },
   {
-    path: '/construction/orders/:id',
+    path: '/workspace/construction/orders/:id',
     name: 'MaterialOrderDetails',
     component: () => import('@/features/construction/views/MaterialOrdersView.vue'),
     meta: { requiresAuth: true, noindex: true, hideLayout: true }
   },
   {
-    path: '/construction/inventory',
+    path: '/workspace/construction/inventory',
     name: 'MaterialInventory',
     component: () => import('@/features/construction/views/MaterialInventoryView.vue'),
     meta: { requiresAuth: true, noindex: true, hideLayout: true }
   },
   {
-    path: '/construction/usage',
+    path: '/workspace/construction/usage',
     name: 'MaterialUsage',
     component: () => import('@/features/construction/views/MaterialUsageView.vue'),
     meta: { requiresAuth: true, noindex: true, hideLayout: true }
   },
   {
-    path: '/supplier/dashboard',
+    path: '/workspace/supply',
     name: 'SupplierDashboard',
     component: () => import('@/features/construction/views/SupplierDashboardView.vue'),
     meta: { requiresAuth: true, requiresSupplier: true, noindex: true, hideLayout: true }

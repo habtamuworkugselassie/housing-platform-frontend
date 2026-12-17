@@ -37,21 +37,21 @@
             <h3 class="text-lg font-semibold text-gray-900 mb-4">{{ $t('construction.quickActions') }}</h3>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
               <router-link
-                to="/construction/orders"
+                to="/workspace/construction/orders"
                 class="p-4 border border-gray-200 rounded-lg hover:border-primary-500 hover:bg-primary-50 text-center text-gray-900 transition-colors"
               >
                 <div class="text-2xl mb-2">📦</div>
                 <div class="font-medium text-gray-900">{{ $t('construction.viewOrders') }}</div>
               </router-link>
               <router-link
-                to="/construction/inventory"
+                to="/workspace/construction/inventory"
                 class="p-4 border border-gray-200 rounded-lg hover:border-primary-500 hover:bg-primary-50 text-center text-gray-900 transition-colors"
               >
                 <div class="text-2xl mb-2">📋</div>
                 <div class="font-medium text-gray-900">{{ $t('construction.manageInventory') }}</div>
               </router-link>
               <router-link
-                to="/construction/orders"
+                to="/workspace/construction/orders"
                 class="p-4 border border-gray-200 rounded-lg hover:border-primary-500 hover:bg-primary-50 text-center text-gray-900 transition-colors"
               >
                 <div class="text-2xl mb-2">➕</div>
@@ -65,7 +65,7 @@
             <div class="flex items-center justify-between mb-4">
               <h3 class="text-lg font-semibold text-gray-900">{{ $t('construction.recentOrders') }}</h3>
               <router-link
-                to="/construction/orders"
+                to="/workspace/construction/orders"
                 class="text-sm text-gray-900 hover:text-primary-700"
               >
                 {{ $t('common.viewAll') }} →
@@ -80,7 +80,7 @@
               <div
                 v-for="order in recentOrders"
                 :key="order.id"
-                @click="$router.push(`/construction/orders/${order.id}`)"
+                @click="$router.push(`/workspace/construction/orders/${order.id}`)"
                 class="border border-gray-200 rounded-lg p-4 hover:border-primary-500 hover:bg-gray-50 transition-colors cursor-pointer"
               >
                 <div class="flex items-center justify-between">
@@ -111,7 +111,7 @@
             <div class="flex items-center justify-between mb-4">
               <h3 class="text-lg font-semibold text-gray-900">{{ $t('construction.inventorySummary') }}</h3>
               <router-link
-                to="/construction/inventory"
+                to="/workspace/construction/inventory"
                 class="text-sm text-gray-900 hover:text-primary-700"
               >
                 {{ $t('common.viewAll') }} →

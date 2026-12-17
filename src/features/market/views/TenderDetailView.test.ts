@@ -52,7 +52,7 @@ describe('TenderDetailView', () => {
     vi.mocked(bidApi.ask).mockResolvedValue({ ...base, questions: [...base.questions, { id: 'q2', organizationName: null, mine: true, question: 'Site access?', answer: null, askedAt: '2026-12-04T10:00:00', answeredAt: null, published: false }], eligibility: { signedIn: true, hasOrganization: true, typeEligible: true, verificationEligible: true, invited: true, owner: false, canBid: true, reason: null } } as never)
     const w = await mountAt()
     await flushPromises()
-    expect(w.find('[data-testid="submit-bid"]').attributes('href')).toContain('/bids/t1')
+    expect(w.find('[data-testid="submit-bid"]').attributes('href')).toContain('/workspace/bids/t1')
     expect(w.find('[data-testid="eligibility"]').findAll('.text-green-600')).toHaveLength(5)
     await w.find('[data-testid="question-input"]').setValue('Site access?')
     await w.find('[data-testid="qa"] form').trigger('submit')

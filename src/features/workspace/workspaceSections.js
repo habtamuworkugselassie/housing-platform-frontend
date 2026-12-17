@@ -53,10 +53,10 @@ export function workspaceGroups(auth, t, orgType = null) {
       show: realtor && !auth.isAdmin,
       items: [
         { key: 'propertiesHome', to: '/workspace/properties', icon: 'home_work', label: t('workspace.items.propertiesHomeLabel'), text: t('workspace.items.propertiesHome') },
-        { key: 'submitProperty', to: '/submit-property', icon: 'add_home_work', label: t('nav.submitProperty'), text: t('workspace.items.submitProperty') },
+        { key: 'submitProperty', to: '/workspace/properties/new', icon: 'add_home_work', label: t('nav.submitProperty'), text: t('workspace.items.submitProperty') },
         { key: 'buildings', to: '/workspace/buildings', icon: 'domain', label: t('nav.buildings'), text: t('workspace.items.buildings') },
-        { key: 'messages', to: '/agent/messages', icon: 'chat', label: t('workspace.items.messagesLabel'), text: t('workspace.items.messages') },
-        { key: 'purchaseOrdersReceived', to: '/seller/purchase-orders', icon: 'receipt_long', label: t('workspace.items.purchaseOrdersReceivedLabel'), text: t('workspace.items.purchaseOrdersReceived') }
+        { key: 'messages', to: '/workspace/messages', icon: 'chat', label: t('workspace.items.messagesLabel'), text: t('workspace.items.messages') },
+        { key: 'purchaseOrdersReceived', to: '/workspace/properties/purchase-orders', icon: 'receipt_long', label: t('workspace.items.purchaseOrdersReceivedLabel'), text: t('workspace.items.purchaseOrdersReceived') }
       ]
     },
     {
@@ -75,8 +75,8 @@ export function workspaceGroups(auth, t, orgType = null) {
       label: t('workspace.groups.tenders'),
       show: !auth.isAdmin && (realtor || (org && !banker)),
       items: [
-        { key: 'myTenders', to: '/developer/tenders', icon: 'gavel', label: t('nav.myTenders'), text: t('workspace.items.myTenders'), show: realtor },
-        { key: 'bids', to: '/bids', icon: 'assignment_turned_in', label: t('nav.myBids'), text: t('workspace.items.bids'), show: org && !banker }
+        { key: 'myTenders', to: '/workspace/my-tenders', icon: 'gavel', label: t('nav.myTenders'), text: t('workspace.items.myTenders'), show: realtor },
+        { key: 'bids', to: '/workspace/bids', icon: 'assignment_turned_in', label: t('nav.myBids'), text: t('workspace.items.bids'), show: org && !banker }
       ]
     },
     {
@@ -84,10 +84,10 @@ export function workspaceGroups(auth, t, orgType = null) {
       label: t('workspace.groups.construction'),
       show: !auth.isAdmin && (developer || builder),
       items: [
-        { key: 'construction', to: '/construction/dashboard', icon: 'construction', label: t('nav.construction'), text: t('workspace.items.construction'), show: realtor },
-        { key: 'projects', to: '/construction/projects', icon: 'foundation', label: t('construction.projects'), text: t('workspace.items.projects') },
-        { key: 'materialOrders', to: '/construction/orders', icon: 'local_shipping', label: t('construction.materialOrders'), text: t('workspace.items.materialOrders'), show: realtor || supplier },
-        { key: 'inventory', to: '/construction/inventory', icon: 'inventory_2', label: t('workspace.items.inventoryLabel'), text: t('workspace.items.inventory'), show: realtor || supplier }
+        { key: 'construction', to: '/workspace/construction', icon: 'construction', label: t('nav.construction'), text: t('workspace.items.construction'), show: realtor },
+        { key: 'projects', to: '/workspace/construction/projects', icon: 'foundation', label: t('construction.projects'), text: t('workspace.items.projects') },
+        { key: 'materialOrders', to: '/workspace/construction/orders', icon: 'local_shipping', label: t('construction.materialOrders'), text: t('workspace.items.materialOrders'), show: realtor || supplier },
+        { key: 'inventory', to: '/workspace/construction/inventory', icon: 'inventory_2', label: t('workspace.items.inventoryLabel'), text: t('workspace.items.inventory'), show: realtor || supplier }
       ]
     },
     {
@@ -95,9 +95,9 @@ export function workspaceGroups(auth, t, orgType = null) {
       label: t('workspace.groups.supply'),
       show: supplier && supplyKind && !auth.isAdmin,
       items: [
-        { key: 'supplier', to: '/supplier/dashboard', icon: 'local_shipping', label: t('nav.supplier'), text: t('workspace.items.supplier') },
-        { key: 'materialOrders', to: '/construction/orders', icon: 'move_to_inbox', label: t('construction.materialOrders'), text: t('workspace.items.materialOrders') },
-        { key: 'inventory', to: '/construction/inventory', icon: 'inventory_2', label: t('workspace.items.inventoryLabel'), text: t('workspace.items.inventory') }
+        { key: 'supplier', to: '/workspace/supply', icon: 'local_shipping', label: t('nav.supplier'), text: t('workspace.items.supplier') },
+        { key: 'materialOrders', to: '/workspace/construction/orders', icon: 'move_to_inbox', label: t('construction.materialOrders'), text: t('workspace.items.materialOrders') },
+        { key: 'inventory', to: '/workspace/construction/inventory', icon: 'inventory_2', label: t('workspace.items.inventoryLabel'), text: t('workspace.items.inventory') }
       ]
     },
     {
@@ -105,8 +105,8 @@ export function workspaceGroups(auth, t, orgType = null) {
       label: t('workspace.groups.banking'),
       show: banker && !auth.isAdmin,
       items: [
-        { key: 'banking', to: '/banking/dashboard', icon: 'account_balance', label: t('nav.banking'), text: t('workspace.items.banking') },
-        { key: 'loanApplications', to: '/banking/loan-applications', icon: 'fact_check', label: t('workspace.items.loanApplicationsLabel'), text: t('workspace.items.loanApplications') }
+        { key: 'banking', to: '/workspace/banking', icon: 'account_balance', label: t('nav.banking'), text: t('workspace.items.banking') },
+        { key: 'loanApplications', to: '/workspace/banking/loan-applications', icon: 'fact_check', label: t('workspace.items.loanApplicationsLabel'), text: t('workspace.items.loanApplications') }
       ]
     },
     {
@@ -116,8 +116,8 @@ export function workspaceGroups(auth, t, orgType = null) {
       items: [
         { key: 'myOrders', to: '/workspace/marketplace/my-orders', icon: 'shopping_bag', label: t('nav.myOrders'), text: t('workspace.items.myOrders') },
         { key: 'myQuotes', to: '/workspace/marketplace/my-quotes', icon: 'forum', label: t('quotes.myQuotes'), text: t('workspace.items.myQuotes') },
-        { key: 'purchases', to: '/purchase-orders', icon: 'receipt_long', label: t('nav.myPurchases'), text: t('workspace.items.purchases'), show: buyer },
-        { key: 'loans', to: '/loan-applications', icon: 'account_balance_wallet', label: t('nav.myLoans'), text: t('workspace.items.loans'), show: buyer }
+        { key: 'purchases', to: '/workspace/purchases', icon: 'receipt_long', label: t('nav.myPurchases'), text: t('workspace.items.purchases'), show: buyer },
+        { key: 'loans', to: '/workspace/loans', icon: 'account_balance_wallet', label: t('nav.myLoans'), text: t('workspace.items.loans'), show: buyer }
       ]
     },
     {
@@ -125,8 +125,8 @@ export function workspaceGroups(auth, t, orgType = null) {
       label: t('workspace.groups.company'),
       show: org && !auth.isAdmin,
       items: [
-        { key: 'companyProfile', to: '/exhibitor', icon: 'badge', label: t('workspace.companyProfile'), text: t('workspace.items.companyProfile') },
-        { key: 'profile', to: '/profile', icon: 'person', label: t('common.profile'), text: t('workspace.items.profile') }
+        { key: 'companyProfile', to: '/workspace/company', icon: 'badge', label: t('workspace.companyProfile'), text: t('workspace.items.companyProfile') },
+        { key: 'profile', to: '/workspace/profile', icon: 'person', label: t('common.profile'), text: t('workspace.items.profile') }
       ]
     }
   ]

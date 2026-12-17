@@ -32,8 +32,8 @@ const bid = (id: string, name: string, amount: number | null, unsealed: boolean)
 })
 
 async function mountView() {
-  const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/developer/tenders/:id', component: DeveloperTenderDetailView }, { path: '/:pathMatch(.*)*', component: { template: '<div />' } }] })
-  await router.push('/developer/tenders/t1')
+  const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/workspace/my-tenders/:id', component: DeveloperTenderDetailView }, { path: '/:pathMatch(.*)*', component: { template: '<div />' } }] })
+  await router.push('/workspace/my-tenders/t1')
   const w = mount(DeveloperTenderDetailView, { global: { plugins: [createPinia(), i18n, router] } })
   await flushPromises()
   return w

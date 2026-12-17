@@ -87,7 +87,7 @@ describe('WorkspaceView', () => {
     expect(w.find('[data-testid="kpi-myPurchases"] [data-testid="kpi-value"]').text()).toBe('1')
     expect(w.find('[data-testid="kpi-myOrders"] [data-testid="kpi-value"]').text()).toBe('1')
     expect(w.find('[data-testid="kpi-myQuotes"] [data-testid="kpi-value"]').text()).toBe('0')
-    expect(w.find('[data-testid="attention-deposit-po1"]').attributes('href')).toBe('/purchase-orders/po1')
+    expect(w.find('[data-testid="attention-deposit-po1"]').attributes('href')).toBe('/workspace/purchases/po1')
     expect(w.find('[data-testid="activity"]').text()).toContain('PPO-1')
     expect(w.find('[data-testid="activity"]').text()).toContain('Abay Steel')
     expect(w.find('[data-testid="quick-actions"]').html()).toContain('/properties')

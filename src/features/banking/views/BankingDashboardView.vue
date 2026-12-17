@@ -287,7 +287,7 @@
       <h2 class="text-xl font-semibold text-gray-900 mb-4">Quick Actions</h2>
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <router-link
-          :to="bank ? `/banking/${bank.id}/credit-products` : '#'"
+          :to="bank ? `/workspace/banking/${bank.id}/credit-products` : '#'"
           :class="[
             'flex items-center p-4 border-2 rounded-lg transition-colors text-gray-900',
             bank ? 'border-gray-200 hover:border-primary-400 hover:bg-primary-50' : 'border-gray-200 opacity-50 cursor-not-allowed'
@@ -305,7 +305,7 @@
         </router-link>
 
         <router-link
-          :to="bank ? `/banking/${bank.id}/financing-offers` : '#'"
+          :to="bank ? `/workspace/banking/${bank.id}/financing-offers` : '#'"
           :class="[
             'flex items-center p-4 border-2 rounded-lg transition-colors text-gray-900',
             bank ? 'border-gray-200 hover:border-primary-400 hover:bg-primary-50' : 'border-gray-200 opacity-50 cursor-not-allowed'
@@ -323,7 +323,7 @@
         </router-link>
 
         <router-link
-          to="/banking/loan-applications"
+          to="/workspace/banking/loan-applications"
           class="flex items-center p-4 border-2 border-gray-200 rounded-lg hover:border-primary-400 hover:bg-primary-50 transition-colors cursor-pointer text-gray-900"
         >
           <div class="flex-shrink-0 bg-purple-500/30 rounded-md p-3">

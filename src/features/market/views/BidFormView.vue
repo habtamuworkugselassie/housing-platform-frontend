@@ -2,7 +2,7 @@
   <component :is="modal ? 'div' : WorkspaceLayout" v-bind="modal ? {} : { active: 'bids' }">
     <div class="rounded-2xl bg-violet-50 px-4 text-gray-900 sm:px-6" :class="modal ? 'py-6' : 'min-h-screen py-8'">
       <div class="mx-auto max-w-5xl space-y-5">
-        <router-link v-if="!modal" :to="localized('/bids')" class="inline-flex items-center gap-1 text-sm font-medium text-gray-600 hover:text-primary-700">← {{ $t('bids.console') }}</router-link>
+        <router-link v-if="!modal" :to="localized('/workspace/bids')" class="inline-flex items-center gap-1 text-sm font-medium text-gray-600 hover:text-primary-700">← {{ $t('bids.console') }}</router-link>
         <div v-if="loading" class="h-64 animate-pulse rounded-2xl bg-white" />
         <p v-else-if="error && !tender" class="rounded-2xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700">{{ error }}</p>
 

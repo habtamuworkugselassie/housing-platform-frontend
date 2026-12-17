@@ -1,7 +1,7 @@
 <template>
   <RecordShell :loading="loading" :error="error" :kind="$t('record.kinds.building')" :title="building?.name" :subtitle="place" :status="building?.status" testid="building-record">
     <template v-if="canAddUnit" #actions>
-      <router-link :to="`/submit-property?buildingId=${building.id}`" class="btn btn-outline btn-sm" data-testid="record-action-add-unit">{{ $t('record.actions.addUnit') }}</router-link>
+      <router-link :to="`/workspace/properties/new?buildingId=${building.id}`" class="btn btn-outline btn-sm" data-testid="record-action-add-unit">{{ $t('record.actions.addUnit') }}</router-link>
     </template>
     <RecordFacts :items="facts" />
     <RecordSection v-if="building.description" :title="$t('record.description')"><p class="whitespace-pre-line">{{ building.description }}</p></RecordSection>

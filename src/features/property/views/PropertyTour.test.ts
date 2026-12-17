@@ -32,7 +32,7 @@ function makeRouter() {
       { path: '/marketplace/properties', component: Blank },
       { path: '/marketplace/properties/:id', name: 'PropertyDetails', component: PropertyDetailsView },
       { path: '/marketplace/properties/:id/tour', name: 'PropertyTour', component: PropertyTourView },
-      { path: '/properties/:id/purchase', component: Blank },
+      { path: '/marketplace/properties/:id/purchase', component: Blank },
       { path: '/organizations/:id', component: Blank }
     ]
   })

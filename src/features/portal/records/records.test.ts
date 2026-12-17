@@ -58,9 +58,9 @@ describe('portal record views', () => {
   it('offers a tender\'s owner Manage, an eligible company Place a bid, and an admin neither', async () => {
     const tender = (eligibility: object) => ({ id: 't1', reference: 'T-1', title: 'Road works', status: 'OPEN', currency: 'ETB', documents: [], developer: { id: 'o1', name: 'Dev Co' }, eligibility })
     vi.mocked(tenderApi.detail).mockResolvedValue(tender({ owner: true }) as any)
-    expect((await show(TenderRecord, { recordId: 'T-1', portal: 'workspace' })).find('[data-testid="record-action-manage"]').attributes('data-to')).toBe('/developer/tenders/t1')
+    expect((await show(TenderRecord, { recordId: 'T-1', portal: 'workspace' })).find('[data-testid="record-action-manage"]').attributes('data-to')).toBe('/workspace/my-tenders/t1')
     vi.mocked(tenderApi.detail).mockResolvedValue(tender({ canBid: true }) as any)
-    expect((await show(TenderRecord, { recordId: 'T-1', portal: 'workspace' })).find('[data-testid="record-action-bid"]').attributes('data-to')).toBe('/bids/t1')
+    expect((await show(TenderRecord, { recordId: 'T-1', portal: 'workspace' })).find('[data-testid="record-action-bid"]').attributes('data-to')).toBe('/workspace/bids/t1')
     const admin = await show(TenderRecord, { recordId: 'T-1', portal: 'admin' })
     expect(admin.find('[data-testid="record-action-bid"]').exists()).toBe(false)
     expect(admin.find('[data-testid="record-action-admin"]').exists()).toBe(true)
