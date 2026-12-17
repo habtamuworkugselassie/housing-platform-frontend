@@ -26,7 +26,10 @@ const ALLOWED = {
   // Buyer checkout: tells a signed-in non-buyer why it cannot buy.
   'features/purchase/views/PurchaseOrderCreateView.vue': 'buyer checkout',
   // A sent quote request: the link to follow it in the sender's own account (workspace, My quotes).
-  'features/market/components/QuoteRequestSheet.vue': 'follow a request just sent'
+  'features/market/components/QuoteRequestSheet.vue': 'follow a request just sent',
+  // A signed-in form: it offers the company types the account can manage (the backend links the
+  // person to the company by the same rule, OrganizationRoles).
+  'features/identity/views/RegisterCompanyView.vue': 'company types the account can register'
 }
 
 /**
