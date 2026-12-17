@@ -4,7 +4,7 @@
       <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
         <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
           <h1 class="text-2xl font-bold text-gray-900">{{ $t('purchase.myOrders') }}</h1>
-          <router-link to="/properties" class="text-sm font-semibold text-primary-700 hover:underline">{{ $t('purchase.browseProperties') }}</router-link>
+          <router-link to="/marketplace/properties" class="text-sm font-semibold text-primary-700 hover:underline">{{ $t('purchase.browseProperties') }}</router-link>
         </div>
 
         <div v-if="loading" class="py-20 text-center"><div class="mx-auto h-10 w-10 animate-spin rounded-full border-b-2 border-primary-600"></div></div>

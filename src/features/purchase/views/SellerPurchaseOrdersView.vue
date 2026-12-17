@@ -88,7 +88,7 @@
                     {{ $t('purchase.seller.view') }}
                     <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
                   </router-link>
-                  <router-link :to="`/properties/${o.property.id}`" class="text-sm font-medium text-gray-600 hover:text-primary-700 hover:underline">{{ $t('purchase.viewProperty') }}</router-link>
+                  <router-link :to="propertyPath(o.property.id)" class="text-sm font-medium text-gray-600 hover:text-primary-700 hover:underline">{{ $t('purchase.viewProperty') }}</router-link>
                 </div>
               </div>
 
@@ -112,6 +112,7 @@
 </template>
 
 <script setup lang="ts">
+import { propertyPath } from '@/shared/publicPaths'
 import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'

@@ -85,7 +85,7 @@
             <div class="relative z-10 flex h-full w-full items-end justify-start pl-3 pr-4 pb-16 sm:pl-4 sm:pr-6 md:pl-5 md:pr-8 lg:pl-6 lg:pr-10 xl:pl-8 xl:pr-12">
               <component
                 :is="slide.realEstateCompanyId ? 'router-link' : 'div'"
-                :to="slide.realEstateCompanyId ? `/organizations/${slide.realEstateCompanyId}?from=${$route.path}` : undefined"
+                :to="slide.realEstateCompanyId ? `${companyPath(slide.realEstateCompanyId)}?from=${$route.path}` : undefined"
                 class="group hover-lift block h-auto min-h-0 w-full max-w-[min(100%,14rem)] sm:w-fit sm:max-w-md md:w-[min(100%,28rem)] text-left rounded-2xl md:rounded-[1.75rem] border border-white/15 bg-primary-950/55 backdrop-blur-xl px-3 py-2.5 sm:px-6 sm:py-7 md:px-8 md:py-8 lg:px-9 lg:py-9 shadow-[0_25px_50px_-12px_rgba(0,0,0,0.45)] hover:border-gold-400/50 cursor-pointer shrink-0"
               >
                 <!-- Mobile: single horizontal strip (short). sm+: stacked / desktop layout -->
@@ -196,6 +196,7 @@
 </template>
 
 <script setup>
+import { companyPath } from '@/shared/publicPaths'
 import SampleBadge from '@/shared/components/SampleBadge.vue'
 import { ref, computed, onUnmounted, watch } from 'vue'
 import { ChevronLeftIcon, ChevronRightIcon } from '@heroicons/vue/24/solid'

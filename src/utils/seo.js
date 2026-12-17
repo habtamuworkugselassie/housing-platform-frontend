@@ -28,8 +28,7 @@ export function getPublicSiteUrl() {
  *
  * A route may name another path as its canonical owner via `meta.canonicalPath`. Some
  * routes render the same component with no route-dependent content at all — `/` and
- * `/exhibition` are the same expo page, `/real-estate` and `/marketplace/real-estate`
- * the same search page — and two URLs that each declared themselves canonical split
+ * `/exhibition` are the same expo page — and two URLs that each declared themselves canonical split
  * one page's ranking signals between them. Pointing the alias at the owner spends
  * every link on one URL instead.
  */

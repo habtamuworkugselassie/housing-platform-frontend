@@ -13,6 +13,9 @@ describe('detailFor', () => {
   it('turns a card inside the workspace into a pop-up of the page it points at', () => {
     expect(detailFor(property, workspace, user)).toMatchObject({ frame: 'property', name: 'PropertyDetails', params: { id: 'p1' }, portal: 'workspace' })
     expect(detailFor({ name: 'OrganizationDetail', params: { id: 'o1' }, meta: {} }, workspace, user)).toMatchObject({ frame: 'organization' })
+    // A company at its address (/directory/<category>/<name>) and at its old one (/organizations/<id>).
+    expect(detailFor({ name: 'OrganizationDetail', params: { category: 'developers', slug: 'merit' }, meta: {} }, workspace, user)).toMatchObject({ frame: 'organization', params: { slug: 'merit' } })
+    expect(detailFor({ name: 'OrganizationById', params: { id: 'o1' }, meta: {} }, workspace, user)).toMatchObject({ frame: 'organization' })
     expect(detailFor({ name: 'MarketListing', params: { slug: 'cement-42' }, meta: {} }, workspace, user)).toMatchObject({ frame: 'listing', params: { slug: 'cement-42' } })
     expect(detailFor({ name: 'TenderDetail', params: { reference: 'T-1' }, meta: {} }, workspace, user)).toMatchObject({ frame: 'tender' })
     expect(detailFor({ name: 'BuildingDetails', params: { id: 'b1' }, meta: {} }, workspace, user)).toMatchObject({ frame: 'building' })

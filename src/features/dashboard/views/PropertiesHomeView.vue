@@ -58,7 +58,7 @@
                 <div v-if="hasSocialOnOrg(organization)" class="flex gap-3"><dt class="sr-only">{{ $t('organization.socialMedia') }}</dt><dd class="min-w-0 flex-1"><OrganizationSocialLinks compact :facebook-url="organization.facebookUrl" :instagram-url="organization.instagramUrl" :linkedin-url="organization.linkedinUrl" :twitter-url="organization.twitterUrl" :youtube-url="organization.youtubeUrl" /></dd></div>
               </dl>
               <div class="mt-4 flex flex-wrap gap-2">
-                <router-link :to="`/organizations/${organization.id}`" class="btn btn-outline btn-sm"><span class="material-icons" aria-hidden="true">open_in_new</span>{{ $t('exhibitor.viewPublic') }}</router-link>
+                <router-link :to="companyPath(organization)" class="btn btn-outline btn-sm"><span class="material-icons" aria-hidden="true">open_in_new</span>{{ $t('exhibitor.viewPublic') }}</router-link>
                 <router-link to="/exhibitor" class="btn btn-outline btn-sm"><span class="material-icons" aria-hidden="true">badge</span>{{ $t('workspace.companyProfile') }}</router-link>
               </div>
             </section>
@@ -1097,6 +1097,7 @@
 </template>
 
 <script setup>
+import { companyPath } from '@/shared/publicPaths'
 import { confirmDialog, notify } from '@/shared/dialogs'
 import { ref, computed, onMounted, nextTick, watch } from 'vue'
 import PropertyDocumentsPanel from '@/features/property/components/PropertyDocumentsPanel.vue'

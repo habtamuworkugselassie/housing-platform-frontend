@@ -60,7 +60,7 @@ describe('AdminEnquiriesView', () => {
     expect(enquiryApi.adminList).toHaveBeenCalledWith({ status: '', page: 0, size: 25 })
     const first = wrapper.find('[data-testid="enquiry-e1"]')
     expect(first.text()).toContain('Abebe Kebede')
-    expect(first.find('a[href="/properties/p1"]').exists()).toBe(true)
+    expect(first.find('a[href="/marketplace/properties/p1"]').exists()).toBe(true)
     const second = wrapper.find('[data-testid="enquiry-e2"]')
     expect(second.find('a[href="/organizations/o1"]').exists()).toBe(true)
     expect(second.text()).toContain('admin.enquiries.reopen')

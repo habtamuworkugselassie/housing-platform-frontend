@@ -17,7 +17,7 @@
                   <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">{{ tender.reference }}</p>
                   <h1 class="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">{{ tender.title }}</h1>
                   <p class="mt-1 flex flex-wrap items-center gap-1.5 text-sm text-gray-600">
-                    <router-link :to="localized(`/organizations/${tender.developer.id}`)" class="font-semibold hover:underline">{{ tender.developer.name }}</router-link>
+                    <router-link :to="localized(companyPath(tender.developer))" class="font-semibold hover:underline">{{ tender.developer.name }}</router-link>
                     <VerifiedBadge :level="tender.developer.verificationLevel" size="sm" />
                     <span>· {{ categoryName }}</span><span v-if="tender.siteLocation">· {{ tender.siteLocation }}</span>
                   </p>
@@ -110,6 +110,7 @@
 </template>
 
 <script setup>
+import { companyPath } from '@/shared/publicPaths'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'

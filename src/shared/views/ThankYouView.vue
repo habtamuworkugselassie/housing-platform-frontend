@@ -49,9 +49,9 @@ import { RouterLink } from 'vue-router'
 // A confirmation page is a dead end unless it offers somewhere to go next, so it
 // points at what a visitor who just registered is most likely to want.
 const links = [
-  { to: '/properties', labelKey: 'thankYou.links.properties', blurbKey: 'thankYou.links.propertiesBlurb' },
+  { to: '/marketplace/properties', labelKey: 'thankYou.links.properties', blurbKey: 'thankYou.links.propertiesBlurb' },
   {
-    to: '/marketplace/real-estate',
+    to: '/directory',
     labelKey: 'thankYou.links.marketplace',
     blurbKey: 'thankYou.links.marketplaceBlurb'
   },

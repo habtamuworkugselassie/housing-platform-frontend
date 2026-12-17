@@ -48,7 +48,11 @@ const view = computed(() => (current.value ? (browseStart.value ? VIEWS.browse :
 const RECORDS = new Set(['property', 'building', 'listing', 'tender', 'organization'])
 const isRecord = computed(() => !!current.value && RECORDS.has(current.value.frame))
 /** The record's own key in its address: an id, a slug or a reference. */
-const recordId = computed(() => String(Object.values(current.value?.params || {}).find(Boolean) || ''))
+const recordId = computed(() => {
+  const p = current.value?.params || {}
+  // A company's address carries its category and its name: the name is the key.
+  return String(p.slug || p.id || Object.values(p).find(Boolean) || '')
+})
 /** Forms drop the portal chrome they wear as a page (prop `modal`, as FormModalHost passes it). */
 const isForm = computed(() => !!current.value && FORM_FRAMES.has(current.value.frame))
 

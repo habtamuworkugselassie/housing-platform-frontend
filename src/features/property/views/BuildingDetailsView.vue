@@ -278,7 +278,7 @@
           <div
             v-for="unit in units"
             :key="unit.id"
-            @click="router.push(`/properties/${unit.id}`)"
+            @click="router.push(propertyPath(unit.id))"
             class="border border-gray-200 rounded-xl p-4 hover:border-primary-400 hover:shadow-md transition-all cursor-pointer"
           >
             <div class="flex items-start justify-between mb-2 flex-wrap gap-1">
@@ -320,6 +320,7 @@
 </template>
 
 <script setup>
+import { propertyPath, buildingPath } from '@/shared/publicPaths'
 import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import api, { mediaUrl, thumbUrl } from '@/shared/api/client'
@@ -404,14 +405,14 @@ function syncBuildingSeo(b) {
   seoOptions.value = {
     title,
     description,
-    pagePath: `/buildings/${b.id}`,
+    pagePath: buildingPath(b.id),
     imageUrl: cover || undefined
   }
   const ld = {
     '@context': 'https://schema.org',
     '@type': 'ApartmentComplex',
     name: b.name,
-    url: `${getPublicSiteUrl()}/buildings/${b.id}`
+    url: `${getPublicSiteUrl()}${buildingPath(b.id)}`
   }
   if (cover) ld.image = resolveAbsoluteMediaUrl(cover)
   if (locationLine) {
@@ -434,7 +435,7 @@ function syncBuildingSeo(b) {
   // "Total Units"), so its crumbs match rather than mixing two languages.
   breadcrumbs.value = [
     { name: 'Home', path: '/' },
-    { name: 'Buildings', path: '/buildings' },
+    { name: 'Properties', path: '/marketplace/properties' },
     { name: b.name }
   ]
   setBreadcrumbJsonLd(breadcrumbs.value)

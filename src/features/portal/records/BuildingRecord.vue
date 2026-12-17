@@ -10,18 +10,19 @@
       <p v-if="!units.length" class="text-gray-500">{{ $t('record.noUnits') }}</p>
       <ul v-else class="divide-y divide-gray-100" data-testid="record-units">
         <li v-for="u in units" :key="u.id" class="flex flex-wrap items-center justify-between gap-2 py-2">
-          <router-link :to="`/properties/${u.id}`" class="min-w-0 truncate font-semibold text-primary-700 hover:underline">{{ u.title }}</router-link>
+          <router-link :to="propertyPath(u.id)" class="min-w-0 truncate font-semibold text-primary-700 hover:underline">{{ u.title }}</router-link>
           <span class="text-xs text-gray-600">{{ [u.priceETB ? formatPrice(u.priceETB, 'ETB') : '', u.status].filter(Boolean).join(' · ') }}</span>
         </li>
       </ul>
     </RecordSection>
     <RecordSection v-if="building.realEstateCompanyId" :title="$t('record.company')">
-      <router-link :to="`/organizations/${building.realEstateCompanyId}`" class="font-semibold text-primary-700 hover:underline">{{ building.realEstateCompanyName || $t('record.openCompany') }}</router-link>
+      <router-link :to="companyPath(building.realEstateCompanyId)" class="font-semibold text-primary-700 hover:underline">{{ building.realEstateCompanyName || $t('record.openCompany') }}</router-link>
     </RecordSection>
   </RecordShell>
 </template>
 
 <script setup>
+import { companyPath, propertyPath } from '@/shared/publicPaths'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import api from '@/shared/api/client'

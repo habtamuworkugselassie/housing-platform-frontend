@@ -12,9 +12,8 @@ Pages are available in English and, where marked, Amharic (the same path prefixe
 
 ## Real estate
 
-- [Property listings](https://ethiobuildconnect.et/properties): apartments, villas and houses for sale or rent
-- [Real estate search](https://ethiobuildconnect.et/real-estate): search properties across Addis Ababa and Ethiopia
-- [Buildings and developments](https://ethiobuildconnect.et/buildings): buildings and projects by developer
+- [Properties and buildings](https://ethiobuildconnect.et/marketplace/properties): apartments, villas, houses, shops and buildings for sale or rent, by developer
+- [Real estate developers](https://ethiobuildconnect.et/directory/developers): the companies behind them; each company's page is /directory/<category>/<company-name>
 - [Ethiopia real estate market overview](https://ethiobuildconnect.et/ethiopia-real-estate-market): how the market works, prices, financing and construction costs
 
 ## Directory of companies

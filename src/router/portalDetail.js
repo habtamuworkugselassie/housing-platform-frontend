@@ -18,6 +18,7 @@ const FRAME_OF = {
   MarketListing: 'listing',
   TenderDetail: 'tender',
   OrganizationDetail: 'organization',
+  OrganizationById: 'organization',
   // An exhibitor following its own reservation (what is due, the agreement).
   ReservationStatus: 'reservationStatus',
   // Create forms that used to be pages of their own.

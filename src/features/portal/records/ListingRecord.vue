@@ -8,7 +8,7 @@
     <RecordFacts :items="facts" />
     <RecordSection v-if="description" :title="$t('record.description')"><p class="whitespace-pre-line">{{ description }}</p></RecordSection>
     <RecordSection v-if="listing.seller" :title="$t('record.seller')">
-      <router-link :to="`/organizations/${listing.seller.id}`" class="font-semibold text-primary-700 hover:underline" data-testid="record-company">{{ listing.seller.name }}</router-link>
+      <router-link :to="companyPath(listing.seller)" class="font-semibold text-primary-700 hover:underline" data-testid="record-company">{{ listing.seller.name }}</router-link>
       <span v-if="listing.seller.city" class="text-gray-500"> · {{ listing.seller.city }}</span>
     </RecordSection>
     <QuoteRequestSheet v-if="quoteOpen" :listing="listing" @close="quoteOpen = false" />
@@ -16,6 +16,7 @@
 </template>
 
 <script setup>
+import { companyPath } from '@/shared/publicPaths'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { mediaUrl } from '@/shared/api/client'

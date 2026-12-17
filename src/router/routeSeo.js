@@ -31,11 +31,6 @@ export const seoByRouteName = {
     description:
       'How the Ethiopian real estate market works: Addis Ababa demand, pricing, financing, construction costs, and who builds and sells. Updated for 2026.'
   },
-  RealEstateSearch: {
-    title: 'Addis Ababa Real Estate Listings - Ethio Build Connect',
-    description:
-      'Browse Ethiopia property listings including houses, apartments, and betoch in Addis Ababa.'
-  },
   MarketHub: {
     title: 'Ethiopia Construction Marketplace: Products, Services, Real Estate - Ethio Build Connect',
     description:
@@ -55,11 +50,6 @@ export const seoByRouteName = {
     title: 'Construction and Design Services in Ethiopia - Ethio Build Connect',
     description:
       'Find contractors, architects, engineers, quantity surveyors and finishing specialists in Ethiopia. Request quotes and compare providers.'
-  },
-  MarketplaceRealEstate: {
-    title: 'Real Estate for Sale and Rent in Ethiopia - Ethio Build Connect Marketplace',
-    description:
-      'Property listings, developers and agents in the Ethio Build Connect marketplace: apartments, villas and houses for sale or rent across Ethiopia.'
   },
   Directory: {
     title: 'Ethiopia Real Estate and Construction Business Directory - Ethio Build Connect',
@@ -102,9 +92,9 @@ export const seoByRouteName = {
       'Directory of finishing contractors and interior specialists for homes and commercial spaces in Ethiopia.'
   },
   Properties: {
-    title: 'Property Listings Ethiopia - Houses, Betoch and Apartments',
+    title: 'Properties and Buildings for Sale in Ethiopia - Ethio Build Connect',
     description:
-      'Explore verified property listings in Ethiopia, including Addis Ababa houses and apartments.'
+      'Apartments, houses, shops and buildings from verified developers in Addis Ababa and across Ethiopia. Prices, floor plans and 360° tours.'
   },
   PropertyDetails: {
     title: 'Property Details - Ethio Build Connect',
@@ -239,16 +229,6 @@ export const amSeoByRouteName = {
     title: 'የኢትዮጵያ የሪል እስቴት ኤክስፖ እና የግንባታ ኤግዚቢሽን 2027',
     description:
       '9–13 ጃንዋሪ 2027፣ በአዲስ ኮንቬንሽን ማእከል፣ አዲስ አበባ። የንብረት ኩባንያዎች፣ ተቋራጮች፣ አቅራቢዎች እና ኮንሳልታንቶች ፕሮጀክቶቻቸውን ለገዢዎች፣ ባለሃብቶች እና አጋሮች የሚያሳዩበት መድረክ።'
-  },
-  RealEstateSearch: {
-    title: 'በኢትዮጵያ ቀጣዩን ቤትዎን ይፈልጉ',
-    description:
-      'በአዲስ አበባ እና በሌሎች ከተማዎች ፈቃድ ካላቸው የሪል እስቴት ኩባንያዎች፣ ባንኮች እና ግንበኞች የተረጋገጡ ዝርዝሮችን ይፈልጉ።'
-  },
-  MarketplaceRealEstate: {
-    title: 'በኢትዮጵያ ቀጣዩን ቤትዎን ይፈልጉ',
-    description:
-      'በአዲስ አበባ እና በሌሎች ከተማዎች ፈቃድ ካላቸው የሪል እስቴት ኩባንያዎች፣ ባንኮች እና ግንበኞች የተረጋገጡ ዝርዝሮችን ይፈልጉ።'
   },
   Properties: {
     title: 'ንብረቶች እና ሕንፃዎች',

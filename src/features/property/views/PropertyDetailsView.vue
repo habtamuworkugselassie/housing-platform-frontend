@@ -12,7 +12,7 @@
     <div v-else-if="!property" class="max-w-7xl mx-auto px-3 sm:px-4 lg:px-8 py-12">
       <div class="text-center py-12">
         <p class="text-gray-500 mb-4">{{ $t('property.notFound') }}</p>
-        <router-link to="/properties" class="inline-block text-gray-900 hover:text-primary-400 font-medium">
+        <router-link to="/marketplace/properties" class="inline-block text-gray-900 hover:text-primary-400 font-medium">
           ← Back to Properties
         </router-link>
       </div>
@@ -514,7 +514,7 @@
           </div>
           <router-link
             v-if="property.realEstateCompanyId"
-            :to="`/organizations/${property.realEstateCompanyId}`"
+            :to="companyPath(property.realEstateCompanyId)"
             class="inline-flex items-center gap-1 text-sm font-semibold text-primary-700 hover:underline"
           >
             <span>See the company</span>
@@ -752,6 +752,7 @@
 </template>
 
 <script setup>
+import { companyPath, propertyPath } from '@/shared/publicPaths'
 import { ref, onMounted, onUnmounted, computed, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -862,7 +863,7 @@ function syncPropertySeo(p) {
     title,
     description,
     imageUrl: firstImg,
-    pagePath: `/properties/${p.id}`
+    pagePath: propertyPath(p.id)
   }
 
   const offerPrice = p.priceETB ?? p.priceUSD
@@ -871,7 +872,7 @@ function syncPropertySeo(p) {
     '@context': 'https://schema.org',
     '@type': 'RealEstateListing',
     name: p.title,
-    url: `${getPublicSiteUrl()}/properties/${p.id}`
+    url: `${getPublicSiteUrl()}${propertyPath(p.id)}`
   }
   if (offerPrice != null) {
     listingLd.offers = {
@@ -908,7 +909,7 @@ function syncPropertySeo(p) {
   // two can never drift apart.
   breadcrumbs.value = [
     { name: t('nav.home'), path: '/' },
-    { name: t('nav.properties'), path: '/properties' },
+    { name: t('nav.properties'), path: '/marketplace/properties' },
     { name: p.title }
   ]
   setBreadcrumbJsonLd(breadcrumbs.value)

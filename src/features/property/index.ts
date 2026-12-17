@@ -22,7 +22,6 @@ export { useBuildings } from './composables/useBuildings'
 export type { BuildingRequest, BuildingResponse } from './composables/useBuildings'
 
 // Views (for router)
-export { default as PropertiesView } from './views/PropertiesView.vue'
 export { default as PropertyDetailsView } from './views/PropertyDetailsView.vue'
 export { default as SubmitPropertyView } from './views/SubmitPropertyView.vue'
 export { default as HomeView } from './views/HomeView.vue'

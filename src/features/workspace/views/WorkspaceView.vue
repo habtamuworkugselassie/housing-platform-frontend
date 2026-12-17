@@ -22,7 +22,7 @@
           </div>
         </div>
         <div v-if="org" class="flex flex-wrap gap-2">
-          <router-link :to="localized(`/organizations/${org.id}`)" class="btn btn-outline"><span class="material-icons" aria-hidden="true">open_in_new</span>{{ $t('exhibitor.viewPublic') }}</router-link>
+          <router-link :to="localized(companyPath(org))" class="btn btn-outline"><span class="material-icons" aria-hidden="true">open_in_new</span>{{ $t('exhibitor.viewPublic') }}</router-link>
           <router-link :to="localized('/exhibitor')" class="btn btn-secondary"><span class="material-icons" aria-hidden="true">badge</span>{{ $t('workspace.companyProfile') }}</router-link>
         </div>
       </div>
@@ -116,6 +116,7 @@
 </template>
 
 <script setup>
+import { companyPath } from '@/shared/publicPaths'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
@@ -254,7 +255,7 @@ const attention = computed(() => {
 const quickActions = computed(() => {
   if (personal.value) {
     return [
-      { key: 'browse-properties', icon: 'home_work', label: t('workspace.buyer.browseProperties'), to: '/properties', primary: true },
+      { key: 'browse-properties', icon: 'home_work', label: t('workspace.buyer.browseProperties'), to: '/marketplace/properties', primary: true },
       { key: 'browse-market', icon: 'storefront', label: t('workspace.buyer.browseMarketplace'), to: '/marketplace', primary: false },
       { key: 'my-profile', icon: 'person', label: t('common.profile'), to: '/profile', primary: false }
     ]

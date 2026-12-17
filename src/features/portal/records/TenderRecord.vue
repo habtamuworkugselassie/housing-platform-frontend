@@ -12,12 +12,13 @@
       </ul>
     </RecordSection>
     <RecordSection v-if="tender.developer" :title="$t('record.developer')">
-      <router-link :to="`/organizations/${tender.developer.id}`" class="font-semibold text-primary-700 hover:underline" data-testid="record-company">{{ tender.developer.name }}</router-link>
+      <router-link :to="companyPath(tender.developer)" class="font-semibold text-primary-700 hover:underline" data-testid="record-company">{{ tender.developer.name }}</router-link>
     </RecordSection>
   </RecordShell>
 </template>
 
 <script setup>
+import { companyPath } from '@/shared/publicPaths'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { tenderApi } from '@/features/market/api/tender.api'

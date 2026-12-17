@@ -68,13 +68,13 @@ function makeTranslator(messages, file) {
  * difference between crawler and visitor that gets a site treated as cloaking.
  */
 const EXPO_LINKS = [
-  ['/properties', 'nav.properties'],
-  ['/real-estate', 'nav.marketplaceRealEstate'],
+  ['/marketplace/properties', 'nav.properties'],
+  ['/directory/developers', 'directory.types.developers'],
   ['/ethiopia-real-estate-market', 'nav.ethiopiaRealEstateMarket'],
-  ['/marketplace/contractors', 'nav.marketplaceContractors'],
-  ['/marketplace/consultants-and-architects', 'nav.marketplaceConsultantsArchitects'],
-  ['/marketplace/suppliers', 'nav.marketplaceSuppliers'],
-  ['/marketplace/banks', 'nav.marketplaceBanks']
+  ['/directory/contractors', 'nav.marketplaceContractors'],
+  ['/directory/consultants-and-architects', 'nav.marketplaceConsultantsArchitects'],
+  ['/directory/suppliers', 'nav.marketplaceSuppliers'],
+  ['/directory/banks', 'nav.marketplaceBanks']
 ]
 
 /** The expo landing page, which both `/` and `/exhibition` serve. */
@@ -316,15 +316,11 @@ export default function prerenderMarketingPages() {
       // after hydration — on a page whose whole point is that a crawler reads it without
       // running JavaScript. `url` is always the English canonical: /am is a translation of
       // the same event, not a second one.
-      // Two cards. The expo pages sell a dated event; the marketplace pages sell listings, and
-      // sharing a property search should not advertise a trade show in January.
+      // The expo pages' card. (The marketplace boards are not prerendered: crawlers get the
+      // backend's page for them, with its own card.)
       const EXPO_CARD = {
         url: `${SITE_URL}/images/branding/ethio-build-connect-share-card.png`,
         alt: 'Ethiopia Real Estate Expo and Construction Exhibition, 9-13 January 2027, Addis Convention Center, Addis Ababa'
-      }
-      const MARKETPLACE_CARD = {
-        url: `${SITE_URL}/images/branding/ethio-build-connect-marketplace-card.png`,
-        alt: 'Ethio Build Connect - property listings, developers, contractors and suppliers across Ethiopia'
       }
 
       const expoEventJsonLd = (translate) =>
@@ -370,18 +366,7 @@ export default function prerenderMarketingPages() {
           // Handed to the page so Vue starts from these exact figures instead of blanking
           // the section until its own request lands.
           seed: statisticsView ? { [MARKET_STATISTICS_SEED_KEY]: statistics } : null
-        },
-        // The marketplace entry points. These carry no prerendered body on purpose: what they
-        // show is live listings, and a baked body would be a page of property copy that is
-        // wrong the moment it is served. They are here for their titles and their link
-        // previews — without them a shared property search is served the SPA shell, which
-        // describes the expo and shows the expo card.
-        { file: 'real-estate.html', routeName: 'RealEstateSearch', canonical: '/real-estate',
-          image: MARKETPLACE_CARD },
-        { file: 'properties.html', routeName: 'Properties', canonical: '/properties',
-          image: MARKETPLACE_CARD },
-        { file: 'buildings.html', routeName: 'Buildings', canonical: '/buildings',
-          image: MARKETPLACE_CARD }
+        }
       ]
 
       const dir = path.join(outDir, 'prerender')

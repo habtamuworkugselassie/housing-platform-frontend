@@ -15,6 +15,7 @@ import {
   applyHreflangAlternates
 } from '@/utils/seo'
 import { defaultSeo, seoByRouteName, amSeoByRouteName } from './routeSeo'
+import { CATEGORY_PATTERN, PROPERTIES_PATH, propertyPath, buildingPath } from '@/shared/publicPaths'
 import {
   DEFAULT_URL_LOCALE,
   URL_LOCALES,
@@ -23,27 +24,55 @@ import {
   pathForLocale
 } from '@/i18n/localeRoutes'
 
+/** An address that moved: same language, same query. */
+function moved(to, path) {
+  return { path: `${to.meta?.locale === 'am' ? '/am' : ''}${path}`, query: to.query, hash: to.hash }
+}
+
 const routes = [
   {
     path: '/',
     name: 'Home',
     component: () => import('@/features/exhibition/views/ExhibitionLandingView.vue')
   },
+  // Properties and buildings are on the marketplace (src/shared/publicPaths.js). The real-estate
+  // addresses they had before redirect there; nginx answers them with a 301 for a full load.
   {
-    path: '/real-estate',
-    name: 'RealEstateSearch',
+    path: '/marketplace/properties',
+    name: 'Properties',
     component: () => import('@/features/property/views/HomeView.vue')
   },
-  // Marketplace: real estate = current home/property search; others = organization list by type
   {
-    // Same component as /real-estate, and HomeView reads nothing from the route, so
-    // the two URLs serve one identical page. `canonicalPath` hands the search-engine
-    // signals to /real-estate instead of letting the pair compete.
-    path: '/marketplace/real-estate',
-    name: 'MarketplaceRealEstate',
-    component: () => import('@/features/property/views/HomeView.vue'),
-    meta: { canonicalPath: '/real-estate' }
+    path: '/marketplace/properties/:id',
+    name: 'PropertyDetails',
+    component: () => import('@/features/property/views/PropertyDetailsView.vue')
   },
+  {
+    path: '/marketplace/buildings/:id',
+    name: 'BuildingDetails',
+    component: () => import('@/features/property/views/BuildingDetailsView.vue')
+  },
+  {
+    // The property's 360° tour alone, full screen (shared links, the mobile app's in-app browser).
+    path: '/marketplace/properties/:id/tour',
+    name: 'PropertyTour',
+    component: () => import('@/features/property/views/PropertyTourView.vue'),
+    meta: { noindex: true, hideLayout: true }
+  },
+  {
+    // A building's 360° tour alone, full screen: the same page as a property's.
+    path: '/marketplace/buildings/:id/tour',
+    name: 'BuildingTour',
+    component: () => import('@/features/property/views/PropertyTourView.vue'),
+    meta: { noindex: true, hideLayout: true, tourOf: 'buildings' }
+  },
+  { path: '/real-estate', redirect: (to) => moved(to, PROPERTIES_PATH) },
+  { path: '/marketplace/real-estate', redirect: (to) => moved(to, PROPERTIES_PATH) },
+  { path: '/properties', redirect: (to) => moved(to, PROPERTIES_PATH) },
+  { path: '/properties/:id', redirect: (to) => moved(to, propertyPath(to.params.id)) },
+  { path: '/properties/:id/tour', redirect: (to) => moved(to, `${propertyPath(to.params.id)}/tour`) },
+  { path: '/buildings/:id', redirect: (to) => moved(to, buildingPath(to.params.id)) },
+  { path: '/buildings/:id/tour', redirect: (to) => moved(to, `${buildingPath(to.params.id)}/tour`) },
   {
     path: '/workspace',
     name: 'Workspace',
@@ -216,33 +245,18 @@ const routes = [
     meta: { requiresAuth: true, requiresAdmin: true, noindex: true, hideLayout: true }
   },
   {
-    path: '/organizations/:id',
+    // A company's page: /directory/<category>/<the name in its address>.
+    path: `/directory/:category(${CATEGORY_PATTERN})/:slug`,
     name: 'OrganizationDetail',
     component: () => import('@/features/marketplace/views/OrganizationDetailView.vue')
   },
   {
-    path: '/properties',
-    name: 'Properties',
-    component: () => import('@/features/property/views/PropertiesView.vue')
-  },
-  {
-    path: '/properties/:id',
-    name: 'PropertyDetails',
-    component: () => import('@/features/property/views/PropertyDetailsView.vue')
-  },
-  {
-    // The property's 360° tour alone, full screen (shared links, the mobile app's in-app browser).
-    path: '/properties/:id/tour',
-    name: 'PropertyTour',
-    component: () => import('@/features/property/views/PropertyTourView.vue'),
-    meta: { noindex: true, hideLayout: true }
-  },
-  {
-    // A building's 360° tour alone, full screen: the same page as a property's.
-    path: '/buildings/:id/tour',
-    name: 'BuildingTour',
-    component: () => import('@/features/property/views/PropertyTourView.vue'),
-    meta: { noindex: true, hideLayout: true, tourOf: 'buildings' }
+    // Its old address. The page loads the company by id and replaces the address with the one
+    // above; links that only know a company's id still land here.
+    path: '/organizations/:id',
+    name: 'OrganizationById',
+    component: () => import('@/features/marketplace/views/OrganizationDetailView.vue'),
+    meta: { noindex: true }
   },
   {
     path: '/register',
@@ -666,11 +680,6 @@ const routes = [
     name: 'Buildings',
     component: () => import('@/features/property/views/BuildingsView.vue'),
     meta: { requiresAuth: true, noindex: true, hideLayout: true }
-  },
-  {
-    path: '/buildings/:id',
-    name: 'BuildingDetails',
-    component: () => import('@/features/property/views/BuildingDetailsView.vue')
   },
   {
     path: '/construction/dashboard',

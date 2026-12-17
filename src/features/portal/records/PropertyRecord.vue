@@ -8,13 +8,14 @@
     <RecordFacts :items="facts" />
     <RecordSection v-if="property.description" :title="$t('record.description')"><p class="whitespace-pre-line">{{ property.description }}</p></RecordSection>
     <RecordSection v-if="property.realEstateCompanyId" :title="$t('record.company')">
-      <router-link :to="`/organizations/${property.realEstateCompanyId}`" class="font-semibold text-primary-700 hover:underline" data-testid="record-company">{{ property.realEstateCompanyName || $t('record.openCompany') }}</router-link>
+      <router-link :to="companyPath(property.realEstateCompanyId)" class="font-semibold text-primary-700 hover:underline" data-testid="record-company">{{ property.realEstateCompanyName || $t('record.openCompany') }}</router-link>
     </RecordSection>
     <PropertyLoanLinkModal :show="creditOpen" :property-id="property.id" :property-label="`${property.title} (${property.city}, ${property.country})`" :title="$t('record.actions.propertyCredit')" @close="creditOpen = false" />
   </RecordShell>
 </template>
 
 <script setup>
+import { companyPath } from '@/shared/publicPaths'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import api, { mediaUrl } from '@/shared/api/client'

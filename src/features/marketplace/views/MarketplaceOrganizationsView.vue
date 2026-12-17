@@ -94,8 +94,8 @@
             class="p-4 sm:p-5 cursor-pointer"
             role="link"
             tabindex="0"
-            @click="goToOrganization(org.id)"
-            @keydown.enter.prevent="goToOrganization(org.id)"
+            @click="goToOrganization(org)"
+            @keydown.enter.prevent="goToOrganization(org)"
           >
             <div class="flex items-start gap-4">
               <div
@@ -214,6 +214,7 @@
 </template>
 
 <script setup>
+import { companyPath } from '@/shared/publicPaths'
 import PageHeader from '@/shared/components/PageHeader.vue'
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -424,8 +425,8 @@ function orgCardTopBarClass(org) {
   return 'h-1 w-full bg-gradient-to-r from-primary-600 via-primary-400 to-primary-200'
 }
 
-function goToOrganization(id) {
-  const path = `/organizations/${id}`
+function goToOrganization(org) {
+  const path = localized(companyPath(org))
   router.push({ path, query: { from: route.fullPath } })
 }
 

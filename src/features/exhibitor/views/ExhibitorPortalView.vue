@@ -30,7 +30,7 @@
             </div>
           </div>
           <div class="flex flex-wrap gap-2">
-            <router-link :to="`/organizations/${org.id}`" class="rounded-full border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50">{{ $t('exhibitor.viewPublic') }}</router-link>
+            <router-link :to="companyPath(org)" class="rounded-full border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50">{{ $t('exhibitor.viewPublic') }}</router-link>
           </div>
         </div>
 
@@ -167,6 +167,7 @@
 </template>
 
 <script setup>
+import { companyPath } from '@/shared/publicPaths'
 import { confirmDialog } from '@/shared/dialogs'
 import { computed, defineComponent, h, onMounted, ref } from 'vue'
 import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'

@@ -41,7 +41,7 @@
                   <span v-else class="material-icons text-2xl text-gray-300" aria-hidden="true">storefront</span>
                 </div>
                 <div class="min-w-0">
-                  <router-link :to="localized(`/organizations/${listing.seller.id}`)" class="block truncate font-bold hover:underline">{{ listing.seller.name }}</router-link>
+                  <router-link :to="localized(companyPath(listing.seller))" class="block truncate font-bold hover:underline">{{ listing.seller.name }}</router-link>
                   <p class="flex flex-wrap items-center gap-1.5 text-xs text-gray-500">
                     <VerifiedBadge :level="listing.seller.verificationLevel" size="sm" />
                     <span v-if="listing.seller.city">{{ listing.seller.city }}</span>
@@ -167,6 +167,7 @@
 </template>
 
 <script setup>
+import { companyPath } from '@/shared/publicPaths'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'

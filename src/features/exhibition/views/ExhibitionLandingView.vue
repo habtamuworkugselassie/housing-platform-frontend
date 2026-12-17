@@ -237,7 +237,7 @@
             <a
               v-for="partner in partnersList"
               :key="partner.id"
-              :href="`/organizations/${partner.id}`"
+              :href="companyPath(partner)"
               class="hover-lift flex flex-col items-center gap-2 h-14 w-32 rounded-xl border border-gray-200 bg-white flex items-center justify-center text-gray-600 hover:border-primary-300"
               :class="(partner.sponsorshipType || '').toUpperCase() === 'EXCLUSIVE' ? 'border-gray-200 bg-primary-50' : ''"
             >
@@ -286,7 +286,7 @@
           <a
             v-for="(item, index) in (propertiesList || [])"
             :key="item?.id ?? index"
-            :href="item?.id ? `/properties/${item.id}` : '#'"
+            :href="item?.id ? propertyPath(item.id) : '#'"
             class="group hover-lift flex flex-col overflow-hidden rounded-2xl bg-white border border-gray-200 hover:border-primary-300"
           >
             <div class="relative aspect-[4/3] flex-shrink-0 overflow-hidden bg-gray-100">
@@ -368,6 +368,7 @@
 </template>
 
 <script setup>
+import { companyPath, propertyPath } from '@/shared/publicPaths'
 import { ref, onMounted, onUnmounted, watch, nextTick, computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'

@@ -40,9 +40,9 @@ import { RouterLink, useRoute } from 'vue-router'
 // listings, the marketplace directory, the expo, and the registration form.
 const links = [
   { to: '/', labelKey: 'pageNotFound.links.home', blurbKey: 'pageNotFound.links.homeBlurb' },
-  { to: '/properties', labelKey: 'pageNotFound.links.properties', blurbKey: 'pageNotFound.links.propertiesBlurb' },
+  { to: '/marketplace/properties', labelKey: 'pageNotFound.links.properties', blurbKey: 'pageNotFound.links.propertiesBlurb' },
   {
-    to: '/marketplace/real-estate',
+    to: '/directory',
     labelKey: 'pageNotFound.links.marketplace',
     blurbKey: 'pageNotFound.links.marketplaceBlurb'
   },

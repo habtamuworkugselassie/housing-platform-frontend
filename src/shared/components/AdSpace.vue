@@ -252,6 +252,7 @@
 </template>
 
 <script setup>
+import { companyPath, propertyPath, buildingPath } from '@/shared/publicPaths'
 import { computed, ref, watch, onUnmounted } from 'vue'
 import { useDisplaySettings } from '@/shared/composables/useDisplaySettings'
 import { useRouter } from 'vue-router'
@@ -379,11 +380,11 @@ const handleClick = () => {
   if (!props.adContent) return
 
   if (props.adContent.type === 'property') {
-    router.push(`/properties/${props.adContent.id}`)
+    router.push(propertyPath(props.adContent.id))
   } else if (props.adContent.type === 'building') {
-    router.push(`/buildings/${props.adContent.id}`)
+    router.push(buildingPath(props.adContent.id))
   } else if (props.adContent.type === 'organization') {
-    router.push(`/organizations/${props.adContent.id}`)
+    router.push(companyPath(props.adContent.id))
   }
 }
 
@@ -391,11 +392,11 @@ const handleAdClick = (ad) => {
   if (!ad) return
 
   if (ad.type === 'property') {
-    router.push(`/properties/${ad.id}`)
+    router.push(propertyPath(ad.id))
   } else if (ad.type === 'building') {
-    router.push(`/buildings/${ad.id}`)
+    router.push(buildingPath(ad.id))
   } else if (ad.type === 'organization') {
-    router.push(`/organizations/${ad.id}`)
+    router.push(companyPath(ad.id))
   }
 }
 

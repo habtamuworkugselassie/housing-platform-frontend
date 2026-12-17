@@ -392,9 +392,7 @@ const marketplaceDropdownOpen = ref(false)
 // dropdown and the mobile menu share one consistent icon set (Material Icons,
 // no mismatched emoji).
 const marketplaceCategories = [
-  // `/real-estate`, not `/marketplace/real-estate`: the two render the same view and
-  // the marketplace path canonicalises to this one, so internal links point here.
-  { to: '/real-estate', labelKey: 'nav.marketplaceProperties', icon: 'home_work' },
+  { to: '/marketplace/properties', labelKey: 'nav.marketplaceProperties', icon: 'home_work' },
   { to: '/marketplace/products', labelKey: 'nav.marketplaceProducts', icon: 'inventory_2' },
   { to: '/marketplace/services', labelKey: 'nav.marketplaceServices', icon: 'handyman' },
   { to: '/marketplace/tenders', labelKey: 'nav.marketplaceTenders', icon: 'gavel' }
@@ -437,7 +435,7 @@ const jumpLinks = computed(() => {
   }
   links.push(
     { key: 'exhibitors', to: '/exhibitors', label: t('nav.exhibitors') },
-    { key: 'properties', to: '/properties', label: t('nav.properties') },
+    { key: 'properties', to: '/marketplace/properties', label: t('nav.properties') },
     { key: 'live', to: '/live', label: t('nav.live'), live: true }
   )
   return links

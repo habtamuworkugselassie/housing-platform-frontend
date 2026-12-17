@@ -474,6 +474,16 @@
             </div>
           </div>
           
+          <div v-if="linkedItems.length" class="mt-6 text-center">
+            <router-link
+              :to="pathForLocale(developerPropertiesPath(organization), localeFromPath(route.path))"
+              class="inline-flex rounded-lg border border-primary-200 bg-white px-4 py-2 text-sm font-semibold text-primary-700 hover:bg-primary-50"
+              data-testid="org-all-properties"
+            >
+              {{ t('market.viewAll') }} ({{ linkedItems.length }})
+            </router-link>
+          </div>
+
           <div v-else class="rounded-2xl border border-gray-200 bg-white p-8 text-center">
             <p class="text-gray-500">{{ t('property.noPropertiesOrBuildings') || 'No properties or buildings found.' }}</p>
           </div>
@@ -529,6 +539,8 @@
 </template>
 
 <script setup>
+import { categoryOf, companyPath, developerPropertiesPath } from '@/shared/publicPaths'
+import { localeFromPath, pathForLocale, stripLocale } from '@/i18n/localeRoutes'
 import SampleBadge from '@/shared/components/SampleBadge.vue'
 import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -655,17 +667,6 @@ const typeToLabelKey = {
 // developers have no directory of their own — see the breadcrumb below, which
 // falls back to a generic crumb rather than pointing their type label at a
 // listing page that does not list them.
-const typeToMarketplacePath = {
-  REAL_ESTATE_COMPANY: '/directory/developers',
-  BANK: '/directory/banks',
-  INSURANCE: '/directory/insurance',
-  CONTRACTOR: '/directory/contractors',
-  CONSULTANT_ARCHITECT: '/directory/consultants-and-architects',
-  SUPPLIER: '/directory/suppliers',
-  FINISHING_CONTRACTOR: '/directory/finishing-work',
-  MEDIA_COMPANY: '/directory/media'
-}
-
 const orgTypeLabel = computed(() => {
   const type = organization.value?.type
   if (!type) return 'N/A'
@@ -790,7 +791,7 @@ function goBack() {
   if (window.history.length > 1) {
     router.back()
   } else {
-    router.push('/marketplace/banks')
+    router.push(`/directory/${categoryOf(organization.value?.type)}`)
   }
 }
 
@@ -896,13 +897,13 @@ function syncOrganizationSeo() {
     title,
     description,
     imageUrl: img,
-    pagePath: `/organizations/${org.id}`
+    pagePath: companyPath(org)
   }
   const ld = {
     '@context': 'https://schema.org',
     '@type': 'Organization',
     name: org.name,
-    url: `${getPublicSiteUrl()}/organizations/${org.id}`
+    url: `${getPublicSiteUrl()}${companyPath(org)}`
   }
   if (org.description) {
     ld.description = org.description
@@ -922,20 +923,21 @@ function syncOrganizationSeo() {
   }
   setJsonLdById(ORG_JSON_LD_ID, ld)
 
-  const directoryPath = typeToMarketplacePath[org.type]
   breadcrumbs.value = [
     { name: t('nav.home'), path: '/' },
-    directoryPath
-      ? { name: orgTypeLabel.value, path: directoryPath }
-      : { name: t('nav.marketplace'), path: '/marketplace/real-estate' },
+    { name: orgTypeLabel.value || t('nav.directory'), path: `/directory/${categoryOf(org.type)}` },
     { name: org.name }
   ]
   setBreadcrumbJsonLd(breadcrumbs.value)
 }
 
+/** The company in the address: the name in it (/directory/<category>/<slug>) or, on the old address, its id. */
+const routeKey = () => route.params.slug || route.params.id
+
 async function loadOrganization() {
   const id = route.params.id
-  if (!id) {
+  const slug = route.params.slug
+  if (!id && !slug) {
     loading.value = false
     organization.value = null
     removeJsonLdById(ORG_JSON_LD_ID)
@@ -945,8 +947,15 @@ async function loadOrganization() {
   error.value = null
   currentMediaIndex.value = 0
   try {
-    const res = await api.get(`/organizations/${id}`)
+    const res = await api.get(slug ? `/organizations/by-slug/${encodeURIComponent(slug)}` : `/organizations/${id}`)
     organization.value = res.data
+    // The old address (/organizations/<id>), or a category the company is no longer in: show the
+    // company at its own address without adding a step to the history.
+    const own = companyPath(res.data)
+    if (res.data.slug && stripLocale(route.path) !== own) {
+      router.replace({ path: pathForLocale(own, localeFromPath(route.path)), query: route.query, hash: route.hash })
+      return
+    }
     marketApi.byOrganization(res.data.id).then((rows) => (orgListings.value = rows)).catch(() => (orgListings.value = []))
     tenderApi.board({ organizationId: res.data.id, status: 'OPEN', size: 12 }).then((p) => (orgTenders.value = p.content || [])).catch(() => (orgTenders.value = []))
 
@@ -981,7 +990,7 @@ watch(galleryMedia, (items) => {
 })
 
 onMounted(loadOrganization)
-watch(() => route.params.id, () => {
+watch(routeKey, () => {
   removeJsonLdById(ORG_JSON_LD_ID)
   loadOrganization()
 })

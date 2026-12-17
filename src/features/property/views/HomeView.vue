@@ -98,6 +98,13 @@
           <div v-for="i in 4" :key="i" class="bg-gray-100 animate-pulse rounded-xl h-96"></div>
         </div>
 
+        <!-- One developer's properties (from its company page's "View all") -->
+        <p v-if="developerOrg" class="mb-4 flex flex-wrap items-center gap-2 text-sm text-gray-700" data-testid="developer-filter">
+          <span>Developer:</span>
+          <strong>{{ developerOrg.name }}</strong>
+          <router-link :to="pathForLocale(PROPERTIES_PATH, localeFromPath(route.path))" class="font-semibold text-primary-700 hover:underline">Show every developer</router-link>
+        </p>
+
         <!-- Search and pagination for organization list -->
         <div v-if="!loadingOrgs && organizationsList.length > 0" class="space-y-4 mb-6">
           <div class="flex flex-col sm:flex-row sm:items-center gap-3">
@@ -268,10 +275,12 @@
 </template>
 
 <script setup>
+import { PROPERTIES_PATH, propertyPath, buildingPath } from '@/shared/publicPaths'
 import PageHeader from '@/shared/components/PageHeader.vue'
 import { AppButton } from '@/shared/components/ui'
 import { ref, onMounted, onUnmounted, watch, computed } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
+import { localeFromPath, pathForLocale } from '@/i18n/localeRoutes'
 import api, { mediaUrl } from '@/shared/api/client'
 import { useAuthStore } from '@/features/auth'
 import { formatPrice as formatCurrencyPrice, formatOrganizationPhones, getVerificationLevel } from '@/shared/utils'
@@ -284,6 +293,7 @@ import {
 } from '@/shared/utils/sponsorshipTier'
 
 const router = useRouter()
+const route = useRoute()
 const authStore = useAuthStore()
 const { loadAllAds, topAds } = useAds()
 
@@ -310,7 +320,7 @@ const currentTopBannerAds = computed(() => {
 
 const filters = ref({
   serviceType: '',
-  location: '',
+  location: typeof route.query.city === 'string' ? route.query.city : '',
   priceRange: ''
 })
 
@@ -391,7 +401,7 @@ function getFilteredItemsForOrg(orgId) {
 }
 
 const selectBuilding = (building) => {
-  router.push(`/buildings/${building.id}`)
+  router.push(buildingPath(building.id))
 }
 
 const selectProperty = (property) => {
@@ -400,7 +410,7 @@ const selectProperty = (property) => {
     return
   }
   // Navigate directly to property details page
-  router.push(`/properties/${property.id}`)
+  router.push(propertyPath(property.id))
 }
 
 const formatPrice = (price, currency = 'ETB') => {
@@ -439,8 +449,14 @@ function orgPhones(org) {
   return formatOrganizationPhones(org || {})
 }
 
+/** ?developer=<slug>: only that developer's properties and buildings. */
+const developerOrg = computed(() => {
+  const slug = route.query.developer
+  return slug ? (organizationsList.value || []).find((o) => o.slug === slug) || null : null
+})
+
 const filteredByOrganization = computed(() => {
-  const orgs = organizationsList.value || []
+  const orgs = developerOrg.value ? [developerOrg.value] : organizationsList.value || []
   const q = (searchQuery.value || '').trim().toLowerCase()
   if (!q) return orgs
   return orgs.filter((org) => {

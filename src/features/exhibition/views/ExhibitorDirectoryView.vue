@@ -29,7 +29,7 @@
         </div>
         <p v-else-if="!filtered.length" class="py-12 text-center text-sm text-gray-500">{{ $t('exhibition.directory.noMatch') }}</p>
         <div v-else class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" data-testid="directory-grid">
-          <router-link v-for="e in filtered" :key="e.organizationId" :to="`/organizations/${e.organizationId}`" class="group flex gap-4 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-primary-300 hover:shadow-md" :data-testid="`exhibitor-${e.organizationId}`">
+          <router-link v-for="e in filtered" :key="e.organizationId" :to="companyPath(e.organizationId)" class="group flex gap-4 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-primary-300 hover:shadow-md" :data-testid="`exhibitor-${e.organizationId}`">
             <div class="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-gray-100 bg-gray-50">
               <img v-if="e.logoUrl" :src="thumbUrl(e.logoUrl, 320)" :alt="e.name" class="h-full w-full object-contain p-1" loading="lazy" />
               <span v-else class="text-2xl font-extrabold text-primary-300">{{ initials(e.name) }}</span>
@@ -48,6 +48,7 @@
 </template>
 
 <script setup>
+import { companyPath } from '@/shared/publicPaths'
 import SampleBadge from '@/shared/components/SampleBadge.vue'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
