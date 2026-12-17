@@ -3,7 +3,7 @@
     <div class="mx-auto max-w-7xl px-3 py-6 sm:px-4 sm:py-8 lg:px-8">
       <PageHeader :eyebrow="$t('directory.eyebrow')" :title="$t('directory.title')" :subtitle="$t('directory.subtitle')">
         <template #aside>
-          <router-link :to="localized('/register-company')" class="btn btn-primary">{{ $t('directory.listYourCompany') }}</router-link>
+          <router-link :to="localized('/register')" class="btn btn-primary">{{ $t('directory.listYourCompany') }}</router-link>
         </template>
       </PageHeader>
 
@@ -11,10 +11,10 @@
       <section v-if="sponsored.length" class="mb-8" data-testid="sponsored">
         <div class="flex items-end justify-between gap-3">
           <h2 class="text-xl font-bold">{{ $t('directory.sponsoredTitle') }}</h2>
-          <router-link :to="localized('/sponsorships')" class="text-sm font-semibold text-primary-700 hover:underline">{{ $t('directory.becomeSponsor') }}</router-link>
+          <router-link :to="localized('/reserve')" class="text-sm font-semibold text-primary-700 hover:underline">{{ $t('directory.becomeSponsor') }}</router-link>
         </div>
         <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-          <router-link v-for="o in sponsored" :key="o.id" :to="localized(`/organizations/${o.id}`)" class="hover-lift flex flex-col rounded-2xl border border-gold-300/60 bg-white p-4 hover:border-gold-400">
+          <router-link v-for="o in sponsored" :key="o.id" :to="localized(companyPath(o))" class="hover-lift flex flex-col rounded-2xl border border-gold-300/60 bg-white p-4 hover:border-gold-400">
             <div class="flex h-20 items-center justify-center overflow-hidden rounded-xl bg-gray-50">
               <img v-if="o.logoUrl" :src="thumbUrl(o.logoUrl, 320)" :alt="o.name" class="max-h-16 max-w-full object-contain" />
               <span v-else class="material-icons !text-4xl text-gray-300" aria-hidden="true">storefront</span>
@@ -41,7 +41,7 @@
         <h2 class="text-xl font-bold">{{ $t('directory.ctaTitle') }}</h2>
         <p class="mt-2 max-w-2xl text-sm text-gray-600">{{ $t('directory.ctaText') }}</p>
         <div class="mt-4 flex flex-wrap gap-3">
-          <router-link :to="localized('/register-company')" class="btn btn-primary">{{ $t('directory.listYourCompany') }}</router-link>
+          <router-link :to="localized('/register')" class="btn btn-primary">{{ $t('directory.listYourCompany') }}</router-link>
           <router-link :to="localized('/marketplace')" class="btn btn-outline">{{ $t('nav.marketplace') }}</router-link>
         </div>
       </section>
@@ -50,6 +50,7 @@
 </template>
 
 <script setup>
+import { companyPath } from '@/shared/publicPaths'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'

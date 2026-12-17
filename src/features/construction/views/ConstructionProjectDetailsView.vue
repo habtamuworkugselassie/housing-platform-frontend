@@ -202,7 +202,7 @@
         <div class="flex items-center justify-between mb-4">
           <h3 class="text-lg font-semibold text-gray-900">{{ $t('boq.title') }}</h3>
           <router-link
-            :to="`/construction/projects/${project.id}/boq`"
+            :to="`/workspace/construction/projects/${project.id}/boq`"
             class="text-sm text-primary-600 hover:text-primary-700"
             data-testid="boq-link"
           >
@@ -217,7 +217,7 @@
         <div class="flex items-center justify-between mb-4">
           <h3 class="text-lg font-semibold text-gray-900">{{ $t('construction.materialOrders') }}</h3>
           <router-link
-            :to="`/construction/projects/${project.id}/orders`"
+            :to="`/workspace/construction/projects/${project.id}/orders`"
             class="text-sm text-primary-600 hover:text-primary-700"
           >
             {{ $t('common.viewAll') }} →
@@ -231,7 +231,7 @@
         <div class="flex items-center justify-between mb-4">
           <h3 class="text-lg font-semibold text-gray-900">{{ $t('construction.materialUsage') }}</h3>
           <router-link
-            :to="`/construction/usage`"
+            :to="`/workspace/construction/usage`"
             class="text-sm text-primary-600 hover:text-primary-700"
           >
             {{ $t('common.viewAll') }} →

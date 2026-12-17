@@ -153,7 +153,7 @@
             <div class="flex flex-col items-end gap-2">
             <router-link
             v-if="row.organizationId"
-            :to="`/organizations/${row.organizationId}`"
+            :to="companyPath(row.organizationId)"
             class="text-admin-fg hover:text-primary-400 text-xs underline-offset-2 hover:underline"
             >
             {{ $t('admin.exhibitionInterests.viewOrg') }}
@@ -199,7 +199,7 @@
             <div class="flex flex-col items-end gap-2">
             <router-link
             v-if="row.organizationId"
-            :to="`/organizations/${row.organizationId}`"
+            :to="companyPath(row.organizationId)"
             class="text-admin-fg hover:text-primary-400 text-xs underline-offset-2 hover:underline"
             >
             {{ $t('admin.exhibitionInterests.viewOrg') }}
@@ -301,6 +301,7 @@
 </template>
 
 <script setup>
+import { companyPath } from '@/shared/publicPaths'
 import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AdminLayout from '../components/AdminLayout.vue'

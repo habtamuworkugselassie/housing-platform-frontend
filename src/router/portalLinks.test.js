@@ -13,6 +13,9 @@ describe('detailFor', () => {
   it('turns a card inside the workspace into a pop-up of the page it points at', () => {
     expect(detailFor(property, workspace, user)).toMatchObject({ frame: 'property', name: 'PropertyDetails', params: { id: 'p1' }, portal: 'workspace' })
     expect(detailFor({ name: 'OrganizationDetail', params: { id: 'o1' }, meta: {} }, workspace, user)).toMatchObject({ frame: 'organization' })
+    // A company at its address (/directory/<category>/<name>) and at its old one (/organizations/<id>).
+    expect(detailFor({ name: 'OrganizationDetail', params: { category: 'developers', slug: 'merit' }, meta: {} }, workspace, user)).toMatchObject({ frame: 'organization', params: { slug: 'merit' } })
+    expect(detailFor({ name: 'OrganizationById', params: { id: 'o1' }, meta: {} }, workspace, user)).toMatchObject({ frame: 'organization' })
     expect(detailFor({ name: 'MarketListing', params: { slug: 'cement-42' }, meta: {} }, workspace, user)).toMatchObject({ frame: 'listing', params: { slug: 'cement-42' } })
     expect(detailFor({ name: 'TenderDetail', params: { reference: 'T-1' }, meta: {} }, workspace, user)).toMatchObject({ frame: 'tender' })
     expect(detailFor({ name: 'BuildingDetails', params: { id: 'b1' }, meta: {} }, workspace, user)).toMatchObject({ frame: 'building' })
@@ -32,6 +35,8 @@ describe('detailFor', () => {
     expect(detailFor({ name: 'ReservationStatus', params: { reference: 'EBC-1' }, query: { email: 'a@b.c' }, meta: {} }, workspace, user)).toMatchObject({ frame: 'reservationStatus', query: { email: 'a@b.c' } })
     // The public reservation and visitor forms are not opened inside a portal: the admin copies their link.
     expect(detailFor({ name: 'ReservePackage', params: {}, query: {}, meta: {} }, from, admin)).toBeNull()
+    // A company reserving its own package from its workspace stays in the workspace (a pop-up).
+    expect(detailFor({ name: 'ReservePackage', params: {}, query: {}, meta: {} }, workspace, user)).toMatchObject({ frame: 'reservePackage' })
     expect(detailFor({ name: 'RegisterVisitor', params: {}, meta: {} }, from, admin)).toBeNull()
   })
 
@@ -86,7 +91,7 @@ describe('portalOf', () => {
   it('tells the portals apart', () => {
     expect(portalOf(page('/admin'))).toBe('admin')
     expect(portalOf(page('/administrators'))).toBeNull()
-    expect(portalOf(page('/seller/listings', { requiresAuth: true, hideLayout: true }))).toBe('workspace')
+    expect(portalOf(page('/workspace/marketplace/listings', { requiresAuth: true, hideLayout: true }))).toBe('workspace')
     expect(portalOf(page('/login', { hideLayout: true }))).toBeNull()
   })
 })

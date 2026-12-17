@@ -78,7 +78,7 @@ const started = ref(false)
 const startAt = ref(null)
 const sceneChips = computed(() => orderedScenes(props.tour))
 const posterSrc = computed(() => mediaUrl(sceneChips.value[0]?.imageUrl || props.poster) || '')
-const fullScreenPath = computed(() => `/${props.kind}/${props.propertyId}/tour`)
+const fullScreenPath = computed(() => `/marketplace/${props.kind}/${props.propertyId}/tour`)
 
 function begin(sceneId) {
   startAt.value = sceneId

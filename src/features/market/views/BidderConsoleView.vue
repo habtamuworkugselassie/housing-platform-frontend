@@ -9,7 +9,7 @@
           <h2 class="text-lg font-bold">{{ $t('bids.invitedTenders') }}</h2>
           <div v-if="!invited.length" class="mt-3 rounded-2xl border border-dashed border-gray-300 bg-white p-8 text-center text-sm text-gray-500">{{ $t('bids.noInvitations') }} <router-link :to="localized('/marketplace/tenders')" class="font-semibold text-primary-700 hover:underline">{{ $t('tender.boardTitle') }}</router-link></div>
           <div v-else class="mt-3 grid gap-4 sm:grid-cols-2 xl:grid-cols-3" data-testid="invited">
-            <TenderCard v-for="x in invited" :key="x.id" :tender="x" :to="localized(`/bids/${x.id}`)" />
+            <TenderCard v-for="x in invited" :key="x.id" :tender="x" :to="localized(`/workspace/bids/${x.id}`)" />
           </div>
         </section>
         <section>
@@ -18,7 +18,7 @@
           <ul v-else class="mt-3 space-y-3 md:hidden">
             <li v-for="b in mine" :key="b.id" class="rounded-2xl border border-gray-200 bg-white p-4">
               <p class="font-mono text-xs text-gray-500">{{ b.tenderReference }}</p>
-              <router-link :to="localized(`/bids/${b.tenderId}`)" class="block font-semibold leading-snug hover:underline">{{ b.tenderTitle }}</router-link>
+              <router-link :to="localized(`/workspace/bids/${b.tenderId}`)" class="block font-semibold leading-snug hover:underline">{{ b.tenderTitle }}</router-link>
               <div class="mt-2 flex flex-wrap items-center justify-between gap-2">
                 <span class="font-semibold">{{ money(b.totalAmount, b.currency) }}</span>
                 <span class="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-bold">{{ $t(`tender.bidStatus.${b.status}`) }}</span>
@@ -32,7 +32,7 @@
               <tbody>
                 <tr v-for="b in mine" :key="b.id" class="border-t border-gray-100">
                   <td class="p-3 font-mono text-xs">{{ b.tenderReference }}</td>
-                  <td class="p-3"><router-link :to="localized(`/bids/${b.tenderId}`)" class="font-semibold hover:underline">{{ b.tenderTitle }}</router-link></td>
+                  <td class="p-3"><router-link :to="localized(`/workspace/bids/${b.tenderId}`)" class="font-semibold hover:underline">{{ b.tenderTitle }}</router-link></td>
                   <td class="p-3 text-right font-semibold">{{ money(b.totalAmount, b.currency) }}</td>
                   <td class="p-3"><span class="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-bold">{{ $t(`tender.bidStatus.${b.status}`) }}</span></td>
                   <td class="p-3 text-xs text-gray-500">{{ new Date(b.updatedAt).toLocaleString() }}</td>

@@ -9,7 +9,7 @@
             <div class="text-sm text-gray-900">
               No approved real estate companies found. Please register a company first and wait for approval.
             </div>
-            <router-link to="/register-company" class="mt-2 inline-block text-sm font-medium text-gray-900 hover:text-primary-700">
+            <router-link to="/workspace/register-company" class="mt-2 inline-block text-sm font-medium text-gray-900 hover:text-primary-700">
               Register Company →
             </router-link>
           </div>
@@ -124,7 +124,7 @@ const handleSubmit = async () => {
     await api.post('/real-estate-agents/register', form.value)
     success.value = 'Successfully registered as a real estate agent!'
     setTimeout(() => {
-      router.push('/dashboard')
+      router.push('/workspace')
     }, 2000)
   } catch (err) {
     error.value = err.response?.data?.message || 'Failed to register as agent. Please try again.'

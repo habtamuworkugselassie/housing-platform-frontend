@@ -31,15 +31,10 @@ export const seoByRouteName = {
     description:
       'How the Ethiopian real estate market works: Addis Ababa demand, pricing, financing, construction costs, and who builds and sells. Updated for 2026.'
   },
-  RealEstateSearch: {
-    title: 'Addis Ababa Real Estate Listings - Ethio Build Connect',
-    description:
-      'Browse Ethiopia property listings including houses, apartments, and betoch in Addis Ababa.'
-  },
   MarketHub: {
-    title: 'Ethiopia Construction Marketplace: Products, Services, Real Estate - Ethio Build Connect',
+    title: 'Ethiopia Real Estate and Construction Marketplace - Ethio Build Connect',
     description:
-      'Browse construction materials, equipment and professional services from verified Ethiopian suppliers, contractors and architects, beside the real estate marketplace.'
+      'Properties and buildings, construction materials, professional services and open tenders from verified Ethiopian developers, suppliers, contractors and architects.'
   },
   MarketProducts: {
     title: 'Construction Materials and Products in Ethiopia - Ethio Build Connect',
@@ -55,11 +50,6 @@ export const seoByRouteName = {
     title: 'Construction and Design Services in Ethiopia - Ethio Build Connect',
     description:
       'Find contractors, architects, engineers, quantity surveyors and finishing specialists in Ethiopia. Request quotes and compare providers.'
-  },
-  MarketplaceRealEstate: {
-    title: 'Real Estate for Sale and Rent in Ethiopia - Ethio Build Connect Marketplace',
-    description:
-      'Property listings, developers and agents in the Ethio Build Connect marketplace: apartments, villas and houses for sale or rent across Ethiopia.'
   },
   Directory: {
     title: 'Ethiopia Real Estate and Construction Business Directory - Ethio Build Connect',
@@ -102,9 +92,9 @@ export const seoByRouteName = {
       'Directory of finishing contractors and interior specialists for homes and commercial spaces in Ethiopia.'
   },
   Properties: {
-    title: 'Property Listings Ethiopia - Houses, Betoch and Apartments',
+    title: 'Properties and Buildings for Sale in Ethiopia - Ethio Build Connect',
     description:
-      'Explore verified property listings in Ethiopia, including Addis Ababa houses and apartments.'
+      'Apartments, houses, shops and buildings from verified developers in Addis Ababa and across Ethiopia. Prices, floor plans and 360° tours.'
   },
   PropertyDetails: {
     title: 'Property Details - Ethio Build Connect',
@@ -126,22 +116,9 @@ export const seoByRouteName = {
     description:
       'View company details, contact information, and listings on Ethio Build Connect.'
   },
-  // Identical to Home on purpose: this route renders the same component and
-  // canonicalises to `/`, so describing it differently would advertise two pages
-  // where there is one.
-  ExhibitionLanding: {
-    title: 'Ethiopia Real Estate Expo and Construction Exhibition 2027',
-    description:
-      "Ethiopia's real estate and construction expo: 9-13 January 2027 at the Addis Convention Center, Addis Ababa. See exhibitors, sponsors and property listings."
-  },
   Register: {
     title: 'Create Account - Ethio Build Connect',
     description: 'Register for Ethio Build Connect to list properties and access the marketplace.'
-  },
-  ExhibitorDirectory: {
-    title: 'Who Is Exhibiting - Ethio Build Connect Expo 2027',
-    description:
-      'Confirmed exhibitors and sponsors of the Ethio Build Connect Expo 2027 at Addis International Convention Center, 9-13 January 2027: developers, banks, insurers, contractors, consultants, suppliers and finishing trades, with their booths.'
   },
   ReservePackage: {
     title: 'Reserve a Sponsorship Package - Ethio Build Connect Expo 2027',
@@ -152,10 +129,6 @@ export const seoByRouteName = {
     title: 'Register to Visit - Ethio Build Connect Expo 2027',
     description:
       'Free visitor registration for the Ethio Build Connect Expo, 9-13 January 2027 at the Addis International Convention Center. Get your QR entry badge by email.'
-  },
-  RegisterInterest: {
-    title: 'Register Interest - Ethio Build Connect',
-    description: 'Register your interest for the Ethiopia Property and Construction Expo.'
   },
   Login: {
     title: 'Sign In - Ethio Build Connect',
@@ -220,11 +193,6 @@ export const seoByRouteName = {
  * duplicate, not a translation, so Amharic serves them without being indexed.
  */
 export const amSeoByRouteName = {
-  ExhibitorDirectory: {
-    title: 'እነማን ያሳያሉ - ኢትዮ ቢልድ ኮኔክት ኤክስፖ 2027',
-    description:
-      'በአዲስ ኢንተርናሽናል ኮንቬንሽን ሴንተር ከጥር 1-5 2019 ዓ.ም የሚካሄደው የኢትዮ ቢልድ ኮኔክት ኤክስፖ 2027 የተረጋገጡ አሳታፊዎችና ስፖንሰሮች፣ ከዳሶቻቸው ጋር።'
-  },
   RegisterVisitor: {
     title: 'ለመጎብኘት ይመዝገቡ - ኢትዮ ቢልድ ኮኔክት ኤክስፖ 2027',
     description:
@@ -235,20 +203,10 @@ export const amSeoByRouteName = {
     description:
       '9–13 ጃንዋሪ 2027፣ በአዲስ ኮንቬንሽን ማእከል፣ አዲስ አበባ። የንብረት ኩባንያዎች፣ ተቋራጮች፣ አቅራቢዎች እና ኮንሳልታንቶች ፕሮጀክቶቻቸውን ለገዢዎች፣ ባለሃብቶች እና አጋሮች የሚያሳዩበት መድረክ።'
   },
-  ExhibitionLanding: {
-    title: 'የኢትዮጵያ የሪል እስቴት ኤክስፖ እና የግንባታ ኤግዚቢሽን 2027',
+  MarketHub: {
+    title: 'የሪል እስቴት እና የግንባታ ገበያ',
     description:
-      '9–13 ጃንዋሪ 2027፣ በአዲስ ኮንቬንሽን ማእከል፣ አዲስ አበባ። የንብረት ኩባንያዎች፣ ተቋራጮች፣ አቅራቢዎች እና ኮንሳልታንቶች ፕሮጀክቶቻቸውን ለገዢዎች፣ ባለሃብቶች እና አጋሮች የሚያሳዩበት መድረክ።'
-  },
-  RealEstateSearch: {
-    title: 'በኢትዮጵያ ቀጣዩን ቤትዎን ይፈልጉ',
-    description:
-      'በአዲስ አበባ እና በሌሎች ከተማዎች ፈቃድ ካላቸው የሪል እስቴት ኩባንያዎች፣ ባንኮች እና ግንበኞች የተረጋገጡ ዝርዝሮችን ይፈልጉ።'
-  },
-  MarketplaceRealEstate: {
-    title: 'በኢትዮጵያ ቀጣዩን ቤትዎን ይፈልጉ',
-    description:
-      'በአዲስ አበባ እና በሌሎች ከተማዎች ፈቃድ ካላቸው የሪል እስቴት ኩባንያዎች፣ ባንኮች እና ግንበኞች የተረጋገጡ ዝርዝሮችን ይፈልጉ።'
+      'ከተረጋገጡ የኢትዮጵያ አልሚዎች፣ አቅራቢዎች፣ ኮንትራክተሮች እና አርኪቴክቶች ንብረቶችን፣ የግንባታ ቁሳቁሶችን፣ አገልግሎቶችን እና ክፍት ጨረታዎችን ያግኙ።'
   },
   Properties: {
     title: 'ንብረቶች እና ሕንፃዎች',

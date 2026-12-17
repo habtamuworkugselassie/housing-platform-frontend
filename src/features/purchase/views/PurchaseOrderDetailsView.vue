@@ -218,7 +218,7 @@
                 <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">{{ $t('purchase.review.property') }}</p>
                 <p class="mt-2 text-2xl font-bold text-gray-900">{{ money(order.pricing.listedPrice) }}</p>
                 <p class="text-xs text-gray-500">{{ order.property.realEstateCompanyName }}</p>
-                <router-link :to="`/properties/${order.property.id}`" class="mt-3 inline-block text-sm font-semibold text-primary-700 hover:underline">{{ $t('purchase.viewProperty') }}</router-link>
+                <router-link :to="propertyPath(order.property.id)" class="mt-3 inline-block text-sm font-semibold text-primary-700 hover:underline">{{ $t('purchase.viewProperty') }}</router-link>
               </div>
               <!-- The seller needs to know who is buying and how to reach them. -->
               <div v-if="sellerView" class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm" data-testid="buyer-card">
@@ -329,6 +329,7 @@
 </template>
 
 <script setup lang="ts">
+import { propertyPath } from '@/shared/publicPaths'
 import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
 import AdminLayout from '@/features/admin/components/AdminLayout.vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
@@ -441,10 +442,10 @@ const isSeller = computed(() => {
  */
 const sellerView = computed(() => (order.value ? isSeller.value : route.name === 'SellerPurchaseOrderDetails'))
 const backTo = computed(() => {
-  if (!sellerView.value) return { path: '/purchase-orders', label: t('purchase.myOrders') }
+  if (!sellerView.value) return { path: '/workspace/purchases', label: t('purchase.myOrders') }
   // An admin has no "received" list of its own; it came from the admin order list.
   if (auth.isAdmin) return { path: '/admin/purchase-orders', label: t('purchase.seller.backToAll') }
-  return { path: '/seller/purchase-orders', label: t('purchase.seller.title') }
+  return { path: '/workspace/properties/purchase-orders', label: t('purchase.seller.title') }
 })
 
 function translate(message: string | null) {

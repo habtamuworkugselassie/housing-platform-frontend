@@ -326,7 +326,7 @@ const submitApplication = async () => {
 }
 
 const viewDetails = (applicationId) => {
-  router.push(`/loan-applications/${applicationId}`)
+  router.push(`/workspace/loans/${applicationId}`)
 }
 
 const getStatusColor = (status) => {

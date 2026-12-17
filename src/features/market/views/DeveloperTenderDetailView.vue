@@ -2,7 +2,7 @@
   <WorkspaceLayout active="myTenders">
     <div class="min-h-screen bg-violet-50 py-8 px-4 text-gray-900 sm:px-6">
       <div class="mx-auto max-w-6xl space-y-5">
-        <router-link :to="localized('/developer/tenders')" class="inline-flex items-center gap-1 text-sm font-medium text-gray-600 hover:text-primary-700">← {{ $t('tender.myTenders') }}</router-link>
+        <router-link :to="localized('/workspace/my-tenders')" class="inline-flex items-center gap-1 text-sm font-medium text-gray-600 hover:text-primary-700">← {{ $t('tender.myTenders') }}</router-link>
         <div v-if="loading" class="h-64 animate-pulse rounded-2xl bg-white" />
         <p v-else-if="error && !tender" class="rounded-2xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700">{{ error }}</p>
 
@@ -23,7 +23,7 @@
               <div class="rounded-xl bg-gray-50 p-3"><p class="text-xs text-gray-500">{{ $t('tender.bids') }}</p><p class="font-semibold">{{ tender.bidCount }}</p></div>
             </div>
             <div class="mt-4 flex flex-wrap gap-2">
-              <router-link v-if="tender.status === 'DRAFT' || tender.status === 'OPEN'" :to="localized(`/developer/tenders/${tender.id}/edit`)" class="btn btn-outline btn-sm">{{ $t('common.edit') }}</router-link>
+              <router-link v-if="tender.status === 'DRAFT' || tender.status === 'OPEN'" :to="localized(`/workspace/my-tenders/${tender.id}/edit`)" class="btn btn-outline btn-sm">{{ $t('common.edit') }}</router-link>
               <button v-if="tender.status === 'DRAFT'" type="button" class="btn btn-primary btn-sm" :disabled="busy" data-testid="publish" @click="act(() => developerTenderApi.publish(tender.id))">{{ $t('tender.publish') }}</button>
               <button v-if="tender.status === 'OPEN'" type="button" class="btn btn-outline btn-sm" :disabled="busy" @click="confirmThen(() => developerTenderApi.close(tender.id), $t('tender.confirmClose'))">{{ $t('tender.closeNow') }}</button>
               <button v-if="tender.status !== 'AWARDED' && tender.status !== 'CANCELLED'" type="button" class="btn btn-danger btn-sm" :disabled="busy" @click="cancel">{{ $t('tender.cancelTender') }}</button>

@@ -37,6 +37,8 @@
 </template>
 
 <script setup>
+import { buildingPath, propertyPath } from '@/shared/publicPaths'
+import { tr } from '@/i18n/autoText'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import api from '@/shared/api/client'
@@ -64,7 +66,18 @@ async function load(p = 0) {
   try {
     let data
     if (kind.value === 'tenders') data = await tenderApi.board({ q: q.value || undefined, status: 'OPEN', page: p, size: SIZE })
-    else if (kind.value === 'properties') data = (await api.get('/properties', { params: { page: p, size: SIZE, ...(q.value ? { city: q.value } : {}) } })).data
+    else if (kind.value === 'properties') {
+      // Properties and buildings together, as on the marketplace's property list: the buildings
+      // (one short list) head the first page.
+      const city = q.value ? { city: q.value } : {}
+      const [props, blds] = await Promise.all([
+        api.get('/properties', { params: { page: p, size: SIZE, ...city } }),
+        p === 0 ? api.get('/buildings', { params: city }).catch(() => ({ data: [] })) : Promise.resolve({ data: [] })
+      ])
+      const list = Array.isArray(props.data) ? props.data : props.data.content || []
+      const buildings = (Array.isArray(blds.data) ? blds.data : []).map((b) => ({ ...b, isBuilding: true }))
+      data = Array.isArray(props.data) ? [...buildings, ...list] : { ...props.data, content: [...buildings, ...list] }
+    }
     else data = await marketApi.search({ kind: kind.value === 'services' ? 'SERVICE' : 'PRODUCT', q: q.value || undefined, page: p, size: SIZE })
     items.value = Array.isArray(data) ? data : data.content || []
     totalPages.value = Array.isArray(data) ? 1 : data.totalPages || 1
@@ -80,7 +93,8 @@ watch(kind, () => load(0), { immediate: true })
 const rows = computed(() =>
   items.value.map((x) => {
     if (kind.value === 'tenders') return { key: x.id, to: `/marketplace/tenders/${x.reference}`, title: x.title, sub: [x.developer?.name, x.region].filter(Boolean).join(' · '), side: x.submissionDeadline ? new Date(x.submissionDeadline).toLocaleDateString() : '' }
-    if (kind.value === 'properties') return { key: x.id, to: `/properties/${x.id}`, title: x.title, sub: [x.realEstateCompanyName, x.city].filter(Boolean).join(' · '), side: x.priceETB ? formatPrice(x.priceETB, 'ETB') : '' }
+    if (kind.value === 'properties' && x.isBuilding) return { key: `b-${x.id}`, to: buildingPath(x.id), title: x.name, sub: [x.realEstateCompanyName, x.city].filter(Boolean).join(' · '), side: tr('Building') }
+    if (kind.value === 'properties') return { key: x.id, to: propertyPath(x.id), title: x.title, sub: [x.realEstateCompanyName, x.city].filter(Boolean).join(' · '), side: x.priceETB ? formatPrice(x.priceETB, 'ETB') : '' }
     return { key: x.id, to: `/marketplace/listings/${x.slug}`, title: x.title, sub: [x.seller?.name, x.categoryNameEn].filter(Boolean).join(' · '), side: priceLabel(x, t) }
   })
 )

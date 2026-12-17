@@ -2,7 +2,7 @@
   <component :is="modal ? 'div' : WorkspaceLayout" v-bind="modal ? {} : { active: 'myTenders' }">
     <div class="rounded-2xl bg-violet-50 px-4 text-gray-900 sm:px-6" :class="modal ? 'py-6' : 'min-h-screen py-8'">
       <div class="mx-auto max-w-4xl space-y-5">
-        <router-link v-if="!modal" :to="localized('/developer/tenders')" class="inline-flex items-center gap-1 text-sm font-medium text-gray-600 hover:text-primary-700">← {{ $t('tender.myTenders') }}</router-link>
+        <router-link v-if="!modal" :to="localized('/workspace/my-tenders')" class="inline-flex items-center gap-1 text-sm font-medium text-gray-600 hover:text-primary-700">← {{ $t('tender.myTenders') }}</router-link>
         <div class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
           <p class="text-xs font-semibold uppercase tracking-[0.2em] text-primary-700">{{ $t('tender.devEyebrow') }}</p>
           <h1 class="text-2xl font-extrabold tracking-tight">{{ isNew ? $t('tender.postTender') : $t('tender.editTender') }}</h1>
@@ -162,7 +162,7 @@ async function save(publish) {
   error.value = ''
   try {
     const x = isNew.value ? await developerTenderApi.create(body(publish)) : await developerTenderApi.update(String(route.params.id), body(publish))
-    router.push(localized(`/developer/tenders/${x.id}`))
+    router.push(localized(`/workspace/my-tenders/${x.id}`))
   } catch (e) {
     error.value = e?.response?.data?.message || t('market.loadError')
   } finally {

@@ -8,13 +8,14 @@
     <RecordFacts :items="facts" />
     <RecordSection v-if="property.description" :title="$t('record.description')"><p class="whitespace-pre-line">{{ property.description }}</p></RecordSection>
     <RecordSection v-if="property.realEstateCompanyId" :title="$t('record.company')">
-      <router-link :to="`/organizations/${property.realEstateCompanyId}`" class="font-semibold text-primary-700 hover:underline" data-testid="record-company">{{ property.realEstateCompanyName || $t('record.openCompany') }}</router-link>
+      <router-link :to="companyPath(property.realEstateCompanyId)" class="font-semibold text-primary-700 hover:underline" data-testid="record-company">{{ property.realEstateCompanyName || $t('record.openCompany') }}</router-link>
     </RecordSection>
     <PropertyLoanLinkModal :show="creditOpen" :property-id="property.id" :property-label="`${property.title} (${property.city}, ${property.country})`" :title="$t('record.actions.propertyCredit')" @close="creditOpen = false" />
   </RecordShell>
 </template>
 
 <script setup>
+import { companyPath } from '@/shared/publicPaths'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import api, { mediaUrl } from '@/shared/api/client'
@@ -76,7 +77,7 @@ const actions = computed(() => {
   const out = []
   if (admin.value) out.push({ key: 'admin', to: '/admin/properties', label: t('record.actions.manageInAdmin') })
   else if (mine.value) out.push({ key: 'manage', to: '/workspace/properties', label: t('record.actions.manageMine') })
-  else if (auth.hasRole('BUYER') && p.category === 'FOR_SALE' && p.status === 'AVAILABLE') out.push({ key: 'buy', to: `/properties/${p.id}/purchase`, label: t('record.actions.buy') })
+  else if (auth.hasRole('BUYER') && p.category === 'FOR_SALE' && p.status === 'AVAILABLE') out.push({ key: 'buy', to: `/marketplace/properties/${p.id}/purchase`, label: t('record.actions.buy') })
   const money = moneyAction(auth, props.portal, 'PROPERTY', p.id)
   if (money) out.push(money)
   return out

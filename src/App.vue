@@ -99,9 +99,7 @@ const isPublicRoute = computed(() => {
 })
 
 // Exhibition landing: show sponsor carousel above content; side panels sit below it.
-// `/exhibition` renders the same view and canonicalises to `/`, but it was excluded
-// here, so that URL served the expo page with no hero and no `<h1>` at all.
-const EXHIBITION_LANDING_PATHS = new Set(['/', '/exhibition'])
+const EXHIBITION_LANDING_PATHS = new Set(['/'])
 const isExhibitionLanding = computed(() =>
   EXHIBITION_LANDING_PATHS.has(stripLocale(route.path))
 )

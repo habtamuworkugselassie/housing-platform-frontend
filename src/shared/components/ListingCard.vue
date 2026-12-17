@@ -6,7 +6,7 @@
       'border-2 border-gold-400/70': item.isSponsored && isPremierListingTier(item.sponsorshipType),
       'border-2 border-gold-400/50 hover:border-gold-400/80': item.isSponsored && isGoldListingTier(item.sponsorshipType)
     }"
-    @click="item.type === 'property' ? $router.push(`/properties/${item.id}`) : $router.push(`/buildings/${item.id}`)"
+    @click="item.type === 'property' ? $router.push(propertyPath(item.id)) : $router.push(buildingPath(item.id))"
   >
     <!-- Image -->
     <div class="relative aspect-[4/3] w-full overflow-hidden bg-gray-100">
@@ -156,6 +156,7 @@
 </template>
 
 <script setup>
+import { propertyPath, buildingPath } from '@/shared/publicPaths'
 import { ref } from 'vue'
 import SampleBadge from '@/shared/components/SampleBadge.vue'
 import { thumbUrl } from '@/shared/api/client'

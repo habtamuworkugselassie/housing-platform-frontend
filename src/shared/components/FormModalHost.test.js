@@ -23,11 +23,11 @@ describe('FormModalHost', () => {
     const router = createRouter({
       history: createMemoryHistory(),
       routes: [
-        { path: '/seller/listings', component: FormModalHost, meta: { formHost: 'sellerListings' } },
-        { path: '/seller/listings/:id', component: FormModalHost, meta: { formHost: 'sellerListings', formOpen: true } }
+        { path: '/workspace/marketplace/listings', component: FormModalHost, meta: { formHost: 'sellerListings' } },
+        { path: '/workspace/marketplace/listings/:id', component: FormModalHost, meta: { formHost: 'sellerListings', formOpen: true } }
       ]
     })
-    router.push('/seller/listings')
+    router.push('/workspace/marketplace/listings')
     await router.isReady()
     const wrapper = mount({ template: '<router-view />' }, { global: { plugins: [router], mocks: { $t: (k) => k } } })
     await flushPromises()
@@ -35,7 +35,7 @@ describe('FormModalHost', () => {
     expect(wrapper.find('[data-testid="form-modal"]').exists()).toBe(false)
     expect(mounts.list).toBe(1)
 
-    await router.push('/seller/listings/new')
+    await router.push('/workspace/marketplace/listings/new')
     await flushPromises()
     // The form is told it is a pop-up, and the list behind it was not torn down.
     expect(wrapper.find('[data-testid="form-modal"] [data-testid="form"]').attributes('data-modal')).toBe('true')
@@ -44,7 +44,7 @@ describe('FormModalHost', () => {
 
     await wrapper.find('[data-testid="form-modal-close"]').trigger('click')
     await flushPromises()
-    expect(router.currentRoute.value.path).toBe('/seller/listings')
+    expect(router.currentRoute.value.path).toBe('/workspace/marketplace/listings')
     expect(wrapper.find('[data-testid="form-modal"]').exists()).toBe(false)
     // Reloaded once, so a listing saved in the pop-up shows up.
     expect(mounts.list).toBe(2)

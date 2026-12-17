@@ -145,7 +145,7 @@ const router = useRouter()
 /** Shown as a pop-up over the properties page: closing returns there. */
 const props = defineProps({ modal: Boolean })
 const emit = defineEmits(['close'])
-const leave = () => (props.modal ? emit('close') : router.push('/dashboard'))
+const leave = () => (props.modal ? emit('close') : router.push('/workspace'))
 
 const form = ref({
   firstName: '',

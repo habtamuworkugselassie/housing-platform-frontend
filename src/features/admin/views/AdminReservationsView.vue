@@ -248,7 +248,7 @@
         </template>
         <template #cell-company="{ row }">
           <p class="font-semibold text-admin-fg">{{ row.company }}</p>
-          <router-link v-if="row.organizationId" :to="`/organizations/${row.organizationId}`" class="inline-flex items-center gap-1 text-[11px] text-admin-nav hover:underline" :data-testid="`org-${row.reference}`">{{ row.organizationName || $t('admin.reservations.orgLinked') }}</router-link>
+          <router-link v-if="row.organizationId" :to="companyPath(row.organizationId)" class="inline-flex items-center gap-1 text-[11px] text-admin-nav hover:underline" :data-testid="`org-${row.reference}`">{{ row.organizationName || $t('admin.reservations.orgLinked') }}</router-link>
           <button v-else type="button" class="text-[11px] text-amber-700 underline" :disabled="busyId === 'link'" @click="linkAll">{{ $t('admin.reservations.orgMissing') }}</button>
           <p class="text-xs text-admin-muted">{{ row.contactName }}</p>
           <a :href="`mailto:${row.email}`" class="block text-xs text-admin-subtle hover:underline break-all">{{ row.email }}</a>
@@ -356,6 +356,7 @@
 </template>
 
 <script setup>
+import { companyPath } from '@/shared/publicPaths'
 import { notify } from '@/shared/dialogs'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'

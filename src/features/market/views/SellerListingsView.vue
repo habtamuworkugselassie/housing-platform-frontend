@@ -4,7 +4,7 @@
       <WorkspaceNav active="listings" :title="$t('seller.title')" :subtitle="$t('seller.subtitle')" />
       <ReturnPolicyCard />
       <div class="flex justify-end">
-        <router-link :to="localized('/seller/listings/new')" class="btn btn-primary" data-testid="new-listing">{{ $t('seller.newListing') }}</router-link>
+        <router-link :to="localized('/workspace/marketplace/listings/new')" class="btn btn-primary" data-testid="new-listing">{{ $t('seller.newListing') }}</router-link>
       </div>
 
       <p v-if="notice" class="rounded-xl bg-green-50 px-4 py-3 text-sm font-medium text-green-800" data-testid="notice">{{ notice }}</p>
@@ -55,7 +55,7 @@
               <input type="checkbox" class="mt-1" :checked="selected.has(l.id)" @change="toggleOne(l.id)" />
               <div class="h-14 w-16 shrink-0 overflow-hidden rounded-lg bg-gray-100"><img v-if="l.images?.[0]" :src="thumbUrl(l.images[0].imageUrl, 320)" :alt="l.title" class="h-full w-full object-cover" /></div>
               <div class="min-w-0 flex-1">
-                <router-link :to="localized(`/seller/listings/${l.id}`)" class="block font-semibold leading-snug hover:underline">{{ l.title }}</router-link>
+                <router-link :to="localized(`/workspace/marketplace/listings/${l.id}`)" class="block font-semibold leading-snug hover:underline">{{ l.title }}</router-link>
                 <p class="text-xs text-gray-500">{{ (locale === 'am' && l.categoryNameAm) || l.categoryNameEn }}</p>
                 <p class="mt-1 text-sm font-semibold text-primary-800">{{ priceLabel(l, $t) }}</p>
               </div>
@@ -95,7 +95,7 @@
                       <img v-if="l.images?.[0]" :src="thumbUrl(l.images[0].imageUrl, 320)" :alt="l.title" class="h-full w-full object-cover" />
                     </div>
                     <div class="min-w-0">
-                      <router-link :to="localized(`/seller/listings/${l.id}`)" class="block truncate font-semibold hover:underline">{{ l.title }}</router-link>
+                      <router-link :to="localized(`/workspace/marketplace/listings/${l.id}`)" class="block truncate font-semibold hover:underline">{{ l.title }}</router-link>
                       <p class="text-xs text-gray-500">{{ l.kind === 'SERVICE' ? $t('market.service') : $t('market.product') }}<span v-if="l.brand"> · {{ l.brand }}</span></p>
                     </div>
                   </div>

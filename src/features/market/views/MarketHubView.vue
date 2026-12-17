@@ -23,7 +23,7 @@
         <h2 class="text-xl font-bold">{{ $t('market.sellCtaTitle') }}</h2>
         <p class="mt-2 max-w-2xl text-sm text-gray-600">{{ $t('market.sellCtaText') }}</p>
         <div class="mt-4 flex flex-wrap gap-3">
-          <router-link :to="localized('/register-company')" class="btn btn-primary">{{ $t('market.registerToSell') }}</router-link>
+          <router-link :to="localized('/register')" class="btn btn-primary">{{ $t('market.registerToSell') }}</router-link>
           <router-link :to="localized('/directory')" class="btn btn-outline">{{ $t('nav.directory') }}</router-link>
         </div>
       </section>
@@ -53,7 +53,7 @@ function localized(p) {
   return `${locale.value === 'am' ? '/am' : ''}${p}`
 }
 const tiles = computed(() => [
-  { key: 'properties', to: localized('/real-estate'), icon: 'home_work', title: t('nav.marketplaceProperties'), text: t('market.tileRealEstate'), count: '' },
+  { key: 'properties', to: localized('/marketplace/properties'), icon: 'home_work', title: t('nav.marketplaceProperties'), text: t('market.tileRealEstate'), count: '' },
   { key: 'products', to: localized('/marketplace/products'), icon: 'inventory_2', title: t('market.products'), text: t('market.tileProducts'), count: summary.value.products },
   { key: 'services', to: localized('/marketplace/services'), icon: 'engineering', title: t('market.services'), text: t('market.tileServices'), count: summary.value.services },
   { key: 'tenders', to: localized('/marketplace/tenders'), icon: 'gavel', title: t('tender.boardTitle'), text: t('market.tileTenders'), count: tenders.value.open },

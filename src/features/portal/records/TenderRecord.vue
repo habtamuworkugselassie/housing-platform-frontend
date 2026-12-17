@@ -12,12 +12,13 @@
       </ul>
     </RecordSection>
     <RecordSection v-if="tender.developer" :title="$t('record.developer')">
-      <router-link :to="`/organizations/${tender.developer.id}`" class="font-semibold text-primary-700 hover:underline" data-testid="record-company">{{ tender.developer.name }}</router-link>
+      <router-link :to="companyPath(tender.developer)" class="font-semibold text-primary-700 hover:underline" data-testid="record-company">{{ tender.developer.name }}</router-link>
     </RecordSection>
   </RecordShell>
 </template>
 
 <script setup>
+import { companyPath } from '@/shared/publicPaths'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { tenderApi } from '@/features/market/api/tender.api'
@@ -70,10 +71,10 @@ const facts = computed(() => {
 const actions = computed(() => {
   const x = tender.value
   if (!x) return []
-  if (admin.value) return [{ key: 'admin', to: '/admin/market', label: t('record.actions.manageInAdmin') }, moneyAction(auth, props.portal, 'TENDER', x.id)].filter(Boolean)
-  if (x.eligibility?.owner) return [{ key: 'manage', to: `/developer/tenders/${x.id}`, label: t('record.actions.manageTender') }]
-  if (x.eligibility?.canBid) return [{ key: 'bid', to: `/bids/${x.id}`, label: t('record.actions.placeBid') }]
-  if (x.myBid) return [{ key: 'my-bid', to: `/bids/${x.id}`, label: t('record.actions.viewMyBid') }]
+  if (admin.value) return [{ key: 'admin', to: '/admin/marketplace', label: t('record.actions.manageInAdmin') }, moneyAction(auth, props.portal, 'TENDER', x.id)].filter(Boolean)
+  if (x.eligibility?.owner) return [{ key: 'manage', to: `/workspace/my-tenders/${x.id}`, label: t('record.actions.manageTender') }]
+  if (x.eligibility?.canBid) return [{ key: 'bid', to: `/workspace/bids/${x.id}`, label: t('record.actions.placeBid') }]
+  if (x.myBid) return [{ key: 'my-bid', to: `/workspace/bids/${x.id}`, label: t('record.actions.viewMyBid') }]
   return []
 })
 /** Why this company cannot bid, when it cannot (the server says). Not shown to an admin or the owner. */

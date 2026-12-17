@@ -29,10 +29,10 @@ function makeRouter() {
     history: createMemoryHistory(),
     routes: [
       { path: '/', component: Blank },
-      { path: '/properties', component: Blank },
-      { path: '/properties/:id', name: 'PropertyDetails', component: PropertyDetailsView },
-      { path: '/properties/:id/tour', name: 'PropertyTour', component: PropertyTourView },
-      { path: '/properties/:id/purchase', component: Blank },
+      { path: '/marketplace/properties', component: Blank },
+      { path: '/marketplace/properties/:id', name: 'PropertyDetails', component: PropertyDetailsView },
+      { path: '/marketplace/properties/:id/tour', name: 'PropertyTour', component: PropertyTourView },
+      { path: '/marketplace/properties/:id/purchase', component: Blank },
       { path: '/organizations/:id', component: Blank }
     ]
   })
@@ -103,7 +103,7 @@ describe('property page: 360° virtual tour', () => {
 
   it('has no tour section, and asks for no tour, when the property has none', async () => {
     answer(property())
-    const { w } = await open('/properties/p1')
+    const { w } = await open('/marketplace/properties/p1')
     expect(w.find('[data-testid="property-hero"]').exists()).toBe(true)
     expect(w.find('[data-testid="virtual-tour-section"]').exists()).toBe(false)
     expect(w.find('[data-testid="hero-tour"]').exists()).toBe(false)
@@ -115,7 +115,7 @@ describe('property page: 360° virtual tour', () => {
 
   it('shows the tour section with a poster that starts the viewer only on request', async () => {
     answer(property({ hasVirtualTour: true }))
-    const { w } = await open('/properties/p1')
+    const { w } = await open('/marketplace/properties/p1')
     const section = w.find('#virtual-tour')
     expect(section.exists()).toBe(true)
     expect(w.find('[data-testid="hero-tour"]').exists()).toBe(true)
@@ -128,20 +128,20 @@ describe('property page: 360° virtual tour', () => {
     await flushPromises()
     expect(section.find('[data-testid="tour-viewer"]').exists()).toBe(true)
     expect(Viewer).toHaveBeenCalledTimes(1)
-    expect(section.find('[data-testid="tour-fullscreen-link"]').attributes('href')).toBe('/properties/p1/tour')
+    expect(section.find('[data-testid="tour-fullscreen-link"]').attributes('href')).toBe('/marketplace/properties/p1/tour')
     w.unmount()
   })
 
   it('leaves the section out when the property says it has a tour but the tour is empty', async () => {
     answer(property({ hasVirtualTour: true }), { externalUrl: null, scenes: [] })
-    const { w } = await open('/properties/p1')
+    const { w } = await open('/marketplace/properties/p1')
     expect(w.find('#virtual-tour').exists()).toBe(false)
     w.unmount()
   })
 
   it('shows the redesigned parts: overview with area breakdown, features, and more from the company', async () => {
     answer(property())
-    const { w } = await open('/properties/p1')
+    const { w } = await open('/marketplace/properties/p1')
     expect(w.find('[data-testid="hero-eyebrow"]').text()).toBe('Merit Properties · Piassa')
     expect(w.find('[data-testid="area-breakdown"]').text()).toContain('Kitchen')
     expect(w.find('[data-testid="amenities"]').exists()).toBe(true)
@@ -155,12 +155,12 @@ describe('property page: 360° virtual tour', () => {
   })
 })
 
-describe('full-screen tour page /properties/:id/tour', () => {
+describe('full-screen tour page /marketplace/properties/:id/tour', () => {
   beforeEach(() => vi.clearAllMocks())
 
   it('is a public route without the site layout', () => {
     const router = fs.readFileSync(path.resolve(__dirname, '../../../router/index.js'), 'utf8')
-    const block = router.slice(router.indexOf("path: '/properties/:id/tour'"), router.indexOf("path: '/properties/:id/tour'") + 300)
+    const block = router.slice(router.indexOf("path: '/marketplace/properties/:id/tour'"), router.indexOf("path: '/marketplace/properties/:id/tour'") + 300)
     expect(block).toContain("name: 'PropertyTour'")
     expect(block).toContain('hideLayout: true')
     expect(block).not.toContain('requiresAuth')
@@ -168,9 +168,9 @@ describe('full-screen tour page /properties/:id/tour', () => {
 
   it('shows the tour full screen with a way back to the property', async () => {
     answer(property({ hasVirtualTour: true }))
-    const { w } = await open('/properties/p1/tour')
+    const { w } = await open('/marketplace/properties/p1/tour')
     expect(w.find('[data-testid="property-tour-page"]').text()).toContain('Three-bedroom apartment, Piassa')
-    expect(w.find('[data-testid="tour-back"]').attributes('href')).toBe('/properties/p1')
+    expect(w.find('[data-testid="tour-back"]').attributes('href')).toBe('/marketplace/properties/p1')
     expect(w.findAll('[role="tab"]').map((b) => b.text())).toEqual(['Living room', 'Kitchen'])
     expect(Viewer).toHaveBeenCalledTimes(1)
     w.unmount()
@@ -178,7 +178,7 @@ describe('full-screen tour page /properties/:id/tour', () => {
 
   it('says when the property has no tour', async () => {
     answer(property(), null)
-    const { w } = await open('/properties/p1/tour')
+    const { w } = await open('/marketplace/properties/p1/tour')
     expect(w.find('[data-testid="tour-missing"]').text()).toContain('no virtual tour yet')
     expect(Viewer).not.toHaveBeenCalled()
     w.unmount()

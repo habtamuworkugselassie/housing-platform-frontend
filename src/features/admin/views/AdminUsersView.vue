@@ -156,7 +156,7 @@
                   <template v-for="cell in [linkedOrganizationCell(user)]" :key="`org-cell-${user.id}`">
                     <template v-if="cell.kind === 'linked'">
                       <RouterLink
-                        :to="{ name: 'OrganizationDetail', params: { id: cell.org.id } }"
+                        :to="companyPath(cell.org)"
                         class="font-medium text-admin-fg hover:text-primary-400 hover:underline"
                       >
                         {{ cell.org.name || 'Organization' }}
@@ -259,7 +259,7 @@
                 <template v-for="cell in [linkedOrganizationCell(user)]" :key="`m-org-${user.id}`">
                   <template v-if="cell.kind === 'linked'">
                     <RouterLink
-                      :to="{ name: 'OrganizationDetail', params: { id: cell.org.id } }"
+                      :to="companyPath(cell.org)"
                       class="font-medium text-admin-fg hover:text-primary-400 hover:underline"
                     >{{ cell.org.name || 'Organization' }}</RouterLink>
                     <span v-if="cell.typeLabel"> · {{ cell.typeLabel }}</span>
@@ -671,7 +671,7 @@
                   <template v-for="cell in [linkedOrganizationCell(viewingUser)]" :key="`view-org-${viewingUser.id}`">
                     <div v-if="cell.kind === 'linked'" class="mt-1">
                       <RouterLink
-                        :to="{ name: 'OrganizationDetail', params: { id: cell.org.id } }"
+                        :to="companyPath(cell.org)"
                         class="text-sm font-medium text-admin-fg hover:text-primary-400 hover:underline"
                       >
                         {{ cell.org.name || 'Organization' }}
@@ -718,6 +718,7 @@
 </template>
 
 <script setup>
+import { companyPath } from '@/shared/publicPaths'
 import { ref, onMounted, computed, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'

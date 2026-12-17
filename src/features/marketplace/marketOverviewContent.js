@@ -160,9 +160,8 @@ export const MARKET_OVERVIEW = {
         'Rather than quote prices that would be out of date within a season, this page points at what is actually on the market now. Listings on Ethio Build Connect are published by registered companies and agents, and each one carries its own asking price, location and contact details.'
       ],
       links: [
-        { label: 'Browse property listings in Ethiopia', to: '/properties' },
-        { label: 'Search Addis Ababa real estate', to: '/real-estate' },
-        { label: 'Browse buildings and developments', to: '/buildings' }
+        { label: 'Browse properties and buildings in Ethiopia', to: '/marketplace/properties' },
+        { label: 'Real estate developers in Ethiopia', to: '/directory/developers' }
       ]
     },
     {

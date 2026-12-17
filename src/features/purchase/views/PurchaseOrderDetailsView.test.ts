@@ -79,7 +79,7 @@ describe('PurchaseOrderDetailsView', () => {
     await flushPromises()
 
     expect(w.find('[data-testid="layout"]').attributes('data-active')).toBe('purchaseOrdersReceived')
-    expect(w.find('[data-testid="back-link"]').attributes('data-to')).toBe('/seller/purchase-orders')
+    expect(w.find('[data-testid="back-link"]').attributes('data-to')).toBe('/workspace/properties/purchase-orders')
     expect(w.find('[data-testid="back-link"]').text()).toBe('purchase.seller.title')
     expect(w.find('[data-testid="status-help"]').text()).toBe('purchase.seller.statusHelp.PENDING_SELLER_REVIEW')
 
@@ -102,7 +102,7 @@ describe('PurchaseOrderDetailsView', () => {
     await flushPromises()
 
     expect(w.find('[data-testid="layout"]').attributes('data-active')).toBe('purchases')
-    expect(w.find('[data-testid="back-link"]').attributes('data-to')).toBe('/purchase-orders')
+    expect(w.find('[data-testid="back-link"]').attributes('data-to')).toBe('/workspace/purchases')
     expect(w.find('[data-testid="status-help"]').text()).toBe('purchase.statusHelp.PENDING_SELLER_REVIEW')
     expect(w.find('[data-testid="buyer-card"]').exists()).toBe(false)
     expect(w.find('[data-testid="seller-actions"]').exists()).toBe(false)

@@ -67,7 +67,7 @@
         <p class="hidden truncate text-sm font-semibold text-admin-muted lg:block">{{ activeLabel }}</p>
         <div class="flex flex-1 items-center justify-end space-x-4">
           <!-- The company's public page opens as a pop-up over the workspace, not in another tab. -->
-          <router-link v-if="store.org" :to="`/organizations/${store.org.id}`" class="hidden items-center gap-1.5 rounded-lg border border-admin-line/20 px-3 py-1.5 text-xs font-semibold text-admin-muted hover:bg-admin-nav/20 hover:text-primary-600 sm:inline-flex" data-testid="view-public-profile">
+          <router-link v-if="store.org" :to="companyPath(store.org)" class="hidden items-center gap-1.5 rounded-lg border border-admin-line/20 px-3 py-1.5 text-xs font-semibold text-admin-muted hover:bg-admin-nav/20 hover:text-primary-600 sm:inline-flex" data-testid="view-public-profile">
             <span class="material-icons !text-[16px]" aria-hidden="true">visibility</span>{{ $t('exhibitor.viewPublic') }}
           </router-link>
           <a v-else href="/" target="_blank" rel="noopener" class="hidden items-center gap-1.5 rounded-lg border border-admin-line/20 px-3 py-1.5 text-xs font-semibold text-admin-muted hover:bg-admin-nav/20 hover:text-primary-600 sm:inline-flex">
@@ -96,6 +96,7 @@
 </template>
 
 <script setup>
+import { companyPath } from '@/shared/publicPaths'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'

@@ -8,7 +8,7 @@
     <RecordFacts :items="facts" />
     <RecordSection v-if="description" :title="$t('record.description')"><p class="whitespace-pre-line">{{ description }}</p></RecordSection>
     <RecordSection v-if="listing.seller" :title="$t('record.seller')">
-      <router-link :to="`/organizations/${listing.seller.id}`" class="font-semibold text-primary-700 hover:underline" data-testid="record-company">{{ listing.seller.name }}</router-link>
+      <router-link :to="companyPath(listing.seller)" class="font-semibold text-primary-700 hover:underline" data-testid="record-company">{{ listing.seller.name }}</router-link>
       <span v-if="listing.seller.city" class="text-gray-500"> · {{ listing.seller.city }}</span>
     </RecordSection>
     <QuoteRequestSheet v-if="quoteOpen" :listing="listing" @close="quoteOpen = false" />
@@ -16,6 +16,7 @@
 </template>
 
 <script setup>
+import { companyPath } from '@/shared/publicPaths'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { mediaUrl } from '@/shared/api/client'
@@ -76,8 +77,8 @@ const canQuote = computed(() => buyer.value)
 const actions = computed(() => {
   const l = listing.value
   if (!l) return []
-  if (admin.value) return [{ key: 'admin', to: `/admin/market/listings/${l.id}`, label: t('record.actions.manageInAdmin') }, moneyAction(auth, props.portal, 'MARKET_LISTING', l.id)].filter(Boolean)
-  if (mine.value) return [{ key: 'edit', to: `/seller/listings/${l.id}`, label: t('common.edit') }]
+  if (admin.value) return [{ key: 'admin', to: `/admin/marketplace/listings/${l.id}`, label: t('record.actions.manageInAdmin') }, moneyAction(auth, props.portal, 'MARKET_LISTING', l.id)].filter(Boolean)
+  if (mine.value) return [{ key: 'edit', to: `/workspace/marketplace/listings/${l.id}`, label: t('common.edit') }]
   return canOrderNow(l) ? [{ key: 'order', to: `/marketplace/orders/new?listing=${l.slug}`, label: t('record.actions.order') }] : []
 })
 </script>

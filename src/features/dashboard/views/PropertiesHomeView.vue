@@ -3,7 +3,7 @@
     <div class="space-y-6" data-testid="properties-home">
       <WorkspaceNav active="propertiesHome" :title="$t('workspace.items.propertiesHomeLabel')" :subtitle="$t('workspace.props.subtitle')">
         <template #aside>
-          <router-link v-if="agent || organization" to="/submit-property" class="btn btn-primary"><span class="material-icons" aria-hidden="true">add_home_work</span>{{ $t('property.submitProperty') }}</router-link>
+          <router-link v-if="agent || organization" to="/workspace/properties/new" class="btn btn-primary"><span class="material-icons" aria-hidden="true">add_home_work</span>{{ $t('property.submitProperty') }}</router-link>
         </template>
       </WorkspaceNav>
 
@@ -17,8 +17,8 @@
           <h2 class="mt-2 text-lg font-bold">{{ $t('dashboard.registerYourCompany') }}</h2>
           <p class="mt-1 text-sm text-gray-600">{{ $t('dashboard.registerCompanyDescription') }}</p>
           <div class="mt-4 flex flex-wrap justify-center gap-2">
-            <router-link to="/register-company" class="btn btn-primary"><span class="material-icons" aria-hidden="true">add_business</span>{{ $t('dashboard.registerRealEstateCompany') }}</router-link>
-            <router-link to="/register-agent" class="btn btn-outline"><span class="material-icons" aria-hidden="true">person_add</span>{{ $t('dashboard.registerAsAgentShort') }}</router-link>
+            <router-link to="/workspace/register-company" class="btn btn-primary"><span class="material-icons" aria-hidden="true">add_business</span>{{ $t('dashboard.registerRealEstateCompany') }}</router-link>
+            <router-link to="/workspace/register-agent" class="btn btn-outline"><span class="material-icons" aria-hidden="true">person_add</span>{{ $t('dashboard.registerAsAgentShort') }}</router-link>
           </div>
         </section>
 
@@ -58,8 +58,8 @@
                 <div v-if="hasSocialOnOrg(organization)" class="flex gap-3"><dt class="sr-only">{{ $t('organization.socialMedia') }}</dt><dd class="min-w-0 flex-1"><OrganizationSocialLinks compact :facebook-url="organization.facebookUrl" :instagram-url="organization.instagramUrl" :linkedin-url="organization.linkedinUrl" :twitter-url="organization.twitterUrl" :youtube-url="organization.youtubeUrl" /></dd></div>
               </dl>
               <div class="mt-4 flex flex-wrap gap-2">
-                <router-link :to="`/organizations/${organization.id}`" class="btn btn-outline btn-sm"><span class="material-icons" aria-hidden="true">open_in_new</span>{{ $t('exhibitor.viewPublic') }}</router-link>
-                <router-link to="/exhibitor" class="btn btn-outline btn-sm"><span class="material-icons" aria-hidden="true">badge</span>{{ $t('workspace.companyProfile') }}</router-link>
+                <router-link :to="companyPath(organization)" class="btn btn-outline btn-sm"><span class="material-icons" aria-hidden="true">open_in_new</span>{{ $t('exhibitor.viewPublic') }}</router-link>
+                <router-link to="/workspace/company" class="btn btn-outline btn-sm"><span class="material-icons" aria-hidden="true">badge</span>{{ $t('workspace.companyProfile') }}</router-link>
               </div>
             </section>
 
@@ -74,8 +74,8 @@
                 <div class="flex gap-3"><dt class="w-28 shrink-0 text-gray-500">{{ $t('dashboard.roleLabel') }}</dt><dd><span class="rounded-full bg-primary-50 px-2 py-0.5 text-[11px] font-bold text-primary-800">{{ isSuperAgent ? $t('dashboard.superAgent') : 'REALTOR' }}</span></dd></div>
               </dl>
               <div class="mt-4 flex flex-wrap gap-2">
-                <router-link to="/agent/messages" class="btn btn-primary btn-sm"><span class="material-icons" aria-hidden="true">chat</span>{{ $t('workspace.items.messagesLabel') }}</router-link>
-                <router-link to="/seller/purchase-orders" class="btn btn-outline btn-sm"><span class="material-icons" aria-hidden="true">receipt_long</span>{{ $t('purchase.seller.dashboardLink') }}</router-link>
+                <router-link to="/workspace/messages" class="btn btn-primary btn-sm"><span class="material-icons" aria-hidden="true">chat</span>{{ $t('workspace.items.messagesLabel') }}</router-link>
+                <router-link to="/workspace/properties/purchase-orders" class="btn btn-outline btn-sm"><span class="material-icons" aria-hidden="true">receipt_long</span>{{ $t('purchase.seller.dashboardLink') }}</router-link>
               </div>
             </section>
           </div>
@@ -106,7 +106,7 @@
           <section v-if="organization && isSuperAgent" class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm" data-testid="agents-card">
             <div class="flex flex-wrap items-center justify-between gap-3">
               <div class="flex items-center gap-2"><span class="material-icons text-primary-600" aria-hidden="true">people</span><h2 class="text-lg font-bold">{{ $t('dashboard.agents') }} <span class="ml-1 rounded-full bg-gray-100 px-2 py-0.5 text-xs font-semibold text-gray-600">{{ agents.length }}</span></h2></div>
-              <router-link to="/create-agent" class="btn btn-primary btn-sm"><span class="material-icons" aria-hidden="true">person_add</span>{{ $t('dashboard.createAgent') }}</router-link>
+              <router-link to="/workspace/agents/new" class="btn btn-primary btn-sm"><span class="material-icons" aria-hidden="true">person_add</span>{{ $t('dashboard.createAgent') }}</router-link>
             </div>
             <p v-if="agentsLoading" class="mt-3 text-sm text-gray-500">{{ $t('dashboard.loadingAgents') }}</p>
             <p v-else-if="agents.length === 0" class="mt-3 text-sm text-gray-500">{{ $t('dashboard.noAgentsYet') }}</p>
@@ -134,7 +134,7 @@
             <div v-else-if="properties.length === 0" class="mt-4 rounded-xl border border-dashed border-gray-300 p-8 text-center">
               <p class="font-semibold">{{ $t('dashboard.noPropertiesYet') }}</p>
               <p class="mt-1 text-sm text-gray-500">{{ $t('dashboard.clickSubmitProperty') }}</p>
-              <router-link to="/submit-property" class="mt-3 inline-flex btn btn-primary"><span class="material-icons" aria-hidden="true">add</span>{{ $t('property.submitProperty') }}</router-link>
+              <router-link to="/workspace/properties/new" class="mt-3 inline-flex btn btn-primary"><span class="material-icons" aria-hidden="true">add</span>{{ $t('property.submitProperty') }}</router-link>
             </div>
             <p v-else-if="!filteredProperties.length" class="mt-3 text-sm text-gray-500">{{ $t('workspace.props.noMatch') }}</p>
             <template v-else>
@@ -1097,6 +1097,7 @@
 </template>
 
 <script setup>
+import { companyPath } from '@/shared/publicPaths'
 import { confirmDialog, notify } from '@/shared/dialogs'
 import { ref, computed, onMounted, nextTick, watch } from 'vue'
 import PropertyDocumentsPanel from '@/features/property/components/PropertyDocumentsPanel.vue'

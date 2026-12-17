@@ -28,8 +28,8 @@ describe('SellerOrdersView', () => {
   })
 
   it('lists orders with stats and accepts a placed order in place', async () => {
-    const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/seller/orders', component: SellerOrdersView }, { path: '/:pathMatch(.*)*', component: { template: '<div />' } }] })
-    await router.push('/seller/orders')
+    const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/workspace/marketplace/orders', component: SellerOrdersView }, { path: '/:pathMatch(.*)*', component: { template: '<div />' } }] })
+    await router.push('/workspace/marketplace/orders')
     const w = mount(SellerOrdersView, { global: { plugins: [createPinia(), i18n, router] } })
     await flushPromises()
     expect(w.find('[data-testid="stats"]').text()).toContain('1')

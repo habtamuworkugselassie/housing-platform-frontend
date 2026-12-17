@@ -68,7 +68,7 @@
       <div
         v-for="order in orders"
         :key="order.id"
-        @click="$router.push(`/construction/orders/${order.id}`)"
+        @click="$router.push(`/workspace/construction/orders/${order.id}`)"
         class="bg-white rounded-lg shadow-md hover:shadow-lg transition-shadow cursor-pointer p-6"
       >
         <div class="flex items-start justify-between">

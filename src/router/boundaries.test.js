@@ -24,7 +24,9 @@ const ALLOWED = {
   // Broadcasting page: a public page whose role list depends on who is broadcasting.
   'features/exhibition/views/GoLiveView.vue': 'broadcaster role list',
   // Buyer checkout: tells a signed-in non-buyer why it cannot buy.
-  'features/purchase/views/PurchaseOrderCreateView.vue': 'buyer checkout'
+  'features/purchase/views/PurchaseOrderCreateView.vue': 'buyer checkout',
+  // A sent quote request: the link to follow it in the sender's own account (workspace, My quotes).
+  'features/market/components/QuoteRequestSheet.vue': 'follow a request just sent'
 }
 
 /**
@@ -36,7 +38,8 @@ const SHARED_ACTION_FORMS = {
   'features/market/views/ProductOrderCreateView.vue': 'placing an order',
   'features/purchase/views/PurchaseOrderCreateView.vue': 'starting a property purchase',
   'features/identity/views/RegisterCompanyView.vue': 'registering a company',
-  'features/reservation/views/ReservationStatusView.vue': "an exhibitor's own reservation: what is due, the agreement"
+  'features/reservation/views/ReservationStatusView.vue': "an exhibitor's own reservation: what is due, the agreement",
+  'features/reservation/views/ReservePackageView.vue': 'a company reserving its expo package'
 }
 
 function publicPages() {
@@ -66,7 +69,7 @@ function components(file) {
 const PARTICIPATION = /\/bids\//
 
 const BY_ROLE = /authStore\.isAdmin|authStore\.hasRole\(|auth\.isAdmin|auth\.hasRole\(/
-const INTO_PORTAL = /to="[^"]*['`(]\/(admin|seller\/|developer\/|workspace|submit-property|bids|construction\/|banking\/)/
+const INTO_PORTAL = /(?:to|href)="[^"]*['`(]\/(admin|workspace)(\/|['`)?])/
 
 function routes() {
   const out = []
@@ -102,8 +105,6 @@ function allVue(dir = '') {
 
 /** Signed-in pages that keep the public layout, each with its reason. */
 const SIGNED_IN_ON_PUBLIC_LAYOUT = {
-  // Reached from the public site ("List your company"); from a portal it opens in the pop-up.
-  '/register-company': 'public call to action',
   // Never rendered: the router sends it to the account's portal.
   '/dashboard': 'redirects into the portals'
 }
@@ -202,5 +203,16 @@ describe('public site / portal boundary', () => {
       if (BY_ROLE.test(source)) leaks.push(`${f}: decides what to show by role`)
     }
     expect(leaks, `Portal-only UI on a public page:\n${leaks.join('\n')}`).toEqual([])
+  })
+
+  it('keeps every signed-in page inside a portal (/admin or /workspace)', () => {
+    const router = read('router/index.js')
+    const outside = []
+    for (const m of router.matchAll(/\{\s*path:\s*'([^']+)',(.*?)\n {2}\}/gs)) {
+      const [, p, body] = m
+      if (/redirect/.test(body) || !/requiresAuth: true/.test(body)) continue
+      if (!/^\/(admin|workspace)(\/|$)/.test(p)) outside.push(p)
+    }
+    expect(outside).toEqual([])
   })
 })

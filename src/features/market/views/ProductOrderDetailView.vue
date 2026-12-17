@@ -22,7 +22,7 @@
                   <div>
                     <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">{{ order.orderNumber }}</p>
                     <h1 class="mt-1 text-2xl font-extrabold tracking-tight">{{ order.items[0]?.title }}</h1>
-                    <p v-if="order.projectId" class="text-sm font-semibold text-primary-700" data-testid="order-project"><router-link :to="localized(`/construction/projects/${order.projectId}/orders`)" class="hover:underline">{{ $t('projectOrders.forProject', { name: order.projectName || '' }) }}</router-link></p>
+                    <p v-if="order.projectId" class="text-sm font-semibold text-primary-700" data-testid="order-project"><router-link :to="localized(`/workspace/construction/projects/${order.projectId}/orders`)" class="hover:underline">{{ $t('projectOrders.forProject', { name: order.projectName || '' }) }}</router-link></p>
                     <p class="text-sm text-gray-500">{{ $t(seller ? 'orders.buyer' : 'orders.seller') }}: {{ seller ? order.buyer?.name || order.buyer?.email : order.seller.name }}</p>
                   </div>
                   <div class="flex flex-col items-end gap-1">
@@ -152,7 +152,7 @@ const loading = ref(true)
 const error = ref('')
 const notice = ref('')
 const justCreated = computed(() => route.query.created === '1')
-const backPath = computed(() => (props.admin ? '/admin/market' : props.seller ? '/seller/orders' : '/my/orders'))
+const backPath = computed(() => (props.admin ? '/admin/marketplace' : props.seller ? '/workspace/marketplace/orders' : '/workspace/marketplace/my-orders'))
 const backLabel = computed(() => (props.admin ? 'admin.market.title' : props.seller ? 'orders.sellerBoard' : 'orders.myOrders'))
 
 function localized(p) {

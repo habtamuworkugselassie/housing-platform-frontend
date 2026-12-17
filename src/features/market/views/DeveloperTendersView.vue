@@ -3,7 +3,7 @@
     <div class="space-y-5">
       <WorkspaceNav active="myTenders" :title="$t('tender.myTenders')" :subtitle="$t('tender.myTendersSubtitle')">
         <template #aside>
-          <router-link :to="localized('/developer/tenders/new')" class="btn btn-primary" data-testid="new-tender">{{ $t('tender.postTender') }}</router-link>
+          <router-link :to="localized('/workspace/my-tenders/new')" class="btn btn-primary" data-testid="new-tender">{{ $t('tender.postTender') }}</router-link>
         </template>
       </WorkspaceNav>
       <div v-if="loading" class="h-48 animate-pulse rounded-2xl bg-white" />
@@ -19,7 +19,7 @@
           <div class="flex items-start justify-between gap-2">
             <div class="min-w-0">
               <p class="font-mono text-xs text-gray-500">{{ x.reference }}</p>
-              <router-link :to="localized(`/developer/tenders/${x.id}`)" class="block font-semibold leading-snug hover:underline">{{ x.title }}</router-link>
+              <router-link :to="localized(`/workspace/my-tenders/${x.id}`)" class="block font-semibold leading-snug hover:underline">{{ x.title }}</router-link>
               <p class="text-xs text-gray-500">{{ (locale === 'am' && x.categoryNameAm) || x.categoryNameEn }}</p>
             </div>
             <TenderStatusBadge :status="x.status" :deadline="x.submissionDeadline" />
@@ -39,7 +39,7 @@
           <tbody>
             <tr v-for="x in rows" :key="x.id" class="border-t border-gray-100">
               <td class="p-3 font-mono text-xs">{{ x.reference }}</td>
-              <td class="p-3"><router-link :to="localized(`/developer/tenders/${x.id}`)" class="font-semibold hover:underline">{{ x.title }}</router-link><p class="text-xs text-gray-500">{{ (locale === 'am' && x.categoryNameAm) || x.categoryNameEn }}</p></td>
+              <td class="p-3"><router-link :to="localized(`/workspace/my-tenders/${x.id}`)" class="font-semibold hover:underline">{{ x.title }}</router-link><p class="text-xs text-gray-500">{{ (locale === 'am' && x.categoryNameAm) || x.categoryNameEn }}</p></td>
               <td class="p-3">{{ x.submissionDeadline ? new Date(x.submissionDeadline).toLocaleString() : '—' }}</td>
               <td class="p-3 text-right">{{ x.invitationCount }}</td>
               <td class="p-3 text-right">{{ x.bidCount }}</td>

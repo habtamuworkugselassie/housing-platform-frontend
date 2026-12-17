@@ -8,7 +8,7 @@
           <div class="text-sm text-gray-900">
             {{ $t('submitProperty.needAgent') }}
           </div>
-          <router-link to="/register-agent" class="mt-2 inline-block text-sm font-medium text-gray-900 hover:text-primary-700">
+          <router-link to="/workspace/register-agent" class="mt-2 inline-block text-sm font-medium text-gray-900 hover:text-primary-700">
             {{ $t('submitProperty.registerAsAgent') }} →
           </router-link>
         </div>

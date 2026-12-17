@@ -17,7 +17,7 @@
                   <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">{{ tender.reference }}</p>
                   <h1 class="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">{{ tender.title }}</h1>
                   <p class="mt-1 flex flex-wrap items-center gap-1.5 text-sm text-gray-600">
-                    <router-link :to="localized(`/organizations/${tender.developer.id}`)" class="font-semibold hover:underline">{{ tender.developer.name }}</router-link>
+                    <router-link :to="localized(companyPath(tender.developer))" class="font-semibold hover:underline">{{ tender.developer.name }}</router-link>
                     <VerifiedBadge :level="tender.developer.verificationLevel" size="sm" />
                     <span>· {{ categoryName }}</span><span v-if="tender.siteLocation">· {{ tender.siteLocation }}</span>
                   </p>
@@ -50,8 +50,8 @@
               </ul>
 
               <div class="mt-4 space-y-2">
-                <router-link v-if="tender.eligibility?.canBid" :to="localized(`/bids/${tender.id}`)" class="w-full btn btn-primary" data-testid="submit-bid"><span class="material-icons" aria-hidden="true">gavel</span>{{ tender.myBid?.status === 'SUBMITTED' || tender.myBid?.status === 'SHORTLISTED' ? $t('tender.updateBid') : $t('tender.submitBid') }}</router-link>
-                <router-link v-else-if="tender.myBid" :to="localized(`/bids/${tender.id}`)" class="w-full btn btn-secondary">{{ $t('tender.viewMyBid') }}</router-link>
+                <router-link v-if="tender.eligibility?.canBid" :to="localized(`/workspace/bids/${tender.id}`)" class="w-full btn btn-primary" data-testid="submit-bid"><span class="material-icons" aria-hidden="true">gavel</span>{{ tender.myBid?.status === 'SUBMITTED' || tender.myBid?.status === 'SHORTLISTED' ? $t('tender.updateBid') : $t('tender.submitBid') }}</router-link>
+                <router-link v-else-if="tender.myBid" :to="localized(`/workspace/bids/${tender.id}`)" class="w-full btn btn-secondary">{{ $t('tender.viewMyBid') }}</router-link>
                 <template v-else>
                   <button type="button" class="block w-full cursor-not-allowed rounded-full bg-gray-200 px-5 py-2.5 text-center text-sm font-bold text-gray-500" disabled data-testid="submit-bid-disabled">{{ $t('tender.submitBid') }}</button>
                   <p class="text-xs text-gray-600" data-testid="bid-reason">{{ tender.eligibility?.reason || '' }}</p>
@@ -110,6 +110,7 @@
 </template>
 
 <script setup>
+import { companyPath } from '@/shared/publicPaths'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'

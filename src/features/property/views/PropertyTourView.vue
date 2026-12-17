@@ -58,7 +58,7 @@ useDynamicSeo(seo)
 
 const kind = computed(() => route.meta.tourOf || 'properties')
 const isBuilding = computed(() => kind.value === 'buildings')
-const propertyPath = computed(() => `/${kind.value}/${route.params.id}`)
+const propertyPath = computed(() => `/marketplace/${kind.value}/${route.params.id}`)
 const hasTour = computed(() => tourHasContent(tour.value))
 
 async function load() {
@@ -72,7 +72,7 @@ async function load() {
       title: `360° tour: ${property.value.title || property.value.name} | Ethio Build Connect`,
       description: property.value.description || property.value.title || property.value.name,
       imageUrl: property.value.images?.[0]?.imageUrl,
-      pagePath: `/${kind.value}/${id}/tour`
+      pagePath: `/marketplace/${kind.value}/${id}/tour`
     }
   }
   loading.value = false

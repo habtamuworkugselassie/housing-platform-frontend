@@ -31,6 +31,7 @@ const VIEWS = {
   // Browsing what is on offer: the portals' own list, whose rows open the record views above.
   browse: defineAsyncComponent(() => import('@/features/portal/records/BrowseRecords.vue')),
   reservationStatus: defineAsyncComponent(() => import('@/features/reservation/views/ReservationStatusView.vue')),
+  reservePackage: defineAsyncComponent(() => import('@/features/reservation/views/ReservePackageView.vue')),
   submitProperty: defineAsyncComponent(() => import('@/features/property/views/SubmitPropertyView.vue')),
   registerCompany: defineAsyncComponent(() => import('@/features/identity/views/RegisterCompanyView.vue')),
   registerAgent: defineAsyncComponent(() => import('@/features/identity/views/RegisterAgentView.vue')),
@@ -48,7 +49,11 @@ const view = computed(() => (current.value ? (browseStart.value ? VIEWS.browse :
 const RECORDS = new Set(['property', 'building', 'listing', 'tender', 'organization'])
 const isRecord = computed(() => !!current.value && RECORDS.has(current.value.frame))
 /** The record's own key in its address: an id, a slug or a reference. */
-const recordId = computed(() => String(Object.values(current.value?.params || {}).find(Boolean) || ''))
+const recordId = computed(() => {
+  const p = current.value?.params || {}
+  // A company's address carries its category and its name: the name is the key.
+  return String(p.slug || p.id || Object.values(p).find(Boolean) || '')
+})
 /** Forms drop the portal chrome they wear as a page (prop `modal`, as FormModalHost passes it). */
 const isForm = computed(() => !!current.value && FORM_FRAMES.has(current.value.frame))
 

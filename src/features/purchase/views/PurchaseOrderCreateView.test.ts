@@ -47,7 +47,7 @@ describe('PurchaseOrderCreateView', () => {
     await flushPromises()
 
     expect(w.find('[data-testid="existing-order"]').text()).toContain('PPO-2026-9')
-    expect(w.findComponent(RouterLinkStub).props('to')).toBe('/purchase-orders/order-9')
+    expect(w.findComponent(RouterLinkStub).props('to')).toBe('/workspace/purchases/order-9')
     expect(w.find('form').exists()).toBe(false)
   })
 })

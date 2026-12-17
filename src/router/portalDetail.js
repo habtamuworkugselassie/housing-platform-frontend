@@ -18,8 +18,11 @@ const FRAME_OF = {
   MarketListing: 'listing',
   TenderDetail: 'tender',
   OrganizationDetail: 'organization',
+  OrganizationById: 'organization',
   // An exhibitor following its own reservation (what is due, the agreement).
   ReservationStatus: 'reservationStatus',
+  // A company reserving its expo package from the workspace.
+  ReservePackage: 'reservePackage',
   // Create forms that used to be pages of their own.
   SubmitProperty: 'submitProperty',
   RegisterCompany: 'registerCompany',
@@ -34,9 +37,9 @@ const FRAME_OF = {
   TenderBoard: 'browseTenders'
 }
 /** Forms with no record behind them: opened as they are, with nothing in the address to check. */
-const NO_PARAMS = new Set(['submitProperty', 'registerCompany', 'registerAgent', 'productOrder', 'browseProperties', 'browseMarket', 'browseProducts', 'browseServices', 'browseTenders'])
+const NO_PARAMS = new Set(['reservePackage', 'submitProperty', 'registerCompany', 'registerAgent', 'productOrder', 'browseProperties', 'browseMarket', 'browseProducts', 'browseServices', 'browseTenders'])
 /** Frames that create something: when one finishes, the page behind is shown afresh. */
-export const FORM_FRAMES = new Set(['submitProperty', 'registerCompany', 'registerAgent', 'productOrder', 'purchaseOrder'])
+export const FORM_FRAMES = new Set(['reservePackage', 'submitProperty', 'registerCompany', 'registerAgent', 'productOrder', 'purchaseOrder'])
 const PUBLIC_NAME_OF = Object.fromEntries(Object.entries(FRAME_OF).map(([name, frame]) => [frame, name]))
 
 /** What is open: a stack, so a property opened from an organization goes back to it. */
@@ -58,6 +61,9 @@ export function detailFor(to, from, auth) {
   const name = to.meta?.frame ? PUBLIC_NAME_OF[to.meta.frame] : to.name
   const frame = to.meta?.frame || FRAME_OF[to.meta?.baseName || to.name]
   if (!name || !PUBLIC_NAME_OF[frame]) return null
+  // The public reservation form is the company's own action in its workspace; an admin copies its
+  // link instead of opening it (docs/BOUNDARIES.md).
+  if (frame === 'reservePackage' && portal === 'admin') return null
   const params = { ...(to.params || {}) }
   if (!NO_PARAMS.has(frame) && !Object.values(params).some(Boolean)) return null
   return { frame, name, params, query: { ...(to.query || {}) }, portal }

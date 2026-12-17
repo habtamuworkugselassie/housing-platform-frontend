@@ -74,7 +74,7 @@
       <div
         v-for="project in projects"
         :key="project.id"
-        @click="$router.push(`/construction/projects/${project.id}`)"
+        @click="$router.push(`/workspace/construction/projects/${project.id}`)"
         class="bg-white rounded-lg shadow-md hover:shadow-lg transition-shadow cursor-pointer p-6"
       >
         <div class="flex items-start justify-between">

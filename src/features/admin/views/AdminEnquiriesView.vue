@@ -35,14 +35,14 @@
           <div class="mt-1">
           <router-link
           v-if="row.subjectType === 'PROPERTY' && row.propertyId"
-          :to="`/properties/${row.propertyId}`"
+          :to="propertyPath(row.propertyId)"
           class="text-admin-fg font-medium hover:underline"
           >
           {{ row.subjectTitle || row.propertyId }}
           </router-link>
           <router-link
           v-else-if="row.organizationId"
-          :to="`/organizations/${row.organizationId}`"
+          :to="companyPath(row.organizationId)"
           class="text-admin-fg font-medium hover:underline"
           >
           {{ row.subjectTitle || row.organizationName }}
@@ -98,6 +98,7 @@
 </template>
 
 <script setup>
+import { companyPath, propertyPath } from '@/shared/publicPaths'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AdminLayout from '../components/AdminLayout.vue'

@@ -8,7 +8,7 @@
         <p class="mt-2 text-sm text-gray-600">{{ $t('exhibitor.noOrgBody') }}</p>
         <div class="mt-5 flex flex-wrap justify-center gap-3">
           <router-link to="/reserve" class="rounded-full bg-primary-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-primary-700">{{ $t('exhibitor.reserveCta') }}</router-link>
-          <router-link to="/dashboard" class="rounded-full border border-gray-300 px-5 py-2.5 text-sm font-bold text-gray-700 hover:bg-gray-50">{{ $t('exhibitor.goDashboard') }}</router-link>
+          <router-link to="/workspace" class="rounded-full border border-gray-300 px-5 py-2.5 text-sm font-bold text-gray-700 hover:bg-gray-50">{{ $t('exhibitor.goDashboard') }}</router-link>
         </div>
       </div>
 
@@ -30,7 +30,7 @@
             </div>
           </div>
           <div class="flex flex-wrap gap-2">
-            <router-link :to="`/organizations/${org.id}`" class="rounded-full border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50">{{ $t('exhibitor.viewPublic') }}</router-link>
+            <router-link :to="companyPath(org)" class="rounded-full border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50">{{ $t('exhibitor.viewPublic') }}</router-link>
           </div>
         </div>
 
@@ -167,6 +167,7 @@
 </template>
 
 <script setup>
+import { companyPath } from '@/shared/publicPaths'
 import { confirmDialog } from '@/shared/dialogs'
 import { computed, defineComponent, h, onMounted, ref } from 'vue'
 import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'

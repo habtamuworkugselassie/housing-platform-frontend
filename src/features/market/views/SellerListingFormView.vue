@@ -4,7 +4,7 @@
       <div class="mx-auto max-w-4xl space-y-6">
         <div class="flex items-center justify-between gap-3">
           <div>
-            <router-link v-if="!modal" :to="adminMode ? '/admin/market' : localized('/seller/listings')" class="text-sm font-semibold text-primary-700 hover:underline">‹ {{ adminMode ? $t('seller.backToAdmin') : $t('seller.backToListings') }}</router-link>
+            <router-link v-if="!modal" :to="adminMode ? '/admin/marketplace' : localized('/workspace/marketplace/listings')" class="text-sm font-semibold text-primary-700 hover:underline">‹ {{ adminMode ? $t('seller.backToAdmin') : $t('seller.backToListings') }}</router-link>
             <h1 class="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">{{ isNew ? $t('seller.newListing') : $t('seller.editListing') }}</h1>
             <p v-if="adminMode" class="mt-1 text-sm text-gray-600">{{ $t('seller.adminModeHint') }}</p>
           </div>
@@ -268,7 +268,7 @@ const router = useRouter()
 const { t, locale } = useI18n()
 
 const isNew = computed(() => !route.params.id || route.params.id === 'new')
-/** Admin entering a listing on behalf of a company (/admin/market/listings/...). */
+/** Admin entering a listing on behalf of a company (/admin/marketplace/listings/...). */
 const adminMode = computed(() => route.meta.adminListing === true)
 const organizationId = ref('')
 const existing = ref(null)
@@ -397,7 +397,7 @@ async function save(publish) {
     else saved = await sellerApi.create(body)
     existing.value = saved
     notice.value = saved.status === 'PUBLISHED' ? t('seller.published') : saved.status === 'PENDING_REVIEW' ? t('seller.sentForReview') : t('seller.saved')
-    if (isNew.value) router.replace(adminMode.value ? `/admin/market/listings/${saved.id}` : localized(`/seller/listings/${saved.id}`))
+    if (isNew.value) router.replace(adminMode.value ? `/admin/marketplace/listings/${saved.id}` : localized(`/workspace/marketplace/listings/${saved.id}`))
   } catch (e) {
     fail(e)
   } finally {

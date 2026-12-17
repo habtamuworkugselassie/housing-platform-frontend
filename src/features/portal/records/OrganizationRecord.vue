@@ -34,7 +34,9 @@ async function load() {
   loading.value = true
   error.value = ''
   try {
-    org.value = (await api.get(`/organizations/${props.recordId}`)).data
+    // A link carries the company's id, or the name in its address (/directory/<category>/<slug>).
+    const byId = /^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(props.recordId)
+    org.value = (await api.get(byId ? `/organizations/${props.recordId}` : `/organizations/by-slug/${encodeURIComponent(props.recordId)}`)).data
   } catch (e) {
     error.value = e?.response?.data?.message || t('record.loadFailed')
   } finally {

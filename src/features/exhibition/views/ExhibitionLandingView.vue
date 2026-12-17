@@ -231,13 +231,13 @@
     <section id="partners" class="py-16 bg-violet-50 scroll-mt-24">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
         <p class="text-sm font-semibold text-primary-600 mb-8">{{ $t('exhibition.partners.foundationPartners') }}</p>
-        <router-link :to="localized('/exhibitors')" class="mb-8 inline-flex items-center gap-2 rounded-full border border-primary-200 bg-white px-5 py-2 text-sm font-bold text-primary-700 hover:bg-primary-50" data-testid="see-exhibitors">{{ $t('exhibition.directory.seeAll') }}</router-link>
+        <router-link :to="localized('/directory')" class="mb-8 inline-flex items-center gap-2 rounded-full border border-primary-200 bg-white px-5 py-2 text-sm font-bold text-primary-700 hover:bg-primary-50" data-testid="see-exhibitors">{{ $t('nav.directory') }}</router-link>
         <div v-reveal data-stagger class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-6 md:gap-8 items-center justify-items-center">
           <template v-if="partnersList.length">
             <a
               v-for="partner in partnersList"
               :key="partner.id"
-              :href="`/organizations/${partner.id}`"
+              :href="companyPath(partner)"
               class="hover-lift flex flex-col items-center gap-2 h-14 w-32 rounded-xl border border-gray-200 bg-white flex items-center justify-center text-gray-600 hover:border-primary-300"
               :class="(partner.sponsorshipType || '').toUpperCase() === 'EXCLUSIVE' ? 'border-gray-200 bg-primary-50' : ''"
             >
@@ -286,7 +286,7 @@
           <a
             v-for="(item, index) in (propertiesList || [])"
             :key="item?.id ?? index"
-            :href="item?.id ? `/properties/${item.id}` : '#'"
+            :href="item?.id ? propertyPath(item.id) : '#'"
             class="group hover-lift flex flex-col overflow-hidden rounded-2xl bg-white border border-gray-200 hover:border-primary-300"
           >
             <div class="relative aspect-[4/3] flex-shrink-0 overflow-hidden bg-gray-100">
@@ -368,6 +368,7 @@
 </template>
 
 <script setup>
+import { companyPath, propertyPath } from '@/shared/publicPaths'
 import { ref, onMounted, onUnmounted, watch, nextTick, computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
