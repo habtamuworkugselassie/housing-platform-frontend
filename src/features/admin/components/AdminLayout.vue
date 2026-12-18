@@ -147,6 +147,7 @@ import { useAdmin } from '../composables/useAdmin'
 import { useAdminTheme } from '../composables/useAdminTheme'
 import UserDropdown from '@/shared/components/UserDropdown.vue'
 import { enquiryApi } from '@/features/enquiry/api/enquiry.api'
+import api from '@/shared/api/client'
 import { canSeeFinance } from '@/features/workspace/accountHome'
 import { tr } from '@/i18n/autoText'
 
@@ -161,8 +162,10 @@ const sidebarOpen = ref(false)
 const { stats, loadStats } = useAdmin()
 const pendingApprovals = computed(() => stats.value?.pendingApprovals ?? 0)
 const newEnquiries = ref(0)
+const openReports = ref(0)
 onMounted(async () => {
   if (!authStore.isAdmin) return
+  api.get('/admin/reports/count').then((r) => (openReports.value = r.data?.openCount || 0)).catch(() => (openReports.value = 0))
   try {
     newEnquiries.value = await enquiryApi.adminCountNew()
   } catch {
@@ -209,6 +212,7 @@ const allNavGroups = computed(() => [
     label: t('admin.navGroups.marketplace'),
     items: [
       { name: t('admin.nav.organizations'), path: '/admin/organizations', badge: pendingApprovals.value > 0 ? pendingApprovals.value : null, iconPath: 'M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4' },
+      { name: tr('Reported content'), path: '/admin/reports', badge: openReports.value > 0 ? openReports.value : null, iconPath: 'M3 3v18m0-16h13l-2 4 2 4H3' },
       { name: t('admin.nav.enquiries'), path: '/admin/enquiries', badge: newEnquiries.value > 0 ? newEnquiries.value : null, iconPath: 'M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z' },
       { name: t('admin.nav.properties'), path: '/admin/properties', badge: null, iconPath: 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6' },
       { name: t('admin.nav.buildings'), path: '/admin/buildings', badge: null, iconPath: 'M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4' },

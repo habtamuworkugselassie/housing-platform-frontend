@@ -12,8 +12,9 @@
 
     <section
       v-for="(block, idx) in sections"
+      :id="block.id || undefined"
       :key="idx"
-      class="mt-10 border-t border-white/10 pt-8"
+      class="mt-10 scroll-mt-28 border-t border-white/10 pt-8"
     >
       <h2 class="text-lg font-semibold text-white">{{ block.heading }}</h2>
       <p class="mt-3 text-sm text-white/75 leading-relaxed whitespace-pre-line">{{ block.body }}</p>

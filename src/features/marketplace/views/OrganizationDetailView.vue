@@ -223,9 +223,11 @@
                 <dt class="text-sm font-medium text-gray-500">Status</dt>
                 <dd class="text-sm font-semibold text-gray-900 text-right">{{ organization.status || 'N/A' }}</dd>
               </div>
-              <div class="flex items-center justify-between gap-4 border-b border-gray-200 pb-3">
+              <!-- A number still waiting for the real one (the confirmed-sponsors list writes
+                   "CONFIRMED-..." until then) is not shown as if it were a registration. -->
+              <div v-if="organization.registrationNumber && !/^CONFIRMED-/i.test(organization.registrationNumber)" class="flex items-center justify-between gap-4 border-b border-gray-200 pb-3" data-testid="org-registration">
                 <dt class="text-sm font-medium text-gray-500">{{ $t('admin.registrationNumber') }}</dt>
-                <dd class="text-sm font-semibold text-gray-900 text-right">{{ organization.registrationNumber || 'N/A' }}</dd>
+                <dd class="text-sm font-semibold text-gray-900 text-right">{{ organization.registrationNumber }}</dd>
               </div>
               <div class="flex items-start justify-between gap-4 border-b border-gray-200 pb-3">
                 <dt class="text-sm font-medium text-gray-500">{{ $t('admin.orgAddress') }}</dt>
