@@ -25,6 +25,7 @@ const mountView = () =>
         AdminOnlineLimitsCard: stub('limits'),
         AdminBankAccountCard: stub('bank'),
         AdminCancellationTermsCard: stub('terms'),
+        AdminAgreementTemplatesCard: stub('agreements'),
         AdminBoothPricesCard: stub('booths'),
         AdminOutreachSettingsCard: stub('outreach'),
         AdminOutreachTemplatesCard: stub('templates')

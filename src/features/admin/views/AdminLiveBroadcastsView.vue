@@ -17,16 +17,7 @@
         >
           {{ opt.label }}
         </button>
-        <button
-          type="button"
-          class="ml-auto rounded-lg border px-3 py-1.5 text-sm"
-          :class="openReportCount ? 'border-red-500/40 font-semibold text-admin-danger' : 'border-admin-line/20 text-admin-subtle hover:text-admin-fg'"
-          data-testid="open-reports"
-          @click="openReports"
-        >
-          {{ $tr('Viewer reports') }}<span v-if="openReportCount"> ({{ openReportCount }})</span>
-        </button>
-        <button type="button" class="rounded-lg border border-admin-line/20 px-3 py-1.5 text-sm text-admin-subtle hover:text-admin-fg" @click="openTargets">
+        <button type="button" class="ml-auto rounded-lg border border-admin-line/20 px-3 py-1.5 text-sm text-admin-subtle hover:text-admin-fg" @click="openTargets">
           {{ $t('admin.simulcast.destinations') }}
         </button>
         <button type="button" class="rounded-lg border border-admin-line/20 px-3 py-1.5 text-sm text-admin-subtle hover:text-admin-fg" @click="load">
@@ -59,9 +50,6 @@
               <td class="px-4 py-3">
                 <p class="font-medium text-admin-fg">{{ item.title }}</p>
                 <p class="text-xs text-admin-faint">{{ item.room }}</p>
-                <button v-if="item.openReports" type="button" class="mt-1 rounded-full bg-red-500/15 px-2 py-0.5 text-[11px] font-semibold text-admin-danger" :data-testid="`reported-${item.id}`" @click="openReports">
-                  {{ item.openReports }} {{ item.openReports === 1 ? $tr('report from viewers') : $tr('reports from viewers') }}
-                </button>
               </td>
               <td class="px-4 py-3">
                 <p class="text-admin-muted">{{ item.broadcasterName }}<span v-if="item.companyName">, {{ item.companyName }}</span></p>
@@ -90,6 +78,9 @@
                   <button v-if="item.status === 'LIVE'" type="button" :disabled="busyId === item.id" class="rounded-lg border border-red-500/40 px-3 py-1.5 text-xs font-semibold text-admin-danger hover:bg-red-500/10 disabled:opacity-50" @click="cut(item)">
                     {{ $t('admin.liveBroadcasts.cut') }}
                   </button>
+                  <button v-if="item.status === 'ENDED' && item.recordingUrl" type="button" :disabled="busyId === item.id" class="rounded-lg border border-red-500/40 px-3 py-1.5 text-xs font-semibold text-admin-danger hover:bg-red-500/10 disabled:opacity-50" :data-testid="`remove-replay-${item.id}`" @click="removeReplay(item)">
+                    {{ $tr('Remove replay') }}
+                  </button>
                 </div>
               </td>
             </tr>
@@ -97,33 +88,6 @@
         </table>
       </div>
     </div>
-
-    <!-- Reports from viewers: take the broadcast down, or dismiss the report -->
-    <PopUp v-if="showReports" tone="admin" size="lg" :title="$tr('Viewer reports')" :closeable="!reportBusy" testid="reports-popup" @close="showReports = false">
-      <p class="text-sm text-admin-subtle">{{ $tr('Taking a broadcast down ends it if it is live, removes its replay from the site and the app, and closes every report on it.') }}</p>
-      <label class="mt-3 flex items-center gap-2 text-sm text-admin-muted">
-        <input v-model="reportsOpenOnly" type="checkbox" class="h-4 w-4 accent-primary-500" @change="loadReports" /> {{ $tr('Only reports that are still open') }}
-      </label>
-      <p v-if="reportError" class="mt-3 text-sm text-admin-danger" role="alert" data-testid="report-error">{{ reportError }}</p>
-      <p v-if="!reports.length && !reportsLoading" class="mt-4 rounded-lg border border-admin-line/10 bg-admin-field/5 px-3 py-6 text-center text-sm text-admin-subtle">{{ $tr('No reports.') }}</p>
-      <ul class="mt-4 space-y-3">
-        <li v-for="r in reports" :key="r.id" class="rounded-lg border border-admin-line/15 p-3" :data-testid="`report-${r.id}`">
-          <div class="flex flex-wrap items-start justify-between gap-2">
-            <div class="min-w-0">
-              <p class="font-medium text-admin-fg">{{ r.broadcastTitle || $tr('Broadcast removed') }}</p>
-              <p class="text-xs text-admin-faint">{{ r.broadcasterName }}<span v-if="r.companyName">, {{ r.companyName }}</span><span v-if="r.broadcastStatus"> · {{ r.broadcastStatus }}</span></p>
-            </div>
-            <span class="rounded-full px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide" :class="r.status === 'OPEN' ? 'bg-amber-500/20 text-amber-300' : 'bg-admin-line/20 text-admin-subtle'">{{ $tr(reportStatusLabel(r.status)) }}</span>
-          </div>
-          <p class="mt-2 text-sm text-admin-muted"><span class="font-semibold">{{ $tr(reasonLabel(r.reason)) }}</span><span v-if="r.details">: {{ r.details }}</span></p>
-          <p class="mt-1 text-xs text-admin-faint">{{ formatWhen(r.createdAt) }}<span v-if="r.resolutionNote"> · {{ r.resolutionNote }}</span></p>
-          <div v-if="r.status === 'OPEN'" class="mt-3 flex flex-wrap justify-end gap-2">
-            <button type="button" :disabled="reportBusy" class="rounded-lg border border-admin-line/30 px-3 py-1.5 text-xs font-medium text-admin-muted hover:text-admin-fg disabled:opacity-50" :data-testid="`dismiss-${r.id}`" @click="decideReport(r, false)">{{ $tr('Dismiss') }}</button>
-            <button type="button" :disabled="reportBusy" class="rounded-lg border border-red-500/40 px-3 py-1.5 text-xs font-semibold text-admin-danger hover:bg-red-500/10 disabled:opacity-50" :data-testid="`takedown-${r.id}`" @click="decideReport(r, true)">{{ $tr('Take the broadcast down') }}</button>
-          </div>
-        </li>
-      </ul>
-    </PopUp>
 
     <!-- Pro-camera connection details (OBS / hardware encoder) -->
     <div v-if="ingress" class="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4" @click.self="ingress = null">
@@ -234,7 +198,6 @@ import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AdminLayout from '../components/AdminLayout.vue'
 import { adminApi } from '../api/admin.api'
-import PopUp from '@/shared/components/PopUp.vue'
 import { tr } from '@/i18n/autoText'
 
 const { t } = useI18n()
@@ -360,60 +323,6 @@ async function camera(item) {
   }
 }
 
-// Reports from viewers
-const showReports = ref(false)
-const reports = ref([])
-const reportsOpenOnly = ref(true)
-const reportsLoading = ref(false)
-const reportBusy = ref(false)
-const reportError = ref('')
-const openReportCount = computed(() => items.value.reduce((n, i) => n + (i.openReports || 0), 0))
-
-const REASONS = {
-  INAPPROPRIATE: 'Offensive or sexual content',
-  HARASSMENT: 'Harassment or hate',
-  SCAM_OR_FRAUD: 'A scam or misleading offer',
-  ILLEGAL: 'Something illegal or dangerous',
-  OTHER: 'Something else'
-}
-const REPORT_STATUSES = { OPEN: 'Open', ACTIONED: 'Taken down', DISMISSED: 'Dismissed' }
-const reasonLabel = (reason) => REASONS[reason] || reason
-const reportStatusLabel = (status) => REPORT_STATUSES[status] || status
-const formatWhen = (at) => (at ? new Date(at).toLocaleString() : '')
-
-async function loadReports() {
-  reportsLoading.value = true
-  reportError.value = ''
-  try {
-    const data = await adminApi.listLiveReports(reportsOpenOnly.value)
-    reports.value = Array.isArray(data) ? data : []
-  } catch (e) {
-    reportError.value = e?.response?.data?.message || e?.message || tr('Could not load the reports.')
-    reports.value = []
-  } finally {
-    reportsLoading.value = false
-  }
-}
-
-function openReports() {
-  showReports.value = true
-  loadReports()
-}
-
-async function decideReport(report, takeDown) {
-  if (takeDown && !await confirmDialog(tr('Take this broadcast down? It ends if it is live and its replay is removed.'))) return
-  reportBusy.value = true
-  reportError.value = ''
-  try {
-    await adminApi.decideLiveReport(report.id, takeDown)
-    await Promise.all([loadReports(), load()])
-  } catch (e) {
-    reportError.value = e?.response?.data?.message || e?.message || tr('Could not close the report.')
-  } finally {
-    reportBusy.value = false
-  }
-}
-
 const statusFilters = computed(() => [
   { value: '', label: t('admin.liveBroadcasts.filterAll') },
   { value: 'REQUESTED', label: t('admin.liveBroadcasts.filterRequested') },
@@ -452,6 +361,21 @@ async function act(method, item) {
   try {
     await adminApi[method](item.id)
     await load()
+  } finally {
+    busyId.value = ''
+  }
+}
+
+// A reported replay: it stops being offered on the site and in the apps; the file is kept.
+async function removeReplay(item) {
+  if (!await confirmDialog(tr('Remove this replay? It will no longer be offered on the site or in the apps.'))) return
+  error.value = ''
+  busyId.value = item.id
+  try {
+    await adminApi.takeDownLiveBroadcast(item.id)
+    await load()
+  } catch (e) {
+    error.value = e?.response?.data?.message || e?.message || tr('Could not remove the replay.')
   } finally {
     busyId.value = ''
   }

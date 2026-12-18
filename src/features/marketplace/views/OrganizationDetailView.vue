@@ -131,6 +131,7 @@
               <span :class="statusBadgeClass" class="rounded-full border px-3 py-1 text-[11px] font-semibold uppercase tracking-wide">
                 {{ organization.status || 'N/A' }}
               </span>
+              <ReportButton target-type="ORGANIZATION" :target-id="organization.id" :title="organization.name" />
             </div>
             <div
               v-if="organization.type === 'SUPPLIER' && organization.supplierSubcategories?.length"
@@ -541,6 +542,7 @@
 </template>
 
 <script setup>
+import ReportButton from '@/shared/components/ReportButton.vue'
 import { categoryOf, companyPath, developerPropertiesPath } from '@/shared/publicPaths'
 import { localeFromPath, pathForLocale, stripLocale } from '@/i18n/localeRoutes'
 import SampleBadge from '@/shared/components/SampleBadge.vue'

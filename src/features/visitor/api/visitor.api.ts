@@ -106,10 +106,6 @@ export const visitorApi = {
   async resend(id: string): Promise<void> {
     await api.post(`/admin/visitors/${id}/resend`)
   },
-  exportUrl(): string {
-    const base = (api.defaults.baseURL || '/api/v1').replace(/\/$/, '')
-    return `${base}/admin/visitors/export.csv`
-  },
   async exportCsv(): Promise<Blob> {
     return (await api.get<Blob>('/admin/visitors/export.csv', { responseType: 'blob' })).data
   }

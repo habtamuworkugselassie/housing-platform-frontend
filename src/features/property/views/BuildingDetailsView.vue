@@ -11,6 +11,7 @@
         {{ $t('common.back') }}
       </button>
       <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-gray-900">{{ building?.name || $t('building.buildingDetails') }}</h1>
+      <div v-if="building?.id" class="mt-1 -ms-2.5"><ReportButton target-type="BUILDING" :target-id="building.id" :title="building.name" /></div>
     </div>
 
     <!-- Loading State -->
@@ -320,6 +321,7 @@
 </template>
 
 <script setup>
+import ReportButton from '@/shared/components/ReportButton.vue'
 import { propertyPath, buildingPath } from '@/shared/publicPaths'
 import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'

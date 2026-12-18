@@ -205,6 +205,23 @@ describe('public site / portal boundary', () => {
     expect(leaks, `Portal-only UI on a public page:\n${leaks.join('\n')}`).toEqual([])
   })
 
+  it('lists the money screens under Finance, and the moderation queues under Media, in the admin menu', () => {
+    const layout = read('features/admin/components/AdminLayout.vue')
+    const group = (key) => {
+      const start = layout.indexOf(`key: '${key}'`)
+      return layout.slice(start, layout.indexOf('\n  },', start))
+    }
+    for (const path of ['/admin/ledger', '/admin/refunds', '/admin/banking', '/admin/loans']) {
+      expect(group('finance'), `${path} belongs under Finance`).toContain(`path: '${path}'`)
+    }
+    expect(group('marketplace')).not.toContain("path: '/admin/refunds'")
+    expect(group('system')).toContain("path: '/admin/seed-data'")
+    // Moderation queues sit together.
+    for (const path of ['/admin/live-broadcasts', '/admin/video-feedback', '/admin/reports']) {
+      expect(group('media'), `${path} belongs under Media`).toContain(`path: '${path}'`)
+    }
+  })
+
   it('keeps every signed-in page inside a portal (/admin or /workspace)', () => {
     const router = read('router/index.js')
     const outside = []

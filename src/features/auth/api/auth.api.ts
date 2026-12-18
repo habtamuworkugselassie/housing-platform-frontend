@@ -120,13 +120,4 @@ export const authApi = {
     await api.post('/auth/reset-password', data)
   },
 
-  /**
-   * Upload profile image
-   */
-  uploadProfileImage: async (file: File): Promise<User> => {
-    const formData = new FormData()
-    formData.append('file', file)
-    const response = await api.post<User>('/users/me/profile-image', formData)
-    return response.data
-  }
 }

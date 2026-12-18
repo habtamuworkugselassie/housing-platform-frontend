@@ -42,7 +42,7 @@
              <div class="text-xs text-gray-400 truncate">{{ authStore.user?.email || '' }}</div>
           </div>
           <router-link
-            :to="authStore.isAdmin ? '/admin/profile' : '/workspace/profile'"
+            :to="accountProfile(authStore)"
             class="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-300 hover:text-primary-400 hover:bg-violet-950/20 transition-colors duration-150 border-l-2 border-transparent hover:border-primary-400"
             @click="dropdownOpen = false"
           >
@@ -67,6 +67,7 @@
 import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/features/auth'
+import { accountProfile } from '@/features/workspace/accountHome'
 import { mediaUrl } from '@/shared/api/client'
 
 const props = defineProps({

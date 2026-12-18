@@ -66,6 +66,24 @@
         </div>
       </div>
 
+      <!-- What is waiting for someone: money owed back, disputes, and reported content -->
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-3" data-testid="waiting">
+        <router-link
+          v-for="w in waiting"
+          :key="w.key"
+          :to="w.to"
+          class="flex items-center justify-between rounded-lg border bg-admin-surface p-5 transition-colors hover:border-primary-400 hover:bg-admin-nav/10"
+          :class="w.count ? 'border-gold-400/60' : 'border-admin-line/10'"
+          :data-testid="`waiting-${w.key}`"
+        >
+          <div>
+            <p class="text-sm font-medium text-admin-subtle">{{ w.label }}</p>
+            <p class="mt-1 text-xs text-admin-faint">{{ w.where }}</p>
+          </div>
+          <p class="text-3xl font-bold" :class="w.count ? 'text-admin-fg' : 'text-admin-faint'">{{ w.count ?? '—' }}</p>
+        </router-link>
+      </div>
+
       <!-- Charts Row -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <!-- Activity Chart -->
@@ -169,6 +187,9 @@
 import { ref, onMounted, computed } from 'vue'
 import AdminLayout from '../components/AdminLayout.vue'
 import { useAdmin } from '../composables/useAdmin'
+import api from '@/shared/api/client'
+import { salesAdminApi } from '@/features/sales/sales.api'
+import { tr } from '@/i18n/autoText'
 
 const admin = useAdmin()
 // Access refs directly to preserve reactivity
@@ -196,7 +217,34 @@ const formatTime = (timestamp) => {
   return date.toLocaleDateString()
 }
 
+// Counts of what is waiting, each linking to the screen where it is dealt with. A count that
+// cannot be read shows a dash; it never hides the rest of the dashboard.
+const refundsOwed = ref(null)
+const disputesOpen = ref(null)
+const reportsOpen = ref(null)
+const waiting = computed(() => [
+  { key: 'refunds', label: tr('Refunds to send'), where: tr('Finance'), to: '/admin/refunds', count: refundsOwed.value },
+  { key: 'disputes', label: tr('Disputes to decide'), where: tr('Finance'), to: '/admin/refunds', count: disputesOpen.value },
+  { key: 'reports', label: tr('Reports to review'), where: tr('Media'), to: '/admin/reports', count: reportsOpen.value }
+])
+
+async function loadWaiting() {
+  const read = async (target, fn) => {
+    try {
+      target.value = await fn()
+    } catch {
+      target.value = null
+    }
+  }
+  await Promise.all([
+    read(refundsOwed, async () => (await salesAdminApi.refunds()).length),
+    read(disputesOpen, async () => (await salesAdminApi.disputes()).length),
+    read(reportsOpen, async () => (await api.get('/admin/reports/count')).data?.openCount ?? 0)
+  ])
+}
+
 onMounted(() => {
   loadStats()
+  loadWaiting()
 })
 </script>

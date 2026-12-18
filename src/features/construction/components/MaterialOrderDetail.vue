@@ -1,0 +1,172 @@
+<template>
+  <!-- One material order, opened over the list: what was ordered, where it stands, and the next
+       step for whoever is looking. The supplier moves it on (confirm, prepare, ship, deliver); the
+       ordering side sends it, records what arrived, or returns it. The server decides who may do
+       what; a refusal is shown here. -->
+  <PopUp :title="order ? `${tr('Order')} ${order.orderNumber}` : tr('Order')" size="lg" testid="material-order" :closeable="!busy" @close="$emit('close')">
+    <p v-if="loadError" class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert" data-testid="order-load-error">{{ loadError }}</p>
+    <p v-else-if="!order" class="py-8 text-center text-sm text-gray-500">{{ tr('Loading…') }}</p>
+    <div v-else class="space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-semibold text-gray-800" data-testid="order-status">{{ tr(STATUS[order.status] || order.status) }}</span>
+        <p class="text-lg font-bold text-gray-900">{{ formatPrice(order.totalAmount, order.currency || 'ETB') }}</p>
+      </div>
+      <dl class="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
+        <div><dt class="text-xs text-gray-500">{{ tr('Supplier') }}</dt><dd class="font-semibold text-gray-900">{{ order.supplierName || '—' }}</dd></div>
+        <div><dt class="text-xs text-gray-500">{{ tr('Project') }}</dt><dd class="font-semibold text-gray-900">{{ order.projectName || '—' }}</dd></div>
+        <div><dt class="text-xs text-gray-500">{{ tr('Expected') }}</dt><dd class="text-gray-900">{{ order.expectedDeliveryDate || '—' }}</dd></div>
+        <div><dt class="text-xs text-gray-500">{{ tr('Delivered') }}</dt><dd class="text-gray-900">{{ order.actualDeliveryDate || '—' }}</dd></div>
+      </dl>
+      <p v-if="order.deliveryAddress" class="text-sm text-gray-700"><span class="text-xs text-gray-500">{{ tr('Deliver to') }}: </span>{{ order.deliveryAddress }}</p>
+      <p v-if="order.notes" class="whitespace-pre-line text-sm text-gray-700">{{ order.notes }}</p>
+
+      <div class="overflow-x-auto rounded-lg border border-gray-200">
+        <table class="min-w-full text-sm">
+          <thead>
+            <tr class="border-b border-gray-200 text-left text-xs uppercase tracking-wide text-gray-500">
+              <th class="px-3 py-2">{{ tr('Material') }}</th>
+              <th class="px-3 py-2 text-right">{{ tr('Ordered') }}</th>
+              <th class="px-3 py-2 text-right">{{ tr('Received') }}</th>
+              <th v-if="canReceive" class="px-3 py-2"></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="item in order.items" :key="item.id" class="border-b border-gray-100" :data-testid="`order-item-${item.id}`">
+              <td class="px-3 py-2 text-gray-900">{{ item.materialName }}</td>
+              <td class="px-3 py-2 text-right text-gray-900">{{ item.quantity }} {{ item.unit }}</td>
+              <td class="px-3 py-2 text-right" :class="Number(item.receivedQuantity || 0) >= Number(item.quantity) ? 'text-emerald-700' : 'text-gray-900'">{{ item.receivedQuantity ?? 0 }} {{ item.unit }}</td>
+              <td v-if="canReceive" class="px-3 py-2">
+                <form class="flex items-center justify-end gap-2" novalidate @submit.prevent="receive(item)">
+                  <input v-model.number="received[item.id]" type="number" min="0" :max="item.quantity" step="any" class="w-24 rounded-lg border border-gray-300 px-2 py-1 text-sm text-gray-900" :aria-label="tr('Quantity received')" :data-testid="`receive-qty-${item.id}`" />
+                  <button type="submit" class="rounded-lg border border-gray-300 px-3 py-1 text-xs font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50" :disabled="busy" :data-testid="`receive-${item.id}`">{{ tr('Record') }}</button>
+                </form>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p v-if="error" class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert" data-testid="order-error">{{ error }}</p>
+
+      <div v-if="steps.length || canDeliver" class="flex flex-wrap items-end justify-end gap-2 border-t border-gray-100 pt-3">
+        <label v-if="canDeliver" class="text-xs text-gray-500">{{ tr('Delivered on') }}
+          <input v-model="deliveredOn" type="date" class="mt-1 block rounded-lg border border-gray-300 px-2 py-1.5 text-sm text-gray-900" data-testid="delivered-on" />
+        </label>
+        <button v-if="canDeliver" type="button" class="rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-700 disabled:opacity-50" :disabled="busy || !deliveredOn" data-testid="mark-delivered" @click="deliver">{{ tr('Mark as delivered') }}</button>
+        <button
+          v-for="s in steps"
+          :key="s.status"
+          type="button"
+          class="rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50"
+          :class="s.danger ? 'border border-red-300 text-red-700 hover:bg-red-50' : 'bg-primary-600 text-white hover:bg-primary-700'"
+          :disabled="busy"
+          :data-testid="`order-step-${s.status}`"
+          @click="setStatus(s)"
+        >
+          {{ tr(s.label) }}
+        </button>
+      </div>
+    </div>
+  </PopUp>
+</template>
+
+<script setup>
+import { computed, onMounted, reactive, ref } from 'vue'
+import api from '@/shared/api/client'
+import PopUp from '@/shared/components/PopUp.vue'
+import { confirmDialog } from '@/shared/dialogs'
+import { formatPrice } from '@/shared/utils'
+import { tr } from '@/i18n/autoText'
+
+const props = defineProps({
+  orderId: { type: String, required: true },
+  /** The supplier this account works for, when it is one: decides which side of the order it is on. */
+  mySupplierId: { type: String, default: '' },
+  admin: { type: Boolean, default: false }
+})
+const emit = defineEmits(['close', 'changed'])
+
+const STATUS = {
+  DRAFT: 'Draft',
+  PENDING: 'Waiting for the supplier',
+  CONFIRMED: 'Confirmed',
+  PROCESSING: 'Being prepared',
+  SHIPPED: 'On its way',
+  DELIVERED: 'Delivered',
+  CANCELLED: 'Cancelled',
+  RETURNED: 'Returned'
+}
+
+const order = ref(null)
+const loadError = ref('')
+const error = ref('')
+const busy = ref(false)
+const received = reactive({})
+const deliveredOn = ref(new Date().toISOString().slice(0, 10))
+
+const supplierSide = computed(() => props.admin || (!!props.mySupplierId && order.value?.supplierId === props.mySupplierId))
+const buyerSide = computed(() => props.admin || !supplierSide.value)
+
+/** The next steps this side may take from where the order stands (the server holds the rule). */
+const steps = computed(() => {
+  const s = order.value?.status
+  const out = []
+  if (supplierSide.value) {
+    if (s === 'PENDING') out.push({ status: 'CONFIRMED', label: 'Confirm the order' })
+    if (s === 'CONFIRMED') out.push({ status: 'PROCESSING', label: 'Start preparing it' })
+    if (s === 'PROCESSING') out.push({ status: 'SHIPPED', label: 'Mark as sent' })
+  }
+  if (buyerSide.value) {
+    if (s === 'DRAFT') out.push({ status: 'PENDING', label: 'Send to the supplier' })
+    if (s === 'DELIVERED') out.push({ status: 'RETURNED', label: 'Return the order', danger: true, confirm: 'Return this order to the supplier?' })
+  }
+  if (['DRAFT', 'PENDING', 'CONFIRMED'].includes(s)) out.push({ status: 'CANCELLED', label: 'Cancel the order', danger: true, confirm: 'Cancel this order?' })
+  return out
+})
+/** Either side records the delivery once the goods are on their way. */
+const canDeliver = computed(() => order.value?.status === 'SHIPPED')
+/** The ordering side counts what arrived. */
+const canReceive = computed(() => buyerSide.value && ['SHIPPED', 'DELIVERED'].includes(order.value?.status))
+
+function take(data) {
+  order.value = data
+  for (const item of data.items || []) received[item.id] = item.receivedQuantity ?? item.quantity
+}
+
+async function run(call) {
+  busy.value = true
+  error.value = ''
+  try {
+    take((await call()).data)
+    emit('changed', order.value)
+  } catch (e) {
+    error.value = e?.response?.data?.message || tr('The order could not be updated.')
+  } finally {
+    busy.value = false
+  }
+}
+
+async function setStatus(step) {
+  if (step.confirm && !(await confirmDialog(tr(step.confirm)))) return
+  await run(() => api.put(`/material-orders/${props.orderId}/status`, null, { params: { status: step.status } }))
+}
+
+const deliver = () => run(() => api.put(`/material-orders/${props.orderId}/delivery`, null, { params: { deliveryDate: deliveredOn.value } }))
+
+async function receive(item) {
+  const qty = Number(received[item.id])
+  if (!(qty >= 0) || qty > Number(item.quantity)) {
+    error.value = tr('Enter how many arrived: no more than were ordered.')
+    return
+  }
+  await run(() => api.put(`/material-orders/${props.orderId}/items/${item.id}/receive`, null, { params: { receivedQuantity: qty } }))
+}
+
+onMounted(async () => {
+  try {
+    take((await api.get(`/material-orders/${props.orderId}`)).data)
+  } catch (e) {
+    loadError.value = e?.response?.data?.message || tr('The order could not be loaded.')
+  }
+})
+</script>

@@ -7,9 +7,14 @@ bug. `src/router/boundaries.test.js` checks the ones a test can check, on every 
 
 | Area | Who | Addresses | Layout |
 |---|---|---|---|
-| Public site | visitors, signed in or not | `/`, `/properties`, `/marketplace`, `/organizations/:id`, `/live`, ... | public menu and footer |
+| Public site | visitors, signed in or not | `/`, `/marketplace`, `/marketplace/properties`, `/marketplace/properties/:id`, `/marketplace/buildings/:id`, `/directory`, `/directory/<category>/<company-name>`, `/live`, ... (`src/shared/publicPaths.js`) | public menu and footer |
 | Admin portal | admins | `/admin`, `/admin/...` | `AdminLayout` |
-| Workspace | companies, agents, buyers, banks | `/workspace`, `/seller/...`, `/developer/...`, `/my/...`, `/construction/...`, `/banking/...`, ... | `WorkspaceLayout` |
+| Workspace | companies, agents, buyers, banks | `/workspace`, `/workspace/...` | `WorkspaceLayout` |
+
+There is no page at `/properties`, `/properties/:id`, `/buildings/:id`, `/real-estate` or
+`/organizations/:id` any more. Those addresses only forward: the first four are redirects, and
+`/organizations/:id` looks the company up by its id and replaces itself with the company's own
+address. Nothing links to them except a screen that knows a company only by its id.
 
 A route is a portal page when it is under `/admin` or has `requiresAuth: true` and `hideLayout: true`
 (`portalOf` in `src/router/portalLinks.js`).
@@ -100,7 +105,7 @@ by the next one.
 | 2026-12-14 | The mobile app is translated the same way as the site: plain English in the code, looked up by sentence, Amharic from what an admin saves under Settings > Translations (the app reads `/public/translations/am`). The app's sentences are listed there beside the site's (`public/i18n/mobile-strings.json`, made by the app's `tool/extract_strings.py`). |
 | 2026-12-13 | Research before changing; do not fix only the screen that was reported; do not miss the other places a rule applies. |
 | 2026-12-15 | A property can have a 360° tour: panorama scenes the property's company uploads (one per room, 2:1 photos), and/or a link to a tour on a known 360° website. Only https links to these hosts (or their subdomains) are accepted and framed: kuula.co, matterport.com, my.matterport.com, momento360.com, cloudpano.com, app.cloudpano.com, theasys.io, www.theasys.io, panoee.com, tourmkr.com, youtube.com, www.youtube.com, youtu.be (`features/property/tour/tourHosts.js`, the same list the backend checks). The company (and an admin) edits the tour in the property's edit pop-up; the public property page shows it in a "360° virtual tour" section (`#virtual-tour`) only when there is one; property cards carry a "360° tour" badge. The panorama viewer's code loads only when a visitor starts a tour. |
-| 2026-12-15 | `/properties/:id/tour` is a public page: the property's tour alone, full screen, without the site's menu and footer, for sharing and for the mobile app's in-app browser. Like the property page, it is the same for every visitor and has no management buttons; it is not indexed. |
+| 2026-12-15 | `/marketplace/properties/:id/tour` (then `/properties/:id/tour`) is a public page: the property's tour alone, full screen, without the site's menu and footer, for sharing and for the mobile app's in-app browser. Like the property page, it is the same for every visitor and has no management buttons; it is not indexed. |
 | 2026-12-15 | A buyer paying by bank transfer says whose account the money went to. It is taken as sent to the seller unless they say it went to Ethio Build Connect, and the form shows that account. A transfer sent to the platform is confirmed by the platform, not the seller. |
 | 2026-12-15 | Sellers are paid out from the ledger screen ("Payouts to sellers"): the amount owed is read from the ledger, and a payout is approved by a second person. A seller sees their own money at `/seller/payouts`. |
 
@@ -126,3 +131,6 @@ so the exception is written down rather than silent.
 | 2026-12-17 | Registering a company happens in the workspace only (`/workspace/register-company`, in the workspace frame). The public sign-up (`/register`) creates the account: a company account joins a company already on the platform, or goes on to register a new one in the workspace; sign-up no longer has its own company form. "List your company" and "Register to sell" lead to `/register`; the old `/register-company` sends a visitor to `/register` and a signed-in person to the workspace. |
 | 2026-12-17 | An admin stays in the admin portal: a `/workspace/...` address opens its admin twin (`/admin/profile`, `/admin/purchase-orders/<id>`, `/admin/loans/<id>`, `/admin/marketplace/...`, `/admin/buildings`...) or `/admin`. The admin's profile is `/admin/profile`. |
 | 2026-12-17 | A company reserves its expo package from its workspace in a pop-up (the public reservation form, shown without its page header). An admin still does not open that form in the admin portal: the button copies its link. The public directory's "Become a sponsor" opens `/reserve` (it pointed at the admin's sponsorship screen). |
+| 2026-12-19 | In the admin menu, **Refunds and disputes is under Finance**, after the Ledger: it is money owed back to buyers, not marketplace moderation. Seed data, a tool and not a marketplace record, is under System. `boundaries.test.js` checks where the money screens are listed. |
+| 2026-12-19 | Sending refunds is finance work: a **finance admin** opens Refunds and disputes too (route meta `financeToo`), sees what is owed and records it as sent; deciding a dispute and reading the order stay with platform admins. A finance admin's profile is `/admin/profile`. |
+| 2026-12-19 | **One report form and one queue.** Anything a visitor can report (a broadcast or replay, a property, a building, a product, a tender, a company, a review) uses `shared/components/ReportButton.vue` and arrives in Reported content, which is under Media with the other moderation queues. A reported broadcast is taken down from that screen while resolving; a replay can also be removed from Live broadcasts. |

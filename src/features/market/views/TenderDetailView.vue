@@ -58,6 +58,7 @@
                   <button v-if="!tender.eligibility?.signedIn" type="button" class="w-full btn btn-secondary" data-testid="sign-in" @click="accountOpen = true"><span class="material-icons" aria-hidden="true">login</span>{{ $t('accountSheet.signInToBid') }}</button>
                 </template>
                 <button type="button" class="w-full btn btn-outline" data-testid="share" @click="share"><span class="material-icons" aria-hidden="true">ios_share</span>{{ $t('market.share') }}</button>
+                <div class="flex justify-center"><ReportButton target-type="TENDER" :target-id="tender.reference || tender.id" :title="tender.title" /></div>
               </div>
             </div>
           </aside>
@@ -110,6 +111,7 @@
 </template>
 
 <script setup>
+import ReportButton from '@/shared/components/ReportButton.vue'
 import { companyPath } from '@/shared/publicPaths'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'

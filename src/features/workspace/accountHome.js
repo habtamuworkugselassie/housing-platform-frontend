@@ -10,6 +10,11 @@ export function accountHome(auth) {
   return auth.hasRole?.('FINANCE_ADMIN') ? '/admin/ledger' : '/workspace'
 }
 
+/** An account's own profile page, inside the portal it works in. */
+export function accountProfile(auth) {
+  return auth.isAdmin || auth.hasRole?.('FINANCE_ADMIN') ? '/admin/profile' : '/workspace/profile'
+}
+
 /** The ledger and the money screens: the owner and finance, not every admin. */
 export function canSeeFinance(auth) {
   return !!auth.hasRole && (auth.hasRole('SUPER_ADMIN') || auth.hasRole('FINANCE_ADMIN'))

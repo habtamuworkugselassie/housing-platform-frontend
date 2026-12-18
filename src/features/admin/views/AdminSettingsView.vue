@@ -38,6 +38,8 @@
         <AdminBankAccountCard />
         <h2 class="pt-2 text-xs font-semibold uppercase tracking-wide text-admin-subtle">{{ $t('admin.settings.sections.cancellation') }}</h2>
         <AdminCancellationTermsCard />
+        <h2 class="pt-2 text-xs font-semibold uppercase tracking-wide text-admin-subtle">{{ tr('Agreements') }}</h2>
+        <AdminAgreementTemplatesCard />
       </div>
 
       <div v-else-if="tab === 'expo'" class="space-y-4" role="tabpanel" data-testid="settings-panel-expo">
@@ -68,6 +70,8 @@ import AdminDepositMinimumCard from '../components/AdminDepositMinimumCard.vue'
 import AdminOnlineLimitsCard from '../components/AdminOnlineLimitsCard.vue'
 import AdminBankAccountCard from '../components/AdminBankAccountCard.vue'
 import AdminCancellationTermsCard from '../components/AdminCancellationTermsCard.vue'
+import AdminAgreementTemplatesCard from '../components/AdminAgreementTemplatesCard.vue'
+import { tr } from '@/i18n/autoText'
 import AdminBoothPricesCard from '../components/AdminBoothPricesCard.vue'
 import AdminOutreachTemplatesCard from '../components/AdminOutreachTemplatesCard.vue'
 import AdminOutreachSettingsCard from '../components/AdminOutreachSettingsCard.vue'

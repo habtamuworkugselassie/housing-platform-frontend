@@ -95,6 +95,7 @@
                   </span>
                 </div>
                 <p class="text-xs text-gray-500">{{ formatDate(review.createdAt) }}</p>
+                <ReportButton target-type="REVIEW" :target-id="review.id" :title="(review.comment || '').slice(0, 120)" class="-ms-2.5 mt-1" />
               </div>
             </div>
             <div class="flex items-start gap-3 shrink-0">
@@ -171,6 +172,7 @@
 </template>
 
 <script setup>
+import ReportButton from '@/shared/components/ReportButton.vue'
 import { confirmDialog, notify } from '@/shared/dialogs'
 import { ref, watch, onMounted, computed } from 'vue'
 import { useAuthStore } from '@/features/auth'

@@ -593,7 +593,8 @@ const routes = [
     path: '/admin/refunds',
     name: 'AdminRefunds',
     component: () => import('@/features/admin/views/AdminRefundsView.vue'),
-    meta: { requiresAuth: true, requiresAdmin: true, noindex: true, hideLayout: true }
+    // Sending refunds is finance work: a finance admin opens it too (financeToo).
+    meta: { requiresAuth: true, requiresAdmin: true, financeToo: true, noindex: true, hideLayout: true }
   },
   {
     // The books: a super admin or a finance admin, not every admin.
@@ -607,7 +608,7 @@ const routes = [
     path: '/admin/profile',
     name: 'AdminProfile',
     component: () => import('@/features/identity/views/UserProfileView.vue'),
-    meta: { requiresAuth: true, requiresAdmin: true, noindex: true, hideLayout: true }
+    meta: { requiresAuth: true, requiresAdmin: true, financeToo: true, noindex: true, hideLayout: true }
   },
   {
     path: '/admin/purchase-orders/:id',
@@ -1045,7 +1046,7 @@ router.beforeEach(async (to, from, next) => {
   } else if (to.meta.finance && !canSeeFinance(authStore)) {
     // The ledger is for the owner and finance; another admin goes back to their own home.
     next({ path: authStore.isAdmin ? '/admin' : '/workspace' })
-  } else if (to.meta.requiresAdmin && !to.meta.finance && !authStore.isAdmin) {
+  } else if (to.meta.requiresAdmin && !to.meta.finance && !authStore.isAdmin && !(to.meta.financeToo && canSeeFinance(authStore))) {
     next({ name: 'Dashboard' })
   } else if (authStore.isAdmin && /^\/(am\/)?workspace(\/|$)/.test(to.path)) {
     // An admin stays in the admin portal: a workspace address opens its admin twin.

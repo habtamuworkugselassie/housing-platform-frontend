@@ -4,7 +4,10 @@ import { createI18n } from 'vue-i18n'
 import PurchaseOrderDetailsView from './PurchaseOrderDetailsView.vue'
 import { purchaseApi } from '../api/purchase.api'
 
-vi.mock('../api/purchase.api', () => ({ purchaseApi: { getById: vi.fn(), cancel: vi.fn(), getAgreement: vi.fn(), signAgreement: vi.fn(), updateFinancing: vi.fn() } }))
+vi.mock('../api/purchase.api', () => ({ purchaseApi: { getById: vi.fn(), cancel: vi.fn(), getAgreement: vi.fn(), signAgreement: vi.fn(), updateFinancing: vi.fn(), waiveDeposit: vi.fn(), countersignAgreement: vi.fn() } }))
+const confirmDialog = vi.fn()
+vi.mock('@/shared/dialogs', () => ({ confirmDialog: (m: string) => confirmDialog(m) }))
+vi.mock('@/i18n/autoText', () => ({ tr: (s: string) => s }))
 vi.mock('@/features/property/api/documents.api', () => ({ documentsApi: { forOrder: vi.fn().mockResolvedValue([]) } }))
 const { depositConfirm, depositOutcome } = vi.hoisted(() => ({ depositConfirm: vi.fn(), depositOutcome: { value: null as string | null } }))
 vi.mock('../composables/useDepositCheckout', async () => {
@@ -50,6 +53,7 @@ function mountView() {
   return mount(PurchaseOrderDetailsView, {
     global: {
       plugins: [i18n],
+      mocks: { $tr: (s: string) => s },
       stubs: {
         WorkspaceLayout: Layout,
         AdminLayout: Layout,
@@ -191,5 +195,69 @@ describe('PurchaseOrderDetailsView', () => {
     await w.find('[data-testid="reapply-popup"] form').trigger('submit')
     await flushPromises()
     expect(w.find('[data-testid="reapply-popup"]').exists()).toBe(false)
+  })
+
+  describe('what an admin does on an order', () => {
+    const DEPOSIT = { status: 'DUE', amount: 85000, currency: 'ETB', checkoutAvailable: true, termsPending: false }
+    const AGREEMENT = { id: 'a1', title: 'Promise to Purchase', templateVersion: 2, providerName: 'Ethio Build Connect', status: 'PENDING_PROVIDER_SIGNATURE', contentHash: 'abcdef0123456789abcdef' }
+    beforeEach(() => {
+      auth.isAdmin = true
+      auth.user = { id: 'admin-1' }
+      auth.hasRole = () => false
+      confirmDialog.mockReset()
+      vi.mocked(purchaseApi.waiveDeposit).mockReset()
+      vi.mocked(purchaseApi.countersignAgreement).mockReset()
+    })
+
+    it('waives an unpaid deposit with a reason, in a pop-up that shows a refusal', async () => {
+      vi.mocked(purchaseApi.getById).mockResolvedValue(order({ status: 'ACCEPTED', deposit: DEPOSIT }) as any)
+      vi.mocked(purchaseApi.waiveDeposit).mockRejectedValueOnce({ response: { data: { message: 'The deposit is already paid; refund it instead of waiving it' } } }).mockResolvedValueOnce({} as any)
+      const w = mountView()
+      await flushPromises()
+      await w.find('[data-testid="waive-deposit-open"]').trigger('click')
+      // No reason, no waiver.
+      expect(w.find('[data-testid="waive-submit"]').attributes('disabled')).toBeDefined()
+      await w.find('[data-testid="waive-reason"]').setValue(' Returning customer ')
+      await w.find('[data-testid="waive-deposit-popup"] form').trigger('submit')
+      await flushPromises()
+      expect(purchaseApi.waiveDeposit).toHaveBeenCalledWith('o1', 'Returning customer')
+      expect(w.find('[data-testid="waive-error"]').text()).toContain('already paid')
+      await w.find('[data-testid="waive-deposit-popup"] form').trigger('submit')
+      await flushPromises()
+      expect(w.find('[data-testid="waive-deposit-popup"]').exists()).toBe(false)
+      expect(purchaseApi.getById).toHaveBeenCalledTimes(2) // the order is read again
+    })
+
+    it('does not offer to waive a deposit that is paid, nor to anyone who is not an admin', async () => {
+      vi.mocked(purchaseApi.getById).mockResolvedValue(order({ status: 'ACCEPTED', deposit: { ...DEPOSIT, status: 'PAID' } }) as any)
+      const paid = mountView()
+      await flushPromises()
+      expect(paid.find('[data-testid="waive-deposit-open"]').exists()).toBe(false)
+
+      auth.isAdmin = false
+      vi.mocked(purchaseApi.getById).mockResolvedValue(order({ status: 'ACCEPTED', deposit: DEPOSIT, agreements: [AGREEMENT] }) as any)
+      const seller = mountView()
+      await flushPromises()
+      expect(seller.find('[data-testid="waive-deposit-open"]').exists()).toBe(false)
+      expect(seller.find('[data-testid="countersign-a1"]').exists()).toBe(false)
+    })
+
+    it('countersigns an agreement waiting for the provider, after confirming', async () => {
+      vi.mocked(purchaseApi.getById).mockResolvedValue(order({ status: 'ACCEPTED', agreements: [AGREEMENT] }) as any)
+      const w = mountView()
+      await flushPromises()
+
+      confirmDialog.mockResolvedValue(false)
+      await w.find('[data-testid="countersign-a1"]').trigger('click')
+      await flushPromises()
+      expect(purchaseApi.countersignAgreement).not.toHaveBeenCalled()
+
+      confirmDialog.mockResolvedValue(true)
+      vi.mocked(purchaseApi.countersignAgreement).mockRejectedValueOnce({ response: { data: { message: "Agreement is not awaiting the provider's signature" } } })
+      await w.find('[data-testid="countersign-a1"]').trigger('click')
+      await flushPromises()
+      expect(purchaseApi.countersignAgreement).toHaveBeenCalledWith('a1')
+      expect(w.find('[data-testid="countersign-error"]').text()).toContain('not awaiting')
+    })
   })
 })
