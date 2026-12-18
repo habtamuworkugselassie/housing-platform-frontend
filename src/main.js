@@ -21,6 +21,8 @@ import './styles/material-icons.css'
 import './styles/light-app.css'
 import './styles/public-design.css'
 import './styles/motion.css'
+import { useAuthStore } from '@/features/auth'
+import { followAccount } from '@/shared/favorites'
 
 // Analytics runs only for a visitor who has said yes.
 //
@@ -56,6 +58,8 @@ async function start() {
   // $tr: every piece of template text is translated through it (see vite/autoTranslate.js).
   app.use(autoText)
   installReveal(app)
+  // Saved properties follow the account once someone signs in (shared/favorites.js).
+  followAccount(useAuthStore())
 
   app.mount('#app')
 }

@@ -52,6 +52,10 @@
           <label for="report-note" class="block text-sm font-medium text-admin-fg">What was done about it</label>
           <textarea id="report-note" v-model="note" rows="3" class="mt-1 block w-full rounded-lg border border-admin-line/30 bg-white px-3 py-2 text-sm text-gray-900" placeholder="Removed the review, edited the listing, nothing wrong found..." />
         </div>
+        <label v-if="resolving.targetType === 'LIVE_BROADCAST'" class="flex items-start gap-2 text-sm text-admin-fg">
+          <input v-model="takeDown" type="checkbox" class="mt-0.5 h-4 w-4 accent-primary-500" data-testid="report-take-down" />
+          <span>Take the broadcast down: it ends if it is live, and its replay is no longer offered on the site or in the apps.</span>
+        </label>
         <p v-if="saveError" class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">{{ saveError }}</p>
         <div class="flex justify-end gap-2">
           <button type="button" class="rounded-lg border border-admin-line/30 px-4 py-2 text-sm font-semibold text-admin-muted" :disabled="saving" @click="resolving = null">Cancel</button>
@@ -148,8 +152,10 @@ const resolving = ref(null)
 const note = ref('')
 const saving = ref(false)
 const saveError = ref('')
+const takeDown = ref(false)
 function openResolve(row) {
   resolving.value = row
+  takeDown.value = false
   note.value = ''
   saveError.value = ''
 }
@@ -157,6 +163,8 @@ async function resolve() {
   saving.value = true
   saveError.value = ''
   try {
+    // The broadcast first: if it cannot be taken down the report stays open.
+    if (takeDown.value) await api.put(`/admin/exhibition/live/${resolving.value.targetId}/take-down`)
     const { data } = await api.put(`/admin/reports/${resolving.value.id}/resolve`, { note: note.value })
     Object.assign(resolving.value, data)
     resolving.value = null

@@ -7,7 +7,7 @@ import { salesAdminApi } from '@/features/sales/sales.api'
 vi.mock('@/features/sales/sales.api', () => ({
   salesAdminApi: { terms: vi.fn(), setTerms: vi.fn(), refunds: vi.fn(), disputes: vi.fn(), refundSent: vi.fn(), resolveDispute: vi.fn() }
 }))
-const auth = { hasRole: (r: string) => r === 'SUPER_ADMIN' }
+const auth = { isAdmin: true, hasRole: (r: string) => r === 'SUPER_ADMIN' }
 vi.mock('@/features/auth', () => ({ useAuthStore: () => auth }))
 
 const i18n = createI18n({ legacy: false, globalInjection: true, locale: 'en', messages: { en: {} }, missingWarn: false, fallbackWarn: false })
@@ -24,6 +24,21 @@ describe('AdminRefundsView', () => {
     vi.mocked(salesAdminApi.refunds).mockResolvedValue([REFUND] as any)
     vi.mocked(salesAdminApi.disputes).mockResolvedValue([DISPUTE] as any)
     auth.hasRole = (r: string) => r === 'SUPER_ADMIN'
+    auth.isAdmin = true
+  })
+
+  it('a finance admin sends refunds but is not shown disputes or links to the orders', async () => {
+    auth.isAdmin = false
+    auth.hasRole = (r: string) => r === 'FINANCE_ADMIN'
+    const w = mountView()
+    await flushPromises()
+    const row = w.find('[data-testid="refund-PO-1"]')
+    expect(row.text()).toContain('PO-1')
+    expect(row.find('a').exists()).toBe(false)
+    expect(row.find('[data-testid="refund-sent"]').exists()).toBe(true)
+    expect(w.find('[data-testid="disputes"]').exists()).toBe(false)
+    expect(w.find('[data-testid="terms-link"]').exists()).toBe(false)
+    expect(salesAdminApi.disputes).not.toHaveBeenCalled()
   })
 
   it('lists what is owed and records a refund as sent with its reference', async () => {

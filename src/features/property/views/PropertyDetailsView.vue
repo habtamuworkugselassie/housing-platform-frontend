@@ -72,6 +72,7 @@
               <span>{{ property.title }}</span>
               <VerifiedBadge :level="getVerificationLevel(property)" size="md" />
             </h1>
+            <div class="mt-2"><ReportButton target-type="PROPERTY" :target-id="property.id" :title="property.title" dark /></div>
             <p class="mt-3 flex flex-wrap items-center gap-x-2 text-sm text-white/85 sm:text-base">
               <span v-if="typeLabel">{{ typeLabel }}</span>
               <span v-if="typeLabel" aria-hidden="true">·</span>
@@ -752,6 +753,8 @@
 </template>
 
 <script setup>
+import { isSaved, toggleSaved } from '@/shared/favorites'
+import ReportButton from '@/shared/components/ReportButton.vue'
 import { companyPath, propertyPath } from '@/shared/publicPaths'
 import { ref, onMounted, onUnmounted, computed, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -997,52 +1000,10 @@ const canPlacePurchaseOrder = computed(() => {
   return true
 })
 const galleryIndex = ref(0)
-const isFavorite = ref(false)
-
-
-
-const FAVORITES_STORAGE_KEY = 'housing_platform_favorites'
-
-const loadFavorites = () => {
-  try {
-    const favorites = JSON.parse(localStorage.getItem(FAVORITES_STORAGE_KEY) || '[]')
-    return favorites
-  } catch (err) {
-    console.error('Failed to load favorites:', err)
-    return []
-  }
-}
-
-const saveFavorites = (favorites) => {
-  try {
-    localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(favorites))
-  } catch (err) {
-    console.error('Failed to save favorites:', err)
-  }
-}
-
-const checkFavorite = () => {
-  if (!property.value) return
-  const favorites = loadFavorites()
-  isFavorite.value = favorites.includes(property.value.id)
-}
-
+// Saved properties live in shared/favorites.js: in this browser, and in the account once signed in.
+const isFavorite = computed(() => (property.value ? isSaved(property.value.id) : false))
 const toggleFavorite = () => {
-  if (!property.value) return
-  const favorites = loadFavorites()
-  
-  if (isFavorite.value) {
-    const index = favorites.indexOf(property.value.id)
-    if (index > -1) {
-      favorites.splice(index, 1)
-    }
-    isFavorite.value = false
-  } else {
-    favorites.push(property.value.id)
-    isFavorite.value = true
-  }
-  
-  saveFavorites(favorites)
+  if (property.value) toggleSaved(property.value.id)
 }
 
 const loadProperty = async () => {
@@ -1052,7 +1013,6 @@ const loadProperty = async () => {
     property.value = response.data
 
     // Check favorite status
-    checkFavorite()
 
     // The company, its financing offers, the tour and the company's other homes load side by side;
     // the page shows without any of them.

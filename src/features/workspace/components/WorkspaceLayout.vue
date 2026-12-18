@@ -74,10 +74,8 @@
             <span class="material-icons !text-[16px]" aria-hidden="true">open_in_new</span>{{ $t('admin.viewSite') }}
           </a>
           <LocaleSwitcher />
-          <router-link :to="localized('/workspace')" class="relative p-2 text-admin-subtle hover:text-primary-600" :title="$t('workspace.attention')" data-testid="portal-bell">
-            <span class="material-icons" aria-hidden="true">notifications</span>
-            <span v-if="badgeTotal > 0" class="absolute right-0 top-0 h-2 w-2 rounded-full bg-red-500"></span>
-          </router-link>
+          <!-- What the platform told this account, and what the workspace counts as waiting. -->
+          <NotificationBell :attention="badgeTotal" :attention-to="localized('/workspace')" />
           <div class="border-l border-admin-line/10 pl-4">
             <UserDropdown :showName="false" avatarClass="w-8 h-8 sm:w-10 sm:h-10 text-admin-accent-fg bg-admin-accent" />
           </div>
@@ -104,6 +102,7 @@ import { useAuthStore } from '@/features/auth'
 import { mediaUrl } from '@/shared/api/client'
 import LocaleSwitcher from '@/shared/components/LocaleSwitcher.vue'
 import UserDropdown from '@/shared/components/UserDropdown.vue'
+import NotificationBell from '@/shared/components/NotificationBell.vue'
 import { workspaceGroups } from '../workspaceSections'
 import { useWorkspaceOrgStore } from '../useWorkspaceOrg'
 

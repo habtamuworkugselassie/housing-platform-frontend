@@ -42,13 +42,6 @@ export const purchaseApi = {
     return response.data
   },
 
-  /** Orders on one of my listings. */
-  forProperty: async (propertyId: string, status?: PurchaseOrderStatus): Promise<PurchaseOrderResponse[]> => {
-    const response = await api.get<PurchaseOrderResponse[]>(`/purchase-orders/by-property/${propertyId}`, {
-      params: status ? { status } : {}
-    })
-    return response.data
-  },
 
   /** Seller accepts a PENDING_SELLER_REVIEW order (reserves the property). */
   accept: async (id: string, notes?: string): Promise<PurchaseOrderResponse> => {
@@ -251,10 +244,14 @@ export const purchaseApi = {
     return response.data
   },
 
-  listAgreements: async (orderId: string): Promise<PurchaseAgreementResponse[]> => {
-    const response = await api.get<PurchaseAgreementResponse[]>(`/purchase-orders/${orderId}/agreements`)
-    return response.data
-  },
+
+  /** Admin: sign an agreement for the provider, when it is waiting for the provider's signature. */
+  countersignAgreement: async (agreementId: string): Promise<PurchaseAgreementResponse> =>
+    (await api.post<PurchaseAgreementResponse>(`/admin/purchase-agreements/${agreementId}/countersign`)).data,
+
+  /** Admin: the buyer does not have to pay the reservation deposit on this order. */
+  waiveDeposit: async (orderId: string, reason: string): Promise<PurchaseDepositResponse> =>
+    (await api.post<PurchaseDepositResponse>(`/admin/purchase-orders/${orderId}/deposit/waive`, { reason })).data,
 
   getAgreement: async (orderId: string, agreementId: string): Promise<PurchaseAgreementResponse> => {
     const response = await api.get<PurchaseAgreementResponse>(

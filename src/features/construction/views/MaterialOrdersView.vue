@@ -58,6 +58,17 @@
       </div>
     </div>
 
+    <!-- An order opened from the list (its address carries the id): a pop-up over this page. -->
+    <MaterialOrderDetail
+      v-if="route.params.id"
+      :key="String(route.params.id)"
+      :order-id="String(route.params.id)"
+      :my-supplier-id="mySupplierId"
+      :admin="authStore.isAdmin"
+      @close="router.push('/workspace/construction/orders')"
+      @changed="loadOrders"
+    />
+
     <!-- Loading State -->
     <div v-if="loading" class="text-center py-12">
       <div class="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
@@ -366,13 +377,15 @@
 <script setup>
 import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
 import { ref, onMounted, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import api from '@/shared/api/client'
 import { useAuthStore } from '@/features/auth'
+import MaterialOrderDetail from '../components/MaterialOrderDetail.vue'
 import { formatPrice as formatCurrencyPrice } from '@/shared/utils'
 
 const router = useRouter()
+const route = useRoute()
 const { t } = useI18n()
 const authStore = useAuthStore()
 
@@ -380,6 +393,8 @@ const loading = ref(false)
 const submitting = ref(false)
 const error = ref('')
 const orders = ref([])
+/** The supplier this account works for, when it is one: which side of an order it is on. */
+const mySupplierId = ref('')
 const suppliers = ref([])
 const projects = ref([])
 const currentPage = ref(0)
@@ -429,6 +444,7 @@ const loadOrders = async () => {
       try {
         const supplierResponse = await api.get('/suppliers/my-supplier')
         params.supplierId = supplierResponse.data.id
+        mySupplierId.value = String(supplierResponse.data.id)
       } catch (err) {
         console.error('Failed to get supplier:', err)
       }

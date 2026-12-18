@@ -1,6 +1,6 @@
 /**
  * Tells which portal a page belongs to. Cards and links all over the app point at the public
- * pages (`/properties/:id`, `/organizations/:id`, ...); followed from the admin portal or the
+ * pages (`/marketplace/properties/:id`, `/directory/<category>/<company>`, ...); followed from the admin portal or the
  * company workspace they open as a pop-up over the page instead (see portalDetail.js).
  */
 

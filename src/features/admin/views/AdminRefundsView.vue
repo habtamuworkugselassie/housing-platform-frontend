@@ -6,7 +6,7 @@
         <p class="mt-2 text-sm text-admin-subtle">{{ $t('sales.admin.subtitle') }}</p>
       </div>
 
-      <p class="text-xs text-admin-subtle" data-testid="terms-link">{{ $t('admin.settings.movedTerms') }} <router-link to="/admin/settings?tab=sales" class="font-semibold text-admin-nav hover:underline">{{ $t('admin.settings.open') }}</router-link></p>
+      <p v-if="isAdmin" class="text-xs text-admin-subtle" data-testid="terms-link">{{ $t('admin.settings.movedTerms') }} <router-link to="/admin/settings?tab=sales" class="font-semibold text-admin-nav hover:underline">{{ $t('admin.settings.open') }}</router-link></p>
       <p v-if="error" class="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">{{ error }}</p>
 
       <!-- Refunds to send -->
@@ -17,7 +17,8 @@
           <li v-for="r in refunds" :key="r.kind + r.orderId + (r.paymentId || '')" class="py-3" :data-testid="`refund-${r.orderNumber}`">
             <div class="flex flex-wrap items-start justify-between gap-3">
               <div class="min-w-0">
-                <router-link :to="orderLink(r.kind, r.orderId)" class="font-semibold text-admin-fg hover:underline">{{ r.orderNumber }}</router-link>
+                <router-link v-if="isAdmin" :to="orderLink(r.kind, r.orderId)" class="font-semibold text-admin-fg hover:underline">{{ r.orderNumber }}</router-link>
+                <span v-else class="font-semibold text-admin-fg">{{ r.orderNumber }}</span>
                 <p class="text-xs text-admin-subtle">{{ $t(`sales.admin.refunds.kinds.${r.kind}`) }} · {{ r.buyerContact || '—' }}</p>
                 <p class="mt-1 text-xs text-admin-subtle">{{ $t('sales.admin.refunds.account') }}: <span class="font-semibold text-admin-fg">{{ r.refundAccount || $t('sales.admin.refunds.noAccount') }}</span></p>
               </div>
@@ -32,7 +33,7 @@
       </section>
 
       <!-- Disputes to decide -->
-      <section class="rounded-xl border border-admin-line/20 bg-admin-surface p-4" data-testid="disputes">
+      <section v-if="isAdmin" class="rounded-xl border border-admin-line/20 bg-admin-surface p-4" data-testid="disputes">
         <h2 class="text-lg font-bold text-admin-fg">{{ $t('sales.admin.disputes.title') }} <span v-if="disputes.length" class="ml-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-800">{{ disputes.length }}</span></h2>
         <p v-if="!loading && !disputes.length" class="mt-3 text-sm text-admin-subtle">{{ $t('sales.admin.disputes.empty') }}</p>
         <ul v-else class="mt-3 divide-y divide-admin-line/10">
@@ -70,6 +71,11 @@ import { formatPrice } from '@/shared/utils'
 import AdminLayout from '../components/AdminLayout.vue'
 import { salesAdminApi, type OpenDispute, type RefundOwed } from '@/features/sales/sales.api'
 import PopUpForm from '@/shared/components/PopUpForm.vue'
+import { useAuthStore } from '@/features/auth'
+
+// A finance admin sends refunds. Deciding a dispute, and reading the order behind a refund, are
+// for platform admins: the server refuses a finance admin both.
+const isAdmin = useAuthStore().isAdmin
 
 
 const refunds = ref<RefundOwed[]>([])
@@ -89,7 +95,7 @@ async function load() {
   loading.value = true
   error.value = null
   try {
-    const [r, d] = await Promise.all([salesAdminApi.refunds(), salesAdminApi.disputes()])
+    const [r, d] = await Promise.all([salesAdminApi.refunds(), isAdmin ? salesAdminApi.disputes() : Promise.resolve([])])
     refunds.value = r
     disputes.value = d
   } catch (e: any) {

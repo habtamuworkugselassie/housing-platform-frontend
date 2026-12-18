@@ -56,7 +56,7 @@ export function stripLocale(pathname) {
 /**
  * The same page addressed in another language.
  *
- * `/real-estate` in Amharic is `/am/real-estate`; `/am` in English is `/`. Used by the
+ * `/marketplace/properties` in Amharic is `/am/marketplace/properties`; `/am` in English is `/`. Used by the
  * language switcher, which navigates rather than toggling a setting, and by the hreflang
  * tags, which need every alternate's address.
  */

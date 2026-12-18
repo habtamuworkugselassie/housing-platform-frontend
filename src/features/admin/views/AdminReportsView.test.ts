@@ -51,6 +51,22 @@ describe('admin: reported content', () => {
     w.unmount()
   })
 
+  it('takes a reported broadcast down before resolving, when the admin ticks it', async () => {
+    const live = { ...REPORT, id: 'r2', targetType: 'LIVE_BROADCAST', targetId: 'b1', targetTitle: 'Site tour', status: 'OPEN' }
+    vi.mocked(api.get).mockResolvedValue({ data: { content: [live], totalPages: 1 } })
+    vi.mocked(api.put).mockResolvedValue({ data: { ...live, status: 'RESOLVED' } })
+    const w = mount(AdminReportsView, { global: { plugins: [i18n], stubs }, attachTo: document.body })
+    await flushPromises()
+
+    await w.find('[data-testid="report-resolve-r2"]').trigger('click')
+    const box = document.querySelector('[data-testid="report-take-down"]') as HTMLInputElement
+    box.click()
+    ;(document.querySelector('[data-testid="report-resolve-form"]') as HTMLFormElement).dispatchEvent(new Event('submit'))
+    await flushPromises()
+    expect(vi.mocked(api.put).mock.calls.map((c) => c[0])).toEqual(['/admin/exhibition/live/b1/take-down', '/admin/reports/r2/resolve'])
+    w.unmount()
+  })
+
   it('says so when there is nothing open, and when the list cannot be loaded', async () => {
     vi.mocked(api.get).mockResolvedValueOnce({ data: { content: [], totalPages: 0 } })
     let w = mount(AdminReportsView, { global: { plugins: [i18n], stubs } })

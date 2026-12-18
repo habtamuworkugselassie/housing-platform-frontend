@@ -482,6 +482,10 @@ const savePhase = async () => {
       await api.post(`/construction-projects/${route.params.id}/phases`, phaseForm.value)
     }
     closePhaseModal()
+    // The project's total cost is the sum of its phases' actual costs: have the server add
+    // them up again, so the figure at the top follows the phase that was just saved. If that
+    // fails the phase is still saved; the total simply stays as it was until the next save.
+    await api.post(`/construction-projects/${route.params.id}/calculate-costs`).catch(() => {})
     loadProject()
   } catch (err) {
     phaseError.value = err?.response?.data?.message || t('construction.failedToSavePhase')

@@ -161,6 +161,25 @@
                   <button v-if="order.deposit.status === 'PENDING'" type="button" class="ml-2 text-xs font-semibold text-primary-700 hover:underline" :disabled="depositBusy" @click="checkDeposit">{{ $t('purchase.deposit.checkStatus') }}</button>
                   <p class="text-[11px] text-gray-500">{{ $t('purchase.deposit.securityNote') }}</p>
                 </div>
+
+                <!-- An admin may let the buyer off the deposit while it is unpaid. The reason is
+                     written in a pop-up, where a refusal is shown too. -->
+                <div v-if="canWaiveDeposit" class="mt-4 border-t border-gray-100 pt-4">
+                  <PopUpForm :label="$tr('Waive the deposit')" :title="$tr('Waive the deposit')" testid="waive-deposit" size="md" button-class="rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50">
+                    <template #default="{ close }">
+                      <form novalidate @submit.prevent="waiveDeposit(close)">
+                        <p class="text-sm text-gray-600">{{ $tr('The buyer will not have to pay the reservation deposit on this order. It is recorded in the ledger as waived, and cannot be undone here.') }}</p>
+                        <label class="mt-3 block text-sm font-medium text-gray-800" for="waive-reason">{{ $tr('Why it is waived') }}</label>
+                        <textarea id="waive-reason" v-model="waiveReason" rows="3" maxlength="2000" class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900" data-testid="waive-reason" />
+                        <p v-if="waiveError" class="mt-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert" data-testid="waive-error">{{ waiveError }}</p>
+                        <div class="mt-4 flex justify-end gap-2">
+                          <button type="button" class="rounded-lg border border-gray-300 px-4 py-2 text-sm text-gray-700" :disabled="adminBusy" @click="close">{{ $t('common.cancel') }}</button>
+                          <button type="submit" class="rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-700 disabled:opacity-60" :disabled="adminBusy || !waiveReason.trim()" data-testid="waive-submit">{{ $tr('Waive the deposit') }}</button>
+                        </div>
+                      </form>
+                    </template>
+                  </PopUpForm>
+                </div>
               </section>
 
               <!-- Balance: price − deposit − loan, paid to the provider after acceptance -->
@@ -189,12 +208,17 @@
                     </div>
                     <div class="flex items-center gap-2">
                       <span class="rounded-full px-2.5 py-0.5 text-xs font-semibold" :class="agreementClass(a.status)">{{ $t(`purchase.agreementStatus.${a.status}`) }}</span>
+                      <!-- Waiting for the provider: an admin signs for it. -->
+                      <button v-if="auth.isAdmin && a.status === 'PENDING_PROVIDER_SIGNATURE'" type="button" class="rounded-lg bg-primary-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-primary-700 disabled:opacity-60" :disabled="adminBusy" :data-testid="`countersign-${a.id}`" @click="countersign(a)">
+                        {{ $tr('Countersign') }}
+                      </button>
                       <button type="button" class="rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50" @click="openAgreement(a)">
                         {{ a.status === 'PENDING_BUYER_SIGNATURE' ? $t('purchase.agreements.reviewAndSign') : $t('purchase.agreements.view') }}
                       </button>
                     </div>
                   </li>
                 </ul>
+                <p v-if="countersignError" class="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert" data-testid="countersign-error">{{ countersignError }}</p>
               </section>
 
               <!-- History -->
@@ -353,6 +377,8 @@ import CancelOrderDialog from '@/shared/components/sales/CancelOrderDialog.vue'
 import RefundCard from '@/shared/components/sales/RefundCard.vue'
 import DisputeCard from '@/shared/components/sales/DisputeCard.vue'
 import PopUpForm from '@/shared/components/PopUpForm.vue'
+import { confirmDialog } from '@/shared/dialogs'
+import { tr } from '@/i18n/autoText'
 
 const route = useRoute()
 const { t, te, locale } = useI18n()
@@ -557,6 +583,45 @@ async function openDispute(reason: string) {
 const activeAgreement = ref<PurchaseAgreementResponse | null>(null)
 const loadingAgreement = ref(false)
 const signing = reactive({ accepted: false, name: '', scrolled: false, attempted: false, busy: false, error: null as string | null })
+
+// ---- what an admin does on an order: waive the deposit, sign for the provider
+const adminBusy = ref(false)
+const waiveReason = ref('')
+const waiveError = ref('')
+const countersignError = ref('')
+const canWaiveDeposit = computed(
+  () => auth.isAdmin && !orderClosed.value && !!order.value?.deposit && ['DUE', 'PENDING', 'FAILED'].includes(order.value.deposit.status)
+)
+
+async function waiveDeposit(close: () => void) {
+  if (!order.value || !waiveReason.value.trim()) return
+  adminBusy.value = true
+  waiveError.value = ''
+  try {
+    await purchaseApi.waiveDeposit(order.value.id, waiveReason.value.trim())
+    waiveReason.value = ''
+    close()
+    await load(true)
+  } catch (e: any) {
+    waiveError.value = e?.response?.data?.message || tr('The deposit could not be waived.')
+  } finally {
+    adminBusy.value = false
+  }
+}
+
+async function countersign(a: PurchaseAgreementResponse) {
+  if (!(await confirmDialog(tr('Sign this agreement for the provider? It cannot be undone.')))) return
+  adminBusy.value = true
+  countersignError.value = ''
+  try {
+    await purchaseApi.countersignAgreement(a.id)
+    await load(true)
+  } catch (e: any) {
+    countersignError.value = e?.response?.data?.message || tr('The agreement could not be countersigned.')
+  } finally {
+    adminBusy.value = false
+  }
+}
 
 async function openAgreement(summary: PurchaseAgreementResponse) {
   Object.assign(signing, { accepted: false, name: '', scrolled: false, attempted: false, busy: false, error: null })

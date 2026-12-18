@@ -212,10 +212,6 @@ export const exhibitionApi = {
     const { data } = await api.get('/exhibition/live')
     return Array.isArray(data) ? data : []
   },
-  /** Tell the organizers a broadcast or replay is objectionable. Open to anyone watching. */
-  async reportBroadcast(id: string, reason: string, details = ''): Promise<void> {
-    await api.post(`/exhibition/live/${id}/report`, { reason, details: details || undefined })
-  },
   /** Recently-ended broadcasts that produced a recording (watch again). */
   async listReplays(): Promise<LiveBroadcastItem[]> {
     const { data } = await api.get('/exhibition/live/replays')

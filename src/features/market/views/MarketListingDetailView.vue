@@ -27,6 +27,7 @@
                     <span class="material-icons" aria-hidden="true">{{ tray.has(listing.id) ? 'playlist_remove' : 'compare_arrows' }}</span>{{ tray.has(listing.id) ? $t('market.compareRemove') : $t('market.compareAdd') }}
                   </button>
                   <button type="button" class="btn btn-outline" data-testid="share" @click="share"><span class="material-icons" aria-hidden="true">{{ shared ? 'check' : 'ios_share' }}</span>{{ shared ? $t('market.linkCopiedShort') : $t('market.share') }}</button>
+                  <ReportButton target-type="LISTING" :target-id="listing.slug || listing.id" :title="listing.title" />
                 </div>
                 <a href="#enquire" class="btn btn-ghost"><span class="material-icons" aria-hidden="true">mail_outline</span>{{ $t('market.enquire') }}</a>
               </div>
@@ -167,6 +168,7 @@
 </template>
 
 <script setup>
+import ReportButton from '@/shared/components/ReportButton.vue'
 import { companyPath } from '@/shared/publicPaths'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
