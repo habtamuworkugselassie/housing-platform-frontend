@@ -17,6 +17,7 @@
             <span class="h-1.5 w-1.5 rounded-full bg-white motion-safe:animate-pulse" />
             {{ $t('live.page.eyebrow') }}
           </span>
+          <ReportBroadcastButton :broadcast="active" />
           <RouterLink
             to="/go-live"
             class="inline-flex items-center gap-1.5 rounded-lg bg-primary-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-primary-500"
@@ -155,7 +156,8 @@
             <span class="inline-flex items-center gap-1 rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
               {{ $t('live.replays.badge') }}
             </span>
-            <span class="line-clamp-1 text-sm font-medium text-white">{{ activeReplay.title }}</span>
+            <span class="line-clamp-1 flex-1 text-sm font-medium text-white">{{ activeReplay.title }}</span>
+            <ReportBroadcastButton :broadcast="activeReplay" dark />
           </div>
         </div>
       </div>
@@ -170,6 +172,7 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { exhibitionApi } from '@/features/exhibition/api/exhibition.api'
 import { mediaUrl } from '@/shared/api/client'
 import LivePlayer from '@/features/exhibition/components/LivePlayer.vue'
+import ReportBroadcastButton from '@/features/exhibition/components/ReportBroadcastButton.vue'
 
 const route = useRoute()
 const router = useRouter()

@@ -532,6 +532,12 @@ export const adminApi = {
     (await api.put(`/admin/exhibition/live/${id}/reject`)).data,
   endLiveBroadcast: async (id: string) =>
     (await api.put(`/admin/exhibition/live/${id}/end`)).data,
+  /** Viewers' reports of broadcasts: the open ones, or the latest of every status. */
+  listLiveReports: async (open = true) =>
+    (await api.get('/admin/exhibition/live/reports', { params: { open } })).data,
+  /** Take the broadcast down (ends it, removes its replay) or dismiss the report. */
+  decideLiveReport: async (reportId: string, takeDown: boolean, note = '') =>
+    (await api.put(`/admin/exhibition/live/reports/${reportId}`, { takeDown, note: note || undefined })).data,
   createLiveIngress: async (id: string, type = 'RTMP') =>
     (await api.post(`/admin/exhibition/live/${id}/ingress`, null, { params: { type } })).data,
 

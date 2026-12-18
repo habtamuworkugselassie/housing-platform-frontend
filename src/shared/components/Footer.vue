@@ -224,6 +224,7 @@
           <RouterLink to="/terms" class="transition-colors hover:text-gold-300">{{
             $t('exhibition.footer.terms')
           }}</RouterLink>
+          <RouterLink to="/delete-account" class="transition-colors hover:text-gold-300">{{ $tr('Delete account') }}</RouterLink>
           <RouterLink to="/cookies" class="transition-colors hover:text-gold-300">{{
             $t('legal.navCookies')
           }}</RouterLink>

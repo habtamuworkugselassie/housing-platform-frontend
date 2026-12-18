@@ -17,7 +17,7 @@ ENV VITE_PUBLIC_SITE_URL=${VITE_PUBLIC_SITE_URL}
 # Public by nature (it is in every page that shows the button), so it lives here, not in a secret.
 # Its authorized origin is https://ethiobuildconnect.et; the backend checks sign-ins against the
 # same id (google.oauth.client-id). Build with an empty value to switch the button off.
-ARG VITE_GOOGLE_CLIENT_ID=206754264893-5a744d6jfq3h6n6hhhs3ghtita301l0l.apps.googleusercontent.com
+ARG VITE_GOOGLE_CLIENT_ID=43280441005-een68a92lo3mkej19jtdhgqaaeb4dvp6.apps.googleusercontent.com
 ENV VITE_GOOGLE_CLIENT_ID=${VITE_GOOGLE_CLIENT_ID}
 # The release this build is; shown in the admin portal footer. A local build says "dev".
 ARG VITE_APP_VERSION=dev

@@ -830,6 +830,12 @@ const routes = [
     name: 'PrivacyPolicy',
     component: () => import('@/shared/views/PrivacyPolicyView.vue')
   },
+  // How to delete an account and its data: the address given to Google Play and the App Store.
+  {
+    path: '/delete-account',
+    name: 'DeleteAccount',
+    component: () => import('@/shared/views/DeleteAccountView.vue')
+  },
   {
     path: '/terms',
     name: 'TermsOfUse',
