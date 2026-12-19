@@ -12,7 +12,32 @@ export interface AppSentence {
   files: string[]
 }
 
+/** A piece of text a person typed in English, and its Amharic. */
+export interface ContentTranslation {
+  id: string
+  locale: string
+  source: string
+  translation: string | null
+  status: 'PENDING' | 'DONE' | 'FAILED'
+  origin: 'MACHINE' | 'ADMIN'
+  updatedAt: string
+}
+export interface ContentTranslationList {
+  entries: ContentTranslation[]
+  pending: number
+  failed: number
+  machineConfigured: boolean
+}
+
 export const translationsApi = {
+  /** Typed content (titles, descriptions, addresses) and its translation, newest first. */
+  async content(locale = 'am', status = '', q = ''): Promise<ContentTranslationList> {
+    return (await api.get<ContentTranslationList>('/admin/content-translations', { params: { locale, status: status || undefined, q: q || undefined } })).data
+  },
+  /** Corrects a translation of typed content; an empty one sends it back to the machine. */
+  async saveContent(id: string, translation: string): Promise<ContentTranslation> {
+    return (await api.put<ContentTranslation>(`/admin/content-translations/${id}`, { translation })).data
+  },
   /** What admins have typed so far for a language. */
   async saved(locale = 'am'): Promise<SavedTranslation[]> {
     return (await api.get<SavedTranslation[]>('/admin/translations', { params: { locale } })).data
