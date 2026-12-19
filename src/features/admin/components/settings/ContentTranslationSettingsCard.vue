@@ -1,0 +1,133 @@
+<template>
+  <!-- How typed content is translated: the languages, when the machine is asked, and which kinds
+       of text. All of it is set here; none of it is fixed in the code. -->
+  <section class="space-y-4 rounded-xl border border-admin-line/20 bg-admin-surface p-4" data-testid="content-translation-settings">
+    <div>
+      <p class="text-sm font-semibold text-admin-fg">How content is translated</p>
+      <p class="mt-1 text-xs text-admin-subtle">Choose the languages, when the machine translates, and which kinds of text it translates. A change takes effect at once.</p>
+    </div>
+    <p v-if="loadError" class="text-xs text-red-500" role="alert" data-testid="content-settings-load-error">{{ loadError }}</p>
+
+    <form v-if="settings" class="space-y-3" @submit.prevent="saveSettings">
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-wide text-admin-subtle">Languages</p>
+        <ul class="mt-2 space-y-2">
+          <li v-for="(l, index) in settings.languages" :key="index" class="flex flex-wrap items-center gap-2">
+            <input v-model.trim="l.code" placeholder="Code, for example om" aria-label="Language code" class="w-40 rounded-lg border border-admin-line/20 bg-admin-sunken/40 px-3 py-2 text-sm text-admin-fg" :data-testid="`content-language-code-${index}`" data-no-translate />
+            <input v-model.trim="l.name" placeholder="Name, for example Afaan Oromo" aria-label="Language name" class="min-w-0 flex-1 rounded-lg border border-admin-line/20 bg-admin-sunken/40 px-3 py-2 text-sm text-admin-fg" :data-testid="`content-language-name-${index}`" />
+            <button type="button" class="rounded-lg border border-admin-line/20 px-3 py-2 text-xs font-semibold text-admin-muted hover:bg-admin-sunken/60 disabled:opacity-40" :disabled="settings.languages.length < 2" :data-testid="`content-language-remove-${index}`" @click="settings.languages.splice(index, 1)">Remove</button>
+          </li>
+        </ul>
+        <button type="button" class="mt-2 rounded-lg border border-admin-line/20 px-3 py-1.5 text-xs font-semibold text-admin-muted hover:bg-admin-sunken/60" data-testid="content-language-add" @click="settings.languages.push({ code: '', name: '' })">Add a language</button>
+        <p class="mt-2 text-[11px] text-admin-subtle">A new language is translated for the apps and the pages as soon as they offer it to readers.</p>
+      </div>
+      <label class="flex items-start gap-2 text-sm text-admin-fg">
+        <input v-model="settings.translateOnSave" type="checkbox" class="mt-1" data-testid="content-on-save" />
+        <span>Translate a record as soon as it is created or edited</span>
+      </label>
+      <label class="flex items-start gap-2 text-sm text-admin-fg">
+        <input v-model="settings.translateOnRead" type="checkbox" class="mt-1" data-testid="content-on-read" />
+        <span>Translate text that has no translation yet while the page is loading, so the first reader already sees it</span>
+      </label>
+      <p v-if="saveError" class="text-sm text-red-500" role="alert" data-testid="content-settings-error">{{ saveError }}</p>
+      <p v-if="saved" class="text-xs font-medium text-emerald-600" data-testid="content-settings-saved">Saved.</p>
+      <div class="flex flex-wrap gap-2">
+        <button type="submit" class="rounded-lg bg-admin-accent px-4 py-2 text-sm font-semibold text-admin-accent-fg disabled:opacity-50" :disabled="saving" data-testid="content-settings-save">
+          <span v-if="saving">Saving...</span><span v-else>Save</span>
+        </button>
+        <button type="button" class="rounded-lg border border-admin-line/20 px-3 py-2 text-xs font-semibold text-admin-muted hover:bg-admin-sunken/60 disabled:opacity-50" :disabled="running" data-testid="content-run" @click="run">Translate what is waiting now</button>
+      </div>
+      <p v-if="runNote" class="text-xs text-admin-subtle" data-testid="content-run-note">{{ runNote }}</p>
+    </form>
+
+    <div v-if="fields.length" class="border-t border-admin-line/10 pt-4">
+      <p class="text-xs font-semibold uppercase tracking-wide text-admin-subtle">Kinds of text</p>
+      <p class="mt-1 text-xs text-admin-subtle">Each kind of text the public pages show is listed here the first time it appears. Switch off what should stay as it was written, such as a name.</p>
+      <ul class="mt-2 divide-y divide-admin-line/10" data-testid="content-fields">
+        <li v-for="f in fields" :key="f.name" class="flex items-start justify-between gap-3 py-2">
+          <div class="min-w-0 flex-1">
+            <p class="text-sm font-medium text-admin-fg" data-no-translate>{{ f.name }}</p>
+            <p v-if="f.sample" class="line-clamp-1 break-words text-xs text-admin-subtle" data-no-translate>{{ f.sample }}</p>
+          </div>
+          <label class="flex shrink-0 items-center gap-2 text-xs font-medium text-admin-muted">
+            <input type="checkbox" :checked="f.enabled" :disabled="busyField === f.name" :data-testid="`content-field-${f.name}`" @change="toggle(f, ($event.target as HTMLInputElement).checked)" />
+            <span v-if="f.enabled">Translated</span><span v-else>Left as written</span>
+          </label>
+        </li>
+      </ul>
+      <p v-if="fieldError" class="mt-2 text-xs text-red-500" role="alert" data-testid="content-field-error">{{ fieldError }}</p>
+    </div>
+  </section>
+</template>
+
+<script setup lang="ts">
+import { onMounted, ref } from 'vue'
+import { tr } from '@/i18n/autoText'
+import { translationsApi, type ContentField, type ContentTranslationSettings } from '../../translations.api'
+
+const settings = ref<ContentTranslationSettings | null>(null)
+const fields = ref<ContentField[]>([])
+const loadError = ref('')
+const saving = ref(false)
+const saved = ref(false)
+const saveError = ref('')
+const running = ref(false)
+const runNote = ref('')
+const busyField = ref('')
+const fieldError = ref('')
+
+async function load() {
+  loadError.value = ''
+  try {
+    const [s, f] = await Promise.all([translationsApi.contentSettings(), translationsApi.contentFields()])
+    settings.value = s
+    fields.value = f
+  } catch (e: any) {
+    loadError.value = e?.response?.data?.message || tr('Could not load the translation settings.')
+  }
+}
+
+async function saveSettings() {
+  if (!settings.value) return
+  saving.value = true
+  saved.value = false
+  saveError.value = ''
+  try {
+    settings.value = await translationsApi.saveContentSettings(settings.value)
+    saved.value = true
+  } catch (e: any) {
+    saveError.value = e?.response?.data?.message || tr('Could not save the translation settings.')
+  } finally {
+    saving.value = false
+  }
+}
+
+async function run() {
+  running.value = true
+  runNote.value = ''
+  try {
+    await translationsApi.runContentTranslation()
+    runNote.value = tr('The machine was asked. Translations appear in the list below as they are ready.')
+  } catch (e: any) {
+    runNote.value = e?.response?.data?.message || tr('Could not ask the machine.')
+  } finally {
+    running.value = false
+  }
+}
+
+async function toggle(field: ContentField, enabled: boolean) {
+  busyField.value = field.name
+  fieldError.value = ''
+  try {
+    const next = await translationsApi.setContentField(field.name, enabled)
+    fields.value = fields.value.map((f) => (f.name === next.name ? next : f))
+  } catch (e: any) {
+    fieldError.value = e?.response?.data?.message || tr('Could not change this kind of text.')
+    fields.value = [...fields.value]
+  } finally {
+    busyField.value = ''
+  }
+}
+
+onMounted(load)
+</script>

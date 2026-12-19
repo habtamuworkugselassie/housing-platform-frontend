@@ -29,7 +29,40 @@ export interface ContentTranslationList {
   machineConfigured: boolean
 }
 
+export interface ContentLanguage {
+  code: string
+  name: string
+}
+/** How typed content is translated: the languages, and when the machine is asked. */
+export interface ContentTranslationSettings {
+  languages: ContentLanguage[]
+  translateOnSave: boolean
+  translateOnRead: boolean
+}
+/** A kind of text the public pages read (a field of a record), and whether it is translated. */
+export interface ContentField {
+  name: string
+  enabled: boolean
+  sample: string | null
+}
+
 export const translationsApi = {
+  async contentSettings(): Promise<ContentTranslationSettings> {
+    return (await api.get<ContentTranslationSettings>('/admin/content-translations/settings')).data
+  },
+  async saveContentSettings(settings: ContentTranslationSettings): Promise<ContentTranslationSettings> {
+    return (await api.put<ContentTranslationSettings>('/admin/content-translations/settings', settings)).data
+  },
+  async contentFields(): Promise<ContentField[]> {
+    return (await api.get<ContentField[]>('/admin/content-translations/fields')).data
+  },
+  async setContentField(name: string, enabled: boolean): Promise<ContentField> {
+    return (await api.put<ContentField>(`/admin/content-translations/fields/${encodeURIComponent(name)}`, { enabled })).data
+  },
+  /** Asks the machine now for everything that waits. */
+  async runContentTranslation(): Promise<void> {
+    await api.post('/admin/content-translations/run')
+  },
   /** Typed content (titles, descriptions, addresses) and its translation, newest first. */
   async content(locale = 'am', status = '', q = ''): Promise<ContentTranslationList> {
     return (await api.get<ContentTranslationList>('/admin/content-translations', { params: { locale, status: status || undefined, q: q || undefined } })).data
