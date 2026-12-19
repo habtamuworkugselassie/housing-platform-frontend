@@ -78,12 +78,18 @@ describe('Settings > Translations: how content is translated', () => {
   })
 
   it('asks the machine for what waits', async () => {
-    api.runContentTranslation.mockResolvedValue(undefined)
+    api.runContentTranslation.mockResolvedValue(212)
     const w = mount(ContentTranslationSettingsCard)
     await flushPromises()
     await w.find('[data-testid="content-run"]').trigger('click')
     await flushPromises()
     expect(api.runContentTranslation).toHaveBeenCalled()
-    expect(w.find('[data-testid="content-run-note"]').exists()).toBe(true)
+    expect(w.find('[data-testid="content-run-note"]').text()).toContain('212')
+    expect(w.find('[data-testid="content-run-note"]').text()).toContain('keeps translating')
+
+    api.runContentTranslation.mockResolvedValue(0)
+    await w.find('[data-testid="content-run"]').trigger('click')
+    await flushPromises()
+    expect(w.find('[data-testid="content-run-note"]').text()).toContain('Nothing is waiting')
   })
 })

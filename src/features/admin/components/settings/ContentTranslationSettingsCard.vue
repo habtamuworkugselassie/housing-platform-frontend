@@ -37,7 +37,9 @@
         </button>
         <button type="button" class="rounded-lg border border-admin-line/20 px-3 py-2 text-xs font-semibold text-admin-muted hover:bg-admin-sunken/60 disabled:opacity-50" :disabled="running" data-testid="content-run" @click="run">Translate everything that is switched on now</button>
       </div>
-      <p v-if="runNote" class="text-xs text-admin-subtle" data-testid="content-run-note">{{ runNote }}</p>
+      <p v-if="runWaiting !== null && runWaiting > 0" class="text-xs text-admin-subtle" data-testid="content-run-note"><span class="font-bold text-admin-fg">{{ runWaiting }}</span> <span>texts are waiting for the machine. It keeps translating until none is left; the list below fills as they are ready.</span></p>
+      <p v-else-if="runWaiting === 0" class="text-xs text-admin-subtle" data-testid="content-run-note">Nothing is waiting: everything that is switched on is already translated. Switch on more fields below to translate more.</p>
+      <p v-if="runNote" class="text-xs text-red-500" role="alert" data-testid="content-run-error">{{ runNote }}</p>
     </form>
 
     <div v-if="fields.length" class="border-t border-admin-line/10 pt-4">
@@ -83,6 +85,7 @@ const saved = ref(false)
 const saveError = ref('')
 const running = ref(false)
 const runNote = ref('')
+const runWaiting = ref<number | null>(null)
 const busyField = ref('')
 const fieldError = ref('')
 const q = ref('')
@@ -135,9 +138,9 @@ async function saveSettings() {
 async function run() {
   running.value = true
   runNote.value = ''
+  runWaiting.value = null
   try {
-    await translationsApi.runContentTranslation()
-    runNote.value = tr('The machine was asked. Translations appear in the list below as they are ready.')
+    runWaiting.value = await translationsApi.runContentTranslation()
   } catch (e: any) {
     runNote.value = e?.response?.data?.message || tr('Could not ask the machine.')
   } finally {
