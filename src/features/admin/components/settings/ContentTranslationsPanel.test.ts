@@ -3,7 +3,9 @@ import { flushPromises, mount } from '@vue/test-utils'
 
 const content = vi.fn()
 const saveContent = vi.fn()
-vi.mock('../../translations.api', () => ({ translationsApi: { content: (...a: unknown[]) => content(...a), saveContent: (...a: unknown[]) => saveContent(...a) } }))
+const retryContent = vi.fn()
+const retryAllContent = vi.fn()
+vi.mock('../../translations.api', () => ({ translationsApi: { content: (...a: unknown[]) => content(...a), saveContent: (...a: unknown[]) => saveContent(...a), retryContent: (...a: unknown[]) => retryContent(...a), retryAllContent: (...a: unknown[]) => retryAllContent(...a) } }))
 
 import ContentTranslationsPanel from './ContentTranslationsPanel.vue'
 
@@ -15,6 +17,8 @@ describe('Settings > Translations: what people typed', () => {
   beforeEach(() => {
     content.mockReset()
     saveContent.mockReset()
+    retryContent.mockReset()
+    retryAllContent.mockReset()
   })
 
   it('lists typed text with its machine translation and how many wait', async () => {
@@ -61,5 +65,66 @@ describe('Settings > Translations: what people typed', () => {
     await flushPromises()
     expect(w.find('[data-testid="content-translation-error"]').text()).toContain('too long')
     expect(w.find('[data-testid="content-translation-popup"]').exists()).toBe(true)
+  })
+
+  it('asks the machine again for one waiting text and shows why it could not', async () => {
+    content.mockResolvedValue({ entries: [row({ translation: null, status: 'PENDING' })], pending: 1, failed: 0, machineConfigured: true })
+    retryContent.mockRejectedValueOnce({ response: { data: { message: 'The machine changed the placeholders (missing: {{buyerName}}).' } } })
+    const wrapper = mountPanel()
+    await flushPromises()
+    await wrapper.get('[data-testid="content-translation-retry-0"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[data-testid="content-translation-retry-error-0"]').text()).toContain('{{buyerName}}')
+
+    retryContent.mockResolvedValueOnce(row({ translation: 'ሁለት ሊፍቶች' }))
+    await wrapper.get('[data-testid="content-translation-retry-0"]').trigger('click')
+    await flushPromises()
+    expect(retryContent).toHaveBeenLastCalledWith('r1')
+    expect(wrapper.text()).toContain('ሁለት ሊፍቶች')
+    expect(wrapper.find('[data-testid="content-translation-retry-0"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="content-translation-retry-error-0"]').exists()).toBe(false)
+  })
+
+  it('sends everything that waits or failed back to the machine', async () => {
+    content.mockResolvedValue({ entries: [row({ translation: null, status: 'FAILED' })], pending: 0, failed: 1, machineConfigured: true })
+    retryAllContent.mockResolvedValue(undefined)
+    const wrapper = mountPanel()
+    await flushPromises()
+    await wrapper.get('[data-testid="content-translations-retry-all"]').trigger('click')
+    await flushPromises()
+    expect(retryAllContent).toHaveBeenCalled()
+    expect(content).toHaveBeenCalledTimes(2)
+    expect(wrapper.get('[data-testid="content-translations-retry-all-note"]').text()).toContain('working on them')
+  })
+
+  it('tries a selected batch again, one text after another', async () => {
+    content.mockResolvedValue({
+      entries: [row({ id: 'a', translation: null, status: 'PENDING' }), row({ id: 'b', translation: null, status: 'FAILED' }), row({ id: 'c', translation: null, status: 'PENDING' }), row({ id: 'd' })],
+      pending: 2,
+      failed: 1,
+      machineConfigured: true,
+    })
+    retryContent.mockResolvedValueOnce(row({ id: 'a', translation: 'ሀ' }))
+    retryContent.mockRejectedValueOnce({ response: { data: { message: 'The machine gave no translation for this text.' } } })
+    const wrapper = mountPanel()
+    await flushPromises()
+    // A text that already has a translation cannot be ticked.
+    expect(wrapper.find('[data-testid="content-translation-select-3"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="content-translations-retry-selected"]').exists()).toBe(false)
+
+    await wrapper.get('[data-testid="content-translation-select-0"]').setValue(true)
+    await wrapper.get('[data-testid="content-translation-select-1"]').setValue(true)
+    expect(wrapper.get('[data-testid="content-translations-retry-selected"]').text()).toContain('(2)')
+    await wrapper.get('[data-testid="content-translations-retry-selected"]').trigger('click')
+    await flushPromises()
+
+    expect(retryContent.mock.calls.map((c) => c[0])).toEqual(['a', 'b'])
+    expect(wrapper.text()).toContain('ሀ')
+    expect(wrapper.get('[data-testid="content-translation-retry-error-1"]').text()).toContain('no translation')
+    // The one that failed stays ticked for another try.
+    expect(wrapper.get('[data-testid="content-translations-retry-selected"]').text()).toContain('(1)')
+
+    await wrapper.get('[data-testid="content-translations-select-all"]').setValue(true)
+    expect(wrapper.get('[data-testid="content-translations-retry-selected"]').text()).toContain('(2)')
   })
 })
