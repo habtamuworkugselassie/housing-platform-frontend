@@ -48,7 +48,7 @@
                   class="inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em]"
                   :class="tierFor(ad).hintChip"
                 >
-                  {{ String(ad.sponsorshipType).toUpperCase() }}
+                  {{ sponsorTierLabel(ad.sponsorshipType) }}
                 </span>
                 <span
                   v-else
@@ -115,7 +115,7 @@
                   class="inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em]"
                   :class="tierFor(adContent).hintChip"
                 >
-                  {{ String(adContent.sponsorshipType).toUpperCase() }}
+                  {{ sponsorTierLabel(adContent.sponsorshipType) }}
                 </span>
                 <span
                   v-else
@@ -218,7 +218,7 @@
             class="inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em]"
             :class="sidebarTier.hintChip"
           >
-            {{ adContent.sponsorshipType.toUpperCase() }}
+            {{ sponsorTierLabel(adContent.sponsorshipType) }}
           </span>
           <span
             v-else
@@ -252,6 +252,7 @@
 </template>
 
 <script setup>
+import { sponsorTierLabel, recordStatusLabel } from '@/shared/publicLabels'
 import { companyPath, propertyPath, buildingPath } from '@/shared/publicPaths'
 import { computed, ref, watch, onUnmounted } from 'vue'
 import { useDisplaySettings } from '@/shared/composables/useDisplaySettings'

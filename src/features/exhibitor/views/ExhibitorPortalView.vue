@@ -24,7 +24,7 @@
               <p class="text-xs font-semibold uppercase tracking-[0.2em] text-primary-700">{{ $t('exhibitor.eyebrow') }}</p>
               <h1 class="text-2xl font-extrabold tracking-tight sm:text-3xl">{{ org.name }}</h1>
               <p class="mt-1 flex flex-wrap items-center gap-2 text-xs">
-                <span v-if="org.sponsorshipType" class="rounded-full bg-gold-400 px-2 py-0.5 font-bold text-primary-950">{{ org.sponsorshipType }}</span>
+                <span v-if="org.sponsorshipType" class="rounded-full bg-gold-400 px-2 py-0.5 font-bold text-primary-950">{{ sponsorTierLabel(org.sponsorshipType) }}</span>
                 <span class="rounded-full px-2 py-0.5 font-semibold" :class="org.status === 'APPROVED' ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-800'" data-testid="org-status">{{ org.status === 'APPROVED' ? $t('exhibitor.live') : $t('exhibitor.underReview') }}</span>
               </p>
             </div>
@@ -167,6 +167,7 @@
 </template>
 
 <script setup>
+import { sponsorTierLabel, recordStatusLabel } from '@/shared/publicLabels'
 import { companyPath } from '@/shared/publicPaths'
 import { confirmDialog } from '@/shared/dialogs'
 import { computed, defineComponent, h, onMounted, ref } from 'vue'

@@ -1,6 +1,7 @@
 /**
  * Listing enquiries: the guest-friendly "ask about this listing / contact this company" forms
- * on property and organization pages, and the admin follow-up list.
+ * on property and organization pages, the admin follow-up list, the company's own inbox in its
+ * workspace and the sender's own list.
  */
 import api from '@/shared/api/client'
 
@@ -51,6 +52,25 @@ export const enquiryApi = {
   async submit(body: ListingEnquiryRequest): Promise<ListingEnquiry> {
     const res = await api.post<ListingEnquiry>('/enquiries', body)
     return res.data
+  },
+
+  /** The enquiries sent to the signed-in user's company (the workspace's Messages). */
+  async received(params: { status?: ListingEnquiryStatus | ''; page?: number; size?: number } = {}): Promise<ListingEnquiryPage> {
+    const query: Record<string, unknown> = { page: params.page ?? 0, size: params.size ?? 20 }
+    if (params.status) query.status = params.status
+    return (await api.get<ListingEnquiryPage>('/enquiries/received', { params: query })).data
+  },
+  /** How many of them nobody has answered yet. */
+  async receivedNewCount(): Promise<number> {
+    return (await api.get<{ newCount: number }>('/enquiries/received/count')).data.newCount
+  },
+  /** The company marks an enquiry it received as contacted or closed. */
+  async setReceivedStatus(id: string, status: ListingEnquiryStatus): Promise<ListingEnquiry> {
+    return (await api.put<ListingEnquiry>(`/enquiries/received/${id}/status`, { status })).data
+  },
+  /** The enquiries the signed-in user sent. */
+  async mine(params: { page?: number; size?: number } = {}): Promise<ListingEnquiryPage> {
+    return (await api.get<ListingEnquiryPage>('/enquiries/mine', { params: { page: params.page ?? 0, size: params.size ?? 20 } })).data
   },
 
   async adminList(params: { status?: ListingEnquiryStatus | ''; page?: number; size?: number } = {}): Promise<ListingEnquiryPage> {

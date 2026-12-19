@@ -12,7 +12,65 @@ export interface AppSentence {
   files: string[]
 }
 
+/** A piece of text a person typed in English, and its Amharic. */
+export interface ContentTranslation {
+  id: string
+  locale: string
+  source: string
+  translation: string | null
+  status: 'PENDING' | 'DONE' | 'FAILED'
+  origin: 'MACHINE' | 'ADMIN'
+  updatedAt: string
+}
+export interface ContentTranslationList {
+  entries: ContentTranslation[]
+  pending: number
+  failed: number
+  machineConfigured: boolean
+}
+
+export interface ContentLanguage {
+  code: string
+  name: string
+}
+/** How typed content is translated: the languages, and when the machine is asked. */
+export interface ContentTranslationSettings {
+  languages: ContentLanguage[]
+  translateOnSave: boolean
+  translateOnRead: boolean
+}
+/** A kind of text the public pages read (a field of a record), and whether it is translated. */
+export interface ContentField {
+  name: string
+  enabled: boolean
+  sample: string | null
+}
+
 export const translationsApi = {
+  async contentSettings(): Promise<ContentTranslationSettings> {
+    return (await api.get<ContentTranslationSettings>('/admin/content-translations/settings')).data
+  },
+  async saveContentSettings(settings: ContentTranslationSettings): Promise<ContentTranslationSettings> {
+    return (await api.put<ContentTranslationSettings>('/admin/content-translations/settings', settings)).data
+  },
+  async contentFields(): Promise<ContentField[]> {
+    return (await api.get<ContentField[]>('/admin/content-translations/fields')).data
+  },
+  async setContentField(name: string, enabled: boolean): Promise<ContentField> {
+    return (await api.put<ContentField>(`/admin/content-translations/fields/${encodeURIComponent(name)}`, { enabled })).data
+  },
+  /** Asks the machine now for everything that waits. */
+  async runContentTranslation(): Promise<void> {
+    await api.post('/admin/content-translations/run')
+  },
+  /** Typed content (titles, descriptions, addresses) and its translation, newest first. */
+  async content(locale = 'am', status = '', q = ''): Promise<ContentTranslationList> {
+    return (await api.get<ContentTranslationList>('/admin/content-translations', { params: { locale, status: status || undefined, q: q || undefined } })).data
+  },
+  /** Corrects a translation of typed content; an empty one sends it back to the machine. */
+  async saveContent(id: string, translation: string): Promise<ContentTranslation> {
+    return (await api.put<ContentTranslation>(`/admin/content-translations/${id}`, { translation })).data
+  },
   /** What admins have typed so far for a language. */
   async saved(locale = 'am'): Promise<SavedTranslation[]> {
     return (await api.get<SavedTranslation[]>('/admin/translations', { params: { locale } })).data

@@ -430,7 +430,20 @@ const routes = [
     path: '/workspace/messages',
     name: 'AgentMessages',
     component: () => import('@/features/property/views/AgentMessagesView.vue'),
-    meta: { requiresAuth: true, requiresRealtor: true, noindex: true, hideLayout: true }
+    // Every company receives enquiries here; the conversations tab is for real-estate accounts.
+    meta: { requiresAuth: true, noindex: true, hideLayout: true }
+  },
+  {
+    path: '/workspace/reviews',
+    name: 'ReceivedReviews',
+    component: () => import('@/features/workspace/views/ReceivedReviewsView.vue'),
+    meta: { requiresAuth: true, noindex: true, hideLayout: true }
+  },
+  {
+    path: '/workspace/my-enquiries',
+    name: 'MyEnquiries',
+    component: () => import('@/features/enquiry/views/MyEnquiriesView.vue'),
+    meta: { requiresAuth: true, noindex: true, hideLayout: true }
   },
   {
     path: '/workspace/properties/:id',

@@ -2,6 +2,55 @@
 
 Vue 3, Vite, Tailwind, vitest. Deployed to production on every merge to `main`.
 
+One product in three repositories: this one, `housing-platform-backend` (server) and
+`housing_platform_mobile` (app). Most features touch all three; the server goes first. Each has a
+`CLAUDE.md`; read the one of every repository you change.
+
+## Before building anything
+
+These exist because work was built twice or built the wrong way. They come before speed.
+
+1. **Look for it first.** The table below says where things are. If a request sounds like something
+   in it ("messages", "translations", "reports"), open that screen before writing any. Say in two or
+   three lines what exists and what is missing, then build only what is missing.
+2. **Ask once when the request can be read two ways**, with the options and a recommendation, before
+   writing code. Do not build one reading and rebuild it after a correction.
+3. **No lists in code of what the server already knows** (fields, record types, languages,
+   statuses the server can name). Read them from the server.
+4. **Do the whole job in one pass:** server, website, app, tests, the Amharic, `docs/BOUNDARIES.md`.
+   State what was not done or not verified in the last lines of the reply.
+5. **Keep it short.** No restating the request, no narrating steps. Run the tests of what changed
+   while working and the full suite once before pushing.
+
+## Where things already are
+
+| Need | Use this, do not write another |
+|---|---|
+| Which pages exist and their addresses | `src/router/index.js`, `router/publicPaths.js`; old addresses redirect in `nginx.conf` |
+| The workspace menu | `features/workspace/workspaceSections.js` (one source for sidebar, tiles and account menu) |
+| A page inside the workspace / the admin portal | `WorkspaceLayout.vue` / `AdminLayout.vue`; a record opens as a pop-up through `router/portalDetail.js` |
+| A pop-up, a confirmation | `shared/components/PopUp.vue`, `PopUpForm`, `shared/dialogs.js` |
+| Text in Amharic | Write plain English; `$tr` / `tr()` translate it. Shipped Amharic is `src/i18n/auto/am.json` (sorted, two-space indent); older keyed text is `src/i18n/locales/` |
+| Typed content in Amharic (titles, descriptions) | The server does it: `shared/api/contentLanguage.js` asks on public pages only. Admin side: `ContentTranslationsPanel`, `ContentTranslationSettingsCard` under Settings > Translations |
+| A private question to a company | `features/enquiry`: the public form, `EnquiryList` (a company's inbox and a sender's own list) |
+| A company's Messages | `features/property/views/AgentMessagesView.vue`: enquiries tab, and conversations for real-estate accounts |
+| Reviews | `shared/components/ReviewSection.vue` (public), `features/workspace/views/ReceivedReviewsView.vue` (the company's list) |
+| Reporting content | `shared/components/ReportButton.vue`, `/admin/reports` |
+| Fixed values in the reader's language (sponsor tier, property status) | `shared/publicLabels.js` |
+| Calling the server | `shared/api/client.ts`; one `*.api.ts` per feature |
+
+Add a row when you add something another task could rebuild.
+
+## Checks that are easy to get wrong
+
+- Text inside `{{ a ? 'One' : 'Two' }}` is **not** translated: use `v-if` / `v-else` spans, or `tr()`.
+- After adding text, build and compare `dist/i18n/strings.json` with `src/i18n/auto/am.json`: nothing
+  may be missing. Sentences passed to `tr()` in script are not in that file; check them by hand.
+- In a test, a failed request is `mockRejectedValueOnce`, not `mockRejectedValue` (the second makes
+  vitest fail the test with the rejection itself).
+- A test that lists the workspace menu fails when an entry is added: update it, that is expected.
+- The company's registered name is **Dream Team Trading PLC**.
+
 ## Read first: docs/BOUNDARIES.md
 
 The owner's rules for the public site, the admin portal and the workspace. In short:

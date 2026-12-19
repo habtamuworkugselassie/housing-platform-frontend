@@ -12,13 +12,13 @@ vi.mock('@/shared/api/client', async (orig) => {
   const actual = await orig<typeof import('@/shared/api/client')>()
   return { ...actual, default: { ...actual.default, get: vi.fn(), put: vi.fn(), post: vi.fn(), delete: vi.fn() } }
 })
-vi.mock('@/features/exhibitor/api/exhibitor.api', () => ({ exhibitorApi: { myOrganization: vi.fn(async () => ({ id: 'o1', name: 'Dream Teams Trading PLC', type: 'REAL_ESTATE_COMPANY', status: 'APPROVED' })) } }))
+vi.mock('@/features/exhibitor/api/exhibitor.api', () => ({ exhibitorApi: { myOrganization: vi.fn(async () => ({ id: 'o1', name: 'Dream Team Trading PLC', type: 'REAL_ESTATE_COMPANY', status: 'APPROVED' })) } }))
 vi.mock('@/shared/components', () => ({ OsmMapPicker: { template: '<div />' }, VerifiedBadge: { template: '<span />' } }))
 vi.mock('@/features/property/components/PropertyDocumentsPanel.vue', () => ({ default: { template: '<div />' } }))
 
 const i18n = createI18n({ legacy: false, globalInjection: true, locale: 'en', messages: { en: {} }, missingWarn: false, fallbackWarn: false })
 
-const org = { id: 'o1', name: 'Dream Teams Trading PLC', type: 'REAL_ESTATE_COMPANY', status: 'APPROVED', email: 'info@dtt.et', city: 'Addis Ababa', phoneNumbers: [] }
+const org = { id: 'o1', name: 'Dream Team Trading PLC', type: 'REAL_ESTATE_COMPANY', status: 'APPROVED', email: 'info@dtt.et', city: 'Addis Ababa', phoneNumbers: [] }
 const properties = [
   { id: 'p1', title: 'Bole Apartment 3BR', type: 'APARTMENT', priceETB: 12000000, city: 'Addis Ababa', status: 'AVAILABLE', images: [] },
   { id: 'p2', title: 'CMC Villa', type: 'VILLA', priceETB: 30000000, city: 'Addis Ababa', status: 'RESERVED', images: [] },
@@ -52,7 +52,7 @@ describe('PropertiesHomeView', () => {
 
   it('shows the company, the agents, the properties with counters, and opens the edit dialog', async () => {
     const w = await mountView()
-    expect(w.find('[data-testid="company-card"]').text()).toContain('Dream Teams Trading PLC')
+    expect(w.find('[data-testid="company-card"]').text()).toContain('Dream Team Trading PLC')
     expect(w.find('[data-testid="stat-all"]').text()).toBe('3')
     expect(w.find('[data-testid="stat-available"]').text()).toBe('1')
     expect(w.findAll('li[data-testid^="agent-"]')).toHaveLength(2)
@@ -69,7 +69,7 @@ describe('PropertiesHomeView', () => {
 
     await w.find('[data-testid="edit-company"]').trigger('click')
     await flushPromises()
-    expect((w.find('#dash-org-name').element as HTMLInputElement).value).toBe('Dream Teams Trading PLC')
+    expect((w.find('#dash-org-name').element as HTMLInputElement).value).toBe('Dream Team Trading PLC')
   })
 
   it('deletes a property after asking, and shows why when it is refused', async () => {

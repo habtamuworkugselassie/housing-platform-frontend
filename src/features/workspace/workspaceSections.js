@@ -55,8 +55,17 @@ export function workspaceGroups(auth, t, orgType = null) {
         { key: 'propertiesHome', to: '/workspace/properties', icon: 'home_work', label: t('workspace.items.propertiesHomeLabel'), text: t('workspace.items.propertiesHome') },
         { key: 'submitProperty', to: '/workspace/properties/new', icon: 'add_home_work', label: t('nav.submitProperty'), text: t('workspace.items.submitProperty') },
         { key: 'buildings', to: '/workspace/buildings', icon: 'domain', label: t('nav.buildings'), text: t('workspace.items.buildings') },
-        { key: 'messages', to: '/workspace/messages', icon: 'chat', label: t('workspace.items.messagesLabel'), text: t('workspace.items.messages') },
         { key: 'purchaseOrdersReceived', to: '/workspace/properties/purchase-orders', icon: 'receipt_long', label: t('workspace.items.purchaseOrdersReceivedLabel'), text: t('workspace.items.purchaseOrdersReceived') }
+      ]
+    },
+    {
+      // What customers say to and about the company: every kind of company has these.
+      key: 'customers',
+      label: tr('Customers'),
+      show: org && !auth.isAdmin,
+      items: [
+        { key: 'messages', to: '/workspace/messages', icon: 'chat', label: t('workspace.items.messagesLabel'), text: tr('Enquiries from your pages, and conversations with buyers') },
+        { key: 'reviews', to: '/workspace/reviews', icon: 'star', label: tr('Reviews'), text: tr('What customers wrote about your company and your properties') }
       ]
     },
     {
@@ -115,6 +124,7 @@ export function workspaceGroups(auth, t, orgType = null) {
       show: !auth.isAdmin,
       items: [
         { key: 'myOrders', to: '/workspace/marketplace/my-orders', icon: 'shopping_bag', label: t('nav.myOrders'), text: t('workspace.items.myOrders') },
+        { key: 'myEnquiries', to: '/workspace/my-enquiries', icon: 'mark_email_read', label: tr('My enquiries'), text: tr('What you asked companies about') },
         { key: 'myQuotes', to: '/workspace/marketplace/my-quotes', icon: 'forum', label: t('quotes.myQuotes'), text: t('workspace.items.myQuotes') },
         { key: 'purchases', to: '/workspace/purchases', icon: 'receipt_long', label: t('nav.myPurchases'), text: t('workspace.items.purchases'), show: buyer },
         { key: 'loans', to: '/workspace/loans', icon: 'account_balance_wallet', label: t('nav.myLoans'), text: t('workspace.items.loans'), show: buyer }

@@ -48,6 +48,8 @@
 
       <div v-else-if="tab === 'translations'" role="tabpanel" data-testid="settings-panel-translations">
         <TranslationsPanel />
+        <ContentTranslationSettingsCard class="mt-8" />
+        <ContentTranslationsPanel class="mt-4" />
       </div>
 
       <div v-else class="space-y-4" role="tabpanel" data-testid="settings-panel-outreach">
@@ -64,6 +66,8 @@ import { useRoute, useRouter } from 'vue-router'
 import AdminLayout from '../components/AdminLayout.vue'
 import DisplaySettingsPanel from '../components/settings/DisplaySettingsPanel.vue'
 import TranslationsPanel from '../components/settings/TranslationsPanel.vue'
+import ContentTranslationsPanel from '../components/settings/ContentTranslationsPanel.vue'
+import ContentTranslationSettingsCard from '../components/settings/ContentTranslationSettingsCard.vue'
 import AdminFeeRatesCard from '../components/AdminFeeRatesCard.vue'
 import AdminUsdRateCard from '../components/AdminUsdRateCard.vue'
 import AdminDepositMinimumCard from '../components/AdminDepositMinimumCard.vue'

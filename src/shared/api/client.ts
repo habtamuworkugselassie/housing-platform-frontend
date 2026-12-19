@@ -5,6 +5,7 @@
  * This is the foundation for all API communication.
  */
 import axios, { AxiosInstance, AxiosRequestConfig, AxiosResponse } from 'axios'
+import { CONTENT_LANGUAGE_HEADER, contentLanguageFor } from './contentLanguage'
 // Note: useAuthStore is imported dynamically in interceptors to avoid circular dependencies
 
 // API base URL from env (set at build time, e.g. VITE_API_BASE_URL / BACKEND_URL in Docker). Fallback: relative /api/v1 (dev proxy or same-origin).
@@ -163,6 +164,12 @@ api.interceptors.request.use(
       } else {
         config.headers.Authorization = `Bearer ${token}`
       }
+    }
+    // Typed content (titles, descriptions) in Amharic, on public pages only: see contentLanguage.js.
+    const contentLanguage = typeof window !== 'undefined' ? contentLanguageFor(window.location.pathname, config.method) : null
+    if (contentLanguage && config.headers) {
+      if (typeof config.headers.set === 'function') config.headers.set(CONTENT_LANGUAGE_HEADER, contentLanguage)
+      else config.headers[CONTENT_LANGUAGE_HEADER] = contentLanguage
     }
     return config
   },
