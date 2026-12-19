@@ -4,7 +4,7 @@
   <section class="space-y-4 rounded-xl border border-admin-line/20 bg-admin-surface p-4" data-testid="content-translation-settings">
     <div>
       <p class="text-sm font-semibold text-admin-fg">How content is translated</p>
-      <p class="mt-1 text-xs text-admin-subtle">Choose the languages, when the machine translates, and which kinds of text it translates. A change takes effect at once.</p>
+      <p class="mt-1 text-xs text-admin-subtle">Choose the languages, when the machine translates, and which fields of which records it translates. A change takes effect at once.</p>
     </div>
     <p v-if="loadError" class="text-xs text-red-500" role="alert" data-testid="content-settings-load-error">{{ loadError }}</p>
 
@@ -35,33 +35,43 @@
         <button type="submit" class="rounded-lg bg-admin-accent px-4 py-2 text-sm font-semibold text-admin-accent-fg disabled:opacity-50" :disabled="saving" data-testid="content-settings-save">
           <span v-if="saving">Saving...</span><span v-else>Save</span>
         </button>
-        <button type="button" class="rounded-lg border border-admin-line/20 px-3 py-2 text-xs font-semibold text-admin-muted hover:bg-admin-sunken/60 disabled:opacity-50" :disabled="running" data-testid="content-run" @click="run">Translate what is waiting now</button>
+        <button type="button" class="rounded-lg border border-admin-line/20 px-3 py-2 text-xs font-semibold text-admin-muted hover:bg-admin-sunken/60 disabled:opacity-50" :disabled="running" data-testid="content-run" @click="run">Translate everything that is switched on now</button>
       </div>
       <p v-if="runNote" class="text-xs text-admin-subtle" data-testid="content-run-note">{{ runNote }}</p>
     </form>
 
     <div v-if="fields.length" class="border-t border-admin-line/10 pt-4">
-      <p class="text-xs font-semibold uppercase tracking-wide text-admin-subtle">Kinds of text</p>
-      <p class="mt-1 text-xs text-admin-subtle">Each kind of text the public pages show is listed here the first time it appears. Switch off what should stay as it was written, such as a name.</p>
-      <ul class="mt-2 divide-y divide-admin-line/10" data-testid="content-fields">
-        <li v-for="f in fields" :key="f.name" class="flex items-start justify-between gap-3 py-2">
-          <div class="min-w-0 flex-1">
-            <p class="text-sm font-medium text-admin-fg" data-no-translate>{{ f.name }}</p>
-            <p v-if="f.sample" class="line-clamp-1 break-words text-xs text-admin-subtle" data-no-translate>{{ f.sample }}</p>
-          </div>
-          <label class="flex shrink-0 items-center gap-2 text-xs font-medium text-admin-muted">
-            <input type="checkbox" :checked="f.enabled" :disabled="busyField === f.name" :data-testid="`content-field-${f.name}`" @change="toggle(f, ($event.target as HTMLInputElement).checked)" />
-            <span v-if="f.enabled">Translated</span><span v-else>Left as written</span>
-          </label>
-        </li>
-      </ul>
+      <p class="text-xs font-semibold uppercase tracking-wide text-admin-subtle">What is translated</p>
+      <p class="mt-1 text-xs text-admin-subtle">Every text field of every kind of record is listed here, read from the system itself: a new kind of record or a new field appears by itself. Nothing is translated until its field is switched on. Switching one on also translates what it already holds.</p>
+      <div class="mt-3 flex flex-wrap items-center gap-3">
+        <input v-model.trim="q" type="search" placeholder="Search a record or a field" class="min-w-0 flex-1 rounded-lg border border-admin-line/20 bg-admin-sunken/40 px-3 py-2 text-sm text-admin-fg" data-testid="content-fields-search" />
+        <label class="flex items-center gap-2 text-xs font-medium text-admin-muted"><input v-model="onlyOn" type="checkbox" data-testid="content-fields-only-on" /> Switched on only</label>
+      </div>
+      <p v-if="!groups.length" class="py-4 text-center text-sm text-admin-subtle" data-testid="content-fields-empty">Nothing to show.</p>
+      <div v-else class="mt-2 divide-y divide-admin-line/10" data-testid="content-fields">
+        <details v-for="g in groups" :key="g.record" :open="!!q || onlyOn || g.on > 0" class="py-2" :data-testid="`content-record-${g.record}`">
+          <summary class="cursor-pointer text-sm font-semibold text-admin-fg">
+            <span data-no-translate>{{ g.record }}</span>
+            <span class="ml-2 text-xs font-normal text-admin-subtle" data-no-translate>{{ g.on }} / {{ g.fields.length }}</span>
+          </summary>
+          <ul class="mt-1">
+            <li v-for="f in g.fields" :key="f.name" class="flex items-center justify-between gap-3 py-1.5 pl-4">
+              <p class="min-w-0 flex-1 break-words text-sm text-admin-fg" data-no-translate>{{ f.field }}</p>
+              <label class="flex shrink-0 items-center gap-2 text-xs font-medium text-admin-muted">
+                <input type="checkbox" :checked="f.enabled" :disabled="busyField === f.name" :data-testid="`content-field-${f.name}`" @change="toggle(f, ($event.target as HTMLInputElement).checked)" />
+                <span v-if="f.enabled">Translated</span><span v-else>Left as written</span>
+              </label>
+            </li>
+          </ul>
+        </details>
+      </div>
       <p v-if="fieldError" class="mt-2 text-xs text-red-500" role="alert" data-testid="content-field-error">{{ fieldError }}</p>
     </div>
   </section>
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { tr } from '@/i18n/autoText'
 import { translationsApi, type ContentField, type ContentTranslationSettings } from '../../translations.api'
 
@@ -75,6 +85,26 @@ const running = ref(false)
 const runNote = ref('')
 const busyField = ref('')
 const fieldError = ref('')
+const q = ref('')
+const onlyOn = ref(false)
+
+/** The fields by kind of record: "Property.title" is the field "title" of the record "Property". */
+const groups = computed(() => {
+  const needle = q.value.toLowerCase()
+  const byRecord = new Map<string, { name: string; field: string; enabled: boolean }[]>()
+  for (const f of fields.value) {
+    if (onlyOn.value && !f.enabled) continue
+    if (needle && !f.name.toLowerCase().includes(needle)) continue
+    const dot = f.name.indexOf('.')
+    const record = dot < 0 ? f.name : f.name.slice(0, dot)
+    const list = byRecord.get(record) || []
+    list.push({ name: f.name, field: dot < 0 ? f.name : f.name.slice(dot + 1), enabled: f.enabled })
+    byRecord.set(record, list)
+  }
+  return [...byRecord.entries()]
+    .map(([record, list]) => ({ record, fields: list.sort((a, b) => a.field.localeCompare(b.field)), on: list.filter((f) => f.enabled).length }))
+    .sort((a, b) => Number(b.on > 0) - Number(a.on > 0) || a.record.localeCompare(b.record))
+})
 
 async function load() {
   loadError.value = ''
@@ -115,7 +145,7 @@ async function run() {
   }
 }
 
-async function toggle(field: ContentField, enabled: boolean) {
+async function toggle(field: { name: string }, enabled: boolean) {
   busyField.value = field.name
   fieldError.value = ''
   try {

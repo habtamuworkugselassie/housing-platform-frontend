@@ -19,8 +19,9 @@ describe('Settings > Translations: how content is translated', () => {
     Object.values(api).forEach((f) => f.mockReset())
     api.contentSettings.mockResolvedValue(settings())
     api.contentFields.mockResolvedValue([
-      { name: 'title', enabled: true, sample: 'Third-floor shop' },
-      { name: 'companyName', enabled: false, sample: 'Merit Properties PLC' }
+      { name: 'Property.title', enabled: true, sample: null },
+      { name: 'Property.zipCode', enabled: false, sample: null },
+      { name: 'Tender.title', enabled: false, sample: null }
     ])
   })
 
@@ -51,17 +52,29 @@ describe('Settings > Translations: how content is translated', () => {
     expect(w.find('[data-testid="content-settings-error"]').text()).toContain('listed twice')
   })
 
-  it('lists the kinds of text found and switches one off', async () => {
-    api.setContentField.mockResolvedValue({ name: 'title', enabled: false, sample: 'Third-floor shop' })
+  it('lists the fields by kind of record and switches one on', async () => {
+    api.setContentField.mockResolvedValue({ name: 'Tender.title', enabled: true, sample: null })
     const w = mount(ContentTranslationSettingsCard)
     await flushPromises()
-    const list = w.find('[data-testid="content-fields"]').text()
-    expect(list).toContain('title')
-    expect(list).toContain('companyName')
-    expect(list).toContain('Left as written')
-    await w.find('[data-testid="content-field-title"]').setValue(false)
+    // One switch per record type: the title of a property and of a tender are separate.
+    expect(w.find('[data-testid="content-record-Property"]').text()).toContain('1 / 2')
+    expect(w.find('[data-testid="content-record-Tender"]').text()).toContain('0 / 1')
+    await w.find('[data-testid="content-field-Tender.title"]').setValue(true)
     await flushPromises()
-    expect(api.setContentField).toHaveBeenCalledWith('title', false)
+    expect(api.setContentField).toHaveBeenCalledWith('Tender.title', true)
+    expect(w.find('[data-testid="content-record-Tender"]').text()).toContain('1 / 1')
+  })
+
+  it('narrows the list by a search and to what is switched on', async () => {
+    const w = mount(ContentTranslationSettingsCard)
+    await flushPromises()
+    await w.find('[data-testid="content-fields-only-on"]').setValue(true)
+    expect(w.find('[data-testid="content-record-Tender"]').exists()).toBe(false)
+    expect(w.find('[data-testid="content-field-Property.zipCode"]').exists()).toBe(false)
+    await w.find('[data-testid="content-fields-only-on"]').setValue(false)
+    await w.find('[data-testid="content-fields-search"]').setValue('tender')
+    expect(w.find('[data-testid="content-record-Property"]').exists()).toBe(false)
+    expect(w.find('[data-testid="content-record-Tender"]').exists()).toBe(true)
   })
 
   it('asks the machine for what waits', async () => {
