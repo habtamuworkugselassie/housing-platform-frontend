@@ -5,16 +5,24 @@ const content = vi.fn()
 const saveContent = vi.fn()
 const retryContent = vi.fn()
 const retryAllContent = vi.fn()
-vi.mock('../../translations.api', () => ({ translationsApi: { content: (...a: unknown[]) => content(...a), saveContent: (...a: unknown[]) => saveContent(...a), retryContent: (...a: unknown[]) => retryContent(...a), retryAllContent: (...a: unknown[]) => retryAllContent(...a) } }))
+vi.mock('../../translations.api', () => ({ translationsApi: { content: (...a: unknown[]) => content(...a), saveContent: (...a: unknown[]) => saveContent(...a), retryContent: (...a: unknown[]) => retryContent(...a), retryAllContent: (...a: unknown[]) => retryAllContent(...a), contentProgress: () => Promise.resolve(undefined) } }))
 
 import ContentTranslationsPanel from './ContentTranslationsPanel.vue'
+import { contentProgress } from '../../contentTranslationProgress'
 
 const row = (over = {}) => ({ id: 'r1', locale: 'am', source: 'Two lifts', translation: 'ሁለት ሊፍት', status: 'DONE', origin: 'MACHINE', updatedAt: '2026-12-19T10:00:00', ...over })
 const PopUp = { props: ['title'], emits: ['close'], template: '<div data-testid="content-translation-popup"><slot /></div>' }
-const mountPanel = () => mount(ContentTranslationsPanel, { global: { stubs: { PopUp }, mocks: { $t: (k: string) => k } } })
+const mounted: { unmount: () => void }[] = []
+const mountPanel = () => {
+  const w = mount(ContentTranslationsPanel, { global: { stubs: { PopUp }, mocks: { $t: (k: string) => k } } })
+  mounted.push(w)
+  return w
+}
 
 describe('Settings > Translations: what people typed', () => {
   beforeEach(() => {
+    mounted.splice(0).forEach((w) => w.unmount())
+    Object.assign(contentProgress, { waiting: null, translated: 0, failed: 0 })
     content.mockReset()
     saveContent.mockReset()
     retryContent.mockReset()
@@ -126,5 +134,19 @@ describe('Settings > Translations: what people typed', () => {
 
     await wrapper.get('[data-testid="content-translations-select-all"]').setValue(true)
     expect(wrapper.get('[data-testid="content-translations-retry-selected"]').text()).toContain('(2)')
+  })
+
+  it('refreshes the list by itself when the machine got further', async () => {
+    content.mockResolvedValue({ entries: [row({ translation: null, status: 'PENDING' })], pending: 1, failed: 0, machineConfigured: true })
+    const wrapper = mountPanel()
+    await flushPromises()
+    expect(content).toHaveBeenCalledTimes(1)
+
+    content.mockResolvedValue({ entries: [row()], pending: 0, failed: 0, machineConfigured: true })
+    Object.assign(contentProgress, { waiting: 0, translated: 1, failed: 0 })
+    await flushPromises()
+    expect(content).toHaveBeenCalledTimes(2)
+    expect(wrapper.text()).toContain('ሁለት ሊፍት')
+    expect(wrapper.get('[data-testid="content-translations-count"]').text()).toContain('0')
   })
 })

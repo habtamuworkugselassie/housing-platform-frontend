@@ -10,14 +10,14 @@
       </p>
       <p v-if="loaded && !machineConfigured" class="mt-2 rounded-lg bg-amber-500/10 px-3 py-2 text-xs font-medium text-amber-600" data-testid="content-translations-no-machine">No translation service is set up on the server, so nothing is translated by machine. Text can still be translated by hand here.</p>
       <div class="mt-3 flex flex-wrap items-center gap-3">
-        <input v-model.trim="q" type="search" placeholder="Search English or Amharic" class="min-w-0 flex-1 rounded-lg border border-admin-line/20 bg-admin-sunken/40 px-3 py-2 text-sm text-admin-fg" data-testid="content-translations-search" @keyup.enter="load" />
-        <select v-model="status" class="rounded-lg border border-admin-line/20 bg-admin-sunken/40 px-3 py-2 text-sm text-admin-fg" data-testid="content-translations-status" @change="load">
+        <input v-model.trim="q" type="search" placeholder="Search English or Amharic" class="min-w-0 flex-1 rounded-lg border border-admin-line/20 bg-admin-sunken/40 px-3 py-2 text-sm text-admin-fg" data-testid="content-translations-search" @keyup.enter="load()" />
+        <select v-model="status" class="rounded-lg border border-admin-line/20 bg-admin-sunken/40 px-3 py-2 text-sm text-admin-fg" data-testid="content-translations-status" @change="load()">
           <option value="">All</option>
           <option value="DONE">Translated</option>
           <option value="PENDING">Waiting</option>
           <option value="FAILED">Could not be translated</option>
         </select>
-        <button type="button" class="rounded-lg border border-admin-line/20 px-3 py-2 text-xs font-semibold text-admin-muted hover:bg-admin-sunken/60" data-testid="content-translations-reload" @click="load">Search</button>
+        <button type="button" class="rounded-lg border border-admin-line/20 px-3 py-2 text-xs font-semibold text-admin-muted hover:bg-admin-sunken/60" data-testid="content-translations-reload" @click="load()">Search</button>
       </div>
       <div v-if="machineConfigured && (pending || failed)" class="mt-3 flex flex-wrap items-center gap-3">
         <button type="button" class="rounded-lg border border-admin-line/20 px-3 py-2 text-xs font-semibold text-admin-muted hover:bg-admin-sunken/60 disabled:opacity-50" :disabled="retryingAll" data-testid="content-translations-retry-all" @click="retryAll">
@@ -85,9 +85,10 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import PopUp from '@/shared/components/PopUp.vue'
 import { tr } from '@/i18n/autoText'
+import { contentProgress, watchContentProgress } from '../../contentTranslationProgress'
 import { translationsApi, type ContentTranslation } from '../../translations.api'
 
 const LOCALE = 'am'
@@ -102,8 +103,9 @@ const loadError = ref('')
 const q = ref('')
 const status = ref('')
 
-async function load() {
-  loading.value = true
+async function load(quiet = false) {
+  // A quiet reload (the machine finished some) does not blank the list.
+  if (!quiet) loading.value = true
   loadError.value = ''
   try {
     const list = await translationsApi.content(LOCALE, status.value, q.value)
@@ -181,7 +183,8 @@ async function retryAll() {
   retryAllNote.value = ''
   try {
     await translationsApi.retryAllContent()
-    retryAllNote.value = tr('The machine is working on them. Press Search in a minute to see the result.')
+    retryAllNote.value = tr('The machine is working on them. The list updates by itself.')
+    watchContentProgress(60000)
     await load()
   } catch (e: any) {
     retryAllNote.value = e?.response?.data?.message || tr('Could not ask the machine. Try again in a moment.')
@@ -191,6 +194,15 @@ async function retryAll() {
 }
 
 const editing = ref<ContentTranslation | null>(null)
+
+// The machine got further: show it, unless the admin is in the middle of something here.
+watch(
+  () => [contentProgress.waiting, contentProgress.translated, contentProgress.failed],
+  () => {
+    if (!loaded.value || loading.value || editing.value || retrying.value || batchRunning.value) return
+    void load(true)
+  },
+)
 const draft = ref('')
 const saving = ref(false)
 const saveError = ref('')
@@ -216,5 +228,5 @@ async function save() {
   }
 }
 
-onMounted(load)
+onMounted(() => load())
 </script>

@@ -37,14 +37,18 @@
         </button>
         <button type="button" class="rounded-lg border border-admin-line/20 px-3 py-2 text-xs font-semibold text-admin-muted hover:bg-admin-sunken/60 disabled:opacity-50" :disabled="running" data-testid="content-run" @click="run">Translate everything that is switched on now</button>
       </div>
-      <p v-if="runWaiting !== null && runWaiting > 0" class="text-xs text-admin-subtle" data-testid="content-run-note"><span class="font-bold text-admin-fg">{{ runWaiting }}</span> <span>texts are waiting for the machine. It keeps translating until none is left; the list below fills as they are ready.</span></p>
-      <p v-else-if="runWaiting === 0" class="text-xs text-admin-subtle" data-testid="content-run-note">Nothing is waiting: everything that is switched on is already translated. Switch on more fields below to translate more.</p>
+      <p class="rounded-lg bg-admin-sunken/40 px-3 py-2 text-xs text-admin-muted" data-testid="content-automatic">It works by itself: what a visitor reads on a public page in Amharic is translated as it is read, and the machine goes on in the background until nothing is left. There is no button to press.</p>
+      <p v-if="progress.waiting !== null" class="text-sm text-admin-fg" data-testid="content-progress">
+        <span class="font-bold">{{ progress.waiting }}</span> <span class="text-admin-subtle">waiting for the machine,</span> <span class="font-bold">{{ progress.translated }}</span> <span class="text-admin-subtle">translated,</span> <span class="font-bold">{{ progress.failed }}</span> <span class="text-admin-subtle">could not be translated</span>
+      </p>
+      <p v-if="progress.waiting" class="text-xs text-admin-subtle" data-testid="content-run-note">The machine keeps translating until none is left. These counts and the list below update by themselves.</p>
+      <p v-else-if="asked && progress.waiting === 0" class="text-xs text-admin-subtle" data-testid="content-run-note">Nothing is waiting: everything seen so far is translated.</p>
       <p v-if="runNote" class="text-xs text-red-500" role="alert" data-testid="content-run-error">{{ runNote }}</p>
     </form>
 
     <div v-if="fields.length" class="border-t border-admin-line/10 pt-4">
       <p class="text-xs font-semibold uppercase tracking-wide text-admin-subtle">What is translated</p>
-      <p class="mt-1 text-xs text-admin-subtle">Every text field of every kind of record is listed here, read from the system itself: a new kind of record or a new field appears by itself. Nothing is translated until its field is switched on. Switching one on also translates what it already holds.</p>
+      <p class="mt-1 text-xs text-admin-subtle">Every text field of every kind of record is listed here, read from the system itself: a new kind of record or a new field appears by itself. Sentences on public pages are translated without switching anything on. Switch a field on to also translate its single words (a city, a one-word title) and everything it holds ahead of the first reader.</p>
       <div class="mt-3 flex flex-wrap items-center gap-3">
         <input v-model.trim="q" type="search" placeholder="Search a record or a field" class="min-w-0 flex-1 rounded-lg border border-admin-line/20 bg-admin-sunken/40 px-3 py-2 text-sm text-admin-fg" data-testid="content-fields-search" />
         <label class="flex items-center gap-2 text-xs font-medium text-admin-muted"><input v-model="onlyOn" type="checkbox" data-testid="content-fields-only-on" /> Switched on only</label>
@@ -73,8 +77,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { tr } from '@/i18n/autoText'
+import { contentProgress, stopContentProgress, watchContentProgress } from '../../contentTranslationProgress'
 import { translationsApi, type ContentField, type ContentTranslationSettings } from '../../translations.api'
 
 const settings = ref<ContentTranslationSettings | null>(null)
@@ -85,7 +90,10 @@ const saved = ref(false)
 const saveError = ref('')
 const running = ref(false)
 const runNote = ref('')
-const runWaiting = ref<number | null>(null)
+const asked = ref(false)
+const progress = contentProgress
+/** After a run or a switch the server fills the queue a moment later: keep counting meanwhile. */
+const AFTER_A_CHANGE_MS = 60000
 const busyField = ref('')
 const fieldError = ref('')
 const q = ref('')
@@ -138,9 +146,11 @@ async function saveSettings() {
 async function run() {
   running.value = true
   runNote.value = ''
-  runWaiting.value = null
   try {
-    runWaiting.value = await translationsApi.runContentTranslation()
+    const waiting = await translationsApi.runContentTranslation()
+    if (typeof waiting === 'number') progress.waiting = waiting
+    asked.value = true
+    watchContentProgress(AFTER_A_CHANGE_MS)
   } catch (e: any) {
     runNote.value = e?.response?.data?.message || tr('Could not ask the machine.')
   } finally {
@@ -154,6 +164,7 @@ async function toggle(field: { name: string }, enabled: boolean) {
   try {
     const next = await translationsApi.setContentField(field.name, enabled)
     fields.value = fields.value.map((f) => (f.name === next.name ? next : f))
+    if (next.enabled) watchContentProgress(AFTER_A_CHANGE_MS)
   } catch (e: any) {
     fieldError.value = e?.response?.data?.message || tr('Could not change this kind of text.')
     fields.value = [...fields.value]
@@ -162,5 +173,9 @@ async function toggle(field: { name: string }, enabled: boolean) {
   }
 }
 
-onMounted(load)
+onMounted(() => {
+  void load()
+  watchContentProgress()
+})
+onUnmounted(stopContentProgress)
 </script>
