@@ -2,11 +2,23 @@
   <WorkspaceLayout active="messages">
     <div class="px-0 py-0 text-gray-900">
       <div class="mx-auto max-w-6xl">
-        <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 class="text-2xl font-semibold">Buyer messages</h1>
-            <p class="mt-1 text-sm text-gray-500">Conversations about your assigned property listings.</p>
-          </div>
+        <div class="mb-4">
+          <h1 class="text-2xl font-semibold">Messages</h1>
+          <p class="mt-1 text-sm text-gray-500">What people ask your company: enquiries from your pages, and conversations with buyers.</p>
+        </div>
+
+        <!-- Enquiries reach every kind of company; conversations are with buyers of properties. -->
+        <div v-if="canChat" class="mb-5 flex gap-2 border-b border-gray-200" role="tablist">
+          <button type="button" role="tab" :aria-selected="tab === 'enquiries'" class="-mb-px border-b-2 px-3 py-2 text-sm font-semibold" :class="tab === 'enquiries' ? 'border-primary-600 text-primary-700' : 'border-transparent text-gray-500 hover:text-gray-800'" data-testid="messages-tab-enquiries" @click="tab = 'enquiries'">
+            Enquiries <span v-if="newEnquiries" class="ml-1 rounded-full bg-primary-600 px-1.5 py-0.5 text-[11px] text-white" data-testid="messages-new-count" data-no-translate>{{ newEnquiries }}</span>
+          </button>
+          <button type="button" role="tab" :aria-selected="tab === 'conversations'" class="-mb-px border-b-2 px-3 py-2 text-sm font-semibold" :class="tab === 'conversations' ? 'border-primary-600 text-primary-700' : 'border-transparent text-gray-500 hover:text-gray-800'" data-testid="messages-tab-conversations" @click="openConversations">Conversations</button>
+        </div>
+
+        <EnquiryList v-if="tab === 'enquiries'" mode="received" @changed="loadNewCount" />
+
+        <template v-else>
+        <div class="mb-4 flex justify-end">
           <button
             type="button"
             class="rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-700 hover:border-primary-500 hover:text-primary-700"
@@ -95,6 +107,7 @@
             </div>
           </section>
         </div>
+        </template>
       </div>
     </div>
   </WorkspaceLayout>
@@ -102,7 +115,9 @@
 
 <script setup lang="ts">
 import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
-import { nextTick, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
+import EnquiryList from '@/features/enquiry/components/EnquiryList.vue'
+import { enquiryApi } from '@/features/enquiry/api/enquiry.api'
 import { useAuthStore } from '@/features/auth'
 import {
   propertyConversationsApi,
@@ -111,6 +126,27 @@ import {
 } from '../api/propertyConversations.api'
 
 const authStore = useAuthStore()
+/** Conversations are with buyers of properties, so only a real-estate account has them. */
+const canChat = computed(() => authStore.hasRole('REALTOR'))
+const tab = ref<'enquiries' | 'conversations'>('enquiries')
+const newEnquiries = ref(0)
+let conversationsLoaded = false
+
+async function loadNewCount() {
+  try {
+    newEnquiries.value = await enquiryApi.receivedNewCount()
+  } catch {
+    newEnquiries.value = 0
+  }
+}
+
+function openConversations() {
+  tab.value = 'conversations'
+  if (!conversationsLoaded) {
+    conversationsLoaded = true
+    loadConversations()
+  }
+}
 const conversations = ref<PropertyConversation[]>([])
 const selectedConversation = ref<PropertyConversation | null>(null)
 const messages = ref<PropertyConversationMessage[]>([])
@@ -182,5 +218,5 @@ async function scrollToLatest() {
   messageList.value?.scrollTo({ top: messageList.value.scrollHeight, behavior: 'smooth' })
 }
 
-onMounted(loadConversations)
+onMounted(loadNewCount)
 </script>
