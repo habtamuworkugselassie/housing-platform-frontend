@@ -21,7 +21,7 @@
             </div>
             <p class="mt-3 truncate font-semibold">{{ o.name }}</p>
             <p class="text-xs text-gray-500">{{ typeLabel(o.organizationType) }}<span v-if="o.city"> · {{ o.city }}</span></p>
-            <span class="mt-2 inline-flex w-fit rounded-full bg-gold-400/30 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-primary-950">{{ o.sponsorshipType }}</span>
+            <span class="mt-2 inline-flex w-fit rounded-full bg-gold-400/30 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-primary-950">{{ sponsorTierLabel(o.sponsorshipType) }}</span>
           </router-link>
         </div>
       </section>
@@ -50,6 +50,7 @@
 </template>
 
 <script setup>
+import { sponsorTierLabel, recordStatusLabel } from '@/shared/publicLabels'
 import { companyPath } from '@/shared/publicPaths'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'

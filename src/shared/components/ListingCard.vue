@@ -57,7 +57,7 @@
         class="absolute right-3 top-3 z-10 flex items-center gap-1 rounded-full px-3 py-1 text-xs font-extrabold uppercase tracking-wide shadow-md ring-1 ring-white/40"
       >
         <span class="material-icons !text-[14px] leading-none" aria-hidden="true">star</span>
-        <span class="hidden sm:inline">{{ isPremierListingTier(item.sponsorshipType) ? $t('property.premier') : (isGoldListingTier(item.sponsorshipType) ? 'GOLD' : $t('property.sponsored')) }}</span>
+        <span class="hidden sm:inline">{{ isPremierListingTier(item.sponsorshipType) ? $t('property.premier') : (isGoldListingTier(item.sponsorshipType) ? sponsorTierLabel('GOLD') : $t('property.sponsored')) }}</span>
       </div>
 
       <!-- Status pill -->
@@ -70,7 +70,7 @@
         }"
         class="absolute bottom-3 left-3 z-10 rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide shadow-sm backdrop-blur-sm"
       >
-        {{ item.status }}
+        {{ recordStatusLabel(item.status) }}
       </span>
     </div>
 
@@ -156,6 +156,7 @@
 </template>
 
 <script setup>
+import { sponsorTierLabel, recordStatusLabel } from '@/shared/publicLabels'
 import { propertyPath, buildingPath } from '@/shared/publicPaths'
 import { ref } from 'vue'
 import SampleBadge from '@/shared/components/SampleBadge.vue'

@@ -51,7 +51,7 @@
                 }"
                 class="rounded-full px-3 py-1.5 text-xs font-semibold uppercase tracking-wide shadow-sm"
               >
-                {{ property.status }}
+                {{ recordStatusLabel(property.status) }}
               </span>
               <button
                 type="button"
@@ -753,6 +753,7 @@
 </template>
 
 <script setup>
+import { sponsorTierLabel, recordStatusLabel } from '@/shared/publicLabels'
 import { isSaved, toggleSaved } from '@/shared/favorites'
 import ReportButton from '@/shared/components/ReportButton.vue'
 import { companyPath, propertyPath } from '@/shared/publicPaths'

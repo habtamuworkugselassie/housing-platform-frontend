@@ -129,7 +129,7 @@
                       class="mt-1 max-sm:mt-0.5 sm:mt-3 md:mt-4 inline-block rounded-full px-2 py-0.5 sm:px-3 sm:py-1 text-[9px] sm:text-xs font-bold uppercase tracking-wide sm:tracking-wider md:tracking-[0.12em]"
                       :class="tierBadgeClass(slide)"
                     >
-                      {{ slide.sponsorshipType || $t('exhibition.sponsorCarousel.sponsor') }}
+                      {{ slide.sponsorshipType ? sponsorTierLabel(slide.sponsorshipType) : $t('exhibition.sponsorCarousel.sponsor') }}
                     </span>
                   </div>
                 </div>
@@ -196,6 +196,7 @@
 </template>
 
 <script setup>
+import { sponsorTierLabel, recordStatusLabel } from '@/shared/publicLabels'
 import { companyPath } from '@/shared/publicPaths'
 import SampleBadge from '@/shared/components/SampleBadge.vue'
 import { ref, computed, onUnmounted, watch } from 'vue'

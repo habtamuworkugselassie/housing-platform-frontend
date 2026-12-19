@@ -19,7 +19,7 @@
         clip-rule="evenodd"
       />
     </svg>
-    {{ displayLevel === 'FULL' ? 'Verified' : 'Half verified' }}
+    <span v-if="displayLevel === 'FULL'">Verified</span><span v-else>Half verified</span>
   </span>
 </template>
 

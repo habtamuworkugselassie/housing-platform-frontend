@@ -86,7 +86,7 @@
               </div>
               <div>
                 <div class="flex items-center gap-2 flex-wrap">
-                  <p class="font-semibold text-gray-900 text-sm">{{ review.userName || 'Anonymous User' }}</p>
+                  <p class="font-semibold text-gray-900 text-sm">{{ review.userName || $tr('Anonymous User') }}</p>
                   <span
                     v-if="isOwnReview(review)"
                     class="text-[10px] uppercase tracking-wide px-2 py-0.5 rounded bg-violet-950/30 text-white font-medium shrink-0"
