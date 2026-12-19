@@ -37,8 +37,12 @@
         </button>
         <button type="button" class="rounded-lg border border-admin-line/20 px-3 py-2 text-xs font-semibold text-admin-muted hover:bg-admin-sunken/60 disabled:opacity-50" :disabled="running" data-testid="content-run" @click="run">Translate everything that is switched on now</button>
       </div>
-      <p v-if="runWaiting !== null && runWaiting > 0" class="text-xs text-admin-subtle" data-testid="content-run-note"><span class="font-bold text-admin-fg">{{ runWaiting }}</span> <span>texts are waiting for the machine. It keeps translating until none is left; the list below fills as they are ready.</span></p>
-      <p v-else-if="runWaiting === 0" class="text-xs text-admin-subtle" data-testid="content-run-note">Nothing is waiting: everything that is switched on is already translated. Switch on more fields below to translate more.</p>
+      <p v-if="!anyOn" class="rounded-lg bg-amber-500/10 px-3 py-2 text-xs font-medium text-amber-600" data-testid="content-none-on">No field is switched on yet, so nothing is translated. Switch on the fields to translate below; each one starts translating at once.</p>
+      <p v-if="progress.waiting !== null" class="text-sm text-admin-fg" data-testid="content-progress">
+        <span class="font-bold">{{ progress.waiting }}</span> <span class="text-admin-subtle">waiting for the machine,</span> <span class="font-bold">{{ progress.translated }}</span> <span class="text-admin-subtle">translated,</span> <span class="font-bold">{{ progress.failed }}</span> <span class="text-admin-subtle">could not be translated</span>
+      </p>
+      <p v-if="progress.waiting" class="text-xs text-admin-subtle" data-testid="content-run-note">The machine keeps translating until none is left. These counts and the list below update by themselves.</p>
+      <p v-else-if="asked && anyOn && progress.waiting === 0" class="text-xs text-admin-subtle" data-testid="content-run-note">Nothing is waiting: everything that is switched on is already translated.</p>
       <p v-if="runNote" class="text-xs text-red-500" role="alert" data-testid="content-run-error">{{ runNote }}</p>
     </form>
 
@@ -73,8 +77,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { tr } from '@/i18n/autoText'
+import { contentProgress, stopContentProgress, watchContentProgress } from '../../contentTranslationProgress'
 import { translationsApi, type ContentField, type ContentTranslationSettings } from '../../translations.api'
 
 const settings = ref<ContentTranslationSettings | null>(null)
@@ -85,7 +90,11 @@ const saved = ref(false)
 const saveError = ref('')
 const running = ref(false)
 const runNote = ref('')
-const runWaiting = ref<number | null>(null)
+const asked = ref(false)
+const progress = contentProgress
+/** After a run or a switch the server fills the queue a moment later: keep counting meanwhile. */
+const AFTER_A_CHANGE_MS = 60000
+const anyOn = computed(() => !fields.value.length || fields.value.some((f) => f.enabled))
 const busyField = ref('')
 const fieldError = ref('')
 const q = ref('')
@@ -138,9 +147,11 @@ async function saveSettings() {
 async function run() {
   running.value = true
   runNote.value = ''
-  runWaiting.value = null
   try {
-    runWaiting.value = await translationsApi.runContentTranslation()
+    const waiting = await translationsApi.runContentTranslation()
+    if (typeof waiting === 'number') progress.waiting = waiting
+    asked.value = true
+    watchContentProgress(AFTER_A_CHANGE_MS)
   } catch (e: any) {
     runNote.value = e?.response?.data?.message || tr('Could not ask the machine.')
   } finally {
@@ -154,6 +165,7 @@ async function toggle(field: { name: string }, enabled: boolean) {
   try {
     const next = await translationsApi.setContentField(field.name, enabled)
     fields.value = fields.value.map((f) => (f.name === next.name ? next : f))
+    if (next.enabled) watchContentProgress(AFTER_A_CHANGE_MS)
   } catch (e: any) {
     fieldError.value = e?.response?.data?.message || tr('Could not change this kind of text.')
     fields.value = [...fields.value]
@@ -162,5 +174,9 @@ async function toggle(field: { name: string }, enabled: boolean) {
   }
 }
 
-onMounted(load)
+onMounted(() => {
+  void load()
+  watchContentProgress()
+})
+onUnmounted(stopContentProgress)
 </script>

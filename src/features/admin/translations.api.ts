@@ -71,6 +71,10 @@ export const translationsApi = {
   async retryAllContent(): Promise<void> {
     await api.post('/admin/content-translations/retry')
   },
+  /** How many texts wait for the machine, are translated, or could not be translated. */
+  async contentProgress(): Promise<{ waiting: number; translated: number; failed: number }> {
+    return (await api.get<{ waiting: number; translated: number; failed: number }>('/admin/content-translations/progress')).data
+  },
   /** Typed content (titles, descriptions, addresses) and its translation, newest first. */
   async content(locale = 'am', status = '', q = ''): Promise<ContentTranslationList> {
     return (await api.get<ContentTranslationList>('/admin/content-translations', { params: { locale, status: status || undefined, q: q || undefined } })).data

@@ -6,17 +6,21 @@ const api = vi.hoisted(() => ({
   saveContentSettings: vi.fn(),
   contentFields: vi.fn(),
   setContentField: vi.fn(),
-  runContentTranslation: vi.fn()
+  runContentTranslation: vi.fn(),
+  contentProgress: vi.fn()
 }))
 vi.mock('../../translations.api', () => ({ translationsApi: api }))
 
 import ContentTranslationSettingsCard from './ContentTranslationSettingsCard.vue'
+import { contentProgress, stopContentProgress } from '../../contentTranslationProgress'
 
 const settings = () => ({ languages: [{ code: 'am', name: 'Amharic' }], translateOnSave: true, translateOnRead: true })
 
 describe('Settings > Translations: how content is translated', () => {
   beforeEach(() => {
     Object.values(api).forEach((f) => f.mockReset())
+    stopContentProgress()
+    Object.assign(contentProgress, { waiting: null, translated: 0, failed: 0 })
     api.contentSettings.mockResolvedValue(settings())
     api.contentFields.mockResolvedValue([
       { name: 'Property.title', enabled: true, sample: null },
@@ -77,19 +81,54 @@ describe('Settings > Translations: how content is translated', () => {
     expect(w.find('[data-testid="content-record-Tender"]').exists()).toBe(true)
   })
 
-  it('asks the machine for what waits', async () => {
-    api.runContentTranslation.mockResolvedValue(212)
+  it('asks the machine for what waits and keeps the counts up to date by itself', async () => {
+    vi.useFakeTimers()
+    try {
+      api.contentProgress.mockResolvedValue({ waiting: 0, translated: 6, failed: 0 })
+      api.runContentTranslation.mockResolvedValue(212)
+      const w = mount(ContentTranslationSettingsCard)
+      await flushPromises()
+      expect(w.find('[data-testid="content-progress"]').text()).toContain('6')
+
+      api.contentProgress.mockResolvedValue({ waiting: 212, translated: 6, failed: 0 })
+      await w.find('[data-testid="content-run"]').trigger('click')
+      await flushPromises()
+      expect(api.runContentTranslation).toHaveBeenCalled()
+      expect(w.find('[data-testid="content-progress"]').text()).toContain('212')
+      expect(w.find('[data-testid="content-run-note"]').text()).toContain('keeps translating')
+
+      // The machine gets further: the counts follow without a press.
+      api.contentProgress.mockResolvedValue({ waiting: 150, translated: 68, failed: 0 })
+      await vi.advanceTimersByTimeAsync(5000)
+      expect(w.find('[data-testid="content-progress"]').text()).toContain('150')
+      expect(w.find('[data-testid="content-progress"]').text()).toContain('68')
+
+      api.contentProgress.mockResolvedValue({ waiting: 0, translated: 217, failed: 1 })
+      await vi.advanceTimersByTimeAsync(5000)
+      expect(w.find('[data-testid="content-progress"]').text()).toContain('217')
+      expect(w.find('[data-testid="content-run-note"]').text()).toContain('Nothing is waiting')
+
+      // With nothing left it stops asking, after the minute it allows for the queue to fill.
+      await vi.advanceTimersByTimeAsync(70000)
+      const calls = api.contentProgress.mock.calls.length
+      await vi.advanceTimersByTimeAsync(30000)
+      expect(api.contentProgress.mock.calls.length).toBe(calls)
+      w.unmount()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('says so when no field is switched on, instead of "everything is translated"', async () => {
+    api.contentFields.mockResolvedValue([{ name: 'Property.title', enabled: false, sample: null }])
+    api.contentProgress.mockResolvedValue({ waiting: 0, translated: 6, failed: 0 })
+    api.runContentTranslation.mockResolvedValue(0)
     const w = mount(ContentTranslationSettingsCard)
     await flushPromises()
+    expect(w.find('[data-testid="content-none-on"]').exists()).toBe(true)
     await w.find('[data-testid="content-run"]').trigger('click')
     await flushPromises()
-    expect(api.runContentTranslation).toHaveBeenCalled()
-    expect(w.find('[data-testid="content-run-note"]').text()).toContain('212')
-    expect(w.find('[data-testid="content-run-note"]').text()).toContain('keeps translating')
-
-    api.runContentTranslation.mockResolvedValue(0)
-    await w.find('[data-testid="content-run"]').trigger('click')
-    await flushPromises()
-    expect(w.find('[data-testid="content-run-note"]').text()).toContain('Nothing is waiting')
+    expect(w.find('[data-testid="content-run-note"]').exists()).toBe(false)
+    w.unmount()
   })
 })

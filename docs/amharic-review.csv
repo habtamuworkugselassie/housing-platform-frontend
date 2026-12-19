@@ -588,3 +588,8 @@ Try the selected again,የተመረጡትን እንደገና ሞክር,new: not 
 Select this text,ይህን ጽሑፍ ምረጥ,new: not written by a native reader,Admin > Settings > Translations,,
 texts are waiting for the machine. It keeps translating until none is left; the list below fills as they are ready.,ጽሑፎች ማሽኑን እየጠበቁ ናቸው። አንድም እስካይቀር ድረስ መተርጎሙን ይቀጥላል፤ ሲዘጋጁ ከታች ባለው ዝርዝር ይታያሉ።,new: not written by a native reader,Admin > Settings > Translations,,
 Nothing is waiting: everything that is switched on is already translated. Switch on more fields below to translate more.,የሚጠብቅ የለም፦ የበራው ሁሉ አስቀድሞ ተተርጉሟል። ተጨማሪ ለመተርጎም ከታች ተጨማሪ መስኮችን ያብሩ።,new: not written by a native reader,Admin > Settings > Translations,,
+"No field is switched on yet, so nothing is translated. Switch on the fields to translate below; each one starts translating at once.",እስካሁን የበራ መስክ የለም፣ ስለዚህ ምንም አይተረጎምም። የሚተረጎሙትን መስኮች ከታች ያብሩ፤ እያንዳንዱ ወዲያውኑ መተርጎም ይጀምራል።,new: not written by a native reader,Admin > Settings > Translations,,
+"translated,",ተተርጉመዋል፣,new: not written by a native reader,Admin > Settings > Translations,,
+The machine keeps translating until none is left. These counts and the list below update by themselves.,ማሽኑ አንድም እስካይቀር ድረስ መተርጎሙን ይቀጥላል። እነዚህ ቁጥሮች እና ከታች ያለው ዝርዝር በራሳቸው ይታደሳሉ።,new: not written by a native reader,Admin > Settings > Translations,,
+Nothing is waiting: everything that is switched on is already translated.,የሚጠብቅ የለም፦ የበራው ሁሉ አስቀድሞ ተተርጉሟል።,new: not written by a native reader,Admin > Settings > Translations,,
+The machine is working on them. The list updates by itself.,ማሽኑ እየሠራባቸው ነው። ዝርዝሩ በራሱ ይታደሳል።,new: not written by a native reader,Admin > Settings > Translations,,
