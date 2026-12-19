@@ -119,16 +119,13 @@ describe('Settings > Translations: how content is translated', () => {
     }
   })
 
-  it('says so when no field is switched on, instead of "everything is translated"', async () => {
+  it('says that it works by itself, with or without a field switched on', async () => {
     api.contentFields.mockResolvedValue([{ name: 'Property.title', enabled: false, sample: null }])
-    api.contentProgress.mockResolvedValue({ waiting: 0, translated: 6, failed: 0 })
-    api.runContentTranslation.mockResolvedValue(0)
+    api.contentProgress.mockResolvedValue({ waiting: 3, translated: 6, failed: 0 })
     const w = mount(ContentTranslationSettingsCard)
     await flushPromises()
-    expect(w.find('[data-testid="content-none-on"]').exists()).toBe(true)
-    await w.find('[data-testid="content-run"]').trigger('click')
-    await flushPromises()
-    expect(w.find('[data-testid="content-run-note"]').exists()).toBe(false)
+    expect(w.find('[data-testid="content-automatic"]').text()).toContain('by itself')
+    expect(w.find('[data-testid="content-progress"]').text()).toContain('3')
     w.unmount()
   })
 })
