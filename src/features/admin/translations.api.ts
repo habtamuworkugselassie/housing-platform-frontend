@@ -63,6 +63,14 @@ export const translationsApi = {
   async runContentTranslation(): Promise<void> {
     await api.post('/admin/content-translations/run')
   },
+  /** Asks the machine again for one text, now; a refusal says why. The request may take a minute. */
+  async retryContent(id: string): Promise<ContentTranslation> {
+    return (await api.post<ContentTranslation>(`/admin/content-translations/${id}/retry`)).data
+  },
+  /** Sends everything that waits or could not be translated back to the machine, in the background. */
+  async retryAllContent(): Promise<void> {
+    await api.post('/admin/content-translations/retry')
+  },
   /** Typed content (titles, descriptions, addresses) and its translation, newest first. */
   async content(locale = 'am', status = '', q = ''): Promise<ContentTranslationList> {
     return (await api.get<ContentTranslationList>('/admin/content-translations', { params: { locale, status: status || undefined, q: q || undefined } })).data
