@@ -6053,7 +6053,7 @@
   ]
  },
  {
-  "text": "Paid to Dream Teams Trading PLC once the seller accepts, separately from the price. Stated in the Promise to Purchase.",
+  "text": "Paid to Dream Team Trading PLC once the seller accepts, separately from the price. Stated in the Promise to Purchase.",
   "files": [
    "lib/features/purchase/widgets/purchase_payment_widgets.dart"
   ]
@@ -9315,7 +9315,7 @@
   ]
  },
  {
-  "text": "The rest of the price, paid to Dream Teams Trading PLC after the seller accepts.",
+  "text": "The rest of the price, paid to Dream Team Trading PLC after the seller accepts.",
   "files": [
    "lib/features/purchase/widgets/balance_section.dart"
   ]

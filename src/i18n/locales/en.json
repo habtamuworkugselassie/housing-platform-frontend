@@ -774,13 +774,13 @@
       },
       "sample": {
         "title": "Sample data (demonstration only)",
-        "help": "Sample sellers, listings, tenders and the Dream Teams Trading developer demo. Everything carries a sample mark so it can be removed in one step.",
+        "help": "Sample sellers, listings, tenders and the Dream Team Trading developer demo. Everything carries a sample mark so it can be removed in one step.",
         "none": "No sample data is on the platform.",
         "present": "Sample data is on the platform.",
         "add": "Add sample data",
         "addDeveloper": "Add developer demo",
         "addConfirm": "Add the marketplace sample data?",
-        "addDeveloperConfirm": "Add the Dream Teams Trading developer demo (projects, bills of quantities, supplier orders)?",
+        "addDeveloperConfirm": "Add the Dream Team Trading developer demo (projects, bills of quantities, supplier orders)?",
         "remove": "Remove all sample data",
         "removeConfirm": "Remove all sample data? Only sample-marked records are deleted. Real organizations (including pending ones), confirmed sponsors and anything a real customer submitted stay.",
         "willRemove": "Would be removed",
@@ -1664,8 +1664,8 @@
       "sampleRemoved": "Sample data removed.",
       "newListing": "New listing",
       "sampleDeveloper": "Add developer sample data",
-      "sampleDeveloperConfirm": "Add projects, bills of quantities, supplier orders and a tender to Dream Teams Trading PLC?",
-      "sampleDeveloperAdded": "Added {projects} projects and {orders} supplier orders for Dream Teams Trading PLC."
+      "sampleDeveloperConfirm": "Add projects, bills of quantities, supplier orders and a tender to Dream Team Trading PLC?",
+      "sampleDeveloperAdded": "Added {projects} projects and {orders} supplier orders for Dream Team Trading PLC."
     }
   },
   "validation": {

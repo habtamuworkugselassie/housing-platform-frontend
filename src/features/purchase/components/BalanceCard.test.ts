@@ -38,7 +38,7 @@ const BALANCE: PurchaseBalanceResponse = {
   payable: true,
   checkoutAvailable: true,
   paymentMethods: ['TELEBIRR', 'CBE_BIRR', 'MPESA', 'AWASH_BIRR', 'CARD'],
-  bankAccount: { bankName: 'Commercial Bank of Ethiopia', accountName: 'Dream Teams Trading PLC', accountNumber: '1000123456789', branch: 'Bole' },
+  bankAccount: { bankName: 'Commercial Bank of Ethiopia', accountName: 'Dream Team Trading PLC', accountNumber: '1000123456789', branch: 'Bole' },
   transferReference: 'PPO-2026-1F99D681-BAL',
   instalments: [
     { id: 'i1', sequence: 1, label: 'On signing', amount: 1_168_000, dueDate: '2026-10-01', covered: 0, paid: false, overdue: false },
