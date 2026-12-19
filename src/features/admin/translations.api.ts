@@ -59,9 +59,9 @@ export const translationsApi = {
   async setContentField(name: string, enabled: boolean): Promise<ContentField> {
     return (await api.put<ContentField>(`/admin/content-translations/fields/${encodeURIComponent(name)}`, { enabled })).data
   },
-  /** Asks the machine now for everything that waits. */
-  async runContentTranslation(): Promise<void> {
-    await api.post('/admin/content-translations/run')
+  /** Asks the machine now for everything that waits; returns how many texts wait. The run goes on until none does. */
+  async runContentTranslation(): Promise<number> {
+    return Number((await api.post<{ waiting?: number }>('/admin/content-translations/run')).data?.waiting ?? 0)
   },
   /** Asks the machine again for one text, now; a refusal says why. The request may take a minute. */
   async retryContent(id: string): Promise<ContentTranslation> {

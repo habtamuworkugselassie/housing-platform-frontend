@@ -586,3 +586,5 @@ Could not ask the machine. Try again in a moment.,ማሽኑን መጠየቅ አ�
 Select all shown,የሚታዩትን ሁሉ ምረጥ,new: not written by a native reader,Admin > Settings > Translations,,
 Try the selected again,የተመረጡትን እንደገና ሞክር,new: not written by a native reader,Admin > Settings > Translations,,
 Select this text,ይህን ጽሑፍ ምረጥ,new: not written by a native reader,Admin > Settings > Translations,,
+texts are waiting for the machine. It keeps translating until none is left; the list below fills as they are ready.,ጽሑፎች ማሽኑን እየጠበቁ ናቸው። አንድም እስካይቀር ድረስ መተርጎሙን ይቀጥላል፤ ሲዘጋጁ ከታች ባለው ዝርዝር ይታያሉ።,new: not written by a native reader,Admin > Settings > Translations,,
+Nothing is waiting: everything that is switched on is already translated. Switch on more fields below to translate more.,የሚጠብቅ የለም፦ የበራው ሁሉ አስቀድሞ ተተርጉሟል። ተጨማሪ ለመተርጎም ከታች ተጨማሪ መስኮችን ያብሩ።,new: not written by a native reader,Admin > Settings > Translations,,
