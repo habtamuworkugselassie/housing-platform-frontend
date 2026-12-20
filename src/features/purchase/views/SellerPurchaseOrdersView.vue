@@ -31,81 +31,72 @@
           </button>
         </div>
 
-        <div v-if="loading" class="py-20 text-center" data-testid="loading"><div class="mx-auto h-10 w-10 animate-spin rounded-full border-b-2 border-primary-600"></div></div>
-        <div v-else-if="error" class="rounded-2xl border border-red-200 bg-red-50 p-6 text-red-700" role="alert">{{ error }}</div>
-        <div v-else-if="!orders.length" class="rounded-2xl border border-dashed border-gray-300 bg-white p-10 text-center text-gray-500">
-          {{ $t('purchase.seller.empty') }}
-        </div>
-        <ul v-else class="space-y-4">
-          <li v-for="o in orders" :key="o.id" class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm" data-testid="order-card">
-            <div class="flex flex-wrap items-start justify-between gap-4">
-              <div class="min-w-0 flex-1">
-                <div class="flex flex-wrap items-center gap-2">
-                  <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">{{ o.orderNumber }}</p>
-                  <PurchaseOrderStatusBadge :status="o.status" />
-                  <span class="rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-semibold text-gray-700">{{ $t(`purchase.types.${o.purchaseType}`) }}</span>
-                </div>
-                <router-link :to="{ name: 'SellerPurchaseOrderDetails', params: { id: o.id } }" class="mt-1 block text-base font-bold text-gray-900 hover:text-primary-700" data-testid="order-title">{{ o.property.title }}</router-link>
-                <p class="text-sm text-gray-500">
-                  {{ formatPrice(o.pricing.listedPrice, o.pricing.currency) }}
-                  <template v-if="o.property.city"> · {{ o.property.city }}</template>
-                  <template v-if="o.property.unitNumber"> · {{ o.property.unitNumber }}</template>
-                </p>
-
-                <dl class="mt-3 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
-                  <div>
-                    <dt class="text-xs font-semibold uppercase tracking-wide text-gray-500">{{ $t('purchase.seller.buyer') }}</dt>
-                    <dd class="text-gray-900">
-                      <span class="font-medium">{{ o.buyer.fullName || '—' }}</span>
-                      <a :href="`tel:${o.buyer.contactPhone}`" class="ml-2 text-primary-700 hover:underline">{{ o.buyer.contactPhone }}</a>
-                      <a v-if="o.buyer.contactEmail" :href="`mailto:${o.buyer.contactEmail}`" class="ml-2 text-primary-700 hover:underline">{{ o.buyer.contactEmail }}</a>
-                    </dd>
-                  </div>
-                  <div v-if="o.financing">
-                    <dt class="text-xs font-semibold uppercase tracking-wide text-gray-500">{{ $t('purchase.seller.financing') }}</dt>
-                    <dd class="text-gray-900">
-                      {{ formatPrice(o.financing.financedAmount, o.pricing.currency) }}
-                      <template v-if="o.financing.bankName"> · {{ o.financing.bankName }}</template>
-                      <template v-if="o.financing.financingStatus"> · {{ $t(`purchase.financingStatus.${o.financing.financingStatus}`) }}</template>
-                    </dd>
-                  </div>
-                  <div v-if="o.deposit">
-                    <dt class="text-xs font-semibold uppercase tracking-wide text-gray-500">{{ $t('purchase.seller.deposit') }}</dt>
-                    <dd class="text-gray-900">{{ formatPrice(o.deposit.amount, o.deposit.currency) }} · {{ $t(`purchase.deposit.status.${o.deposit.status}`) }}</dd>
-                  </div>
-                  <div v-if="o.buyerMessage" class="sm:col-span-2">
-                    <dt class="text-xs font-semibold uppercase tracking-wide text-gray-500">{{ $t('purchase.seller.message') }}</dt>
-                    <dd class="whitespace-pre-line text-gray-700">{{ o.buyerMessage }}</dd>
-                  </div>
-                </dl>
-
-                <p class="mt-3 text-xs text-gray-500">
-                  {{ $t('purchase.seller.placed', { date: formatDate(o.createdAt) }) }}
-                  <template v-if="o.status === 'PENDING_SELLER_REVIEW' && o.expiresAt"> · {{ $t('purchase.seller.respondBy', { date: formatDate(o.expiresAt) }) }}</template>
-                </p>
-                <div class="mt-3 flex flex-wrap items-center gap-3">
-                  <router-link :to="{ name: 'SellerPurchaseOrderDetails', params: { id: o.id } }" class="inline-flex items-center gap-1.5 rounded-lg border border-primary-200 bg-primary-50 px-3 py-1.5 text-sm font-semibold text-primary-800 hover:bg-primary-100" data-testid="order-details-link">
-                    {{ $t('purchase.seller.view') }}
-                    <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
-                  </router-link>
-                  <router-link :to="propertyPath(o.property.id)" class="text-sm font-medium text-gray-600 hover:text-primary-700 hover:underline">{{ $t('purchase.viewProperty') }}</router-link>
-                </div>
+        <!-- The shared table. The server pages the list; the buyer's message is in the opened row. -->
+        <DataTable
+          tone="plain"
+          :columns="columns"
+          :rows="orders"
+          :loading="loading"
+          :error="error || ''"
+          :empty-text="$t('purchase.seller.empty')"
+          :row-test-id="() => 'order-card'"
+          :page="page?.number ?? 0"
+          :total-pages="page?.totalPages ?? 0"
+          :total="wholePage ? page?.totalElements ?? null : null"
+          min-width="1180px"
+          @page="goTo"
+        >
+          <template #cell-orderNumber="{ row: o }">
+            <span class="text-xs font-semibold uppercase tracking-wide text-gray-500">{{ o.orderNumber }}</span>
+          </template>
+          <template #cell-property="{ row: o }">
+            <router-link :to="{ name: 'SellerPurchaseOrderDetails', params: { id: o.id } }" class="block font-bold text-gray-900 hover:text-primary-700" data-testid="order-title">{{ o.property.title }}</router-link>
+            <p class="text-xs text-gray-500">
+              {{ formatPrice(o.pricing.listedPrice, o.pricing.currency) }}
+              <template v-if="o.property.city"> · {{ o.property.city }}</template>
+              <template v-if="o.property.unitNumber"> · {{ o.property.unitNumber }}</template>
+            </p>
+          </template>
+          <template #cell-type="{ row: o }">
+            <span class="rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-semibold text-gray-700">{{ $t(`purchase.types.${o.purchaseType}`) }}</span>
+          </template>
+          <template #cell-buyer="{ row: o }">
+            <span class="font-medium text-gray-900">{{ o.buyer.fullName || '—' }}</span>
+            <a :href="`tel:${o.buyer.contactPhone}`" class="block text-primary-700 hover:underline">{{ o.buyer.contactPhone }}</a>
+            <a v-if="o.buyer.contactEmail" :href="`mailto:${o.buyer.contactEmail}`" class="block break-all text-primary-700 hover:underline">{{ o.buyer.contactEmail }}</a>
+          </template>
+          <template #cell-financing="{ row: o }">
+            <span v-if="o.financing">
+              {{ formatPrice(o.financing.financedAmount, o.pricing.currency) }}
+              <template v-if="o.financing.bankName"> · {{ o.financing.bankName }}</template>
+              <template v-if="o.financing.financingStatus"> · {{ $t(`purchase.financingStatus.${o.financing.financingStatus}`) }}</template>
+            </span>
+            <span v-else>—</span>
+          </template>
+          <template #cell-deposit="{ row: o }">
+            <span v-if="o.deposit">{{ formatPrice(o.deposit.amount, o.deposit.currency) }} · {{ $t(`purchase.deposit.status.${o.deposit.status}`) }}</span>
+            <span v-else>—</span>
+          </template>
+          <template #cell-createdAt="{ row: o }">
+            {{ formatDate(o.createdAt) }}
+            <p v-if="o.status === 'PENDING_SELLER_REVIEW' && o.expiresAt" class="text-xs text-gray-500">{{ $t('purchase.seller.respondBy', { date: formatDate(o.expiresAt) }) }}</p>
+          </template>
+          <template #cell-status="{ row: o }"><PurchaseOrderStatusBadge :status="o.status" /></template>
+          <template #cell-actions="{ row: o }">
+            <div class="flex flex-col items-end gap-2">
+              <div class="flex flex-wrap items-center justify-end gap-3">
+                <router-link :to="{ name: 'SellerPurchaseOrderDetails', params: { id: o.id } }" class="text-sm font-semibold text-primary-700 hover:underline" data-testid="order-details-link">{{ $t('purchase.seller.view') }}</router-link>
+                <router-link :to="propertyPath(o.property.id)" class="text-sm font-medium text-gray-600 hover:text-primary-700 hover:underline">{{ $t('purchase.viewProperty') }}</router-link>
               </div>
-
-              <div class="w-full sm:w-72">
-                <SellerOrderActions :order="o" @updated="replace" />
-              </div>
+              <div class="w-full min-w-[13rem] text-left"><SellerOrderActions :order="o" @updated="replace" /></div>
             </div>
-          </li>
-        </ul>
-
-        <div v-if="page && page.totalPages > 1" class="mt-6 flex items-center justify-between text-sm text-gray-600">
-          <span>{{ page.number + 1 }} / {{ page.totalPages }}</span>
-          <div class="flex gap-2">
-            <button type="button" class="rounded-lg border border-gray-300 px-3 py-1.5 disabled:opacity-40" :disabled="page.first" @click="goTo(page.number - 1)">{{ $t('admin.purchaseOrders.prev') }}</button>
-            <button type="button" class="rounded-lg border border-gray-300 px-3 py-1.5 disabled:opacity-40" :disabled="page.last" @click="goTo(page.number + 1)">{{ $t('admin.purchaseOrders.next') }}</button>
-          </div>
-        </div>
+          </template>
+          <template #expanded="{ row: o }">
+            <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">{{ $t('purchase.seller.message') }}</p>
+            <p v-if="o.buyerMessage" class="mt-1 whitespace-pre-line text-sm text-gray-700" data-testid="buyer-message">{{ o.buyerMessage }}</p>
+            <p v-else class="mt-1 text-sm text-gray-500">—</p>
+          </template>
+        </DataTable>
       </div>
     </div>
   </WorkspaceLayout>
@@ -123,6 +114,8 @@ import type { PurchaseOrderResponse, PurchaseOrderStatus } from '../api/purchase
 import PurchaseOrderStatusBadge from '../components/PurchaseOrderStatusBadge.vue'
 import SellerOrderActions from '../components/SellerOrderActions.vue'
 import SellerOrderTabs from '../components/SellerOrderTabs.vue'
+import DataTable from '@/shared/components/DataTable.vue'
+import { tr } from '@/i18n/autoText'
 
 type FilterKey = 'all' | 'review' | 'inProgress' | 'awaitingPayment' | 'completed' | 'closed'
 /** Each tab maps to the statuses it shows; the API takes one status, so tabs with several filter client-side. */
@@ -143,18 +136,32 @@ const pendingCount = ref(0)
 const loading = ref(true)
 const error = ref<string | null>(null)
 
+const activeFilter = computed(() => FILTERS.find((f) => f.key === filter.value)!)
+/** The tab's rows are the server's page as it came: only then is the server's count the list's count. */
+const wholePage = computed(() => !activeFilter.value.statuses || !!activeFilter.value.api)
 const orders = computed(() => {
-  const def = FILTERS.find((f) => f.key === filter.value)!
+  const def = activeFilter.value
   const rows = page.value?.content ?? []
   return def.statuses ? rows.filter((o) => def.statuses!.includes(o.status)) : rows
 })
+// `value` is what a column is searched and sorted by when that is not the field itself.
+const columns = computed(() => [
+  { key: 'orderNumber', label: tr('Order'), nowrap: true },
+  { key: 'property', label: tr('Property'), value: (o: PurchaseOrderResponse) => [o.property.title, o.property.city, o.property.unitNumber].filter(Boolean).join(' ') },
+  { key: 'type', label: tr('Type'), value: (o: PurchaseOrderResponse) => t(`purchase.types.${o.purchaseType}`), filter: 'select' },
+  { key: 'buyer', label: t('purchase.seller.buyer'), value: (o: PurchaseOrderResponse) => [o.buyer.fullName, o.buyer.contactPhone, o.buyer.contactEmail].filter(Boolean).join(' ') },
+  { key: 'financing', label: t('purchase.seller.financing'), value: (o: PurchaseOrderResponse) => (o.financing ? Number(o.financing.financedAmount ?? 0) : null), searchable: false },
+  { key: 'deposit', label: t('purchase.seller.deposit'), value: (o: PurchaseOrderResponse) => (o.deposit ? Number(o.deposit.amount ?? 0) : null), searchable: false },
+  { key: 'createdAt', label: tr('Placed'), nowrap: true, searchable: false },
+  { key: 'status', label: tr('Status'), value: (o: PurchaseOrderResponse) => t(`purchase.status.${o.status}`) },
+  { key: 'actions', label: tr('Actions'), align: 'right', sortable: false, searchable: false }
+])
 
 async function load(pageIndex = 0) {
   loading.value = true
   error.value = null
   try {
-    const def = FILTERS.find((f) => f.key === filter.value)!
-    page.value = await purchaseApi.received({ status: def.api, page: pageIndex, size: PAGE_SIZE })
+    page.value = await purchaseApi.received({ status: activeFilter.value.api, page: pageIndex, size: PAGE_SIZE })
   } catch (err: any) {
     error.value = err?.response?.data?.message || t('purchase.seller.loadError')
   } finally {

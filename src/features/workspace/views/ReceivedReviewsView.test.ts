@@ -25,6 +25,11 @@ describe("the workspace's Reviews page", () => {
     expect(w.find('[data-testid="review-r1"]').text()).toContain('About your company')
     expect(w.find('[data-testid="review-r2"]').text()).toContain('Third-floor shop')
     expect(w.find('[data-testid="reviews-summary"]').text()).toContain('4.0')
+    // The stars and the review are in the row; the whole review is in the opened row.
+    expect(w.find('[data-testid="review-r2"] [aria-label="3 / 5"]').exists()).toBe(true)
+    expect(w.find('[data-testid="review-r2"]').text()).toContain('Small but central')
+    await w.find('[data-testid="toggle-r2"]').trigger('click')
+    expect(w.find('[data-testid="expanded-r2"]').text()).toContain('Small but central')
     // An unfair review is reported, like anywhere else: the company cannot delete it.
     expect(w.find('[data-testid="report-r1"]').exists()).toBe(true)
   })

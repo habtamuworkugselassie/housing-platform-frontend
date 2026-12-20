@@ -14,40 +14,6 @@
       </button>
     </div>
 
-    <!-- Filters -->
-    <div class="mb-6 bg-white p-4 rounded-lg shadow">
-      <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div>
-          <label class="block text-sm font-medium text-gray-700">{{ $t('construction.search') }}</label>
-          <input
-            v-model="filters.search"
-            type="text"
-            :placeholder="$t('construction.searchByNameOrCategory')"
-            @input="loadInventory"
-            class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3"
-          />
-        </div>
-        <div>
-          <label class="block text-sm font-medium text-gray-700">{{ $t('construction.category') }}</label>
-          <input
-            v-model="filters.category"
-            type="text"
-            :placeholder="$t('construction.filterByCategory')"
-            @input="loadInventory"
-            class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3"
-          />
-        </div>
-        <div class="flex items-end">
-          <button
-            @click="clearFilters"
-            class="w-full px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 bg-white hover:bg-gray-50"
-          >
-            {{ $t('filters.clearFilters') }}
-          </button>
-        </div>
-      </div>
-    </div>
-
     <!-- Low Stock Alert -->
     <div v-if="lowStockItems.length > 0" class="mb-6 bg-amber-50 border border-amber-200 rounded-lg p-4">
       <div class="flex items-center gap-2 mb-2">
@@ -57,73 +23,47 @@
       <p class="text-sm text-gray-900">{{ $t('construction.lowStockItems', { count: lowStockItems.length }) }}</p>
     </div>
 
-    <!-- Loading State -->
-    <div v-if="loading" class="text-center py-12">
-      <div class="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
-    </div>
-
-    <!-- Inventory List -->
-    <div v-if="!loading" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-      <div
-        v-for="item in inventory"
-        :key="item.id"
-        class="bg-white rounded-lg shadow-md hover:shadow-lg transition-shadow p-6"
-      >
-        <div class="flex items-start justify-between mb-3">
-          <div class="flex-1">
-            <h3 class="text-lg font-semibold text-gray-900">{{ item.materialName }}</h3>
-            <p v-if="item.category" class="text-sm text-gray-500 mt-1">{{ item.category }}</p>
-          </div>
-          <span
-            v-if="item.quantityOnHand <= item.reorderLevel"
-            class="px-2 py-1 text-xs font-medium bg-red-100 text-red-800 rounded"
-          >
-            {{ $t('construction.lowStock') }}
-          </span>
-        </div>
-
-        <div class="space-y-2">
-          <div class="flex justify-between">
-            <span class="text-sm text-gray-600">{{ $t('construction.quantityOnHand') }}</span>
-            <span class="text-sm font-semibold text-gray-900">{{ item.quantityOnHand }} {{ item.unit }}</span>
-          </div>
-          <div class="flex justify-between">
-            <span class="text-sm text-gray-600">{{ $t('construction.reorderLevel') }}</span>
-            <span class="text-sm font-semibold text-gray-900">{{ item.reorderLevel }} {{ item.unit }}</span>
-          </div>
-          <div class="flex justify-between">
-            <span class="text-sm text-gray-600">{{ $t('construction.unitPrice') }}</span>
-            <span class="text-sm font-semibold text-gray-900">
-              {{ formatPrice(item.unitPrice, item.currency || 'ETB') }}
-            </span>
-          </div>
-          <div v-if="item.location" class="flex justify-between">
-            <span class="text-sm text-gray-600">{{ $t('construction.location') }}</span>
-            <span class="text-sm text-gray-900">{{ item.location }}</span>
-          </div>
-        </div>
-
-        <div class="mt-4 pt-4 border-t border-gray-200 flex gap-2">
+    <!-- The shared table: its search and the category filter replace the screen's own. -->
+    <DataTable
+      tone="plain"
+      :columns="columns"
+      :rows="inventory"
+      :loading="loading"
+      :error="error"
+      :empty-text="$t('construction.noInventory')"
+      :row-test-id="(i) => `inventory-${i.id}`"
+      min-width="900px"
+    >
+      <template #cell-materialName="{ row: item }"><span class="font-semibold text-gray-900">{{ item.materialName }}</span></template>
+      <template #cell-lowStock="{ row: item }">
+        <span v-if="isLow(item)" class="rounded bg-red-100 px-2 py-1 text-xs font-medium text-red-800">{{ $t('construction.lowStock') }}</span>
+        <span v-else>—</span>
+      </template>
+      <template #cell-quantityOnHand="{ row: item }"><span class="font-semibold text-gray-900">{{ item.quantityOnHand }} {{ item.unit }}</span></template>
+      <template #cell-reorderLevel="{ row: item }">{{ item.reorderLevel }} {{ item.unit }}</template>
+      <template #cell-unitPrice="{ row: item }">{{ formatPrice(item.unitPrice, item.currency) }}</template>
+      <template #cell-actions="{ row: item }">
+        <div class="flex flex-wrap items-center justify-end gap-2">
           <button
+            type="button"
+            class="rounded-md border border-primary-300 px-3 py-1 text-xs font-semibold text-primary-600 hover:bg-primary-50 hover:text-primary-700"
+            :data-testid="`adjust-${item.id}`"
             @click="adjustInventory(item)"
-            class="flex-1 px-3 py-2 text-sm text-primary-600 hover:text-primary-700 border border-primary-300 rounded-md hover:bg-primary-50"
           >
             {{ $t('construction.adjust') }}
           </button>
           <button
             v-if="authStore.hasRole('REALTOR') || authStore.hasRole('SUPPLIER')"
+            type="button"
+            class="rounded-md border border-gray-300 px-3 py-1 text-xs font-semibold text-gray-600 hover:bg-gray-50 hover:text-gray-700"
+            :data-testid="`edit-${item.id}`"
             @click="editInventory(item)"
-            class="flex-1 px-3 py-2 text-sm text-gray-600 hover:text-gray-700 border border-gray-300 rounded-md hover:bg-gray-50"
           >
             {{ $t('common.edit') }}
           </button>
         </div>
-      </div>
-
-      <div v-if="inventory.length === 0" class="col-span-full text-center py-12 bg-white rounded-lg shadow">
-        <p class="text-sm text-gray-500">{{ $t('construction.noInventory') }}</p>
-      </div>
-    </div>
+      </template>
+    </DataTable>
 
     <!-- Adjust Inventory Modal -->
     <div
@@ -349,6 +289,8 @@ import api from '@/shared/api/client'
 import { constructionApi, quantityChange } from '../api/construction.api'
 import { useAuthStore } from '@/features/auth'
 import { formatPrice as formatCurrencyPrice } from '@/shared/utils'
+import DataTable from '@/shared/components/DataTable.vue'
+import { tr } from '@/i18n/autoText'
 
 const { t } = useI18n()
 const authStore = useAuthStore()
@@ -364,11 +306,6 @@ const adjustError = ref('')
 watch(showCreateModal, (open) => { if (open) inventoryError.value = '' })
 watch(showAdjustModal, (open) => { if (open) adjustError.value = '' })
 const editingItem = ref(null)
-
-const filters = ref({
-  search: '',
-  category: ''
-})
 
 const inventoryForm = ref({
   materialName: '',
@@ -392,32 +329,31 @@ const adjustmentForm = ref({
   reason: ''
 })
 
-const lowStockItems = computed(() => {
-  return inventory.value.filter(item => item.quantityOnHand <= item.reorderLevel)
-})
+const isLow = (item) => item.quantityOnHand <= item.reorderLevel
+const lowStockItems = computed(() => inventory.value.filter(isLow))
+
+// `value` is what a column is searched, sorted and filtered by when that is not the field itself.
+const columns = computed(() => [
+  { key: 'materialName', label: t('construction.materialName') },
+  { key: 'category', label: t('construction.category'), filter: 'select' },
+  { key: 'lowStock', label: t('construction.status'), value: (i) => (isLow(i) ? t('construction.lowStock') : ''), filter: 'select' },
+  { key: 'quantityOnHand', label: t('construction.quantityOnHand'), align: 'right', nowrap: true, value: (i) => Number(i.quantityOnHand ?? 0), searchable: false },
+  { key: 'reorderLevel', label: t('construction.reorderLevel'), align: 'right', nowrap: true, value: (i) => Number(i.reorderLevel ?? 0), searchable: false },
+  { key: 'unitPrice', label: t('construction.unitPrice'), align: 'right', nowrap: true, value: (i) => Number(i.unitPrice ?? 0), searchable: false },
+  { key: 'location', label: t('construction.location') },
+  { key: 'actions', label: tr('Actions'), align: 'right', sortable: false, searchable: false }
+])
 
 const loadInventory = async () => {
   loading.value = true
   error.value = ''
   try {
-    const params = {}
-    
-    if (filters.value.search) {
-      params.search = filters.value.search
-    }
-    
-    if (filters.value.category) {
-      params.category = filters.value.category
-    }
-
     // The API lists inventory per project, so gather every project the user can open.
     const projects = (await api.get('/construction-projects', { params: { size: 100 } })).data?.content || []
     const lists = await Promise.all(projects.map((pr) => api.get(`/material-inventory/project/${pr.id}`).then((r) => (r.data || []).map((i) => ({ ...i, projectName: i.projectName || pr.name }))).catch(() => [])))
-    const q = (params.search || '').toLowerCase()
     inventory.value = lists
       .flat()
       .map((i) => ({ ...i, quantityOnHand: Number(i.quantity), reorderLevel: Number(i.minimumStockLevel || 0), unitPrice: i.unitCost, currency: 'ETB', location: [i.projectName, i.warehouseLocation].filter(Boolean).join(' · ') }))
-      .filter((i) => !q || (i.materialName || '').toLowerCase().includes(q))
   } catch (err) {
     console.error('Failed to load inventory:', err)
     error.value = err.response?.data?.message || t('construction.failedToLoadInventory')
@@ -502,11 +438,6 @@ const closeInventoryModal = () => {
     location: '',
     notes: ''
   }
-}
-
-const clearFilters = () => {
-  filters.value = { search: '', category: '' }
-  loadInventory()
 }
 
 const formatPrice = (price, currency = 'ETB') => {

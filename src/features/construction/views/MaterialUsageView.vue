@@ -14,137 +14,70 @@
       </button>
     </div>
 
-    <!-- Filters -->
-    <div class="mb-6 bg-white p-4 rounded-lg shadow">
-      <div class="grid grid-cols-1 gap-4 sm:grid-cols-4">
-        <div>
-          <label class="block text-sm font-medium text-gray-700">{{ $t('construction.project') }}</label>
-          <select
-            v-model="filters.projectId"
-            @change="loadUsage"
-            class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3"
-          >
+    <!-- The shared table: search, sort and paging are its own. The project decides what is loaded. -->
+    <DataTable
+      tone="plain"
+      :columns="columns"
+      :rows="usageRecords"
+      :loading="loading"
+      :error="error"
+      :empty-text="$t('construction.noUsageRecords')"
+      :initial-sort="{ key: 'usageDate', dir: 'desc' }"
+      :row-test-id="(u) => `usage-${u.id}`"
+      min-width="1000px"
+      clickable
+      @row-click="(u) => (viewing = u)"
+    >
+      <template #toolbar>
+        <label class="flex items-center gap-1.5 text-xs text-gray-500">
+          <span>{{ $t('construction.project') }}</span>
+          <select v-model="filters.projectId" class="max-w-[12rem] rounded-lg border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900" data-testid="usage-project-filter" @change="loadUsage">
             <option value="">{{ $t('filters.all') }}</option>
-            <option v-for="proj in projects" :key="proj.id" :value="proj.id">
-              {{ proj.name }}
-            </option>
+            <option v-for="proj in projects" :key="proj.id" :value="proj.id">{{ proj.name }}</option>
           </select>
+        </label>
+        <label class="flex items-center gap-1.5 text-xs text-gray-500">
+          <span>{{ $t('construction.dateFrom') }}</span>
+          <input v-model="filters.dateFrom" type="date" class="rounded-lg border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900" data-testid="usage-date-from" />
+        </label>
+        <button v-if="filters.projectId || filters.dateFrom" type="button" class="rounded-lg border border-gray-300 px-2.5 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50" @click="clearFilters">{{ $t('filters.clearFilters') }}</button>
+      </template>
+      <template #cell-materialName="{ row: u }"><span class="font-semibold text-gray-900">{{ u.materialName }}</span></template>
+      <template #cell-projectName="{ row: u }">
+        <span v-if="u.projectName" class="rounded bg-gray-100 px-2 py-1 text-xs font-medium text-gray-600">{{ u.projectName }}</span>
+        <span v-else>—</span>
+      </template>
+      <template #cell-type="{ row: u }"><span class="rounded bg-amber-100 px-2 py-1 text-xs font-medium text-amber-700">{{ typeLabel(u.type) }}</span></template>
+      <template #cell-phaseName="{ row: u }">
+        <span v-if="u.phaseName" class="rounded bg-blue-100 px-2 py-1 text-xs font-medium text-blue-600">{{ u.phaseName }}</span>
+        <span v-else>—</span>
+      </template>
+      <template #cell-quantity="{ row: u }"><span class="font-semibold text-gray-900">{{ u.quantity }} {{ u.unit }}</span></template>
+      <template #cell-unitCost="{ row: u }">{{ formatPrice(u.unitCost, u.currency) }}</template>
+      <template #cell-totalCost="{ row: u }"><span class="font-semibold text-gray-900">{{ formatPrice(u.totalCost, u.currency) }}</span></template>
+      <template #cell-usageDate="{ row: u }">{{ formatDate(u.usageDate) || '—' }}</template>
+      <template #cell-notes="{ row: u }">
+        <p v-if="u.notes" class="max-w-[16rem] truncate" :title="u.notes">{{ u.notes }}</p>
+        <span v-else>—</span>
+      </template>
+      <template #cell-actions="{ row: u }">
+        <button type="button" class="text-xs font-semibold text-primary-700 hover:underline" :data-testid="`view-usage-${u.id}`" @click="viewing = u">{{ tr('View') }}</button>
+      </template>
+    </DataTable>
+
+    <!-- One usage record, read in full. -->
+    <PopUp v-if="viewing" :title="viewing.materialName" :close-label="$t('common.close')" testid="usage-popup" @close="viewing = null">
+      <dl class="grid grid-cols-2 gap-4 text-sm">
+        <div v-for="f in viewingFields" :key="f.label">
+          <dt class="text-xs font-medium text-gray-500">{{ f.label }}</dt>
+          <dd class="mt-1 font-semibold text-gray-900">{{ f.value || '—' }}</dd>
         </div>
-        <div>
-          <label class="block text-sm font-medium text-gray-700">{{ $t('construction.materialName') }}</label>
-          <input
-            v-model="filters.materialName"
-            type="text"
-            :placeholder="$t('construction.searchByMaterial')"
-            @input="loadUsage"
-            class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3"
-          />
+        <div class="col-span-2">
+          <dt class="text-xs font-medium text-gray-500">{{ $t('construction.notes') }}</dt>
+          <dd class="mt-1 whitespace-pre-line text-gray-700">{{ viewing.notes || '—' }}</dd>
         </div>
-        <div>
-          <label class="block text-sm font-medium text-gray-700">{{ $t('construction.dateFrom') }}</label>
-          <input
-            v-model="filters.dateFrom"
-            type="date"
-            @change="loadUsage"
-            class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3"
-          />
-        </div>
-        <div class="flex items-end">
-          <button
-            @click="clearFilters"
-            class="w-full px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 bg-white hover:bg-gray-50"
-          >
-            {{ $t('filters.clearFilters') }}
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Loading State -->
-    <div v-if="loading" class="text-center py-12">
-      <div class="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
-    </div>
-
-    <!-- Usage List -->
-    <div v-if="!loading" class="space-y-4">
-      <div
-        v-for="usage in usageRecords"
-        :key="usage.id"
-        class="bg-white rounded-lg shadow-md hover:shadow-lg transition-shadow p-6"
-      >
-        <div class="flex items-start justify-between">
-          <div class="flex-1">
-            <div class="flex items-center gap-3 mb-2">
-              <h3 class="text-lg font-semibold text-gray-900">{{ usage.materialName }}</h3>
-              <span v-if="usage.projectName" class="px-2 py-1 text-xs font-medium text-gray-600 bg-gray-100 rounded">
-                {{ usage.projectName }}
-              </span>
-              <span class="px-2 py-1 text-xs font-medium text-amber-700 bg-amber-100 rounded">{{ $t(`construction.usageTypes.${usage.type}`) }}</span>
-              <span v-if="usage.phaseName" class="px-2 py-1 text-xs font-medium text-blue-600 bg-blue-100 rounded">
-                {{ usage.phaseName }}
-              </span>
-            </div>
-            
-            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-4">
-              <div>
-                <label class="text-xs font-medium text-gray-500">{{ $t('construction.quantity') }}</label>
-                <p class="text-sm font-semibold text-gray-900 mt-1">
-                  {{ usage.quantity }} {{ usage.unit }}
-                </p>
-              </div>
-              <div>
-                <label class="text-xs font-medium text-gray-500">{{ $t('construction.unitCost') }}</label>
-                <p class="text-sm font-semibold text-gray-900 mt-1">
-                  {{ formatPrice(usage.unitCost, usage.currency || 'ETB') }}
-                </p>
-              </div>
-              <div>
-                <label class="text-xs font-medium text-gray-500">{{ $t('construction.totalCost') }}</label>
-                <p class="text-sm font-semibold text-gray-900 mt-1">
-                  {{ formatPrice(usage.totalCost, usage.currency || 'ETB') }}
-                </p>
-              </div>
-              <div>
-                <label class="text-xs font-medium text-gray-500">{{ $t('construction.usageDate') }}</label>
-                <p class="text-sm text-gray-900 mt-1">{{ formatDate(usage.usageDate) }}</p>
-              </div>
-            </div>
-
-            <div v-if="usage.notes" class="mt-3 text-sm text-gray-600">
-              <strong>{{ $t('construction.notes') }}:</strong> {{ usage.notes }}
-            </div>
-
-          </div>
-        </div>
-      </div>
-
-      <div v-if="usageRecords.length === 0" class="text-center py-12 bg-white rounded-lg shadow">
-        <p class="text-sm text-gray-500">{{ $t('construction.noUsageRecords') }}</p>
-      </div>
-    </div>
-
-    <!-- Pagination -->
-    <div v-if="totalPages > 1" class="mt-8 flex justify-center">
-      <nav class="flex space-x-2">
-        <button
-          @click="changePage(currentPage - 1)"
-          :disabled="currentPage === 0"
-          class="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50"
-        >
-          {{ $t('common.previous') }}
-        </button>
-        <span class="px-4 py-2 text-sm text-gray-700">
-          {{ $t('common.page') }} {{ currentPage + 1 }} {{ $t('common.of') }} {{ totalPages }}
-        </span>
-        <button
-          @click="changePage(currentPage + 1)"
-          :disabled="currentPage >= totalPages - 1"
-          class="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50"
-        >
-          {{ $t('common.next') }}
-        </button>
-      </nav>
-    </div>
+      </dl>
+    </PopUp>
 
     <!-- Create/Edit Usage Modal -->
     <div
@@ -282,6 +215,9 @@ import { useI18n } from 'vue-i18n'
 import api from '@/shared/api/client'
 import { useAuthStore } from '@/features/auth'
 import { formatPrice as formatCurrencyPrice } from '@/shared/utils'
+import DataTable from '@/shared/components/DataTable.vue'
+import PopUp from '@/shared/components/PopUp.vue'
+import { tr } from '@/i18n/autoText'
 
 const { t } = useI18n()
 const authStore = useAuthStore()
@@ -289,21 +225,48 @@ const authStore = useAuthStore()
 const loading = ref(false)
 const submitting = ref(false)
 const error = ref('')
-const usageRecords = ref([])
+/** What the server returned for the chosen project(s); the date is applied here. */
+const loaded = ref([])
 const projects = ref([])
 const projectPhases = ref([])
-const currentPage = ref(0)
-const pageSize = ref(20)
-const totalPages = ref(1)
 const showCreateModal = ref(false)
 const usageError = ref('')
 watch(showCreateModal, (open) => { if (open) usageError.value = '' })
-const editingUsage = ref(null)
+/** The record open in the pop-up. */
+const viewing = ref(null)
 
 const filters = ref({
   projectId: '',
-  materialName: '',
   dateFrom: ''
+})
+const usageRecords = computed(() => loaded.value.filter((u) => !filters.value.dateFrom || (u.usageDate || '') >= filters.value.dateFrom))
+
+const typeLabel = (type) => t(`construction.usageTypes.${type}`)
+// `value` is what a column is searched, sorted and filtered by when that is not the field itself.
+const columns = computed(() => [
+  { key: 'materialName', label: t('construction.materialName') },
+  { key: 'projectName', label: t('construction.project') },
+  { key: 'type', label: t('construction.usageType'), value: (u) => typeLabel(u.type), filter: 'select' },
+  { key: 'phaseName', label: t('construction.phase') },
+  { key: 'quantity', label: t('construction.quantity'), align: 'right', nowrap: true, value: (u) => Number(u.quantity ?? 0), searchable: false },
+  { key: 'unitCost', label: t('construction.unitCost'), align: 'right', nowrap: true, value: (u) => Number(u.unitCost ?? 0), searchable: false },
+  { key: 'totalCost', label: t('construction.totalCost'), align: 'right', nowrap: true, value: (u) => Number(u.totalCost ?? 0), searchable: false },
+  { key: 'usageDate', label: t('construction.usageDate'), nowrap: true, value: (u) => u.usageDate || '', searchable: false },
+  { key: 'notes', label: t('construction.notes') },
+  { key: 'actions', label: tr('Actions'), align: 'right', sortable: false, searchable: false }
+])
+const viewingFields = computed(() => {
+  const u = viewing.value
+  if (!u) return []
+  return [
+    { label: t('construction.project'), value: u.projectName },
+    { label: t('construction.phase'), value: u.phaseName },
+    { label: t('construction.usageType'), value: typeLabel(u.type) },
+    { label: t('construction.usageDate'), value: formatDate(u.usageDate) },
+    { label: t('construction.quantity'), value: `${u.quantity} ${u.unit || ''}`.trim() },
+    { label: t('construction.unitCost'), value: formatPrice(u.unitCost, u.currency) },
+    { label: t('construction.totalCost'), value: formatPrice(u.totalCost, u.currency) }
+  ]
 })
 
 const usageTypes = ['CONSTRUCTION', 'REPAIR', 'MAINTENANCE', 'WASTE', 'RETURNED']
@@ -320,7 +283,7 @@ const usageForm = ref(blankForm())
 const projectStock = ref([])
 const selectedStock = computed(() => projectStock.value.find((i) => i.id === usageForm.value.inventoryId) || null)
 
-// The API lists usage per project, so gather every project the user can open and filter here.
+// The API lists usage per project, so gather every project the user can open (or the one chosen).
 const loadUsage = async () => {
   loading.value = true
   error.value = ''
@@ -330,14 +293,7 @@ const loadUsage = async () => {
     const lists = await Promise.all(
       wanted.map((p) => api.get(`/material-usage/project/${p.id}/all`).then((r) => (r.data || []).map((u) => ({ ...u, projectName: u.projectName || p.name }))).catch(() => []))
     )
-    const q = (filters.value.materialName || '').toLowerCase()
-    const from = filters.value.dateFrom || ''
-    usageRecords.value = lists
-      .flat()
-      .filter((u) => !q || (u.materialName || '').toLowerCase().includes(q))
-      .filter((u) => !from || (u.usageDate || '') >= from)
-      .sort((a, b) => String(b.usageDate).localeCompare(String(a.usageDate)))
-    totalPages.value = 1
+    loaded.value = lists.flat()
   } catch (err) {
     console.error('Failed to load usage:', err)
     error.value = err.response?.data?.message || t('construction.failedToLoadUsage')
@@ -420,21 +376,15 @@ const saveUsage = async () => {
 
 const closeUsageModal = () => {
   showCreateModal.value = false
-  editingUsage.value = null
   usageForm.value = blankForm()
   projectPhases.value = []
   projectStock.value = []
 }
 
 const clearFilters = () => {
-  filters.value = { projectId: '', materialName: '', dateFrom: '' }
-  currentPage.value = 0
-  loadUsage()
-}
-
-const changePage = (page) => {
-  currentPage.value = page
-  loadUsage()
+  const reload = !!filters.value.projectId
+  filters.value = { projectId: '', dateFrom: '' }
+  if (reload) loadUsage()
 }
 
 const formatPrice = (price, currency = 'ETB') => {

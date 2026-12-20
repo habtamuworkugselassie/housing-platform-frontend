@@ -51,7 +51,11 @@ describe('SellerPurchaseOrdersView', () => {
     expect(cards).toHaveLength(2)
     expect(cards[0].text()).toContain('Abebe Kebede')
     expect(cards[0].text()).toContain('+251911223344')
-    expect(cards[0].text()).toContain('Can I view on Saturday?')
+    expect(cards[0].find('a[href="tel:+251911223344"]').exists()).toBe(true)
+    expect(cards[0].find('[data-testid="order-details-link"]').exists()).toBe(true)
+    // The buyer's message is long: it is in the opened row.
+    await wrapper.find('[data-testid="toggle-o1"]').trigger('click')
+    expect(wrapper.find('[data-testid="expanded-o1"]').text()).toContain('Can I view on Saturday?')
     expect(cards[0].find('[data-testid="accept"]').exists()).toBe(true)
     expect(cards[1].find('[data-testid="accept"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="pending-count"]').text()).toContain('purchase.seller.needsReview')
@@ -84,6 +88,16 @@ describe('SellerPurchaseOrdersView', () => {
     await wrapper.find('[data-testid="accept-confirm"]').trigger('submit')
     await flushPromises()
     expect(wrapper.findAll('[data-testid="order-card"]')[0].text()).toContain('purchase.status.AWAITING_PAYMENT')
+  })
+
+  it('reaches every page the server has', async () => {
+    vi.mocked(purchaseApi.received).mockImplementation(async (params: any) => ({ ...pageOf([order()]), totalPages: 3, totalElements: 101, number: params?.page ?? 0 }) as any)
+    const wrapper = mountView()
+    await flushPromises()
+    await wrapper.find('[data-testid="table-next"]').trigger('click')
+    await flushPromises()
+    expect(purchaseApi.received).toHaveBeenLastCalledWith({ status: '', page: 1, size: 50 })
+    expect(wrapper.find('[data-testid="table-page"]').text()).toBe('2 / 3')
   })
 
   it('shows the empty state', async () => {

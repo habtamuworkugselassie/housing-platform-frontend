@@ -7,7 +7,7 @@ import { translationsApi } from '../../translations.api'
 import { applySavedTranslation } from '@/i18n/autoText'
 
 vi.mock('../../translations.api', () => ({ translationsApi: { saved: vi.fn(), save: vi.fn(), sentences: vi.fn() } }))
-vi.mock('@/i18n/autoText', () => ({ applySavedTranslation: vi.fn(), shippedTranslations: vi.fn(async () => ({ Back: 'ተመለስ' })) }))
+vi.mock('@/i18n/autoText', () => ({ applySavedTranslation: vi.fn(), shippedTranslations: vi.fn(async () => ({ Back: 'ተመለስ' })), tr: (s: string) => s }))
 
 const i18n = createI18n({ legacy: false, locale: 'en', messages: { en } })
 const show = async () => {
@@ -30,6 +30,12 @@ describe('Settings > Translations', () => {
     await w.find('[data-testid="translations-only-missing"]').setValue(false)
     expect(w.find('[data-testid="translations-list"]').text()).toContain('የስልክ መስመሮች')
     expect(w.find('[data-testid="translations-list"]').text()).toContain('ተመለስ')
+    // The one typed here says so; the table's own search narrows the list.
+    expect(w.find('[data-testid="translation-row-2"]').text()).toContain('Yes')
+    expect(w.find('[data-testid="translation-row-0"]').text()).toContain('No')
+    await w.find('[data-testid="table-search"]').setValue('phone')
+    expect(w.find('[data-testid="translation-row-2"]').exists()).toBe(true)
+    expect(w.find('[data-testid="translation-row-0"]').exists()).toBe(false)
     w.unmount()
   })
 

@@ -8,32 +8,26 @@
       <p class="mt-3 text-sm text-admin-fg" data-testid="translations-count">
         <span class="font-bold">{{ missing.length }}</span> <span class="text-admin-subtle">missing of</span> <span class="font-bold">{{ rows.length }}</span>
       </p>
-      <div class="mt-3 flex flex-wrap items-center gap-3">
-        <input v-model.trim="q" type="search" placeholder="Search English or Amharic" class="min-w-0 flex-1 rounded-lg border border-admin-line/20 bg-admin-sunken/40 px-3 py-2 text-sm text-admin-fg" data-testid="translations-search" />
-        <label class="flex items-center gap-2 text-xs font-medium text-admin-muted"><input v-model="onlyMissing" type="checkbox" data-testid="translations-only-missing" /> Missing only</label>
-      </div>
-      <p v-if="loadError" class="mt-3 text-xs text-red-500" role="alert" data-testid="translations-load-error">{{ loadError }}</p>
       <p v-if="listNote" class="mt-3 text-xs text-admin-subtle" data-testid="translations-note">{{ listNote }}</p>
     </div>
 
-    <p v-if="loading" class="py-6 text-center text-sm text-admin-subtle">Loading...</p>
-    <p v-else-if="!shown.length" class="py-6 text-center text-sm text-admin-subtle" data-testid="translations-empty">Nothing to show.</p>
-    <ul v-else class="divide-y divide-admin-line/10 rounded-xl border border-admin-line/20 bg-admin-surface" data-testid="translations-list">
-      <li v-for="r in paged" :key="r.text" class="flex flex-wrap items-start justify-between gap-3 px-4 py-3">
-        <div class="min-w-0 flex-1">
-          <p class="break-words text-sm text-admin-fg" data-no-translate>{{ r.text }}</p>
-          <p v-if="r.translation" class="mt-0.5 break-words text-sm text-admin-muted" data-no-translate>{{ r.translation }}</p>
-          <p v-else class="mt-0.5 text-xs font-semibold text-amber-500">No Amharic yet</p>
-          <p v-if="r.typed" class="mt-0.5 text-[11px] text-admin-subtle">Typed here</p>
-        </div>
-        <button type="button" class="shrink-0 rounded-lg border border-admin-line/20 px-3 py-1.5 text-xs font-semibold text-admin-muted hover:bg-admin-sunken/60" :data-testid="`translation-edit-${r.index}`" @click="open(r)">{{ r.translation ? 'Edit' : 'Translate' }}</button>
-      </li>
-    </ul>
-    <div v-if="pages > 1" class="flex items-center justify-between text-sm text-admin-muted">
-      <button type="button" class="rounded-lg border border-admin-line/20 px-3 py-1.5 text-xs font-semibold disabled:opacity-40" :disabled="page === 0" data-testid="translations-prev" @click="page--">←</button>
-      <span data-no-translate>{{ page + 1 }} / {{ pages }}</span>
-      <button type="button" class="rounded-lg border border-admin-line/20 px-3 py-1.5 text-xs font-semibold disabled:opacity-40" :disabled="page + 1 >= pages" data-testid="translations-next" @click="page++">→</button>
-    </div>
+    <!-- The shared table (shared/components/DataTable.vue): the whole list is loaded, so the search,
+         the sort and the paging are the table's own. -->
+    <DataTable :columns="columns" :rows="shown" :loading="loading" :error="loadError" :empty-text="tr('Nothing to show.')" :row-id="(r) => r.index" :row-test-id="(r) => `translation-row-${r.index}`" data-testid="translations-list">
+      <template #toolbar>
+        <label class="flex items-center gap-2 text-xs font-medium text-admin-muted"><input v-model="onlyMissing" type="checkbox" data-testid="translations-only-missing" /> Missing only</label>
+      </template>
+      <template #cell-text="{ row }"><p class="break-words text-sm text-admin-fg" data-no-translate>{{ row.text }}</p></template>
+      <template #cell-translation="{ row }">
+        <p v-if="row.translation" class="break-words text-sm text-admin-muted" data-no-translate>{{ row.translation }}</p>
+        <p v-else class="text-xs font-semibold text-amber-500">No Amharic yet</p>
+      </template>
+      <template #cell-actions="{ row }">
+        <button type="button" class="shrink-0 rounded-lg border border-admin-line/20 px-3 py-1.5 text-xs font-semibold text-admin-muted hover:bg-admin-sunken/60" :data-testid="`translation-edit-${row.index}`" @click="open(row)">
+          <span v-if="row.translation">Edit</span><span v-else>Translate</span>
+        </button>
+      </template>
+    </DataTable>
 
     <PopUp v-if="editing" tone="admin" size="lg" title="Amharic translation" :closeable="!saving" :close-label="$t('common.close')" testid="translation-popup" @close="editing = null">
       <form class="space-y-3" @submit.prevent="save">
@@ -53,7 +47,7 @@
         <p v-if="saveError" class="text-sm text-red-500" role="alert" data-testid="translation-error">{{ saveError }}</p>
         <div class="flex justify-end gap-2">
           <button type="button" class="rounded-lg border border-admin-line/20 px-3 py-2 text-sm text-admin-muted" :disabled="saving" @click="editing = null">Cancel</button>
-          <button type="submit" class="rounded-lg bg-admin-accent px-4 py-2 text-sm font-semibold text-admin-accent-fg disabled:opacity-50" :disabled="saving" data-testid="translation-save">{{ saving ? 'Saving...' : 'Save' }}</button>
+          <button type="submit" class="rounded-lg bg-admin-accent px-4 py-2 text-sm font-semibold text-admin-accent-fg disabled:opacity-50" :disabled="saving" data-testid="translation-save"><span v-if="saving">Saving...</span><span v-else>Save</span></button>
         </div>
       </form>
     </PopUp>
@@ -61,9 +55,10 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import PopUp from '@/shared/components/PopUp.vue'
-import { applySavedTranslation, shippedTranslations } from '@/i18n/autoText'
+import DataTable from '@/shared/components/DataTable.vue'
+import { applySavedTranslation, shippedTranslations, tr } from '@/i18n/autoText'
 import { translationsApi, type AppSentence } from '../../translations.api'
 
 /**
@@ -71,7 +66,6 @@ import { translationsApi, type AppSentence } from '../../translations.api'
  * translated automatically (vite/autoTranslate.js), and its own sentences appear in its list.
  */
 const LOCALE = 'am'
-const PAGE = 40
 
 const sentences = ref<AppSentence[]>([])
 const shipped = ref<Record<string, string>>({})
@@ -79,24 +73,21 @@ const typed = ref<Record<string, string>>({})
 const loading = ref(true)
 const loadError = ref('')
 const listNote = ref('')
-const q = ref('')
 const onlyMissing = ref(true)
-const page = ref(0)
 
 const rows = computed(() =>
   sentences.value.map((s, index) => ({ index, text: s.text, files: s.files, translation: typed.value[s.text] ?? shipped.value[s.text] ?? '', typed: s.text in typed.value }))
 )
 const missing = computed(() => rows.value.filter((r) => !r.translation))
-const shown = computed(() => {
-  const needle = q.value.toLowerCase()
-  return (onlyMissing.value ? missing.value : rows.value).filter((r) => !needle || r.text.toLowerCase().includes(needle) || r.translation.toLowerCase().includes(needle))
-})
-const pages = computed(() => Math.ceil(shown.value.length / PAGE))
-const paged = computed(() => shown.value.slice(page.value * PAGE, page.value * PAGE + PAGE))
-watch([q, onlyMissing], () => (page.value = 0))
-watch(pages, (n) => {
-  if (page.value >= n) page.value = Math.max(0, n - 1)
-})
+const shown = computed(() => (onlyMissing.value ? missing.value : rows.value))
+
+// Where the Amharic comes from: typed here by an admin, or shipped with the site.
+const columns = computed(() => [
+  { key: 'text', label: tr('English') },
+  { key: 'translation', label: tr('Amharic') },
+  { key: 'typed', label: tr('Typed here'), filter: 'select', value: (r: { typed: boolean }) => (r.typed ? tr('Yes') : tr('No')) },
+  { key: 'actions', label: tr('Actions'), align: 'right', sortable: false, searchable: false }
+])
 
 async function load() {
   loading.value = true

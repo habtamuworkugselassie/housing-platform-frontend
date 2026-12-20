@@ -44,6 +44,17 @@ describe('enquiries in the workspace', () => {
     expect(api.received).toHaveBeenLastCalledWith({ status: 'NEW', page: 0 })
   })
 
+  it('reaches every page the server has, keeping the status', async () => {
+    api.received.mockResolvedValue(page([enquiry()], 3))
+    const w = mount(EnquiryList, { props: { mode: 'received' } })
+    await flushPromises()
+    await w.find('[data-testid="enquiries-filter-NEW"]').trigger('click')
+    await flushPromises()
+    await w.find('[data-testid="table-next"]').trigger('click')
+    await flushPromises()
+    expect(api.received).toHaveBeenLastCalledWith({ status: 'NEW', page: 1 })
+  })
+
   it('shows a sender their own enquiries, without the company tools', async () => {
     api.mine.mockResolvedValue(page([enquiry({ status: 'CONTACTED' })]))
     const w = mount(EnquiryList, { props: { mode: 'mine' } })
@@ -51,7 +62,10 @@ describe('enquiries in the workspace', () => {
     expect(api.received).not.toHaveBeenCalled()
     const card = w.find('[data-testid="enquiry-e1"]')
     expect(card.text()).toContain('Merit Properties PLC')
-    expect(card.text()).toContain('marked it as answered')
+    // The whole question and what happens next are in the opened row.
+    await w.find('[data-testid="toggle-e1"]').trigger('click')
+    expect(w.find('[data-testid="expanded-e1"]').text()).toContain('marked it as answered')
+    expect(w.find('[data-testid="expanded-e1"]').text()).toContain('Is it still available?')
     expect(w.find('[data-testid="enquiry-close-e1"]').exists()).toBe(false)
     expect(w.find('[data-testid="enquiries-filter-NEW"]').exists()).toBe(false)
   })
