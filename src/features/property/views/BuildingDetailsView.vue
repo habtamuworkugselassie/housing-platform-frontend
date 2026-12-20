@@ -237,7 +237,7 @@
             <div class="flex items-start justify-between">
               <div class="flex-1">
                 <div class="flex items-center gap-2 mb-2">
-                  <h4 class="text-lg font-semibold text-gray-900">{{ offer.creditProductName || 'Financing Offer' }}</h4>
+                  <h4 class="text-lg font-semibold text-gray-900">{{ offer.creditProductName || $tr('Financing offer') }}</h4>
                   <span class="px-2 py-1 bg-green-100 text-green-700 rounded text-xs font-medium">
                     {{ $t('banking.active') }}
                   </span>

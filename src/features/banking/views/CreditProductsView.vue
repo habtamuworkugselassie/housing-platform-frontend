@@ -44,7 +44,7 @@
                   {{ product.status }}
                 </span>
               </div>
-              <p class="text-sm text-gray-500 mb-4">{{ product.description || 'No description' }}</p>
+              <p class="text-sm text-gray-500 mb-4">{{ product.description || $tr('No description') }}</p>
             
               <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
                 <div>

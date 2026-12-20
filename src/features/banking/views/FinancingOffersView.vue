@@ -212,7 +212,7 @@
                             <h4 class="font-semibold text-gray-900">{{ property.title }}</h4>
                           </div>
                           <p class="text-xs text-gray-600 mt-1 ml-6">
-                            {{ property.city }}, {{ property.country || 'Ethiopia' }}
+                            {{ property.city }}, {{ property.country || $tr('Ethiopia') }}
                             <span v-if="property.realEstateCompanyName"> • {{ property.realEstateCompanyName }}</span>
                           </p>
                           <div class="flex flex-col gap-1 mt-1 ml-6">
@@ -325,7 +325,7 @@
                             <h4 class="font-semibold text-gray-900">{{ building.name }}</h4>
                           </div>
                           <p class="text-xs text-gray-600 mt-1 ml-6">
-                            {{ building.city }}, {{ building.country || 'Ethiopia' }}
+                            {{ building.city }}, {{ building.country || $tr('Ethiopia') }}
                             <span v-if="building.realEstateCompanyName"> • {{ building.realEstateCompanyName }}</span>
                           </p>
                           <p class="text-xs text-gray-500 mt-1 ml-6">

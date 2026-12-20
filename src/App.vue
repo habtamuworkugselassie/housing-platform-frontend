@@ -19,9 +19,9 @@
           <ExhibitionTopSection />
           <LandingHero />
         </template>
-        <router-view :key="portalDetail.refresh" />
+        <router-view :key="pageKey" />
       </PublicLayout>
-      <router-view v-else :key="portalDetail.refresh" />
+      <router-view v-else :key="pageKey" />
       <!-- Details and forms opened from inside the admin portal or the workspace (see
            router/portalDetail.js). Inside app-canvas, so they look as they do as pages. -->
       <PortalDetailPopUp />
@@ -44,6 +44,7 @@ import { NavBar, PublicLayout, Footer, LandingHero, SplashScreen, PublicSupportC
 import AppDialogs from '@/shared/components/AppDialogs.vue'
 import PortalDetailPopUp from '@/shared/components/PortalDetailPopUp.vue'
 import { portalDetail } from '@/router/portalDetail'
+import { contentLanguageFor } from '@/shared/api/contentLanguage'
 import ExhibitionTopSection from '@/features/exhibition/components/ExhibitionTopSection.vue'
 import { useDisplaySettings } from '@/shared/composables/useDisplaySettings'
 
@@ -53,6 +54,12 @@ loadDisplaySettings()
 const SPLASH_SHOWN_KEY = 'splashShown'
 
 const route = useRoute()
+
+// A public page reads its records in the reader's language (shared/api/contentLanguage.js). When
+// the language changes the page stays the same, so nothing would read them again: the key makes it
+// load afresh, and the records come in the new language without a manual refresh. A portal page
+// always reads the stored English, so changing language there reloads nothing and loses no form.
+const pageKey = computed(() => `${portalDetail.refresh}:${contentLanguageFor(route.path, 'get') || 'en'}`)
 
 function shouldShowSplash() {
   if (typeof sessionStorage === 'undefined') return false
