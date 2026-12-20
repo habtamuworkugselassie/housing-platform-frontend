@@ -98,4 +98,34 @@ describe('DataTable: the one table of the portals', () => {
     expect(w.find('[data-testid="table-loading"]').exists()).toBe(true)
     expect(w.get('[data-testid="table-error"]').text()).toBe('Could not load.')
   })
+
+  it('lets the reader hide columns and change their order, keeps Actions, and remembers the choice', async () => {
+    window.localStorage.clear()
+    const heads = (w: ReturnType<typeof mount>) => w.findAll('thead th').map((h) => h.text().replace(/[▲▼↕]/g, '').trim())
+    const w = mount(DataTable, { props: { columns, rows, storageKey: 'orgs' } })
+    expect(heads(w)).toEqual(['Name', 'City', 'Price', ''])
+
+    await w.get('[data-testid="table-columns"]').trigger('click')
+    // The column of buttons is not offered: it always stays.
+    expect(w.find('[data-testid="table-column-show-actions"]').exists()).toBe(false)
+    await w.get('[data-testid="table-column-show-city"]').setValue(false)
+    expect(heads(w)).toEqual(['Name', 'Price', ''])
+    // Its filter goes with it.
+    expect(w.find('[data-testid="table-filter-city"]').exists()).toBe(false)
+    await w.get('[data-testid="table-column-up-price"]').trigger('click')
+    await w.get('[data-testid="table-column-up-price"]').trigger('click')
+    expect(heads(w)).toEqual(['Price', 'Name', ''])
+    expect(w.findAll('tbody tr')[0].findAll('td').map((c) => c.text())).toEqual(['900', 'Merit Shops', '—'])
+
+    // The same table opened again shows the same choice; another table is not touched.
+    expect(heads(mount(DataTable, { props: { columns, rows, storageKey: 'orgs' } }))).toEqual(['Price', 'Name', ''])
+    expect(heads(mount(DataTable, { props: { columns, rows, storageKey: 'users' } }))).toEqual(['Name', 'City', 'Price', ''])
+
+    // The last column cannot be removed, and everything can be put back.
+    await w.get('[data-testid="table-column-show-name"]').setValue(false)
+    expect((w.get('[data-testid="table-column-show-price"]').element as HTMLInputElement).disabled).toBe(true)
+    await w.get('[data-testid="table-columns-reset"]').trigger('click')
+    expect(heads(w)).toEqual(['Name', 'City', 'Price', ''])
+    expect(window.localStorage.getItem('table-columns:orgs')).toBeNull()
+  })
 })

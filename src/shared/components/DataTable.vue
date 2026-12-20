@@ -33,7 +33,36 @@
         />
       </label>
       <button v-if="filtering" type="button" :class="['rounded-lg px-2 py-1.5 text-xs font-semibold', t.link]" data-testid="table-clear" @click="clear">{{ tr('Clear') }}</button>
-      <div v-if="$slots.toolbar" class="ml-auto flex flex-wrap items-center gap-2"><slot name="toolbar" /></div>
+      <div class="ml-auto flex flex-wrap items-center gap-2">
+        <slot name="toolbar" />
+        <button
+          v-if="choosable"
+          type="button"
+          :class="['rounded-lg border px-2.5 py-1.5 text-xs font-semibold', t.button]"
+          :aria-expanded="choosing ? 'true' : 'false'"
+          data-testid="table-columns"
+          @click="choosing = !choosing"
+        >
+          {{ tr('Columns') }}
+        </button>
+      </div>
+    </div>
+    <!-- Which columns show, and in what order. Kept on this device for this table. -->
+    <div v-if="choosing" :class="['border-b px-3 py-3', t.line, t.expanded]" data-testid="table-columns-panel">
+      <ul class="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-3">
+        <li v-for="(c, i) in arranged" :key="c.key" :class="['flex items-center gap-2 rounded-lg border px-2 py-1.5 text-sm', t.line, t.cell]">
+          <label class="flex min-w-0 flex-1 items-center gap-2">
+            <input type="checkbox" :checked="!hidden.includes(c.key)" :disabled="!hidden.includes(c.key) && shownChoosable.length <= 1" :data-testid="`table-column-show-${c.key}`" @change="toggleColumn(c.key)" />
+            <span class="truncate">{{ c.label }}</span>
+          </label>
+          <button type="button" :disabled="i === 0" :class="['rounded border px-1.5 text-xs disabled:opacity-30', t.button]" :aria-label="tr('Move earlier')" :data-testid="`table-column-up-${c.key}`" @click="moveColumn(c.key, -1)">▲</button>
+          <button type="button" :disabled="i === arranged.length - 1" :class="['rounded border px-1.5 text-xs disabled:opacity-30', t.button]" :aria-label="tr('Move later')" :data-testid="`table-column-down-${c.key}`" @click="moveColumn(c.key, 1)">▼</button>
+        </li>
+      </ul>
+      <div class="mt-2 flex items-center gap-3 text-xs">
+        <button type="button" :class="['font-semibold', t.link]" data-testid="table-columns-reset" @click="resetColumns">{{ tr('Show all in the usual order') }}</button>
+        <button type="button" :class="['font-semibold', t.link]" @click="choosing = false">{{ tr('Done') }}</button>
+      </div>
     </div>
 
     <p v-if="error" class="px-4 py-3 text-sm text-red-500" role="alert" data-testid="table-error">{{ error }}</p>
@@ -49,7 +78,7 @@
               <input type="checkbox" :checked="allSelected" :aria-label="tr('Select all')" data-testid="select-all" @change="toggleAll" />
             </th>
             <th
-              v-for="c in columns"
+              v-for="c in shownColumns"
               :key="c.key"
               scope="col"
               :aria-sort="sortKey === c.key ? (sortDir === 'asc' ? 'ascending' : 'descending') : undefined"
@@ -82,7 +111,7 @@
                 <input type="checkbox" :checked="selected.has(rowKey(row))" :aria-label="tr('Select row')" @change="toggleSelect(row)" />
               </td>
               <td
-                v-for="c in columns"
+                v-for="c in shownColumns"
                 :key="c.key"
                 :data-label="c.label"
                 :class="['px-4 py-3 text-sm', t.cell, c.align === 'right' ? 'text-right' : '', c.nowrap ? 'whitespace-nowrap' : '']"
@@ -102,7 +131,7 @@
               </td>
             </tr>
             <tr v-if="$slots.expanded && isOpen(row)" :class="t.expanded" :data-testid="`expanded-${rowKey(row)}`">
-              <td :colspan="columns.length + 1 + (selectable ? 1 : 0)" class="px-4 py-4"><slot name="expanded" :row="row" /></td>
+              <td :colspan="shownColumns.length + 1 + (selectable ? 1 : 0)" class="px-4 py-4"><slot name="expanded" :row="row" /></td>
             </tr>
           </template>
         </tbody>
@@ -140,7 +169,10 @@ import { tr } from '@/i18n/autoText'
  *            sortable (default true; false for a column of buttons),
  *            value(row)  what the column holds when it is not row[key]: used to show, search, sort and filter,
  *            filter: 'select' | 'text', options: [{ value, label }] (a select without options offers the values the rows hold),
- *            searchable (default true) }.
+ *            searchable (default true),
+ *            choosable (default true; false keeps the column always shown, where it is) }.
+ * The reader can hide columns and reorder them with the Columns button; the column of buttons
+ * (`actions`) always stays. Turn that off for a tiny fixed table with `:column-chooser="false"`.
  * A cell is drawn by the slot `cell-<key>` when the screen gives one, else as text.
  *
  * Where the work is done:
@@ -176,6 +208,10 @@ const props = defineProps({
   selected: { type: Set, default: () => new Set() },
   /** Extra classes for a row, e.g. to tint a secondary kind of row. */
   rowClass: { type: Function, default: null },
+  /** The reader may hide columns and change their order (the Columns button); the choice is kept on the device. */
+  columnChooser: { type: Boolean, default: true },
+  /** Names the table for that choice when one page has several tables with the same columns. */
+  storageKey: { type: String, default: '' },
   /** A click on a row (outside its buttons and links) emits `row-click`: it opens the record. */
   clickable: Boolean
 })
@@ -231,9 +267,81 @@ const sortDir = ref(props.initialSort?.dir === 'desc' ? 'desc' : 'asc')
 const localPage = ref(0)
 const size = ref(props.pageSize)
 
-const filterColumns = computed(() => props.columns.filter((c) => c.filter))
+// ---- which columns, in what order ----
+// The reader's choice for this table, kept on the device: the table is known by the page it is on
+// and the columns it has (or by `storageKey` when a page has several alike).
+const choosing = ref(false)
+const order = ref([])
+const hidden = ref([])
+/** The column of buttons is not the reader's to remove or move: it stays, where the screen put it. */
+const fixed = (c) => c.key === 'actions' || c.choosable === false || !c.label
+const choosable = computed(() => props.columnChooser && props.columns.filter((c) => !fixed(c)).length > 1)
+const tableId = computed(() => {
+  if (props.storageKey) return `table-columns:${props.storageKey}`
+  const page = typeof window === 'undefined' ? '' : window.location.pathname.replace(/^\/am(?=\/|$)/, '')
+  return `table-columns:${page}:${props.columns.map((c) => c.key).join(',')}`
+})
+function recall() {
+  try {
+    const saved = JSON.parse(window.localStorage.getItem(tableId.value) || 'null')
+    order.value = Array.isArray(saved?.order) ? saved.order : []
+    hidden.value = Array.isArray(saved?.hidden) ? saved.hidden : []
+  } catch {
+    order.value = []
+    hidden.value = []
+  }
+}
+function remember() {
+  try {
+    if (!order.value.length && !hidden.value.length) window.localStorage.removeItem(tableId.value)
+    else window.localStorage.setItem(tableId.value, JSON.stringify({ order: order.value, hidden: hidden.value }))
+  } catch {
+    // Private browsing: the choice lasts for this visit only.
+  }
+}
+watch(tableId, recall, { immediate: true })
+
+/** The columns the reader may arrange, in the order chosen; a column added later comes where the screen has it. */
+const arranged = computed(() => {
+  const free = props.columns.filter((c) => !fixed(c))
+  const known = order.value.filter((k) => free.some((c) => c.key === k))
+  const at = (c) => (known.includes(c.key) ? known.indexOf(c.key) : known.length + free.indexOf(c))
+  return [...free].sort((a, b) => at(a) - at(b))
+})
+const shownChoosable = computed(() => arranged.value.filter((c) => !hidden.value.includes(c.key)))
+/** What is drawn: the arranged columns take the places of the free ones; fixed ones keep theirs. */
+const shownColumns = computed(() => {
+  if (!props.columnChooser) return props.columns
+  const queue = [...arranged.value]
+  const out = []
+  for (const c of props.columns) {
+    const next = fixed(c) ? c : queue.shift()
+    if (fixed(c) || !hidden.value.includes(next.key)) out.push(next)
+  }
+  return out
+})
+function toggleColumn(key) {
+  hidden.value = hidden.value.includes(key) ? hidden.value.filter((k) => k !== key) : [...hidden.value, key]
+  remember()
+}
+function moveColumn(key, by) {
+  const keys = arranged.value.map((c) => c.key)
+  const from = keys.indexOf(key)
+  const to = from + by
+  if (from < 0 || to < 0 || to >= keys.length) return
+  keys.splice(to, 0, keys.splice(from, 1)[0])
+  order.value = keys
+  remember()
+}
+function resetColumns() {
+  order.value = []
+  hidden.value = []
+  remember()
+}
+
+const filterColumns = computed(() => shownColumns.value.filter((c) => c.filter))
 const filtering = computed(() => !!search.value || Object.values(filters.value).some((v) => v !== '' && v != null))
-const showToolbar = computed(() => props.searchable || filterColumns.value.length > 0 || !!slots.toolbar)
+const showToolbar = computed(() => props.searchable || filterColumns.value.length > 0 || !!slots.toolbar || choosable.value)
 
 function valueOf(c, row) {
   return typeof c.value === 'function' ? c.value(row) : row?.[c.key]
@@ -278,7 +386,8 @@ const worked = computed(() => {
   let out = props.rows
   const needle = search.value.toLowerCase()
   if (needle) {
-    const cols = props.columns.filter((c) => c.searchable !== false)
+    // What is searched is what is shown: a match in a hidden column would look like a mistake.
+    const cols = shownColumns.value.filter((c) => c.searchable !== false)
     out = out.filter((row) => cols.some((c) => text(valueOf(c, row)).includes(needle)))
   }
   for (const c of filterColumns.value) {
