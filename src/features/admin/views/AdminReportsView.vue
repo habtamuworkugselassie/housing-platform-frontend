@@ -6,7 +6,6 @@
           <h1 class="text-2xl sm:text-3xl font-bold text-admin-fg">Reported content</h1>
           <p class="mt-2 text-sm text-admin-subtle">Reviews, live broadcasts, listings and companies that someone reported from the app or the website. Act on the record itself, then mark the report resolved.</p>
         </div>
-        <AdminFilterBar v-model="filterValues" :fields="filterFields" @apply="load" />
       </div>
 
       <p v-if="!loading && error" class="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">{{ error }}</p>
@@ -21,6 +20,7 @@
         min-width="60rem"
         @page="goTo"
       >
+        <template #toolbar><AdminFilterBar v-model="filterValues" :fields="filterFields" @apply="load" /></template>
         <template #cell-createdAt="{ row }">{{ formatDate(row.createdAt) }}</template>
         <template #cell-target="{ row }">
           <span class="inline-block rounded-full bg-admin-sunken/60 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-admin-muted">{{ typeLabel(row.targetType) }}</span>

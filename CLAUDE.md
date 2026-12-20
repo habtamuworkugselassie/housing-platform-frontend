@@ -23,7 +23,8 @@ These exist because work was built twice or built the wrong way. They come befor
    it would have been a table or a list of cards. Do not write a `<table>`, a card list, a pager, a
    sort or a search box in a screen: give the table columns and rows. Long text goes in the row's
    `#expanded` slot. The last column is Actions; an Add button only where the list can be added to.
-   Public pages are not affected.
+   One search box per list: a search or filter the server applies goes in the table's `#toolbar`
+   with `:searchable="false"`. Public pages are not affected.
    If it lacks something, add it to the table so every screen gets it. `boundaries.test.js` fails on
    a hand-built table.
 6. **Keep it short.** No restating the request, no narrating steps. Run the tests of what changed

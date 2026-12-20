@@ -55,13 +55,19 @@ describe('PropertiesHomeView', () => {
     expect(w.find('[data-testid="company-card"]').text()).toContain('Dream Team Trading PLC')
     expect(w.find('[data-testid="stat-all"]').text()).toBe('3')
     expect(w.find('[data-testid="stat-available"]').text()).toBe('1')
-    expect(w.findAll('li[data-testid^="agent-"]')).toHaveLength(2)
-    expect(w.find('[data-testid="sponsorship-card"]').text()).toContain('Gold')
+    expect(w.findAll('tr[data-testid^="agent-"]')).toHaveLength(2)
+    // The sponsorship applications are the shared table: no search box of their own, Cancel in the last column.
+    const application = w.find('[data-testid="sponsorship-card"] tr[data-testid="sponsorship-s1"]')
+    expect(application.text()).toContain('Gold')
+    expect(application.text()).toContain('PENDING')
+    expect(application.text()).toContain('Jan 1, 2027')
+    expect(application.find('[data-testid="cancel-sponsorship-s1"]').exists()).toBe(true)
+    expect(w.find('[data-testid="sponsorship-card"] [data-testid="table-search"]').exists()).toBe(false)
     expect(w.findAll('tr[data-testid^="property-"]').length).toBe(3)
 
-    await w.find('[data-testid="property-search"]').setValue('villa')
+    await w.find('[data-testid="properties-card"] [data-testid="table-search"]').setValue('villa')
     expect(w.findAll('tr[data-testid^="property-"]').length).toBe(1)
-    await w.find('[data-testid="property-search"]').setValue('')
+    await w.find('[data-testid="properties-card"] [data-testid="table-search"]').setValue('')
 
     await w.find('[data-testid="edit-property-p1"]').trigger('click')
     await flushPromises()

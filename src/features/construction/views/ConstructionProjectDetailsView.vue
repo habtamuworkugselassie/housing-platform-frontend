@@ -117,84 +117,36 @@
           </button>
         </div>
 
-        <div v-if="phases.length === 0" class="text-center py-8 text-gray-500">
-          {{ $t('construction.noPhases') }}
-        </div>
-
-        <div v-else class="space-y-4">
-          <div
-            v-for="phase in phases"
-            :key="phase.id"
-            class="border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow"
-          >
-            <div class="flex items-start justify-between">
-              <div class="flex-1">
-                <div class="flex items-center gap-3 mb-2">
-                  <span class="text-sm font-medium text-gray-500">#{{ phase.sequence }}</span>
-                  <h4 class="text-lg font-semibold text-gray-900">{{ phase.name }}</h4>
-                  <span :class="getPhaseStatusColor(phase.status)" class="px-2 py-1 text-xs font-medium rounded">
-                    {{ getPhaseStatusLabel(phase.status) }}
-                  </span>
-                </div>
-                <p v-if="phase.description" class="text-sm text-gray-600 mb-3">{{ phase.description }}</p>
-                
-                <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-                  <div>
-                    <label class="text-xs font-medium text-gray-500">{{ $t('construction.completion') }}</label>
-                    <div class="mt-1">
-                      <div class="bg-gray-200 rounded-full h-2">
-                        <div
-                          class="bg-primary-600 h-2 rounded-full transition-all"
-                          :style="{ width: (phase.completionPercentage || 0) + '%' }"
-                        ></div>
-                      </div>
-                      <p class="text-xs text-gray-600 mt-1">{{ phase.completionPercentage || 0 }}%</p>
-                    </div>
-                  </div>
-                  <div>
-                    <label class="text-xs font-medium text-gray-500">{{ $t('construction.budget') }}</label>
-                    <p class="text-sm font-semibold text-gray-900 mt-1">
-                      {{ formatPrice(phase.budget, project.currency || 'ETB') }}
-                    </p>
-                  </div>
-                  <div>
-                    <label class="text-xs font-medium text-gray-500">{{ $t('construction.actualCost') }}</label>
-                    <p class="text-sm font-semibold text-gray-900 mt-1">
-                      {{ formatPrice(phase.actualCost, project.currency || 'ETB') }}
-                    </p>
-                  </div>
-                  <div>
-                    <label class="text-xs font-medium text-gray-500">{{ $t('construction.type') }}</label>
-                    <p class="text-sm text-gray-900 mt-1">{{ getPhaseTypeLabel(phase.type) }}</p>
-                  </div>
-                </div>
-
-                <div v-if="phase.startDate || phase.plannedEndDate" class="mt-3 text-xs text-gray-500">
-                  <span v-if="phase.startDate">{{ $t('construction.startDate') }}: {{ formatDate(phase.startDate) }}</span>
-                  <span v-if="phase.plannedEndDate" class="ml-4">
-                    {{ $t('construction.plannedEnd') }}: {{ formatDate(phase.plannedEndDate) }}
-                  </span>
-                </div>
+        <!-- The shared table; a phase's description opens under its row. -->
+        <DataTable tone="plain" :columns="phaseColumns" :rows="phases" :searchable="false" :empty-text="$t('construction.noPhases')" :row-test-id="(p) => `phase-${p.id}`" min-width="860px">
+          <template #cell-sequence="{ row: phase }"><span class="font-medium text-gray-500">#{{ phase.sequence }}</span></template>
+          <template #cell-name="{ row: phase }"><span class="font-semibold text-gray-900">{{ phase.name }}</span></template>
+          <template #cell-status="{ row: phase }">
+            <span :class="getPhaseStatusColor(phase.status)" class="px-2 py-1 text-xs font-medium rounded">{{ getPhaseStatusLabel(phase.status) }}</span>
+          </template>
+          <template #cell-completion="{ row: phase }">
+            <div class="min-w-[6rem]">
+              <div class="bg-gray-200 rounded-full h-2">
+                <div class="bg-primary-600 h-2 rounded-full transition-all" :style="{ width: (phase.completionPercentage || 0) + '%' }"></div>
               </div>
-              <div class="ml-4 flex gap-2">
-                <button
-                  v-if="authStore.hasRole('REALTOR')"
-                  @click="editPhase(phase)"
-                  class="px-3 py-1 text-sm text-primary-600 hover:text-primary-700"
-                >
-                  {{ $t('common.edit') }}
-                </button>
-                <button
-                  v-if="authStore.hasRole('REALTOR')"
-                  @click="updatePhaseCompletion(phase)"
-                  class="px-3 py-1 text-sm text-blue-600 hover:text-blue-700"
-                >
-                  {{ $t('construction.updateCompletion') }}
-                </button>
-              </div>
+              <p class="text-xs text-gray-600 mt-1">{{ phase.completionPercentage || 0 }}%</p>
             </div>
-          </div>
-        </div>
+          </template>
+          <template #cell-budget="{ row: phase }"><span class="font-semibold text-gray-900">{{ formatPrice(phase.budget, project.currency || 'ETB') }}</span></template>
+          <template #cell-actualCost="{ row: phase }"><span class="font-semibold text-gray-900">{{ formatPrice(phase.actualCost, project.currency || 'ETB') }}</span></template>
+          <template #cell-startDate="{ row: phase }"><span v-if="phase.startDate">{{ formatDate(phase.startDate) }}</span><span v-else>—</span></template>
+          <template #cell-plannedEndDate="{ row: phase }"><span v-if="phase.plannedEndDate">{{ formatDate(phase.plannedEndDate) }}</span><span v-else>—</span></template>
+          <template #cell-actions="{ row: phase }">
+            <div class="flex flex-wrap justify-end gap-2">
+              <button type="button" class="px-3 py-1 text-sm text-primary-600 hover:text-primary-700" @click="editPhase(phase)">{{ $t('common.edit') }}</button>
+              <button type="button" class="px-3 py-1 text-sm text-blue-600 hover:text-blue-700" @click="updatePhaseCompletion(phase)">{{ $t('construction.updateCompletion') }}</button>
+            </div>
+          </template>
+          <template #expanded="{ row: phase }">
+            <p v-if="phase.description" class="text-sm text-gray-600">{{ phase.description }}</p>
+            <p v-else class="text-sm text-gray-500">—</p>
+          </template>
+        </DataTable>
       </div>
 
       <!-- Bill of quantities -->
@@ -420,12 +372,14 @@
 <script setup>
 import { confirmDialog } from '@/shared/dialogs'
 import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
-import { ref, onMounted, watch } from 'vue'
+import { computed, ref, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import api from '@/shared/api/client'
 import { useAuthStore } from '@/features/auth'
 import { formatPrice as formatCurrencyPrice } from '@/shared/utils'
+import DataTable from '@/shared/components/DataTable.vue'
+import { tr } from '@/i18n/autoText'
 
 const route = useRoute()
 const router = useRouter()
@@ -648,6 +602,21 @@ const getPhaseTypeLabel = (type) => {
   }
   return labels[type] || type
 }
+
+// `value` is what a column is searched and sorted by when that is not the field itself. Only a
+// realtor edits a phase, so only a realtor has the column of buttons.
+const phaseColumns = computed(() => [
+  { key: 'sequence', label: '#', sortable: true, choosable: false, width: '3rem', value: (p) => Number(p.sequence ?? 0) },
+  { key: 'name', label: t('construction.phaseName') },
+  { key: 'type', label: t('construction.type'), value: (p) => getPhaseTypeLabel(p.type) },
+  { key: 'status', label: tr('Status'), value: (p) => getPhaseStatusLabel(p.status) },
+  { key: 'completion', label: t('construction.completion'), value: (p) => Number(p.completionPercentage || 0) },
+  { key: 'budget', label: t('construction.budget'), align: 'right', nowrap: true, value: (p) => Number(p.budget ?? 0) },
+  { key: 'actualCost', label: t('construction.actualCost'), align: 'right', nowrap: true, value: (p) => Number(p.actualCost ?? 0) },
+  { key: 'startDate', label: t('construction.startDate'), nowrap: true, value: (p) => p.startDate || '' },
+  { key: 'plannedEndDate', label: t('construction.plannedEnd'), nowrap: true, value: (p) => p.plannedEndDate || '' },
+  ...(authStore.hasRole('REALTOR') ? [{ key: 'actions', label: tr('Actions'), align: 'right', sortable: false, searchable: false }] : [])
+])
 
 onMounted(() => {
   loadProject()

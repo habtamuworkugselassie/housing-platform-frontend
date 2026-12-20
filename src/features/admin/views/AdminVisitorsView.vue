@@ -56,12 +56,20 @@
               <p class="text-lg font-bold">{{ lastCheckIn.title }}</p>
               <p class="text-sm">{{ lastCheckIn.detail }}</p>
             </div>
-            <ul v-if="recent.length" class="mt-4 divide-y divide-admin-line/10 text-sm">
-              <li v-for="r in recent" :key="r.id + r.checkedInAt" class="flex justify-between py-1.5">
-                <span class="font-medium text-admin-fg">{{ r.fullName }}</span>
-                <span class="text-xs text-admin-subtle">{{ r.code }} · {{ formatTime(r.checkedInAt) }}</span>
-              </li>
-            </ul>
+            <!-- The shared table: the visitors checked in at this desk since the scanner was opened. -->
+            <AdminDataTable
+              v-if="recent.length"
+              class="mt-4"
+              :columns="recentColumns"
+              :rows="recent"
+              :row-id="(r) => r.id + r.checkedInAt"
+              :row-test-id="(r) => `recent-${r.code}`"
+              :searchable="false"
+              storage-key="admin-visitors-recent"
+            >
+              <template #cell-fullName="{ row }"><span class="font-medium text-admin-fg">{{ row.fullName }}</span></template>
+              <template #cell-checkedInAt="{ row }">{{ formatTime(row.checkedInAt) }}</template>
+            </AdminDataTable>
           </div>
         </div>
       </div>
@@ -69,7 +77,6 @@
       <p v-if="error" class="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">{{ error }}</p>
       <p v-if="notice" class="rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-700">{{ notice }}</p>
 
-      <AdminFilterBar v-model="filterValues" :fields="filterFields" :count="total" @apply="reload" />
 
       <AdminDataTable
         :columns="columns"
@@ -82,7 +89,9 @@
         :total="total"
         min-width="60rem"
         @page="goTo"
+        :searchable="false"
       >
+        <template #toolbar><AdminFilterBar v-model="filterValues" :fields="filterFields" :count="total" @apply="reload" /></template>
         <template #cell-code="{ row }"><span class="font-mono font-semibold text-admin-fg">{{ row.code }}</span></template>
         <template #cell-fullName="{ row }">
           <div class="font-medium text-admin-fg">{{ row.fullName }}</div>
@@ -144,6 +153,11 @@ const columns = computed(() => [
   { key: 'createdAt', label: t('admin.visitors.colRegistered'), nowrap: true },
   { key: 'status', label: t('admin.visitors.colStatus') },
   { key: 'actions', label: t('admin.visitors.colActions'), align: 'right' }
+])
+const recentColumns = computed(() => [
+  { key: 'fullName', label: t('admin.visitors.colVisitor') },
+  { key: 'code', label: t('admin.visitors.colCode'), nowrap: true },
+  { key: 'checkedInAt', label: t('admin.visitors.checkedIn'), nowrap: true }
 ])
 
 const stats = ref(null)

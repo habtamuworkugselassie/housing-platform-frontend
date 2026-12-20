@@ -86,20 +86,25 @@
               <div class="flex items-center gap-2"><span class="material-icons text-gold-500" aria-hidden="true">star</span><h2 class="text-lg font-bold">{{ $t('dashboard.sponsorships') }}</h2></div>
               <button type="button" class="btn btn-secondary btn-sm" @click="showSponsorshipModal = true"><span class="material-icons" aria-hidden="true">add</span>{{ $t('dashboard.applyForSponsorship') }}</button>
             </div>
-            <p v-if="sponsorshipApplications.length === 0" class="mt-3 text-sm text-gray-500">{{ $t('dashboard.noSponsorshipApplications') }}</p>
-            <ul v-else class="mt-3 divide-y divide-gray-100">
-              <li v-for="app in sponsorshipApplications" :key="app.id" class="flex flex-wrap items-center justify-between gap-2 py-2.5">
-                <div class="min-w-0">
-                  <p class="font-semibold">{{ app.sponsorshipName }}</p>
-                  <p class="text-xs text-gray-500">{{ formatDate(app.startDate) }} – {{ formatDate(app.endDate) }}</p>
-                  <p v-if="app.rejectionReason" class="mt-1 text-xs text-red-700">{{ $t('dashboard.rejectionReasonLabel') }}: {{ app.rejectionReason }}</p>
-                </div>
-                <div class="flex items-center gap-2">
-                  <span class="rounded-full px-2 py-0.5 text-[11px] font-bold" :class="statusCls(app.status)">{{ app.status }}</span>
-                  <button v-if="app.status === 'PENDING'" type="button" class="btn btn-danger btn-sm" @click="cancelApplication(app.id)">{{ $t('common.cancel') }}</button>
-                </div>
-              </li>
-            </ul>
+            <DataTable
+              class="mt-3"
+              tone="plain"
+              :columns="sponsorshipColumns"
+              :rows="sponsorshipApplications"
+              :empty-text="$t('dashboard.noSponsorshipApplications')"
+              :row-test-id="(r) => `sponsorship-${r.id}`"
+              :searchable="false"
+              storage-key="workspace-sponsorships"
+            >
+              <template #cell-sponsorshipName="{ row }"><span class="font-semibold text-gray-900">{{ row.sponsorshipName }}</span></template>
+              <template #cell-startDate="{ row }">{{ formatDate(row.startDate) }}</template>
+              <template #cell-endDate="{ row }">{{ formatDate(row.endDate) }}</template>
+              <template #cell-status="{ row }"><span class="rounded-full px-2 py-0.5 text-[11px] font-bold" :class="statusCls(row.status)">{{ row.status }}</span></template>
+              <template #cell-rejectionReason="{ row }"><span v-if="row.rejectionReason" class="text-red-700">{{ row.rejectionReason }}</span><span v-else>—</span></template>
+              <template #cell-actions="{ row }">
+                <button v-if="row.status === 'PENDING'" type="button" class="btn btn-danger btn-sm" :data-testid="`cancel-sponsorship-${row.id}`" @click="cancelApplication(row.id)">{{ $t('common.cancel') }}</button>
+              </template>
+            </DataTable>
           </section>
 
           <!-- Agents (super agents) -->
@@ -108,27 +113,38 @@
               <div class="flex items-center gap-2"><span class="material-icons text-primary-600" aria-hidden="true">people</span><h2 class="text-lg font-bold">{{ $t('dashboard.agents') }} <span class="ml-1 rounded-full bg-gray-100 px-2 py-0.5 text-xs font-semibold text-gray-600">{{ agents.length }}</span></h2></div>
               <router-link to="/workspace/agents/new" class="btn btn-primary btn-sm"><span class="material-icons" aria-hidden="true">person_add</span>{{ $t('dashboard.createAgent') }}</router-link>
             </div>
-            <p v-if="agentsLoading" class="mt-3 text-sm text-gray-500">{{ $t('dashboard.loadingAgents') }}</p>
-            <p v-else-if="agents.length === 0" class="mt-3 text-sm text-gray-500">{{ $t('dashboard.noAgentsYet') }}</p>
-            <ul v-else class="mt-3 divide-y divide-gray-100">
-              <li v-for="a in agents" :key="a.id" class="flex items-center gap-3 py-2.5" :data-testid="`agent-${a.id}`">
-                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-50 text-sm font-bold text-primary-700">{{ (a.user?.firstName || '?').slice(0, 1) }}{{ (a.user?.lastName || '').slice(0, 1) }}</span>
-                <div class="min-w-0 flex-1">
-                  <p class="truncate font-semibold">{{ a.user?.firstName }} {{ a.user?.lastName }}</p>
-                  <p class="truncate text-xs text-gray-500">{{ a.user?.email }}</p>
+            <DataTable
+              class="mt-3"
+              tone="plain"
+              :columns="agentColumns"
+              :rows="agents"
+              :loading="agentsLoading"
+              :error="agentsError"
+              :empty-text="$t('dashboard.noAgentsYet')"
+              :row-test-id="(r) => `agent-${r.id}`"
+              storage-key="workspace-agents"
+            >
+              <template #cell-name="{ row }">
+                <div class="flex items-center gap-3">
+                  <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-50 text-sm font-bold text-primary-700" aria-hidden="true">{{ agentInitials(row) }}</span>
+                  <span class="min-w-0 truncate font-semibold text-gray-900">{{ agentName(row) }}</span>
                 </div>
-                <span v-if="a.isSuperAgent" class="hidden rounded-full bg-primary-50 px-2 py-0.5 text-[11px] font-bold text-primary-800 sm:inline">{{ $t('dashboard.superAgent') }}</span>
-                <span class="rounded-full px-2 py-0.5 text-[11px] font-bold" :class="statusCls(a.status)">{{ a.status }}</span>
-                <button type="button" class="btn btn-ghost btn-sm" :aria-label="$t('common.edit')" @click="editAgent(a)"><span class="material-icons" aria-hidden="true">edit</span></button>
-              </li>
-            </ul>
+              </template>
+              <template #cell-role="{ row }">
+                <span v-if="row.isSuperAgent" class="rounded-full bg-primary-50 px-2 py-0.5 text-[11px] font-bold text-primary-800">{{ $t('dashboard.superAgent') }}</span>
+                <span v-else>{{ tr('Agent') }}</span>
+              </template>
+              <template #cell-status="{ row }"><span class="rounded-full px-2 py-0.5 text-[11px] font-bold" :class="statusCls(row.status)">{{ row.status }}</span></template>
+              <template #cell-actions="{ row }">
+                <button type="button" class="btn btn-ghost btn-sm" :aria-label="$t('common.edit')" :data-testid="`edit-agent-${row.id}`" @click="editAgent(row)"><span class="material-icons" aria-hidden="true">edit</span></button>
+              </template>
+            </DataTable>
           </section>
 
           <!-- Properties -->
           <section class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm" data-testid="properties-card">
             <div class="flex flex-wrap items-center justify-between gap-3">
               <div class="flex items-center gap-2"><span class="material-icons text-primary-600" aria-hidden="true">home_work</span><h2 class="text-lg font-bold">{{ $t('dashboard.companyProperties') }}</h2></div>
-              <input v-model.trim="propertySearch" type="search" :placeholder="$t('common.search')" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm sm:w-64" data-testid="property-search" />
             </div>
             <p v-if="propertiesLoading" class="mt-3 text-sm text-gray-500">{{ $t('dashboard.loadingProperties') }}</p>
             <div v-else-if="properties.length === 0" class="mt-4 rounded-xl border border-dashed border-gray-300 p-8 text-center">
@@ -136,15 +152,13 @@
               <p class="mt-1 text-sm text-gray-500">{{ $t('dashboard.clickSubmitProperty') }}</p>
               <router-link to="/workspace/properties/new" class="mt-3 inline-flex btn btn-primary"><span class="material-icons" aria-hidden="true">add</span>{{ $t('property.submitProperty') }}</router-link>
             </div>
-            <!-- The shared table. The search box above and the status cards narrow the list, so the
-                 table's own search is off: one search, not two. -->
+            <!-- The shared table: its search is the only one. The status cards above narrow the list. -->
             <DataTable
               v-else
               class="mt-3"
               tone="plain"
               :columns="propertyColumns"
               :rows="filteredProperties"
-              :searchable="false"
               :empty-text="$t('workspace.props.noMatch')"
               :row-test-id="(r) => `property-${r.id}`"
               data-testid="properties-table"
@@ -1113,6 +1127,7 @@ const agent = ref(null)
 const agents = ref([])
 const properties = ref([])
 const agentsLoading = ref(false)
+const agentsError = ref('')
 const propertiesLoading = ref(false)
 const isSuperAgent = ref(false)
 const availableSponsorships = ref([])
@@ -1283,11 +1298,12 @@ const loadAgents = async () => {
   if (!organization.value) return
   
   agentsLoading.value = true
+  agentsError.value = ''
   try {
     const response = await api.get(`/real-estate-agents/organization/${organization.value.id}`)
     agents.value = response.data
   } catch (err) {
-    console.error('Failed to load agents:', err)
+    agentsError.value = err?.response?.data?.message || tr('Could not load the agents.')
   } finally {
     agentsLoading.value = false
   }
@@ -1800,6 +1816,29 @@ onMounted(() => {
   loadDashboardData()
 })
 
+// An agent's name comes with the agent; an older server sent none, so the email stands in.
+const agentName = (a) => `${a.user?.firstName || ''} ${a.user?.lastName || ''}`.trim() || a.user?.email || tr('Agent')
+const agentInitials = (a) => agentName(a).split(/\s+/).slice(0, 2).map((w) => w.charAt(0).toUpperCase()).join('')
+const agentColumns = computed(() => [
+  { key: 'name', label: t('dashboard.nameLabel'), value: agentName },
+  { key: 'email', label: t('dashboard.emailLabel'), value: (a) => a.user?.email },
+  { key: 'phone', label: tr('Phone'), value: (a) => a.user?.phoneNumber },
+  { key: 'license', label: t('dashboard.licenseLabel'), value: (a) => a.licenseNumber },
+  { key: 'role', label: t('dashboard.roleLabel'), value: (a) => (a.isSuperAgent ? t('dashboard.superAgent') : tr('Agent')) },
+  { key: 'status', label: t('dashboard.statusLabel') },
+  { key: 'actions', label: tr('Actions'), align: 'right', sortable: false, searchable: false }
+])
+
+// Dates sort as they are stored; the cells show them in the reader's form.
+const sponsorshipColumns = computed(() => [
+  { key: 'sponsorshipName', label: t('dashboard.sponsorshipPackage') },
+  { key: 'startDate', label: t('dashboard.startDate'), nowrap: true },
+  { key: 'endDate', label: t('dashboard.endDate'), nowrap: true },
+  { key: 'status', label: t('dashboard.statusLabel') },
+  { key: 'rejectionReason', label: t('dashboard.rejectionReasonLabel') },
+  { key: 'actions', label: tr('Actions'), align: 'right', sortable: false, searchable: false }
+])
+
 const propertyColumns = computed(() => [
   { key: 'title', label: t('property.propertyTitle') },
   { key: 'type', label: t('property.type') },
@@ -1810,10 +1849,8 @@ const propertyColumns = computed(() => [
 ])
 
 const propertyFilter = ref('ALL')
-const propertySearch = ref('')
 const filteredProperties = computed(() => {
-  const q = propertySearch.value.trim().toLowerCase()
-  return properties.value.filter((p) => (propertyFilter.value === 'ALL' || p.status === propertyFilter.value) && (!q || `${p.title} ${p.city} ${p.type}`.toLowerCase().includes(q)))
+  return properties.value.filter((p) => propertyFilter.value === 'ALL' || p.status === propertyFilter.value)
 })
 const countBy = (status) => properties.value.filter((p) => p.status === status).length
 const statusCls = (s) => ({ AVAILABLE: 'bg-green-100 text-green-800', RESERVED: 'bg-amber-100 text-amber-800', SOLD: 'bg-gray-200 text-gray-700', ACTIVE: 'bg-green-100 text-green-800', INACTIVE: 'bg-gray-200 text-gray-700', SUSPENDED: 'bg-red-100 text-red-700', APPROVED: 'bg-green-100 text-green-800', PENDING_APPROVAL: 'bg-amber-100 text-amber-800', PENDING: 'bg-amber-100 text-amber-800', REJECTED: 'bg-red-100 text-red-700', CANCELLED: 'bg-gray-200 text-gray-700' }[s] || 'bg-gray-100 text-gray-700')

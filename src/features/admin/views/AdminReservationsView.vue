@@ -226,7 +226,6 @@
       <p v-if="error" class="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">{{ error }}</p>
       <p v-if="notice" class="rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-700">{{ notice }}</p>
 
-      <AdminFilterBar v-if="tab === 'pipeline'" v-model="filterValues" :fields="filterFields" :count="total" @apply="reload" />
 
       <AdminDataTable
         v-if="tab === 'pipeline'"
@@ -240,7 +239,9 @@
         :total="total"
         min-width="72rem"
         @page="load"
+        :searchable="false"
       >
+        <template #toolbar><AdminFilterBar v-model="filterValues" :fields="filterFields" :count="total" @apply="reload" /></template>
         <template #cell-reference="{ row }">
           <p class="font-mono text-xs font-semibold text-admin-fg">{{ row.reference }}</p>
           <p class="text-xs text-admin-subtle">{{ formatDate(row.createdAt) }}</p>

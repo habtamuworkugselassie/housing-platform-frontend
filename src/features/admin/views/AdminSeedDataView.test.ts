@@ -105,6 +105,11 @@ describe('AdminSeedDataView', () => {
     vi.mocked(adminSeedApi.deleteOrganization).mockResolvedValue({ name: 'Test Builders PLC', rowsDeleted: 7, rowsUnlinked: 1, affected: [] })
     const w = mountView()
     await flushPromises()
+    // The organizations are the shared table; the server's search is its only search box.
+    const list = w.find('[data-testid="purge-list"]')
+    expect(list.find('[data-testid="org-o1"]').element.tagName).toBe('TR')
+    expect(list.find('[data-testid="purge-search"]').exists()).toBe(true)
+    expect(list.find('[data-testid="table-search"]').exists()).toBe(false)
     await w.find('[data-testid="org-o1"] [data-testid="purge-choose"]').trigger('click')
     await flushPromises()
     const box = w.find('[data-testid="purge-preview"]')

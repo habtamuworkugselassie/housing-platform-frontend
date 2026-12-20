@@ -6,8 +6,9 @@ import AdminOrganizationsView from './AdminOrganizationsView.vue'
 import { adminApi } from '../api/admin.api'
 
 vi.mock('../api/admin.api', () => ({
-  adminApi: { getOrganizations: vi.fn(), approveOrganization: vi.fn() }
+  adminApi: { getOrganizations: vi.fn(), approveOrganization: vi.fn(), getOrganizationById: vi.fn(), getSponsorshipApplicationsByOrganization: vi.fn(), getActiveSponsorships: vi.fn(), verifyOrganizationForSponsorshipApplication: vi.fn() }
 }))
+vi.mock('@/features/reservation/api/reservation.api', () => ({ reservationApi: { forOrganization: vi.fn().mockResolvedValue({ leads: [], reservations: [] }) } }))
 vi.mock('vue-router', async (original) => ({ ...(await original<typeof import('vue-router')>()), useRoute: () => ({ query: {} }) }))
 
 const i18n = createI18n({ legacy: false, globalInjection: true, locale: 'en', messages: { en: {} }, missingWarn: false, fallbackWarn: false })
@@ -78,5 +79,33 @@ describe('AdminOrganizationsView', () => {
     await flushPromises()
     expect(wrapper.find('[data-testid="table-error"]').text()).toBe('Server is down')
     expect(wrapper.text()).toContain('admin.orgList.retry')
+  })
+
+  it('shows the organization\'s sponsorship applications in the shared table, with the buttons of each', async () => {
+    vi.mocked(adminApi.getOrganizationById).mockResolvedValue(org({ id: 'o2', name: 'Abay Bank', type: 'BANK', status: 'APPROVED' }) as any)
+    vi.mocked(adminApi.getActiveSponsorships).mockResolvedValue([] as any)
+    vi.mocked(adminApi.getSponsorshipApplicationsByOrganization).mockResolvedValue([
+      { id: 'a1', sponsorshipName: 'Gold', sponsorship: { type: 'GOLD' }, status: 'PENDING', organizationStatus: 'APPROVED', organizationVerifiedAt: null, userVerifiedAt: null },
+      { id: 'a2', sponsorshipName: 'Silver', sponsorship: { type: 'SILVER' }, status: 'APPROVED', isActive: true }
+    ] as any)
+    vi.mocked(adminApi.verifyOrganizationForSponsorshipApplication).mockResolvedValue({} as any)
+    const wrapper = mountView()
+    await flushPromises()
+    await wrapper.find('[data-testid="org-row-o2"] [data-testid="org-view"]').trigger('click')
+    await flushPromises()
+    const pending = wrapper.find('[data-testid="sponsorship-app-a1"]')
+    expect(pending.text()).toContain('Gold')
+    expect(pending.text()).toContain('GOLD')
+    expect(pending.text()).toContain('admin.sponsorshipOrgNotVerified')
+    const buttons = pending.findAll('button').map((b) => b.text())
+    expect(buttons).toEqual(['admin.sponsorshipVerifyOrg', 'admin.sponsorshipVerifyUser', 'admin.activate', 'admin.reject', 'admin.cancelPendingSponsorship'])
+    const approved = wrapper.find('[data-testid="sponsorship-app-a2"]')
+    expect(approved.text()).toContain('(active)')
+    expect(approved.findAll('button').map((b) => b.text())).toEqual(['admin.cancel'])
+    // A short list of an organization's own applications has no search box of its own.
+    expect(pending.element.closest('[data-testid="data-table"]')!.querySelector('[data-testid="table-search"]')).toBeNull()
+    await pending.findAll('button')[0].trigger('click')
+    await flushPromises()
+    expect(adminApi.verifyOrganizationForSponsorshipApplication).toHaveBeenCalledWith('a1')
   })
 })

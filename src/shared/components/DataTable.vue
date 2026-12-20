@@ -8,7 +8,7 @@
         type="search"
         :placeholder="tr('Search')"
         :aria-label="tr('Search')"
-        :class="['min-w-0 flex-1 rounded-lg border px-3 py-1.5 text-sm sm:max-w-xs', t.input]"
+        :class="['w-full min-w-0 rounded-lg border px-3 py-1.5 text-sm sm:w-auto sm:flex-1 sm:max-w-xs', t.input]"
         data-testid="table-search"
       />
       <label v-for="c in filterColumns" :key="c.key" class="flex min-w-0 items-center gap-1.5 text-xs" :class="t.subtle">
@@ -33,7 +33,7 @@
         />
       </label>
       <button v-if="filtering" type="button" :class="['rounded-lg px-2 py-1.5 text-xs font-semibold', t.link]" data-testid="table-clear" @click="clear">{{ tr('Clear') }}</button>
-      <div class="ml-auto flex flex-wrap items-center gap-2">
+      <div class="flex min-w-0 flex-wrap items-center gap-2 sm:ml-auto">
         <slot name="toolbar" />
         <button
           v-if="choosable"

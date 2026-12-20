@@ -68,7 +68,6 @@
             <input type="file" accept=".csv,text/csv" class="hidden" data-testid="import-input" @change="onImport" />
             {{ importing ? $t('admin.outreach.importing') : $t('admin.outreach.importCsv') }}
           </label>
-          <AdminFilterBar v-model="filterValues" :fields="filterFields" @apply="load(0)" />
           <span class="flex-1" />
           <button type="button" class="rounded-lg border border-admin-line/20 px-3 py-2 text-xs font-semibold text-admin-muted hover:bg-admin-sunken/60" :disabled="syncing" @click="sync">
             {{ syncing ? $t('admin.outreach.syncing') : $t('admin.outreach.syncReplies') }}
@@ -97,7 +96,9 @@
           min-width="72rem"
           @update:selected="(s) => (selected = s)"
           @page="load"
+          :searchable="false"
         >
+          <template #toolbar><AdminFilterBar v-model="filterValues" :fields="filterFields" @apply="load(0)" /></template>
           <template #cell-name="{ row }">
             <div class="font-medium text-admin-fg">{{ row.name }}</div>
             <div class="text-xs text-admin-subtle break-all">{{ row.email }}</div>
@@ -178,12 +179,22 @@
               </label>
             </div>
             <p class="mt-1 text-[11px] text-admin-subtle">{{ $t('admin.outreach.uploadsHint') }}</p>
-            <ul v-if="uploads.length" class="mt-2 space-y-1">
-              <li v-for="u in uploads" :key="u.id" class="flex items-center justify-between gap-2 rounded-md bg-admin-sunken/40 px-2 py-1 text-xs text-admin-fg" data-testid="upload-row">
-                <span class="truncate">📎 {{ u.fileName }} <span class="text-admin-subtle">· {{ formatSize(u.size) }}</span></span>
-                <button type="button" class="text-admin-subtle hover:text-red-600" :aria-label="$t('common.delete')" @click="removeAttachment(u)">✕</button>
-              </li>
-            </ul>
+            <!-- The shared table: the files uploaded for this contact. -->
+            <AdminDataTable
+              v-if="uploads.length"
+              class="mt-2"
+              :columns="uploadColumns"
+              :rows="uploads"
+              :row-test-id="() => 'upload-row'"
+              :searchable="false"
+              storage-key="admin-outreach-uploads"
+            >
+              <template #cell-fileName="{ row }"><span class="break-all text-admin-fg">📎 {{ row.fileName }}</span></template>
+              <template #cell-size="{ row }">{{ formatSize(row.size) }}</template>
+              <template #cell-actions="{ row }">
+                <button type="button" class="text-admin-subtle hover:text-red-600" :aria-label="$t('common.delete')" data-testid="upload-remove" @click="removeAttachment(row)">✕</button>
+              </template>
+            </AdminDataTable>
           </div>
           <p v-if="drawerError" class="text-sm text-red-600" role="alert" data-testid="drawer-error">{{ drawerError }}</p>
           <div class="flex flex-wrap gap-2">
@@ -232,10 +243,19 @@
           </div>
           <div v-if="history.length">
             <p class="text-xs font-medium uppercase tracking-wide text-admin-subtle">{{ $t('admin.outreach.history') }}</p>
-            <div v-for="m in history" :key="m.id" class="mt-2 rounded-lg border border-admin-line/10 p-3">
-              <p class="text-xs text-admin-subtle">{{ $t('admin.outreach.step', { step: m.step }) }} · {{ formatDate(m.sentAt) }}</p>
-              <p class="font-semibold text-admin-fg">{{ m.subject }}</p>
-            </div>
+            <!-- The shared table: what was sent to this contact, and when. -->
+            <AdminDataTable
+              class="mt-2"
+              :columns="historyColumns"
+              :rows="history"
+              :row-test-id="(m) => `history-${m.id}`"
+              :searchable="false"
+              storage-key="admin-outreach-history"
+            >
+              <template #cell-step="{ row }">{{ $t('admin.outreach.step', { step: row.step }) }}</template>
+              <template #cell-sentAt="{ row }">{{ formatDate(row.sentAt) }}</template>
+              <template #cell-subject="{ row }"><span class="font-semibold text-admin-fg">{{ row.subject }}</span></template>
+            </AdminDataTable>
           </div>
         </div>
       </div>
@@ -252,6 +272,7 @@ import AdminFilterBar from '../components/AdminFilterBar.vue'
 import AdminDataTable from '@/shared/components/DataTable.vue'
 import ExpoWorkspaceBar from '../components/ExpoWorkspaceBar.vue'
 import { outreachApi } from '@/features/outreach/api/outreach.api'
+import { tr } from '@/i18n/autoText'
 
 const { t, locale } = useI18n()
 const columns = computed(() => [
@@ -261,6 +282,17 @@ const columns = computed(() => [
   { key: 'status', label: t('admin.outreach.colStatus') },
   { key: 'nextActionAt', label: t('admin.outreach.colNext'), nowrap: true },
   { key: 'actions', label: t('admin.outreach.colActions'), align: 'right' }
+])
+// `value` is what a column sorts by when that is not what it shows: a size in bytes, a date as sent.
+const uploadColumns = computed(() => [
+  { key: 'fileName', label: tr('File') },
+  { key: 'size', label: tr('Size'), nowrap: true, value: (u) => Number(u.size) || 0 },
+  { key: 'actions', label: tr('Actions'), align: 'right', sortable: false, searchable: false }
+])
+const historyColumns = computed(() => [
+  { key: 'step', label: tr('Step'), nowrap: true, value: (m) => Number(m.step) },
+  { key: 'sentAt', label: tr('Sent'), nowrap: true },
+  { key: 'subject', label: tr('Subject') }
 ])
 
 const statuses = ['NEW', 'QUEUED', 'SENT', 'FOLLOWED_UP', 'REPLIED', 'REGISTERED', 'OPTED_OUT', 'BOUNCED', 'PAUSED']

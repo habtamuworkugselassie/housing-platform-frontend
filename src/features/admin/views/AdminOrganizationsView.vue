@@ -495,103 +495,106 @@
                   </ul>
                   <router-link v-if="!orgExpo.reservations.length" :to="{ path: '/admin/sponsorship-reservations' }" class="mt-1 inline-block text-xs font-semibold text-admin-nav hover:underline">{{ $t('admin.orgExpo.newReservation') }}</router-link>
                 </div>
-                <div v-if="orgSponsorshipApplications.length" class="space-y-2 mb-4">
-                  <div
-                    v-for="app in orgSponsorshipApplications"
-                    :key="app.id"
-                    class="rounded border border-admin-line/20 bg-admin-field/5 px-3 py-2 space-y-2"
-                  >
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                      <div class="min-w-0">
-                        <span class="text-sm text-admin-fg">{{ app.sponsorshipName }}</span>
-                        <span class="ml-2 text-xs text-admin-subtle">({{ app.sponsorship?.type }})</span>
-                        <span
-                          :class="[
-                            'ml-2 px-2 py-0.5 text-xs rounded',
-                            app.status === 'APPROVED' ? 'bg-green-500/30 text-admin-ok' :
-                            app.status === 'PENDING' ? 'bg-admin-nav/30 text-admin-fg' :
-                            'bg-red-500/30 text-admin-danger'
-                          ]"
-                        >
-                          {{ app.status }}
-                        </span>
-                        <span v-if="app.isActive" class="ml-2 text-xs text-admin-ok">(active)</span>
-                      </div>
-                      <div v-if="app.status !== 'PENDING'" class="flex gap-2 flex-shrink-0">
-                        <button
-                          v-if="app.status === 'APPROVED'"
-                          @click="cancelSponsorshipApp(app)"
-                          class="text-xs text-orange-300 hover:text-primary-400"
-                        >
-                          {{ $t('admin.cancel') }}
-                        </button>
-                      </div>
-                    </div>
-                    <div v-if="app.status === 'PENDING'" class="border-t border-admin-line/10 pt-2 space-y-2">
-                      <p v-if="app.organizationStatus" class="text-xs text-admin-subtle">
+                <!-- The shared table: this organization's applications, with what each still needs. -->
+                <DataTable
+                  class="mb-4"
+                  :columns="sponsorshipAppColumns"
+                  :rows="orgSponsorshipApplications"
+                  :empty-text="$t('admin.noSponsorshipApplications')"
+                  :row-test-id="(a) => `sponsorship-app-${a.id}`"
+                  :searchable="false"
+                  storage-key="admin-org-sponsorship-applications"
+                >
+                  <template #cell-sponsorshipName="{ row }"><span class="text-admin-fg">{{ row.sponsorshipName }}</span></template>
+                  <template #cell-status="{ row }">
+                    <span
+                      :class="[
+                        'px-2 py-0.5 text-xs rounded',
+                        row.status === 'APPROVED' ? 'bg-green-500/30 text-admin-ok' :
+                        row.status === 'PENDING' ? 'bg-admin-nav/30 text-admin-fg' :
+                        'bg-red-500/30 text-admin-danger'
+                      ]"
+                    >
+                      {{ row.status }}
+                    </span>
+                    <span v-if="row.isActive" class="ml-2 text-xs text-admin-ok">(active)</span>
+                  </template>
+                  <template #cell-verification="{ row }">
+                    <div v-if="row.status === 'PENDING'" class="space-y-1 text-xs">
+                      <p v-if="row.organizationStatus" class="text-admin-subtle">
                         {{ $t('admin.orgStatus') }}:
-                        <span class="text-amber-200/90">{{ app.organizationStatus }}</span>
+                        <span class="text-amber-200/90">{{ row.organizationStatus }}</span>
                       </p>
-                      <p v-if="app.verificationUser" class="text-xs text-admin-subtle break-words">
+                      <p v-if="row.verificationUser" class="text-admin-subtle break-words">
                         {{ $t('admin.sponsorshipContactToVerify') }}:
-                        {{ app.verificationUser.firstName }} {{ app.verificationUser.lastName }}
-                        · {{ app.verificationUser.email }}
+                        {{ row.verificationUser.firstName }} {{ row.verificationUser.lastName }}
+                        · {{ row.verificationUser.email }}
                       </p>
-                      <div class="flex flex-wrap gap-3 text-xs">
-                        <span :class="app.organizationVerifiedAt ? 'text-admin-ok' : 'text-admin-faint'">
-                          {{ app.organizationVerifiedAt ? $t('admin.sponsorshipOrgVerified') : $t('admin.sponsorshipOrgNotVerified') }}
+                      <div class="flex flex-wrap gap-3">
+                        <span :class="row.organizationVerifiedAt ? 'text-admin-ok' : 'text-admin-faint'">
+                          {{ row.organizationVerifiedAt ? $t('admin.sponsorshipOrgVerified') : $t('admin.sponsorshipOrgNotVerified') }}
                         </span>
-                        <span :class="app.userVerifiedAt ? 'text-admin-ok' : 'text-admin-faint'">
-                          {{ app.userVerifiedAt ? $t('admin.sponsorshipUserVerified') : $t('admin.sponsorshipUserNotVerified') }}
+                        <span :class="row.userVerifiedAt ? 'text-admin-ok' : 'text-admin-faint'">
+                          {{ row.userVerifiedAt ? $t('admin.sponsorshipUserVerified') : $t('admin.sponsorshipUserNotVerified') }}
                         </span>
                       </div>
-                      <p v-if="!canApproveSponsorshipApplication(app)" class="text-xs text-admin-fg/90">
+                      <p v-if="!canApproveSponsorshipApplication(row)" class="text-admin-fg/90">
                         {{ $t('admin.sponsorshipPendingApproval') }}
                       </p>
-                      <div class="flex flex-wrap gap-2">
-                        <button
-                          type="button"
-                          :disabled="!!app.organizationVerifiedAt"
-                          @click="verifyOrgSponsorshipApp(app.id)"
-                          class="text-xs px-2 py-1 rounded border border-admin-line/20 bg-admin-field/5 text-cyan-300 hover:border-primary-400 disabled:opacity-40 disabled:cursor-not-allowed"
-                        >
-                          {{ $t('admin.sponsorshipVerifyOrg') }}
-                        </button>
-                        <button
-                          type="button"
-                          :disabled="!!app.userVerifiedAt"
-                          @click="verifyUserSponsorshipApp(app)"
-                          class="text-xs px-2 py-1 rounded border border-admin-line/20 bg-admin-field/5 text-cyan-300 hover:border-primary-400 disabled:opacity-40 disabled:cursor-not-allowed"
-                        >
-                          {{ $t('admin.sponsorshipVerifyUser') }}
-                        </button>
-                        <button
-                          type="button"
-                          :disabled="!canApproveSponsorshipApplication(app)"
-                          @click="approveSponsorshipApp(app.id)"
-                          class="text-xs px-2 py-1 rounded border border-admin-line/20 bg-admin-field/5 text-admin-ok hover:border-primary-400 disabled:opacity-40 disabled:cursor-not-allowed"
-                        >
-                          {{ $t('admin.activate') }}
-                        </button>
-                        <button
-                          type="button"
-                          @click="rejectSponsorshipApp(app)"
-                          class="text-xs text-admin-danger hover:text-primary-400"
-                        >
-                          {{ $t('admin.reject') }}
-                        </button>
-                        <button
-                          type="button"
-                          @click="cancelPendingSponsorshipApp(app)"
-                          class="text-xs text-orange-300 hover:text-primary-400"
-                        >
-                          {{ $t('admin.cancelPendingSponsorship') }}
-                        </button>
-                      </div>
                     </div>
-                  </div>
-                </div>
-                <div v-else class="text-sm text-admin-faint mb-4">{{ $t('admin.noSponsorshipApplications') }}</div>
+                    <span v-else>—</span>
+                  </template>
+                  <template #cell-actions="{ row }">
+                    <div v-if="row.status === 'PENDING'" class="flex flex-wrap justify-end gap-2">
+                      <button
+                        type="button"
+                        :disabled="!!row.organizationVerifiedAt"
+                        @click="verifyOrgSponsorshipApp(row.id)"
+                        class="text-xs px-2 py-1 rounded border border-admin-line/20 bg-admin-field/5 text-cyan-300 hover:border-primary-400 disabled:opacity-40 disabled:cursor-not-allowed"
+                      >
+                        {{ $t('admin.sponsorshipVerifyOrg') }}
+                      </button>
+                      <button
+                        type="button"
+                        :disabled="!!row.userVerifiedAt"
+                        @click="verifyUserSponsorshipApp(row)"
+                        class="text-xs px-2 py-1 rounded border border-admin-line/20 bg-admin-field/5 text-cyan-300 hover:border-primary-400 disabled:opacity-40 disabled:cursor-not-allowed"
+                      >
+                        {{ $t('admin.sponsorshipVerifyUser') }}
+                      </button>
+                      <button
+                        type="button"
+                        :disabled="!canApproveSponsorshipApplication(row)"
+                        @click="approveSponsorshipApp(row.id)"
+                        class="text-xs px-2 py-1 rounded border border-admin-line/20 bg-admin-field/5 text-admin-ok hover:border-primary-400 disabled:opacity-40 disabled:cursor-not-allowed"
+                      >
+                        {{ $t('admin.activate') }}
+                      </button>
+                      <button
+                        type="button"
+                        @click="rejectSponsorshipApp(row)"
+                        class="text-xs text-admin-danger hover:text-primary-400"
+                      >
+                        {{ $t('admin.reject') }}
+                      </button>
+                      <button
+                        type="button"
+                        @click="cancelPendingSponsorshipApp(row)"
+                        class="text-xs text-orange-300 hover:text-primary-400"
+                      >
+                        {{ $t('admin.cancelPendingSponsorship') }}
+                      </button>
+                    </div>
+                    <button
+                      v-else-if="row.status === 'APPROVED'"
+                      type="button"
+                      @click="cancelSponsorshipApp(row)"
+                      class="text-xs text-orange-300 hover:text-primary-400"
+                    >
+                      {{ $t('admin.cancel') }}
+                    </button>
+                  </template>
+                </DataTable>
                 <div class="rounded border border-admin-line/10 bg-admin-field/5 p-3 sm:p-4 space-y-4">
                   <p class="text-xs font-medium text-admin-subtle">{{ $t('admin.assignNewSponsorship') }}</p>
                   <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -1646,6 +1649,16 @@ const columns = computed(() => [
   { key: 'documents', label: tr('Documents'), value: (o) => docsLabel(o) },
   { key: 'status', label: tr('Status'), value: (o) => t(statusMeta(o.status).key) },
   { key: 'createdAt', label: tr('Joined'), nowrap: true, searchable: false, value: (o) => (o.createdAt ? new Date(o.createdAt).getTime() : null) },
+  { key: 'actions', label: tr('Actions'), align: 'right', sortable: false, searchable: false }
+])
+
+/** What a pending application still waits for, so the column sorts by it. */
+const verificationOf = (a) => (a.status === 'PENDING' ? [a.organizationStatus, a.organizationVerifiedAt ? t('admin.sponsorshipOrgVerified') : t('admin.sponsorshipOrgNotVerified'), a.userVerifiedAt ? t('admin.sponsorshipUserVerified') : t('admin.sponsorshipUserNotVerified')].filter(Boolean).join(' ') : '')
+const sponsorshipAppColumns = computed(() => [
+  { key: 'sponsorshipName', label: tr('Package') },
+  { key: 'type', label: tr('Type'), value: (a) => a.sponsorship?.type },
+  { key: 'status', label: tr('Status') },
+  { key: 'verification', label: tr('Verification'), value: verificationOf },
   { key: 'actions', label: tr('Actions'), align: 'right', sortable: false, searchable: false }
 ])
 

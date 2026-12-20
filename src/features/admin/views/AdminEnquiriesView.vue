@@ -6,7 +6,6 @@
           <h1 class="text-2xl sm:text-3xl font-bold text-admin-fg">{{ $t('admin.enquiries.title') }}</h1>
           <p class="mt-2 text-sm text-admin-subtle">{{ $t('admin.enquiries.subtitle') }}</p>
         </div>
-        <AdminFilterBar v-model="filterValues" :fields="filterFields" @apply="load" />
       </div>
 
       <p v-if="!loading && error" class="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">{{ error }}</p>
@@ -21,6 +20,7 @@
         min-width="64rem"
         @page="goTo"
       >
+        <template #toolbar><AdminFilterBar v-model="filterValues" :fields="filterFields" @apply="load" /></template>
         <template #cell-createdAt="{ row }">{{ formatDate(row.createdAt) }}</template>
         <template #cell-name="{ row }">
           <div class="text-admin-fg font-medium">{{ row.name }}</div>

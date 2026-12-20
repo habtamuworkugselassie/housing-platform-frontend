@@ -144,139 +144,44 @@
       {{ error }}
     </p>
 
-    <!-- Accounts -->
-    <p v-if="loading" class="text-sm text-admin-faint">{{ $t('common.loading') }}</p>
-    <p v-else-if="!accounts.length" class="text-sm text-admin-faint">
-      {{ $t('admin.accountsEmpty') }}
-    </p>
-
-    <ul v-else class="space-y-2">
-      <li
-        v-for="account in accounts"
-        :key="account.id"
-        class="rounded-xl border border-admin-line/10 bg-admin-field/[0.03] p-3"
-      >
-        <div class="flex flex-wrap items-start justify-between gap-2">
-          <div class="min-w-0">
-            <p class="flex flex-wrap items-center gap-2 text-sm font-medium text-admin-fg">
-              <span class="truncate">{{ account.firstName }} {{ account.lastName }}</span>
-              <span
-                v-if="account.primaryContact"
-                class="rounded border border-emerald-400/40 px-1.5 py-0.5 text-[0.62rem] uppercase tracking-wide text-emerald-300"
-              >
-                {{ $t('admin.accountsPrimaryBadge') }}
-              </span>
-              <span
-                class="rounded border px-1.5 py-0.5 text-[0.62rem] uppercase tracking-wide"
-                :class="statusClass(account.status)"
-              >
-                {{ $t('admin.accountsStatus_' + account.status) }}
-              </span>
-            </p>
-            <p class="truncate text-xs text-admin-subtle">{{ account.email }}</p>
-            <p v-if="account.phoneNumber" class="text-xs text-admin-faint">
-              {{ account.phoneNumber }}
-            </p>
-          </div>
-
-          <div v-if="canManage" class="flex flex-wrap gap-1.5">
-            <!-- Set password: opens in a pop-up above the organization's own. -->
-            <PopUpForm
-              :label="$t('admin.accountsSetPassword')"
-              :title="`${$t('admin.accountsSetPassword')} · ${account.email}`"
-              :testid="`account-password-${account.id}`"
-              button-class="rounded border border-admin-line/20 px-2 py-1 text-[0.68rem] text-admin-muted hover:bg-admin-field/10"
-              size="sm"
-              tone="admin"
-              top
-              :closeable="!busy"
-              @open="openPassword"
-            >
-              <template #default="{ close }">
-                <form class="space-y-2" data-testid="account-password-form" @submit.prevent="submitPassword(account, close)">
-                  <p
-                    v-if="passwordError"
-                    class="rounded-md border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm text-admin-danger"
-                    role="alert"
-                    data-testid="account-password-error"
-                  >
-                    {{ passwordError }}
-                  </p>
-                  <label class="block text-xs font-medium text-admin-subtle" :for="'pw-' + account.id">
-                    {{ $t('admin.accountsNewPassword') }}
-                  </label>
-                  <input
-                    :id="'pw-' + account.id"
-                    v-model="newPassword"
-                    type="password"
-                    required
-                    autocomplete="new-password"
-                    class="block w-full max-w-md rounded-md border border-admin-line/20 bg-admin-field/5 px-3 py-2 text-sm text-admin-fg focus:border-primary-400 focus:ring-2 focus:ring-primary-400"
-                  />
-                  <p class="text-xs text-admin-faint">{{ $t('admin.accountsPasswordRule') }}</p>
-                  <div class="flex gap-2">
-                    <button
-                      type="submit"
-                      :disabled="busy"
-                      class="rounded-md bg-admin-accent px-3 py-1.5 text-xs font-medium text-admin-accent-fg ring-1 ring-admin-line/20 hover:bg-admin-accent-hover disabled:opacity-50"
-                    >
-                      {{ busy ? $t('common.saving') : $t('common.save') }}
-                    </button>
-                    <button
-                      type="button"
-                      class="rounded-md border border-admin-line/20 px-3 py-1.5 text-xs text-admin-muted hover:bg-admin-field/5"
-                      :disabled="busy"
-                      @click="close"
-                    >
-                      {{ $t('common.cancel') }}
-                    </button>
-                  </div>
-                </form>
-              </template>
-            </PopUpForm>
-            <button
-              type="button"
-              class="rounded border border-admin-line/20 px-2 py-1 text-[0.68rem] text-admin-muted hover:bg-admin-field/10"
-              :disabled="busy"
-              @click="toggleStatus(account)"
-            >
-              {{
-                account.status === 'ACTIVE'
-                  ? $t('admin.accountsSuspend')
-                  : $t('admin.accountsActivate')
-              }}
-            </button>
-            <button
-              v-if="!account.primaryContact"
-              type="button"
-              class="rounded border border-admin-line/20 px-2 py-1 text-[0.68rem] text-admin-muted hover:bg-admin-field/10"
-              :disabled="busy"
-              @click="makePrimary(account)"
-            >
-              {{ $t('admin.accountsMakePrimary') }}
-            </button>
-            <button
-              type="button"
-              class="rounded border border-red-400/40 px-2 py-1 text-[0.68rem] text-admin-danger hover:bg-red-500/10"
-              :disabled="busy"
-              @click="confirmingUnlink = account.id"
-            >
-              {{ $t('admin.accountsUnlink') }}
-            </button>
-          </div>
-        </div>
-
-        <!-- Confirm unlink -->
-        <div
-          v-if="canManage && confirmingUnlink === account.id"
-          class="mt-3 space-y-2 border-t border-admin-line/10 pt-3"
+    <!-- Accounts: the shared table. Search, sort and paging are its own. -->
+    <DataTable
+      :columns="columns"
+      :rows="accounts"
+      :loading="loading"
+      :empty-text="$t('admin.accountsEmpty')"
+      :row-test-id="(r) => `account-${r.id}`"
+      data-testid="accounts-table"
+    >
+      <template #cell-name="{ row: account }">
+        <span class="flex flex-wrap items-center gap-2 font-medium text-admin-fg">
+          <span>{{ account.firstName }} {{ account.lastName }}</span>
+          <span
+            v-if="account.primaryContact"
+            class="rounded border border-emerald-400/40 px-1.5 py-0.5 text-[0.62rem] uppercase tracking-wide text-emerald-300"
+          >
+            {{ $t('admin.accountsPrimaryBadge') }}
+          </span>
+        </span>
+      </template>
+      <template #cell-status="{ row: account }">
+        <span
+          class="rounded border px-1.5 py-0.5 text-[0.62rem] uppercase tracking-wide"
+          :class="statusClass(account.status)"
         >
+          {{ $t('admin.accountsStatus_' + account.status) }}
+        </span>
+      </template>
+      <template #cell-actions="{ row: account }">
+        <!-- Confirm unlink, in the row it belongs to. -->
+        <div v-if="confirmingUnlink === account.id" class="space-y-2" :data-testid="`account-unlink-confirm-${account.id}`">
           <p class="text-xs text-admin-danger">{{ $t('admin.accountsUnlinkConfirm') }}</p>
-          <div class="flex gap-2">
+          <div class="flex flex-wrap justify-end gap-2">
             <button
               type="button"
               :disabled="busy"
               class="rounded-md bg-red-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-red-700 disabled:opacity-50"
+              :data-testid="`account-unlink-yes-${account.id}`"
               @click="unlink(account)"
             >
               {{ busy ? $t('common.saving') : $t('admin.accountsUnlinkConfirmYes') }}
@@ -290,8 +195,94 @@
             </button>
           </div>
         </div>
-      </li>
-    </ul>
+        <div v-else class="flex flex-wrap justify-end gap-1.5">
+          <!-- Set password: opens in a pop-up above the organization's own. -->
+          <PopUpForm
+            :label="$t('admin.accountsSetPassword')"
+            :title="`${$t('admin.accountsSetPassword')} · ${account.email}`"
+            :testid="`account-password-${account.id}`"
+            button-class="rounded border border-admin-line/20 px-2 py-1 text-[0.68rem] text-admin-muted hover:bg-admin-field/10"
+            size="sm"
+            tone="admin"
+            top
+            :closeable="!busy"
+            @open="openPassword"
+          >
+            <template #default="{ close }">
+              <form class="space-y-2 text-left" data-testid="account-password-form" @submit.prevent="submitPassword(account, close)">
+                <p
+                  v-if="passwordError"
+                  class="rounded-md border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm text-admin-danger"
+                  role="alert"
+                  data-testid="account-password-error"
+                >
+                  {{ passwordError }}
+                </p>
+                <label class="block text-xs font-medium text-admin-subtle" :for="'pw-' + account.id">
+                  {{ $t('admin.accountsNewPassword') }}
+                </label>
+                <input
+                  :id="'pw-' + account.id"
+                  v-model="newPassword"
+                  type="password"
+                  required
+                  autocomplete="new-password"
+                  class="block w-full max-w-md rounded-md border border-admin-line/20 bg-admin-field/5 px-3 py-2 text-sm text-admin-fg focus:border-primary-400 focus:ring-2 focus:ring-primary-400"
+                />
+                <p class="text-xs text-admin-faint">{{ $t('admin.accountsPasswordRule') }}</p>
+                <div class="flex gap-2">
+                  <button
+                    type="submit"
+                    :disabled="busy"
+                    class="rounded-md bg-admin-accent px-3 py-1.5 text-xs font-medium text-admin-accent-fg ring-1 ring-admin-line/20 hover:bg-admin-accent-hover disabled:opacity-50"
+                  >
+                    {{ busy ? $t('common.saving') : $t('common.save') }}
+                  </button>
+                  <button
+                    type="button"
+                    class="rounded-md border border-admin-line/20 px-3 py-1.5 text-xs text-admin-muted hover:bg-admin-field/5"
+                    :disabled="busy"
+                    @click="close"
+                  >
+                    {{ $t('common.cancel') }}
+                  </button>
+                </div>
+              </form>
+            </template>
+          </PopUpForm>
+          <button
+            type="button"
+            class="rounded border border-admin-line/20 px-2 py-1 text-[0.68rem] text-admin-muted hover:bg-admin-field/10"
+            :disabled="busy"
+            @click="toggleStatus(account)"
+          >
+            {{
+              account.status === 'ACTIVE'
+                ? $t('admin.accountsSuspend')
+                : $t('admin.accountsActivate')
+            }}
+          </button>
+          <button
+            v-if="!account.primaryContact"
+            type="button"
+            class="rounded border border-admin-line/20 px-2 py-1 text-[0.68rem] text-admin-muted hover:bg-admin-field/10"
+            :disabled="busy"
+            @click="makePrimary(account)"
+          >
+            {{ $t('admin.accountsMakePrimary') }}
+          </button>
+          <button
+            type="button"
+            class="rounded border border-red-400/40 px-2 py-1 text-[0.68rem] text-admin-danger hover:bg-red-500/10"
+            :disabled="busy"
+            :data-testid="`account-unlink-${account.id}`"
+            @click="confirmingUnlink = account.id"
+          >
+            {{ $t('admin.accountsUnlink') }}
+          </button>
+        </div>
+      </template>
+    </DataTable>
   </div>
 </template>
 
@@ -302,6 +293,8 @@ import { useAuthStore } from '@/features/auth'
 import { adminApi } from '@/features/admin/api/admin.api'
 import CountryCodePhoneInput from '@/shared/components/CountryCodePhoneInput.vue'
 import PopUpForm from '@/shared/components/PopUpForm.vue'
+import DataTable from '@/shared/components/DataTable.vue'
+import { tr } from '@/i18n/autoText'
 
 const props = defineProps({
   organizationId: { type: String, default: '' }
@@ -317,6 +310,14 @@ const authStore = useAuthStore()
 const canManage = computed(() => authStore.hasRole('SUPER_ADMIN'))
 
 const accounts = ref([])
+/** The buttons column is only there for someone who may use them. */
+const columns = computed(() => [
+  { key: 'name', label: tr('Name'), value: (a) => `${a.firstName || ''} ${a.lastName || ''}`.trim() },
+  { key: 'email', label: t('admin.accountsEmail') },
+  { key: 'phoneNumber', label: t('admin.accountsPhone') },
+  { key: 'status', label: tr('Status'), value: (a) => t('admin.accountsStatus_' + a.status) },
+  ...(canManage.value ? [{ key: 'actions', label: tr('Actions'), align: 'right', sortable: false, searchable: false }] : [])
+])
 const loading = ref(false)
 const busy = ref(false)
 const error = ref('')

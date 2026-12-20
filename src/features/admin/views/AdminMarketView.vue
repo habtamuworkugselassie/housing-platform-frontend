@@ -22,20 +22,21 @@
 
       <!-- Listings moderation -->
       <section v-show="activeTab === 'listings'" class="space-y-4">
-        <div class="flex flex-wrap items-center gap-2">
-          <select v-model="status" class="rounded-lg border border-admin-line/20 bg-admin-sunken/40 px-3 py-2 text-sm text-admin-fg" data-testid="status-filter" @change="loadListings(0)">
+        <AdminDataTable :columns="columns" :rows="rows" :loading="loading" :empty-text="$t('admin.market.empty')" :row-test-id="(r) => `listing-${r.id}`" :page="page" :total-pages="totalPages" min-width="64rem" @page="loadListings" :searchable="false">
+          <template #toolbar>
+            <div class="flex flex-wrap items-center gap-2">
+            <select v-model="status" class="rounded-lg border border-admin-line/20 bg-admin-sunken/40 px-3 py-2 text-sm text-admin-fg" data-testid="status-filter" @change="loadListings(0)">
             <option value="PENDING_REVIEW">{{ $t('seller.status.PENDING_REVIEW') }}</option>
             <option value="PUBLISHED">{{ $t('seller.status.PUBLISHED') }}</option>
             <option value="PAUSED">{{ $t('seller.status.PAUSED') }}</option>
             <option value="DRAFT">{{ $t('seller.status.DRAFT') }}</option>
             <option value="ARCHIVED">{{ $t('seller.status.ARCHIVED') }}</option>
             <option value="">{{ $t('filters.all') }}</option>
-          </select>
-          <input v-model.trim="q" type="search" :placeholder="$t('common.search')" class="rounded-lg border border-admin-line/20 bg-admin-sunken/40 px-3 py-2 text-sm text-admin-fg" @keyup.enter="loadListings(0)" />
-          <button type="button" class="rounded-lg bg-admin-nav px-3 py-2 text-xs font-semibold text-white" @click="loadListings(0)">{{ $t('common.search') }}</button>
-        </div>
-
-        <AdminDataTable :columns="columns" :rows="rows" :loading="loading" :empty-text="$t('admin.market.empty')" :row-test-id="(r) => `listing-${r.id}`" :page="page" :total-pages="totalPages" min-width="64rem" @page="loadListings">
+            </select>
+            <input v-model.trim="q" type="search" :placeholder="$t('common.search')" class="rounded-lg border border-admin-line/20 bg-admin-sunken/40 px-3 py-2 text-sm text-admin-fg" @keyup.enter="loadListings(0)" />
+            <button type="button" class="rounded-lg bg-admin-nav px-3 py-2 text-xs font-semibold text-white" @click="loadListings(0)">{{ $t('common.search') }}</button>
+            </div>
+          </template>
           <template #cell-title="{ row }">
             <div class="flex items-center gap-3">
               <div class="h-10 w-12 shrink-0 overflow-hidden rounded bg-admin-sunken/60"><img v-if="row.images?.[0]" :src="mediaUrl(row.images[0].imageUrl)" :alt="row.title" class="h-full w-full object-cover" /></div>
@@ -68,15 +69,17 @@
 
       <!-- Orders -->
       <section v-show="activeTab === 'orders'" class="space-y-4" data-testid="orders-tab">
-        <div class="flex flex-wrap items-center gap-2">
-          <select v-model="orderStatus" class="rounded-lg border border-admin-line/20 bg-admin-sunken/40 px-3 py-2 text-sm text-admin-fg" data-testid="order-status-filter" @change="loadOrders(0)">
+        <AdminDataTable :columns="orderColumns" :rows="orderRows" :loading="ordersLoading" :empty-text="$t('orders.boardEmpty')" :row-test-id="(r) => `order-${r.id}`" :page="orderPage" :total-pages="orderTotalPages" min-width="64rem" @page="loadOrders" :searchable="false">
+          <template #toolbar>
+            <div class="flex flex-wrap items-center gap-2">
+            <select v-model="orderStatus" class="rounded-lg border border-admin-line/20 bg-admin-sunken/40 px-3 py-2 text-sm text-admin-fg" data-testid="order-status-filter" @change="loadOrders(0)">
             <option value="">{{ $t('filters.all') }}</option>
             <option v-for="st in orderStatuses" :key="st" :value="st">{{ $t(`orders.status.${st}`) }}</option>
-          </select>
-          <input v-model.trim="orderQ" type="search" :placeholder="$t('common.search')" class="rounded-lg border border-admin-line/20 bg-admin-sunken/40 px-3 py-2 text-sm text-admin-fg" @keyup.enter="loadOrders(0)" />
-          <button type="button" class="rounded-lg bg-admin-nav px-3 py-2 text-xs font-semibold text-white" @click="loadOrders(0)">{{ $t('common.search') }}</button>
-        </div>
-        <AdminDataTable :columns="orderColumns" :rows="orderRows" :loading="ordersLoading" :empty-text="$t('orders.boardEmpty')" :row-test-id="(r) => `order-${r.id}`" :page="orderPage" :total-pages="orderTotalPages" min-width="64rem" @page="loadOrders">
+            </select>
+            <input v-model.trim="orderQ" type="search" :placeholder="$t('common.search')" class="rounded-lg border border-admin-line/20 bg-admin-sunken/40 px-3 py-2 text-sm text-admin-fg" @keyup.enter="loadOrders(0)" />
+            <button type="button" class="rounded-lg bg-admin-nav px-3 py-2 text-xs font-semibold text-white" @click="loadOrders(0)">{{ $t('common.search') }}</button>
+            </div>
+          </template>
           <template #cell-order="{ row }">
             <router-link :to="`/admin/marketplace/orders/${row.id}`" class="font-medium text-admin-fg hover:underline">{{ row.orderNumber }}</router-link>
             <p class="text-xs text-admin-subtle">{{ new Date(row.createdAt).toLocaleDateString() }} · {{ row.items[0]?.quantity }} {{ row.items[0]?.unit || '' }} {{ row.items[0]?.title }}</p>
@@ -99,15 +102,17 @@
 
       <!-- Tenders -->
       <section v-show="activeTab === 'tenders'" class="space-y-4" data-testid="tenders-tab">
-        <div class="flex flex-wrap items-center gap-2">
-          <select v-model="tenderStatus" class="rounded-lg border border-admin-line/20 bg-admin-sunken/40 px-3 py-2 text-sm text-admin-fg" data-testid="tender-status-filter" @change="loadTenders(0)">
+        <AdminDataTable :columns="tenderColumns" :rows="tenderRows" :loading="tendersLoading" :empty-text="$t('tender.boardEmpty')" :row-test-id="(r) => `tender-${r.id}`" :page="tenderPage" :total-pages="tenderTotalPages" min-width="64rem" @page="loadTenders" :searchable="false">
+          <template #toolbar>
+            <div class="flex flex-wrap items-center gap-2">
+            <select v-model="tenderStatus" class="rounded-lg border border-admin-line/20 bg-admin-sunken/40 px-3 py-2 text-sm text-admin-fg" data-testid="tender-status-filter" @change="loadTenders(0)">
             <option value="">{{ $t('filters.all') }}</option>
             <option v-for="st in tenderStatuses" :key="st" :value="st">{{ $t(`tender.status.${st}`) }}</option>
-          </select>
-          <input v-model.trim="tenderQ" type="search" :placeholder="$t('common.search')" class="rounded-lg border border-admin-line/20 bg-admin-sunken/40 px-3 py-2 text-sm text-admin-fg" @keyup.enter="loadTenders(0)" />
-          <button type="button" class="rounded-lg bg-admin-nav px-3 py-2 text-xs font-semibold text-white" @click="loadTenders(0)">{{ $t('common.search') }}</button>
-        </div>
-        <AdminDataTable :columns="tenderColumns" :rows="tenderRows" :loading="tendersLoading" :empty-text="$t('tender.boardEmpty')" :row-test-id="(r) => `tender-${r.id}`" :page="tenderPage" :total-pages="tenderTotalPages" min-width="64rem" @page="loadTenders">
+            </select>
+            <input v-model.trim="tenderQ" type="search" :placeholder="$t('common.search')" class="rounded-lg border border-admin-line/20 bg-admin-sunken/40 px-3 py-2 text-sm text-admin-fg" @keyup.enter="loadTenders(0)" />
+            <button type="button" class="rounded-lg bg-admin-nav px-3 py-2 text-xs font-semibold text-white" @click="loadTenders(0)">{{ $t('common.search') }}</button>
+            </div>
+          </template>
           <template #cell-tender="{ row }">
             <p class="font-medium text-admin-fg">{{ row.reference }} · {{ row.title }}</p>
             <p class="text-xs text-admin-subtle">{{ row.categoryNameEn }} · {{ $t(`tender.visibility${row.visibility === 'PUBLIC' ? 'Public' : 'Invited'}`) }}</p>

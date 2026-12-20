@@ -102,31 +102,41 @@
         <p class="mt-2 font-semibold text-gray-900">{{ $t('boq.emptyTitle') }}</p>
         <p class="mt-1 text-sm text-gray-500">{{ $t('boq.emptyText') }}</p>
       </div>
-      <div v-else class="grid gap-4 md:grid-cols-2">
-        <article v-for="b in bills" :key="b.id" class="rounded-2xl border border-gray-200 bg-white p-5" :data-testid="`bill-${b.id}`">
-          <div class="flex items-start justify-between gap-3">
-            <div class="min-w-0">
-              <h2 class="truncate text-lg font-bold text-gray-900">{{ b.name }}</h2>
-              <p class="text-xs text-gray-500">{{ $t('boq.lines', { n: b.items.length }) }} · {{ $t('boq.fromCatalogue', { n: b.items.filter((i) => i.listingId).length }) }}</p>
-            </div>
-            <span class="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-bold text-gray-700">{{ b.status }}</span>
-          </div>
-          <p class="mt-3 text-2xl font-extrabold text-primary-800">{{ money(b.totalEstimatedCost, currency) }}</p>
+      <!-- The shared table; a bill's lines open under its row. -->
+      <DataTable v-else tone="plain" :columns="columns" :rows="bills" :row-test-id="(b) => `bill-${b.id}`" min-width="640px">
+        <template #cell-name="{ row: b }">
+          <p class="font-bold text-gray-900">{{ b.name }}</p>
+          <p class="text-xs text-gray-500">{{ $t('boq.lines', { n: b.items.length }) }} · {{ $t('boq.fromCatalogue', { n: b.items.filter((i) => i.listingId).length }) }}</p>
+        </template>
+        <template #cell-status="{ row: b }"><span class="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-bold text-gray-700">{{ b.status }}</span></template>
+        <template #cell-total="{ row: b }">
+          <p class="font-extrabold text-primary-800">{{ money(b.totalEstimatedCost, currency) }}</p>
           <p v-if="driftTotal(b) !== 0" class="mt-1 text-xs font-semibold" :class="driftTotal(b) > 0 ? 'text-amber-700' : 'text-green-700'" data-testid="bill-drift">{{ $t('boq.driftTotal', { amount: money(Math.abs(driftTotal(b)), currency), direction: driftTotal(b) > 0 ? $t('boq.up') : $t('boq.down') }) }}</p>
-          <ul v-if="b.items.some((i) => i.listingId)" class="mt-3 space-y-1.5" :data-testid="`progress-${b.id}`">
-            <li v-for="i in b.items.filter((x) => x.listingId)" :key="i.id" class="text-xs text-gray-600">
-              <div class="flex justify-between gap-2"><span class="truncate font-semibold text-gray-800">{{ i.itemName }}</span><span class="shrink-0">{{ $t('boq.progress', { ordered: Number(i.orderedQuantity || 0), delivered: Number(i.deliveredQuantity || 0), total: i.quantity, unit: i.unit }) }}</span></div>
-              <div class="mt-1 h-1.5 overflow-hidden rounded-full bg-gray-100"><div class="h-full bg-primary-500" :style="{ width: pct(i) + '%' }"></div></div>
-            </li>
-          </ul>
-          <div class="mt-4 flex flex-wrap gap-2">
+        </template>
+        <template #cell-actions="{ row: b }">
+          <div class="flex flex-wrap justify-end gap-2">
             <button v-if="orderable(b).length" type="button" class="btn btn-primary btn-sm" :data-testid="`order-${b.id}`" @click="ordering = b"><span class="material-icons" aria-hidden="true">local_shipping</span>{{ $t('boq.orderFromSuppliers') }}</button>
             <router-link :to="`/workspace/construction/projects/${projectId}/orders`" class="btn btn-outline btn-sm"><span class="material-icons" aria-hidden="true">receipt_long</span>{{ $t('projectOrders.title') }}</router-link>
             <button type="button" class="btn btn-outline btn-sm" :data-testid="`edit-${b.id}`" @click="startEdit(b)"><span class="material-icons" aria-hidden="true">edit</span>{{ $t('common.edit') }}</button>
             <button type="button" class="btn btn-danger btn-sm" @click="remove(b)"><span class="material-icons" aria-hidden="true">delete_outline</span>{{ $t('common.delete') }}</button>
           </div>
-        </article>
-      </div>
+        </template>
+        <!-- Every line of the bill; a line from the catalogue also shows how much was ordered and delivered. -->
+        <template #expanded="{ row: b }">
+          <p v-if="b.description" class="mb-3 text-sm text-gray-600">{{ b.description }}</p>
+          <div class="space-y-2" :data-testid="`progress-${b.id}`">
+            <div v-for="i in b.items" :key="i.id" class="text-xs text-gray-600">
+              <div class="flex justify-between gap-2">
+                <span class="min-w-0 truncate font-semibold text-gray-800">{{ i.itemName }}</span>
+                <span v-if="i.listingId" class="shrink-0">{{ $t('boq.progress', { ordered: Number(i.orderedQuantity || 0), delivered: Number(i.deliveredQuantity || 0), total: i.quantity, unit: i.unit }) }}</span>
+                <span v-else class="shrink-0">{{ i.quantity }} {{ i.unit }}</span>
+              </div>
+              <p v-if="i.unitPrice != null" class="text-gray-500">{{ i.quantity }} × {{ money(i.unitPrice, currency) }} = {{ money(lineTotal(i), currency) }}</p>
+              <div v-if="i.listingId" class="mt-1 h-1.5 overflow-hidden rounded-full bg-gray-100"><div class="h-full bg-primary-500" :style="{ width: pct(i) + '%' }"></div></div>
+            </div>
+          </div>
+        </template>
+      </DataTable>
     </div>
 
     <CataloguePickerSheet v-if="pickerOpen" @close="pickerOpen = false" @pick="onPick" />
@@ -145,6 +155,8 @@ import { money } from '@/features/market/api/market.api'
 import CataloguePickerSheet from '../components/CataloguePickerSheet.vue'
 import BoqOrderSheet from '../components/BoqOrderSheet.vue'
 import PopUp from '@/shared/components/PopUp.vue'
+import DataTable from '@/shared/components/DataTable.vue'
+import { tr } from '@/i18n/autoText'
 
 const route = useRoute()
 const { t } = useI18n()
@@ -164,6 +176,13 @@ const form = reactive({ name: '', description: '', items: [] })
 let keySeq = 0
 
 const currency = computed(() => project.value?.currency || 'ETB')
+// `value` is what a column is searched and sorted by when that is not the field itself.
+const columns = computed(() => [
+  { key: 'name', label: t('boq.name') },
+  { key: 'status', label: tr('Status') },
+  { key: 'total', label: t('boq.estimatedTotal'), align: 'right', nowrap: true, value: (b) => Number(b.totalEstimatedCost ?? 0), searchable: false },
+  { key: 'actions', label: tr('Actions'), align: 'right', sortable: false, searchable: false }
+])
 const grandTotal = computed(() => form.items.reduce((s, l) => s + lineTotal(l), 0))
 
 function lineTotal(l) {

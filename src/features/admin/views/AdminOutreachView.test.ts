@@ -132,7 +132,7 @@ describe('AdminOutreachView', () => {
 
 describe('AdminOutreachView uploads', () => {
   it('lists uploaded files for the contact and attaches them on send', async () => {
-    vi.mocked(outreachApi.messages).mockResolvedValue([])
+    vi.mocked(outreachApi.messages).mockResolvedValue([{ id: 'm1', step: 1, sentAt: '2026-12-01T09:00:00', subject: 'First letter' }] as any)
     vi.mocked(outreachApi.attachments).mockResolvedValue([{ id: 'a1', fileName: 'Proposal for CBE.pdf', size: 4_300_000, createdAt: '2026-12-05T10:00:00' }])
     vi.mocked(outreachApi.preview).mockResolvedValue({ to: 'info@noah.et', subject: 'Follow-up', body: 'Hi', html: '<html></html>', templateKey: 'FOLLOW_UP', locale: 'en', attachments: ['Proposal for CBE.pdf'] })
     vi.mocked(outreachApi.sendNow).mockResolvedValue(contact({ status: 'FOLLOWED_UP', step: 3 }) as any)
@@ -141,8 +141,16 @@ describe('AdminOutreachView uploads', () => {
     await flushPromises()
     await w.find('[data-testid="contact-c1"] button').trigger('click')
     await flushPromises()
-    expect(w.findAll('[data-testid="upload-row"]')).toHaveLength(1)
-    expect(w.text()).toContain('Proposal for CBE.pdf')
+    // The uploaded files and the send history are the shared table, each without a search box of its own.
+    const upload = w.findAll('[data-testid="upload-row"]')
+    expect(upload).toHaveLength(1)
+    expect(upload[0].element.tagName).toBe('TR')
+    expect(upload[0].text()).toContain('Proposal for CBE.pdf')
+    expect(upload[0].find('[data-testid="upload-remove"]').exists()).toBe(true)
+    const sent = w.find('[data-testid="history-m1"]')
+    expect(sent.element.tagName).toBe('TR')
+    expect(sent.text()).toContain('First letter')
+    expect(w.find('[data-testid="contact-drawer"] [data-testid="table-search"]').exists()).toBe(false)
     const drawer = w.find('[data-testid="contact-drawer"]')
     await drawer.findAll('button').filter((b) => b.text() === 'admin.outreach.previewFollowUp')[0].trigger('click')
     await flushPromises()

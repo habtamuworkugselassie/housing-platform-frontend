@@ -48,18 +48,16 @@
 
     <!-- Schedule -->
     <h3 class="mt-5 text-sm font-semibold text-gray-900">{{ $t('purchase.balance.schedule') }}</h3>
-    <ul class="mt-2 divide-y divide-gray-100 rounded-xl border border-gray-200 text-sm">
-      <li v-for="i in balance.instalments" :key="i.sequence" class="flex items-center gap-3 px-3 py-2">
-        <span class="min-w-0 flex-1">
-          <span class="block font-medium text-gray-900">{{ i.label }}</span>
-          <span class="block text-xs" :class="i.overdue ? 'text-red-600' : 'text-gray-500'">{{ i.dueDate ? $t('purchase.balance.dueOn', { date: formatDay(i.dueDate) }) : $t('purchase.balance.noDueDate') }}</span>
-        </span>
-        <span class="text-right">
-          <span class="block font-semibold text-gray-900">{{ money(i.amount) }}</span>
-          <span class="block text-xs" :class="i.paid ? 'text-green-700' : i.overdue ? 'text-red-600' : 'text-gray-500'">{{ i.paid ? $t('purchase.balance.linePaid') : i.covered > 0 ? $t('purchase.balance.linePartly', { amount: money(i.covered) }) : i.overdue ? $t('purchase.balance.lineOverdue') : $t('purchase.balance.lineDue') }}</span>
-        </span>
-      </li>
-    </ul>
+    <DataTable class="mt-2" tone="plain" :columns="instalmentColumns" :rows="balance.instalments" :row-id="(i) => i.sequence" :searchable="false" storage-key="order-balance-instalments">
+      <template #cell-label="{ row: i }"><span class="font-medium text-gray-900">{{ i.label }}</span></template>
+      <template #cell-dueDate="{ row: i }">
+        <span class="text-xs" :class="i.overdue ? 'text-red-600' : 'text-gray-500'">{{ dueText(i) }}</span>
+      </template>
+      <template #cell-amount="{ row: i }"><span class="font-semibold text-gray-900">{{ money(i.amount) }}</span></template>
+      <template #cell-status="{ row: i }">
+        <span class="text-xs" :class="i.paid ? 'text-green-700' : i.overdue ? 'text-red-600' : 'text-gray-500'">{{ instalmentStatus(i) }}</span>
+      </template>
+    </DataTable>
 
     <div v-if="outcome" class="mt-3 rounded-xl p-3 text-sm" :class="outcome === 'paid' ? 'bg-green-50 text-green-800' : outcome === 'failed' ? 'bg-red-50 text-red-700' : 'bg-amber-50 text-amber-800'" role="status">{{ $t(`purchase.balance.outcome.${outcome}`) }}</div>
     <!-- A failure of the payment form is shown inside its pop-up, not on the page behind it. -->
@@ -145,18 +143,26 @@
     <!-- History -->
     <template v-if="balance.payments.length">
       <h3 class="mt-5 text-sm font-semibold text-gray-900">{{ $t('purchase.balance.history') }}</h3>
-      <ul class="mt-2 divide-y divide-gray-100 rounded-xl border border-gray-200 text-sm">
-        <li v-for="p in [...balance.payments].reverse()" :key="p.id" class="flex flex-wrap items-center gap-2 px-3 py-2" :data-testid="`balance-payment-${p.id}`">
-          <span class="min-w-0 flex-1">
-            <span class="block font-medium text-gray-900">{{ money(p.amount) }}<span v-if="p.purpose === 'FEES'"> · {{ $t('purchase.fees.purpose.FEES') }}</span> · {{ $t(`purchase.balance.channel.${p.channel}`) }}<span v-if="p.paidTo" :data-testid="`paid-to-${p.id}`"> · {{ $tr(p.paidTo === 'PLATFORM' ? 'sent to Ethio Build Connect' : 'sent to the seller') }}</span><span v-if="p.paymentMethod || p.preferredMethod"> · {{ p.paymentMethod || $t(`purchase.payment.methods.${p.preferredMethod}.label`) }}</span></span>
-            <span class="block text-xs text-gray-500">{{ [p.reference, p.paidOn ? formatDay(p.paidOn) : null, formatDay(p.createdAt)].filter(Boolean).join(' · ') }}</span>
-            <span v-if="p.note && (p.status === 'REJECTED' || p.status === 'FAILED')" class="block text-xs text-red-600">{{ p.note }}</span>
-          </span>
+      <DataTable class="mt-2" tone="plain" :columns="paymentColumns" :rows="payments" :searchable="false" storage-key="order-balance-payments" :row-test-id="(p) => `balance-payment-${p.id}`">
+        <template #cell-amount="{ row: p }">
+          <span class="font-medium text-gray-900">{{ money(p.amount) }}<span v-if="p.purpose === 'FEES'"> · {{ $t('purchase.fees.purpose.FEES') }}</span></span>
+        </template>
+        <template #cell-payment="{ row: p }">
+          {{ $t(`purchase.balance.channel.${p.channel}`) }}<span v-if="p.paidTo" :data-testid="`paid-to-${p.id}`"> · <span v-if="p.paidTo === 'PLATFORM'">sent to Ethio Build Connect</span><span v-else>sent to the seller</span></span><span v-if="p.paymentMethod || p.preferredMethod"> · {{ methodOf(p) }}</span>
+        </template>
+        <template #cell-paidOn="{ row: p }"><span v-if="p.paidOn">{{ formatDay(p.paidOn) }}</span><span v-else>—</span></template>
+        <template #cell-createdAt="{ row: p }"><span v-if="p.createdAt">{{ formatDay(p.createdAt) }}</span><span v-else>—</span></template>
+        <template #cell-status="{ row: p }">
           <span class="rounded-full px-2 py-0.5 text-[11px] font-semibold" :class="STATUS_CLASS[p.status]">{{ $t(`purchase.balance.status.${p.status}`) }}</span>
-          <a v-if="isBuyer && p.status === 'PENDING' && p.checkoutUrl" :href="p.checkoutUrl" class="text-xs font-semibold text-primary-700 hover:underline">{{ $t('purchase.deposit.resume') }}</a>
-          <button v-if="p.hasSlip" type="button" class="text-xs font-semibold text-primary-700 hover:underline" @click="openSlip(p.id)">{{ $t('purchase.balance.viewReceipt') }}</button>
-        </li>
-      </ul>
+          <span v-if="p.note && (p.status === 'REJECTED' || p.status === 'FAILED')" class="mt-1 block text-xs text-red-600">{{ p.note }}</span>
+        </template>
+        <template #cell-actions="{ row: p }">
+          <div class="flex flex-wrap items-center justify-end gap-3">
+            <a v-if="isBuyer && p.status === 'PENDING' && p.checkoutUrl" :href="p.checkoutUrl" class="text-xs font-semibold text-primary-700 hover:underline">{{ $t('purchase.deposit.resume') }}</a>
+            <button v-if="p.hasSlip" type="button" class="text-xs font-semibold text-primary-700 hover:underline" @click="openSlip(p.id)">{{ $t('purchase.balance.viewReceipt') }}</button>
+          </div>
+        </template>
+      </DataTable>
     </template>
   </section>
 </template>
@@ -175,6 +181,8 @@ import type { BalancePurpose, DepositPaymentMethod, PurchaseBalanceResponse } fr
 import DepositMethodPicker from './DepositMethodPicker.vue'
 import BalanceSellerTools from './BalanceSellerTools.vue'
 import PopUpForm from '@/shared/components/PopUpForm.vue'
+import DataTable from '@/shared/components/DataTable.vue'
+import { tr } from '@/i18n/autoText'
 
 /**
  * The balance of an order (price − deposit − loan), paid to the provider after the seller accepts:
@@ -261,6 +269,42 @@ function formatDay(value: string) {
     return value
   }
 }
+
+type Instalment = PurchaseBalanceResponse['instalments'][number]
+type Payment = PurchaseBalanceResponse['payments'][number]
+function dueText(i: Instalment) {
+  return i.dueDate ? t('purchase.balance.dueOn', { date: formatDay(i.dueDate) }) : t('purchase.balance.noDueDate')
+}
+function instalmentStatus(i: Instalment) {
+  if (i.paid) return t('purchase.balance.linePaid')
+  if (i.covered > 0) return t('purchase.balance.linePartly', { amount: money(i.covered) })
+  return i.overdue ? t('purchase.balance.lineOverdue') : t('purchase.balance.lineDue')
+}
+function methodOf(p: Payment) {
+  return p.paymentMethod || (p.preferredMethod ? t(`purchase.payment.methods.${p.preferredMethod}.label`) : '')
+}
+/** The newest payment first. */
+const payments = computed(() => [...(balance.value?.payments ?? [])].reverse())
+// `value` is what a column is searched and sorted by when that is not the field itself.
+const instalmentColumns = computed(() => [
+  { key: 'label', label: tr('Instalment') },
+  { key: 'dueDate', label: tr('Due'), value: (i: Instalment) => i.dueDate || '' },
+  { key: 'amount', label: t('purchase.balance.amount'), align: 'right', nowrap: true, value: (i: Instalment) => Number(i.amount ?? 0) },
+  { key: 'status', label: tr('Status'), value: instalmentStatus }
+])
+const paymentColumns = computed(() => [
+  { key: 'amount', label: t('purchase.balance.amount'), nowrap: true, value: (p: Payment) => Number(p.amount ?? 0) },
+  {
+    key: 'payment',
+    label: tr('Payment'),
+    value: (p: Payment) => [t(`purchase.balance.channel.${p.channel}`), p.paidTo ? (p.paidTo === 'PLATFORM' ? tr('sent to Ethio Build Connect') : tr('sent to the seller')) : '', methodOf(p)].filter(Boolean).join(' · ')
+  },
+  { key: 'reference', label: tr('Reference') },
+  { key: 'paidOn', label: tr('Paid on'), nowrap: true, value: (p: Payment) => p.paidOn || '' },
+  { key: 'createdAt', label: tr('Date'), nowrap: true, value: (p: Payment) => p.createdAt || '' },
+  { key: 'status', label: tr('Status'), value: (p: Payment) => t(`purchase.balance.status.${p.status}`) },
+  { key: 'actions', label: tr('Actions'), align: 'right', sortable: false, searchable: false }
+])
 
 /** Default to the uncovered part of the next instalment, within what can be paid now. */
 function defaultAmount(b: PurchaseBalanceResponse) {

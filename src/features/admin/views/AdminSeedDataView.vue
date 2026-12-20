@@ -119,23 +119,29 @@
         <p class="mt-1 text-xs text-admin-subtle">{{ $t('admin.seed.purge.help') }}</p>
         <p v-if="!superAdmin" class="mt-3 text-sm text-admin-subtle">{{ $t('admin.seed.purge.superOnly') }}</p>
         <template v-else>
-          <label class="mt-3 block text-xs text-admin-subtle">{{ $t('admin.seed.purge.search') }}
-            <input v-model="query" type="search" class="mt-1 block w-full max-w-md rounded-lg border border-admin-line/30 bg-transparent px-3 py-2 text-sm text-admin-fg" data-testid="purge-search" @input="searchSoon" />
-          </label>
-          <p v-if="orgs && !orgs.length" class="mt-3 text-sm text-admin-subtle">{{ $t('admin.seed.purge.empty') }}</p>
-          <ul v-else-if="orgs" class="mt-3 max-h-[28rem] divide-y divide-admin-line/10 overflow-y-auto" data-testid="purge-list">
-            <li v-for="o in orgs" :key="o.id" class="flex items-center gap-3 py-2" :data-testid="`org-${o.id}`">
-              <div class="min-w-0 flex-1">
-                <p class="break-words font-semibold text-admin-fg">{{ o.name }}</p>
-                <p class="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-admin-muted">
-                  <span class="rounded-full px-2 py-0.5 font-bold" :class="o.source === 'sample' ? 'bg-amber-100 text-amber-800' : o.source === 'confirmed' ? 'bg-emerald-100 text-emerald-800' : 'bg-admin-line/10 text-admin-muted'">{{ $t(`admin.seed.purge.sources.${o.source}`) }}</span>
-                  <span>{{ o.type || '—' }}</span>
-                  <span>{{ o.status || '—' }}</span>
-                </p>
-              </div>
-              <button type="button" class="shrink-0 rounded-lg border border-red-400/50 px-3 py-2 text-sm font-semibold text-red-500 disabled:opacity-60" :disabled="!!busy || !!choosing" data-testid="purge-choose" @click="choose(o)">{{ $t('admin.seed.purge.choose') }}</button>
-            </li>
-          </ul>
+          <!-- The shared table. The server searches the organizations, so its box is the table's only one. -->
+          <DataTable
+            class="mt-3"
+            :columns="orgColumns"
+            :rows="orgs || []"
+            :loading="!orgs && !error"
+            :empty-text="$t('admin.seed.purge.empty')"
+            :row-test-id="(o) => `org-${o.id}`"
+            :searchable="false"
+            storage-key="admin-seed-purge"
+            data-testid="purge-list"
+          >
+            <template #toolbar>
+              <input v-model="query" type="search" :placeholder="$t('admin.seed.purge.search')" :aria-label="$t('admin.seed.purge.search')" class="w-full min-w-0 rounded-lg border border-admin-line/30 bg-transparent px-3 py-1.5 text-sm text-admin-fg sm:w-72" data-testid="purge-search" @input="searchSoon" />
+            </template>
+            <template #cell-name="{ row }"><span class="break-words font-semibold text-admin-fg">{{ row.name }}</span></template>
+            <template #cell-source="{ row }">
+              <span class="rounded-full px-2 py-0.5 text-xs font-bold" :class="row.source === 'sample' ? 'bg-amber-100 text-amber-800' : row.source === 'confirmed' ? 'bg-emerald-100 text-emerald-800' : 'bg-admin-line/10 text-admin-muted'">{{ $t(`admin.seed.purge.sources.${row.source}`) }}</span>
+            </template>
+            <template #cell-actions="{ row }">
+              <button type="button" class="rounded-lg border border-red-400/50 px-3 py-2 text-sm font-semibold text-red-500 disabled:opacity-60" :disabled="!!busy || !!choosing" data-testid="purge-choose" @click="choose(row)">{{ $t('admin.seed.purge.choose') }}</button>
+            </template>
+          </DataTable>
 
           <!-- The confirmation is a pop-up: under a long list it opened off screen and the tap seemed to do nothing. -->
           <div v-if="choosing || preview" class="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-3 sm:p-4" data-testid="purge-overlay" @click.self="closePreview">
@@ -180,6 +186,7 @@ import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/features/auth'
 import AdminLayout from '../components/AdminLayout.vue'
 import DataTable from '@/shared/components/DataTable.vue'
+import { tr } from '@/i18n/autoText'
 import { reservationApi } from '@/features/reservation/api/reservation.api'
 import { adminSeedApi, type PurgeOrg, type PurgePreview, type SampleState, type SampleSummary, type SeedReport, type SeedStatus } from '../seed.api'
 
@@ -222,6 +229,13 @@ const companyColumns = computed(() => [
   { key: 'amount', label: t('admin.seed.confirmed.amount'), value: (c: SeedCompany) => (c.amount != null ? Number(c.amount) : null) },
   { key: 'application', label: t('admin.seed.confirmed.application') },
   { key: 'booths', label: t('admin.seed.confirmed.booths'), value: (c: SeedCompany) => (c.booths ?? []).join(', ') }
+])
+const orgColumns = computed(() => [
+  { key: 'name', label: tr('Organization') },
+  { key: 'source', label: tr('Source'), value: (o: PurgeOrg) => t(`admin.seed.purge.sources.${o.source}`) },
+  { key: 'type', label: tr('Type') },
+  { key: 'status', label: tr('Status') },
+  { key: 'actions', label: tr('Actions'), align: 'right', sortable: false, searchable: false }
 ])
 const affectedColumns = computed(() => [
   { key: 'table', label: t('admin.seed.purge.table'), value: (a: { table: string }) => a.table.replace(/_/g, ' ') },

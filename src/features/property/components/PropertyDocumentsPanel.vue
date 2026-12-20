@@ -7,20 +7,26 @@
 
     <p v-if="loadError" class="text-xs text-red-600" role="alert">{{ loadError }}</p>
 
-    <ul v-if="documents.length" class="divide-y divide-white/10 rounded-lg border border-white/20">
-      <li v-for="d in documents" :key="d.id" class="flex flex-wrap items-center gap-2 p-3 text-sm" :data-testid="`doc-${d.id}`">
-        <span class="material-icons text-gray-400" style="font-size: 20px;" aria-hidden="true">description</span>
-        <span class="min-w-0 flex-1">
-          <span class="block font-medium">{{ $t(`documents.types.${d.documentType}`) }}<span v-if="d.documentNumber"> · {{ d.documentNumber }}</span></span>
-          <span class="block truncate text-xs text-gray-500">{{ d.fileName }}</span>
-          <span v-if="d.status === 'REJECTED' && d.reviewNote" class="block text-xs text-red-500">{{ $t('documents.panel.rejectedBecause', { reason: d.reviewNote }) }}</span>
+    <DataTable tone="plain" :columns="columns" :rows="documents" :loading="loading" :searchable="false" :empty-text="$t('documents.panel.none')" :row-test-id="(d) => `doc-${d.id}`">
+      <template #cell-document="{ row: d }">
+        <span class="flex items-start gap-2">
+          <span class="material-icons text-gray-400" style="font-size: 20px;" aria-hidden="true">description</span>
+          <span class="min-w-0">
+            <span class="block font-medium">{{ $t(`documents.types.${d.documentType}`) }}<span v-if="d.documentNumber"> · {{ d.documentNumber }}</span></span>
+            <span v-if="d.status === 'REJECTED' && d.reviewNote" class="block text-xs text-red-500">{{ $t('documents.panel.rejectedBecause', { reason: d.reviewNote }) }}</span>
+          </span>
         </span>
+      </template>
+      <template #cell-status="{ row: d }">
         <span class="rounded-full px-2 py-0.5 text-[11px] font-semibold" :class="STATUS_CLASS[d.status]">{{ $t(`documents.status.${d.status}`) }}</span>
-        <button type="button" class="text-xs font-semibold text-primary-500 hover:underline" @click="open(d)">{{ $t('documents.view') }}</button>
-        <button v-if="d.status !== 'VERIFIED'" type="button" class="text-xs font-semibold text-red-500 hover:underline" :disabled="busy" @click="remove(d)">{{ $t('common.delete') }}</button>
-      </li>
-    </ul>
-    <p v-else-if="!loading" class="text-xs text-gray-500">{{ $t('documents.panel.none') }}</p>
+      </template>
+      <template #cell-actions="{ row: d }">
+        <div class="flex flex-wrap items-center justify-end gap-3">
+          <button type="button" class="text-xs font-semibold text-primary-500 hover:underline" @click="open(d)">{{ $t('documents.view') }}</button>
+          <button v-if="d.status !== 'VERIFIED'" type="button" class="text-xs font-semibold text-red-500 hover:underline" :disabled="busy" @click="remove(d)">{{ $t('common.delete') }}</button>
+        </div>
+      </template>
+    </DataTable>
 
     <!-- Upload: a plain block, not a <form>, because it sits inside the listing edit form. -->
     <div class="space-y-2 rounded-lg border-2 border-dashed border-white/20 p-3">
@@ -57,9 +63,11 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, reactive, ref, watch } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { openProtectedFile } from '@/shared/api/protectedFile'
+import DataTable from '@/shared/components/DataTable.vue'
+import { tr } from '@/i18n/autoText'
 import { documentsApi, PROPERTY_DOCUMENT_TYPES, type PropertyDocument, type PropertyDocumentType } from '../api/documents.api'
 
 /** The seller's official documents for one listing: upload for admin review, see the outcome. */
@@ -72,6 +80,13 @@ const STATUS_CLASS: Record<string, string> = {
   REJECTED: 'bg-red-100 text-red-700'
 }
 const MAX_BYTES = 15 * 1024 * 1024
+// `value` is what a column is searched and sorted by when that is not the field itself.
+const columns = computed(() => [
+  { key: 'document', label: tr('Document'), value: (d: PropertyDocument) => [t(`documents.types.${d.documentType}`), d.documentNumber].filter(Boolean).join(' ') },
+  { key: 'fileName', label: tr('File') },
+  { key: 'status', label: tr('Status'), value: (d: PropertyDocument) => t(`documents.status.${d.status}`) },
+  { key: 'actions', label: tr('Actions'), align: 'right', sortable: false, searchable: false }
+])
 
 const documents = ref<PropertyDocument[]>([])
 const loading = ref(false)
