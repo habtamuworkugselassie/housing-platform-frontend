@@ -15,51 +15,30 @@
         <span class="material-icons !text-5xl text-gray-600" aria-hidden="true">inventory</span>
         <p class="mt-3 font-semibold">{{ $t('orders.boardEmpty') }}</p>
       </div>
-      <template v-else>
-      <ul class="space-y-3 md:hidden" data-testid="board-cards">
-        <li v-for="o in visible" :key="o.id" class="rounded-2xl border border-gray-200 bg-white p-4">
-          <div class="flex items-start justify-between gap-2">
-            <div class="min-w-0">
-              <router-link :to="localized(`/workspace/marketplace/orders/${o.id}`)" class="font-semibold hover:underline">{{ o.orderNumber }}</router-link>
-              <p class="text-xs text-gray-500">{{ new Date(o.createdAt).toLocaleDateString() }} · {{ o.buyer?.name || o.buyer?.email }}<span v-if="o.buyer?.organizationName"> · {{ o.buyer.organizationName }}</span></p>
-            </div>
-            <OrderStatusBadge :status="o.status" />
+      <!-- The shared table: search, sort and paging are its own; it stacks into cards on a phone. -->
+      <DataTable v-else tone="plain" :columns="columns" :rows="visible" :row-test-id="(o) => `row-${o.id}`" min-width="720px">
+        <template #cell-orderNumber="{ row: o }">
+          <router-link :to="localized(`/workspace/marketplace/orders/${o.id}`)" class="font-semibold hover:underline">{{ o.orderNumber }}</router-link>
+          <p class="text-xs text-gray-500">{{ new Date(o.createdAt).toLocaleDateString() }}</p>
+        </template>
+        <template #cell-buyer="{ row: o }">
+          {{ o.buyer?.name || o.buyer?.email }}
+          <p v-if="o.buyer?.organizationName" class="text-xs text-gray-500">{{ o.buyer.organizationName }}</p>
+        </template>
+        <template #cell-item="{ row: o }">{{ o.items[0]?.quantity }} {{ o.items[0]?.unit || '' }} {{ o.items[0]?.title }}</template>
+        <template #cell-total="{ row: o }"><span class="font-semibold text-primary-800">{{ money(o.total, o.currency) }}</span></template>
+        <template #cell-payment="{ row: o }">
+          <span class="text-xs">{{ $t(`orders.method.${o.paymentMethod}`) }}<br /><span class="font-semibold">{{ $t(`orders.payment.${o.paymentStatus}`) }}</span></span>
+        </template>
+        <template #cell-status="{ row: o }"><OrderStatusBadge :status="o.status" /></template>
+        <template #cell-actions="{ row: o }">
+          <div class="flex flex-wrap items-center justify-end gap-2">
+            <button v-if="o.actions.includes('accept')" type="button" class="btn btn-primary btn-sm" :disabled="busy" :data-testid="`accept-${o.id}`" @click="act(o, () => sellerOrderApi.accept(o.id))">{{ $t('orders.accept') }}</button>
+            <button v-else-if="o.actions.includes('dispatch')" type="button" class="rounded-full bg-violet-600 px-3 py-1 text-xs font-bold text-white" :disabled="busy" @click="act(o, () => sellerOrderApi.dispatch(o.id))">{{ $t('orders.dispatch') }}</button>
+            <router-link :to="localized(`/workspace/marketplace/orders/${o.id}`)" class="text-xs font-semibold text-primary-700 hover:underline">{{ $t('seller.view') }}</router-link>
           </div>
-          <p class="mt-2 text-sm">{{ o.items[0]?.quantity }} {{ o.items[0]?.unit || '' }} {{ o.items[0]?.title }}</p>
-          <div class="mt-2 flex flex-wrap items-center justify-between gap-2">
-            <p class="font-extrabold text-primary-800">{{ money(o.total, o.currency) }}</p>
-            <p class="text-xs text-gray-600">{{ $t(`orders.method.${o.paymentMethod}`) }} · <span class="font-semibold">{{ $t(`orders.payment.${o.paymentStatus}`) }}</span></p>
-          </div>
-          <div class="mt-3 flex flex-wrap gap-2">
-            <button v-if="o.actions.includes('accept')" type="button" class="btn btn-primary btn-sm" :disabled="busy" @click="act(o, () => sellerOrderApi.accept(o.id))">{{ $t('orders.accept') }}</button>
-            <button v-else-if="o.actions.includes('dispatch')" type="button" class="rounded-full bg-violet-600 px-4 py-1.5 text-xs font-bold text-white" :disabled="busy" @click="act(o, () => sellerOrderApi.dispatch(o.id))">{{ $t('orders.dispatch') }}</button>
-            <router-link :to="localized(`/workspace/marketplace/orders/${o.id}`)" class="btn btn-outline btn-sm">{{ $t('seller.view') }}</router-link>
-          </div>
-        </li>
-      </ul>
-      <div class="hidden overflow-x-auto rounded-2xl border border-gray-200 bg-white md:block">
-        <table class="w-full min-w-[720px] text-sm" data-testid="board">
-          <thead class="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
-            <tr><th class="p-3 text-left">{{ $t('orders.order') }}</th><th class="p-3 text-left">{{ $t('orders.buyer') }}</th><th class="p-3 text-left">{{ $t('orders.item') }}</th><th class="p-3 text-right">{{ $t('orders.total') }}</th><th class="p-3 text-left">{{ $t('orders.paymentLabel') }}</th><th class="p-3 text-left">{{ $t('quotes.statusLabel') }}</th><th class="p-3"></th></tr>
-          </thead>
-          <tbody>
-            <tr v-for="o in visible" :key="o.id" class="border-t border-gray-100" :data-testid="`row-${o.id}`">
-              <td class="p-3"><router-link :to="localized(`/workspace/marketplace/orders/${o.id}`)" class="font-semibold hover:underline">{{ o.orderNumber }}</router-link><p class="text-xs text-gray-500">{{ new Date(o.createdAt).toLocaleDateString() }}</p></td>
-              <td class="p-3">{{ o.buyer?.name || o.buyer?.email }}<p v-if="o.buyer?.organizationName" class="text-xs text-gray-500">{{ o.buyer.organizationName }}</p></td>
-              <td class="p-3">{{ o.items[0]?.quantity }} {{ o.items[0]?.unit || '' }} {{ o.items[0]?.title }}</td>
-              <td class="p-3 text-right font-semibold text-primary-800">{{ money(o.total, o.currency) }}</td>
-              <td class="p-3 text-xs">{{ $t(`orders.method.${o.paymentMethod}`) }}<br /><span class="font-semibold">{{ $t(`orders.payment.${o.paymentStatus}`) }}</span></td>
-              <td class="p-3"><OrderStatusBadge :status="o.status" /></td>
-              <td class="p-3 text-right">
-                <button v-if="o.actions.includes('accept')" type="button" class="btn btn-primary btn-sm" :disabled="busy" :data-testid="`accept-${o.id}`" @click="act(o, () => sellerOrderApi.accept(o.id))">{{ $t('orders.accept') }}</button>
-                <button v-else-if="o.actions.includes('dispatch')" type="button" class="rounded-full bg-violet-600 px-3 py-1 text-xs font-bold text-white" :disabled="busy" @click="act(o, () => sellerOrderApi.dispatch(o.id))">{{ $t('orders.dispatch') }}</button>
-                <router-link v-else :to="localized(`/workspace/marketplace/orders/${o.id}`)" class="text-xs font-semibold text-primary-700 hover:underline">{{ $t('seller.view') }}</router-link>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      </template>
+        </template>
+      </DataTable>
     </div>
   </WorkspaceLayout>
 </template>
@@ -72,6 +51,8 @@ import OrderStatusBadge from '../components/OrderStatusBadge.vue'
 import WorkspaceNav from '@/features/workspace/components/WorkspaceNav.vue'
 import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
 import SellerOrderTabs from '@/features/purchase/components/SellerOrderTabs.vue'
+import DataTable from '@/shared/components/DataTable.vue'
+import { tr } from '@/i18n/autoText'
 
 const { t, locale } = useI18n()
 const rows = ref([])
@@ -81,6 +62,16 @@ const busy = ref(false)
 const error = ref('')
 const filter = ref(null)
 const visible = computed(() => rows.value.filter((o) => !filter.value || o.status === filter.value))
+// `value` is what a column is searched and sorted by when that is not the field itself.
+const columns = computed(() => [
+  { key: 'orderNumber', label: t('orders.order') },
+  { key: 'buyer', label: t('orders.buyer'), value: (o) => [o.buyer?.name || o.buyer?.email, o.buyer?.organizationName].filter(Boolean).join(' ') },
+  { key: 'item', label: t('orders.item'), value: (o) => o.items[0]?.title },
+  { key: 'total', label: t('orders.total'), align: 'right', nowrap: true, value: (o) => Number(o.total ?? 0), searchable: false },
+  { key: 'payment', label: t('orders.paymentLabel'), value: (o) => `${t(`orders.method.${o.paymentMethod}`)} ${t(`orders.payment.${o.paymentStatus}`)}` },
+  { key: 'status', label: t('quotes.statusLabel'), value: (o) => t(`orders.status.${o.status}`) },
+  { key: 'actions', label: tr('Actions'), align: 'right', sortable: false, searchable: false }
+])
 const statCards = computed(() => [
   { key: 'PLACED', value: stats.value.placed, label: t('orders.status.PLACED') },
   { key: 'ACCEPTED', value: stats.value.accepted, label: t('orders.status.ACCEPTED') },

@@ -20,17 +20,12 @@
     <template v-if="report">
       <div class="rounded-xl border border-admin-line/20 bg-admin-surface p-4">
         <h3 class="font-bold text-admin-fg">Records against the ledger</h3>
-        <table class="mt-2 w-full text-left text-sm">
-          <thead class="text-xs uppercase tracking-wide text-admin-subtle"><tr><th class="py-2 pr-3">Where the money comes from</th><th class="py-2 pr-3 text-right">Should be recorded</th><th class="py-2 pr-3 text-right">Recorded</th><th class="py-2 text-right">Missing or different</th></tr></thead>
-          <tbody class="divide-y divide-admin-line/10">
-            <tr v-for="b in report.books" :key="b.name" :data-testid="`integrity-book-${b.name}`">
-              <td class="py-2 pr-3 text-admin-fg">{{ $tr(b.name) }}</td>
-              <td class="py-2 pr-3 text-right text-admin-fg">{{ b.expected }}</td>
-              <td class="py-2 pr-3 text-right text-admin-fg">{{ b.recorded }}</td>
-              <td class="py-2 text-right font-semibold" :class="b.gaps.length ? 'text-red-600' : 'text-admin-fg'">{{ b.gaps.length }}</td>
-            </tr>
-          </tbody>
-        </table>
+        <DataTable class="mt-2" :columns="bookColumns" :rows="report.books" :row-id="(b) => b.name" :row-test-id="(b) => `integrity-book-${b.name}`" :searchable="false">
+          <template #cell-name="{ row }"><span class="text-admin-fg">{{ $tr(row.name) }}</span></template>
+          <template #cell-expected="{ row }"><span class="text-admin-fg">{{ row.expected }}</span></template>
+          <template #cell-recorded="{ row }"><span class="text-admin-fg">{{ row.recorded }}</span></template>
+          <template #cell-gaps="{ row }"><span class="font-semibold" :class="row.gaps.length ? 'text-red-600' : 'text-admin-fg'">{{ row.gaps.length }}</span></template>
+        </DataTable>
         <ul v-if="gaps.length" class="mt-3 divide-y divide-admin-line/10 text-sm" data-testid="integrity-gaps">
           <li v-for="g in gaps" :key="g.idempotencyKey" class="flex flex-wrap justify-between gap-2 py-2">
             <span class="text-admin-fg">{{ g.orderReference || '—' }} · {{ g.type }}</span>
@@ -54,7 +49,9 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import DataTable from '@/shared/components/DataTable.vue'
 import { formatPrice } from '@/shared/utils'
+import { tr } from '@/i18n/autoText'
 import { ledgerApi } from './ledger.api'
 import type { IntegrityReport } from './ledger.api'
 
@@ -64,6 +61,12 @@ const busy = ref(false)
 const error = ref<string | null>(null)
 const notice = ref<string | null>(null)
 const gaps = computed(() => (report.value?.books || []).flatMap((b) => b.gaps))
+const bookColumns = computed(() => [
+  { key: 'name', label: tr('Where the money comes from'), value: (b: { name: string }) => tr(b.name) },
+  { key: 'expected', label: tr('Should be recorded'), align: 'right' },
+  { key: 'recorded', label: tr('Recorded'), align: 'right' },
+  { key: 'gaps', label: tr('Missing or different'), align: 'right', value: (b: { gaps: unknown[] }) => b.gaps.length }
+])
 const message = (e: any, fallback: string) => e?.response?.data?.message || fallback
 
 async function check() {

@@ -4,34 +4,30 @@
     <p class="max-w-3xl text-sm text-admin-subtle">Money Ethio Build Connect holds for sellers: sales paid online or to the platform's bank account, less the service fee. Send a seller's money from the bank first, then record it here with the bank's reference. A different person approves it before it is posted.</p>
     <p v-if="error" class="mt-3 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">{{ error }}</p>
     <p v-if="notice" class="mt-3 rounded-lg bg-green-50 px-4 py-3 text-sm text-green-800" role="status" data-testid="payout-notice">{{ notice }} <button type="button" class="font-semibold underline" @click="$emit('approvals')">Open finance entries</button></p>
-    <p v-if="!loading && !rows.length" class="mt-4 text-sm text-admin-subtle" data-testid="payouts-empty">No seller is owed anything.</p>
-    <div v-else class="mt-3 overflow-x-auto">
-      <table class="w-full min-w-[760px] text-left text-sm">
-        <thead class="text-xs uppercase tracking-wide text-admin-subtle">
-          <tr><th class="py-2 pr-3">Seller</th><th class="py-2 pr-3 text-right">Owed</th><th class="py-2 pr-3 text-right">Waiting for approval</th><th class="py-2 pr-3 text-right">Can be paid out</th><th class="py-2 pr-3">Pay to</th><th class="py-2" /></tr>
-        </thead>
-        <tbody class="divide-y divide-admin-line/10">
-          <tr v-for="p in rows" :key="p.ownerId + p.currency" :data-testid="`payable-${p.ownerId}`">
-            <td class="py-2 pr-3 text-admin-fg">
-              <p class="font-semibold">{{ p.ownerName || p.ownerId }}</p>
-              <p v-if="p.lastPayoutAt" class="text-xs text-admin-subtle"><span>Last paid</span> {{ formatPrice(p.lastPayoutAmount || 0, p.currency) }}, {{ day(p.lastPayoutAt) }}</p>
-              <p v-if="p.heldBySeller > 0" class="text-xs text-admin-subtle"><span>Holds buyers' money for open sales:</span> {{ formatPrice(p.heldBySeller, p.currency) }}</p>
-            </td>
-            <td class="py-2 pr-3 text-right font-semibold" :class="p.owed < 0 ? 'text-red-600' : 'text-admin-fg'">
-              {{ formatPrice(Math.abs(p.owed), p.currency) }}
-              <p v-if="p.owed < 0" class="text-xs font-normal" data-testid="owes-platform">Owes the platform</p>
-            </td>
-            <td class="py-2 pr-3 text-right text-admin-fg">{{ p.awaitingApproval ? formatPrice(p.awaitingApproval, p.currency) : '—' }}</td>
-            <td class="py-2 pr-3 text-right font-bold text-admin-fg">{{ formatPrice(p.available, p.currency) }}</td>
-            <td class="py-2 pr-3 text-xs text-admin-fg">
-              <template v-if="p.account">{{ p.account.bankName }} · <span class="font-mono">{{ p.account.accountNumber }}</span><p v-if="p.account.accountName" class="text-admin-subtle">{{ p.account.accountName }}</p></template>
-              <span v-else class="text-admin-subtle">No bank account given yet</span>
-            </td>
-            <td class="py-2 text-right"><button v-if="p.available > 0" type="button" class="rounded-lg bg-admin-accent px-3 py-1.5 text-xs font-semibold text-admin-accent-fg" :data-testid="`pay-${p.ownerId}`" @click="openForm(p)">Record a payout</button></td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    <DataTable class="mt-3" :columns="columns" :rows="rows" :loading="loading" :empty-text="$tr('No seller is owed anything.')" :row-id="(p) => p.ownerId + p.currency" :row-test-id="(p) => `payable-${p.ownerId}`" min-width="760px">
+      <template #cell-seller="{ row }">
+        <div class="text-admin-fg">
+          <p class="font-semibold">{{ row.ownerName || row.ownerId }}</p>
+          <p v-if="row.lastPayoutAt" class="text-xs text-admin-subtle"><span>Last paid</span> {{ formatPrice(row.lastPayoutAmount || 0, row.currency) }}, {{ day(row.lastPayoutAt) }}</p>
+          <p v-if="row.heldBySeller > 0" class="text-xs text-admin-subtle"><span>Holds buyers' money for open sales:</span> {{ formatPrice(row.heldBySeller, row.currency) }}</p>
+        </div>
+      </template>
+      <template #cell-owed="{ row }">
+        <div class="font-semibold" :class="row.owed < 0 ? 'text-red-600' : 'text-admin-fg'">
+          {{ formatPrice(Math.abs(row.owed), row.currency) }}
+          <p v-if="row.owed < 0" class="text-xs font-normal" data-testid="owes-platform">Owes the platform</p>
+        </div>
+      </template>
+      <template #cell-awaitingApproval="{ row }"><span class="text-admin-fg">{{ row.awaitingApproval ? formatPrice(row.awaitingApproval, row.currency) : '—' }}</span></template>
+      <template #cell-available="{ row }"><span class="font-bold text-admin-fg">{{ formatPrice(row.available, row.currency) }}</span></template>
+      <template #cell-account="{ row }">
+        <div class="text-xs text-admin-fg">
+          <template v-if="row.account">{{ row.account.bankName }} · <span class="font-mono">{{ row.account.accountNumber }}</span><p v-if="row.account.accountName" class="text-admin-subtle">{{ row.account.accountName }}</p></template>
+          <span v-else class="text-admin-subtle">No bank account given yet</span>
+        </div>
+      </template>
+      <template #cell-actions="{ row }"><button v-if="row.available > 0" type="button" class="rounded-lg bg-admin-accent px-3 py-1.5 text-xs font-semibold text-admin-accent-fg" :data-testid="`pay-${row.ownerId}`" @click="openForm(row)">Record a payout</button></template>
+    </DataTable>
 
     <PopUp v-if="paying" tone="admin" size="md" :title="$tr('Record a payout')" :closeable="!busy" testid="payout-form" @close="paying = null">
       <form class="space-y-3" novalidate @submit.prevent="prepare">
@@ -71,7 +67,8 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
+import DataTable from '@/shared/components/DataTable.vue'
 import PopUp from '@/shared/components/PopUp.vue'
 import { formatPrice } from '@/shared/utils'
 import { tr } from '@/i18n/autoText'
@@ -89,6 +86,16 @@ const notice = ref<string | null>(null)
 const paying = ref<Payable | null>(null)
 const formError = ref<string | null>(null)
 const form = reactive({ amount: null as number | null, externalReference: '', occurredOn: '', note: '' })
+
+// Amounts are sorted as numbers; the seller and the bank account are searched by what they show.
+const columns = computed(() => [
+  { key: 'seller', label: tr('Seller'), value: (p: Payable) => p.ownerName || p.ownerId },
+  { key: 'owed', label: tr('Owed'), align: 'right', value: (p: Payable) => Number(p.owed ?? 0) },
+  { key: 'awaitingApproval', label: tr('Waiting for approval'), align: 'right', value: (p: Payable) => Number(p.awaitingApproval ?? 0) },
+  { key: 'available', label: tr('Can be paid out'), align: 'right', value: (p: Payable) => Number(p.available ?? 0) },
+  { key: 'account', label: tr('Pay to'), value: (p: Payable) => (p.account ? [p.account.bankName, p.account.accountNumber, p.account.accountName].filter(Boolean).join(' ') : '') },
+  { key: 'actions', label: tr('Actions'), align: 'right', sortable: false, searchable: false }
+])
 
 const message = (e: any, fallback: string) => e?.response?.data?.message || tr(fallback)
 const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })

@@ -23,15 +23,11 @@
         <ul v-if="record.operations.length" class="mt-3 flex flex-wrap gap-2">
           <li v-for="op in record.operations" :key="op.id"><button type="button" class="rounded-full border border-admin-line/30 px-3 py-1 text-xs font-semibold text-admin-fg hover:bg-admin-line/10" :data-testid="`ledger-record-op-${op.reference}`" @click="showOperation(op.id)">{{ op.reference || $tr(op.kindTitle) }}</button></li>
         </ul>
-        <table v-if="record.totals.length" class="mt-3 w-full text-left text-sm">
-          <tbody class="divide-y divide-admin-line/10">
-            <tr v-for="p in record.totals" :key="p.purpose + p.accountCode + p.currency">
-              <td class="py-1.5 pr-3 font-semibold text-admin-fg">{{ $tr(p.purposeTitle) }}</td>
-              <td class="py-1.5 pr-3 text-admin-subtle">{{ p.accountNumber }} · {{ $tr(p.accountTitle) }}</td>
-              <td class="py-1.5 text-right font-semibold text-admin-fg">{{ formatPrice(p.net, p.currency) }}</td>
-            </tr>
-          </tbody>
-        </table>
+        <DataTable v-if="record.totals.length" class="mt-3" :columns="recordColumns" :rows="record.totals" :row-id="purposeKey" :searchable="false">
+          <template #cell-purpose="{ row }"><span class="font-semibold text-admin-fg">{{ $tr(row.purposeTitle) }}</span></template>
+          <template #cell-account="{ row }"><span class="text-admin-subtle">{{ row.accountNumber }} · {{ $tr(row.accountTitle) }}</span></template>
+          <template #cell-net="{ row }"><span class="font-semibold text-admin-fg">{{ formatPrice(row.net, row.currency) }}</span></template>
+        </DataTable>
       </section>
 
       <div class="flex flex-wrap gap-2" role="tablist">
@@ -40,97 +36,86 @@
 
       <!-- Transactions -->
       <section v-if="tab === 'transactions'" class="rounded-xl border border-admin-line/20 bg-admin-surface p-4" data-testid="ledger-transactions">
-        <form class="flex flex-wrap items-end gap-3" novalidate @submit.prevent="search">
-          <label class="text-xs text-admin-subtle">Search
-            <input v-model="filter.q" type="search" class="mt-1 block w-56 rounded-lg border border-admin-line/30 bg-transparent px-3 py-1.5 text-sm text-admin-fg" placeholder="Reference, order number or name" data-testid="ledger-q" />
-          </label>
-          <label class="text-xs text-admin-subtle">Purpose
-            <select v-model="filter.purpose" class="mt-1 block rounded-lg border border-admin-line/30 bg-admin-surface px-3 py-1.5 text-sm text-admin-fg" data-testid="ledger-purpose">
-              <option value="">All purposes</option>
-              <option v-for="p in PURPOSES" :key="p.value" :value="p.value">{{ $tr(p.title) }}</option>
-            </select>
-          </label>
-          <label class="text-xs text-admin-subtle">Type
-            <select v-model="filter.type" class="mt-1 block rounded-lg border border-admin-line/30 bg-admin-surface px-3 py-1.5 text-sm text-admin-fg" data-testid="ledger-type">
-              <option value="">All types</option>
-              <option v-for="t in types" :key="t.name" :value="t.name">{{ $tr(t.title) }}</option>
-            </select>
-          </label>
-          <label class="text-xs text-admin-subtle">Paid through
-            <select v-model="filter.channel" class="mt-1 block rounded-lg border border-admin-line/30 bg-admin-surface px-3 py-1.5 text-sm text-admin-fg">
-              <option value="">Any</option>
-              <option v-for="c in CHANNELS" :key="c.value" :value="c.value">{{ $tr(c.title) }}</option>
-            </select>
-          </label>
-          <label class="text-xs text-admin-subtle">From
-            <input v-model="filter.from" type="date" class="mt-1 block rounded-lg border border-admin-line/30 bg-transparent px-3 py-1.5 text-sm text-admin-fg" />
-          </label>
-          <label class="text-xs text-admin-subtle">To
-            <input v-model="filter.to" type="date" class="mt-1 block rounded-lg border border-admin-line/30 bg-transparent px-3 py-1.5 text-sm text-admin-fg" />
-          </label>
-          <button type="submit" class="rounded-lg bg-admin-accent px-4 py-1.5 text-sm font-semibold text-admin-accent-fg" data-testid="ledger-search">Show</button>
-        </form>
-
-        <p v-if="!loading && !transactions.length" class="mt-4 text-sm text-admin-subtle" data-testid="ledger-empty">No transactions match.</p>
-        <div v-else class="mt-4 overflow-x-auto">
-          <table class="w-full min-w-[860px] text-left text-sm">
-            <thead class="text-xs uppercase tracking-wide text-admin-subtle">
-              <tr><th class="py-2 pr-3">Date</th><th class="py-2 pr-3">Reference</th><th class="py-2 pr-3">What happened</th><th class="py-2 pr-3">Purpose</th><th class="py-2 pr-3">Order</th><th class="py-2 pr-3">For</th><th class="py-2 pr-3">From / to</th><th class="py-2 text-right">Amount</th></tr>
-            </thead>
-            <tbody class="divide-y divide-admin-line/10">
-              <tr v-for="t in transactions" :key="t.id" class="cursor-pointer hover:bg-admin-line/5" :data-testid="`ledger-row-${t.referenceNumber}`" @click="show(t.id)">
-                <td class="whitespace-nowrap py-2 pr-3 text-admin-subtle">{{ day(t.transactionDate) }}</td>
-                <td class="whitespace-nowrap py-2 pr-3 font-mono text-xs text-admin-fg">{{ t.referenceNumber }}</td>
-                <td class="py-2 pr-3 text-admin-fg">{{ $tr(t.typeTitle) }}<span v-if="t.relationship === 'REVERSING'" class="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">Reversal</span><span v-else-if="t.reversedById" class="ml-2 rounded-full bg-gray-200 px-2 py-0.5 text-[11px] font-semibold text-gray-700">Reversed</span></td>
-                <td class="py-2 pr-3 text-admin-fg">{{ $tr(t.purposeTitle) }}</td>
-                <td class="whitespace-nowrap py-2 pr-3 text-admin-subtle">{{ t.orderReference || '—' }}</td>
-                <td class="py-2 pr-3 text-admin-subtle">{{ subject(t) }}</td>
-                <td class="py-2 pr-3 text-admin-subtle">{{ [t.payerName, t.payeeName].filter(Boolean).join(' → ') || '—' }}</td>
-                <td class="whitespace-nowrap py-2 text-right font-semibold text-admin-fg">{{ formatPrice(t.amount, t.currency) }}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <div v-if="totalPages > 1" class="mt-4 flex items-center justify-between text-sm text-admin-subtle">
-          <button type="button" class="rounded-lg border border-admin-line/30 px-3 py-1 disabled:opacity-40" :disabled="page === 0" @click="go(page - 1)">Previous</button>
-          <span>{{ page + 1 }} / {{ totalPages }} · {{ total }}</span>
-          <button type="button" class="rounded-lg border border-admin-line/30 px-3 py-1 disabled:opacity-40" :disabled="page + 1 >= totalPages" @click="go(page + 1)">Next</button>
-        </div>
+        <!-- The server searches and filters every page, so those controls sit in the table's toolbar. -->
+        <DataTable
+          :columns="transactionColumns"
+          :rows="transactions"
+          :loading="loading"
+          :empty-text="$tr('No transactions match.')"
+          :row-test-id="(t) => `ledger-row-${t.referenceNumber}`"
+          :searchable="false"
+          :page="page"
+          :total-pages="totalPages"
+          :total="total"
+          min-width="860px"
+          clickable
+          @page="go"
+          @row-click="(t) => show(t.id)"
+        >
+          <template #toolbar>
+            <form class="flex flex-wrap items-end gap-3" novalidate @submit.prevent="search">
+              <label class="text-xs text-admin-subtle">Search
+                <input v-model="filter.q" type="search" class="mt-1 block w-56 rounded-lg border border-admin-line/30 bg-transparent px-3 py-1.5 text-sm text-admin-fg" placeholder="Reference, order number or name" data-testid="ledger-q" />
+              </label>
+              <label class="text-xs text-admin-subtle">Purpose
+                <select v-model="filter.purpose" class="mt-1 block rounded-lg border border-admin-line/30 bg-admin-surface px-3 py-1.5 text-sm text-admin-fg" data-testid="ledger-purpose">
+                  <option value="">All purposes</option>
+                  <option v-for="p in PURPOSES" :key="p.value" :value="p.value">{{ $tr(p.title) }}</option>
+                </select>
+              </label>
+              <label class="text-xs text-admin-subtle">Type
+                <select v-model="filter.type" class="mt-1 block rounded-lg border border-admin-line/30 bg-admin-surface px-3 py-1.5 text-sm text-admin-fg" data-testid="ledger-type">
+                  <option value="">All types</option>
+                  <option v-for="t in types" :key="t.name" :value="t.name">{{ $tr(t.title) }}</option>
+                </select>
+              </label>
+              <label class="text-xs text-admin-subtle">Paid through
+                <select v-model="filter.channel" class="mt-1 block rounded-lg border border-admin-line/30 bg-admin-surface px-3 py-1.5 text-sm text-admin-fg">
+                  <option value="">Any</option>
+                  <option v-for="c in CHANNELS" :key="c.value" :value="c.value">{{ $tr(c.title) }}</option>
+                </select>
+              </label>
+              <label class="text-xs text-admin-subtle">From
+                <input v-model="filter.from" type="date" class="mt-1 block rounded-lg border border-admin-line/30 bg-transparent px-3 py-1.5 text-sm text-admin-fg" />
+              </label>
+              <label class="text-xs text-admin-subtle">To
+                <input v-model="filter.to" type="date" class="mt-1 block rounded-lg border border-admin-line/30 bg-transparent px-3 py-1.5 text-sm text-admin-fg" />
+              </label>
+              <button type="submit" class="rounded-lg bg-admin-accent px-4 py-1.5 text-sm font-semibold text-admin-accent-fg" data-testid="ledger-search">Show</button>
+            </form>
+          </template>
+          <template #cell-transactionDate="{ row }"><span class="text-admin-subtle">{{ day(row.transactionDate) }}</span></template>
+          <template #cell-referenceNumber="{ row }"><span class="font-mono text-xs text-admin-fg">{{ row.referenceNumber }}</span></template>
+          <template #cell-type="{ row }"><span class="text-admin-fg">{{ $tr(row.typeTitle) }}</span><span v-if="row.relationship === 'REVERSING'" class="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">Reversal</span><span v-else-if="row.reversedById" class="ml-2 rounded-full bg-gray-200 px-2 py-0.5 text-[11px] font-semibold text-gray-700">Reversed</span></template>
+          <template #cell-purpose="{ row }"><span class="text-admin-fg">{{ $tr(row.purposeTitle) }}</span></template>
+          <template #cell-orderReference="{ row }"><span class="text-admin-subtle">{{ row.orderReference || '—' }}</span></template>
+          <template #cell-subject="{ row }"><span class="text-admin-subtle">{{ subject(row) }}</span></template>
+          <template #cell-parties="{ row }"><span class="text-admin-subtle">{{ parties(row) || '—' }}</span></template>
+          <template #cell-amount="{ row }"><span class="font-semibold text-admin-fg">{{ formatPrice(row.amount, row.currency) }}</span></template>
+        </DataTable>
       </section>
 
       <!-- By purpose -->
       <section v-if="tab === 'purposes'" class="rounded-xl border border-admin-line/20 bg-admin-surface p-4" data-testid="ledger-purposes">
         <p class="text-sm text-admin-subtle">What was recorded for each purpose, on each account it touched.</p>
-        <p v-if="!loading && !purposes.length" class="mt-4 text-sm text-admin-subtle">Nothing recorded yet.</p>
-        <table v-else class="mt-3 w-full text-left text-sm">
-          <thead class="text-xs uppercase tracking-wide text-admin-subtle"><tr><th class="py-2 pr-3">Purpose</th><th class="py-2 pr-3">Account</th><th class="py-2 pr-3 text-right">Debit</th><th class="py-2 pr-3 text-right">Credit</th><th class="py-2 text-right">Net</th></tr></thead>
-          <tbody class="divide-y divide-admin-line/10">
-            <tr v-for="p in purposes" :key="p.purpose + p.accountCode + p.currency" :data-testid="`purpose-${p.purpose}-${p.accountCode}`">
-              <td class="py-2 pr-3 font-semibold text-admin-fg">{{ $tr(p.purposeTitle) }}</td>
-              <td class="py-2 pr-3 text-admin-subtle">{{ p.accountNumber }} · {{ $tr(p.accountTitle) }}</td>
-              <td class="py-2 pr-3 text-right text-admin-fg">{{ formatPrice(p.debit, p.currency) }}</td>
-              <td class="py-2 pr-3 text-right text-admin-fg">{{ formatPrice(p.credit, p.currency) }}</td>
-              <td class="py-2 text-right font-semibold text-admin-fg">{{ formatPrice(p.net, p.currency) }}</td>
-            </tr>
-          </tbody>
-        </table>
+        <DataTable class="mt-3" :columns="purposeColumns" :rows="purposes" :loading="loading" :empty-text="$tr('Nothing recorded yet.')" :row-id="purposeKey" :row-test-id="(p) => `purpose-${p.purpose}-${p.accountCode}`">
+          <template #cell-purpose="{ row }"><span class="font-semibold text-admin-fg">{{ $tr(row.purposeTitle) }}</span></template>
+          <template #cell-account="{ row }"><span class="text-admin-subtle">{{ row.accountNumber }} · {{ $tr(row.accountTitle) }}</span></template>
+          <template #cell-debit="{ row }"><span class="text-admin-fg">{{ formatPrice(row.debit, row.currency) }}</span></template>
+          <template #cell-credit="{ row }"><span class="text-admin-fg">{{ formatPrice(row.credit, row.currency) }}</span></template>
+          <template #cell-net="{ row }"><span class="font-semibold text-admin-fg">{{ formatPrice(row.net, row.currency) }}</span></template>
+        </DataTable>
       </section>
 
       <!-- Accounts -->
       <section v-if="tab === 'accounts'" class="rounded-xl border border-admin-line/20 bg-admin-surface p-4" data-testid="ledger-accounts">
         <p class="text-sm text-admin-subtle">Each account and what it holds now. Open one to see its entries.</p>
-        <p v-if="!loading && !accounts.length" class="mt-4 text-sm text-admin-subtle">No accounts yet.</p>
-        <table v-else class="mt-3 w-full text-left text-sm">
-          <thead class="text-xs uppercase tracking-wide text-admin-subtle"><tr><th class="py-2 pr-3">Account</th><th class="py-2 pr-3">Kind</th><th class="py-2 pr-3">Owner</th><th class="py-2 text-right">Balance</th></tr></thead>
-          <tbody class="divide-y divide-admin-line/10">
-            <tr v-for="a in accounts" :key="a.id" class="cursor-pointer hover:bg-admin-line/5" :data-testid="`account-${a.id}`" @click="openStatement(a)">
-              <td class="py-2 pr-3 text-admin-fg">{{ a.accountNumber }} · {{ $tr(a.accountTitle) }}</td>
-              <td class="py-2 pr-3 text-admin-subtle">{{ $tr(CATEGORIES[a.category]) }}</td>
-              <td class="py-2 pr-3 text-admin-subtle">{{ a.ownerName || $tr(a.ownerType === 'PLATFORM' ? 'Platform' : 'Not named') }}</td>
-              <td class="py-2 text-right font-semibold text-admin-fg">{{ formatPrice(a.balance, a.currency) }}</td>
-            </tr>
-          </tbody>
-        </table>
+        <DataTable class="mt-3" :columns="accountColumns" :rows="accounts" :loading="loading" :empty-text="$tr('No accounts yet.')" :row-test-id="(a) => `account-${a.id}`" clickable @row-click="openStatement">
+          <template #cell-account="{ row }"><span class="text-admin-fg">{{ row.accountNumber }} · {{ $tr(row.accountTitle) }}</span></template>
+          <template #cell-category="{ row }"><span class="text-admin-subtle">{{ $tr(CATEGORIES[row.category]) }}</span></template>
+          <template #cell-owner="{ row }"><span class="text-admin-subtle">{{ ownerOf(row) }}</span></template>
+          <template #cell-balance="{ row }"><span class="font-semibold text-admin-fg">{{ formatPrice(row.balance, row.currency) }}</span></template>
+        </DataTable>
       </section>
 
       <!-- Trial balance -->
@@ -141,18 +126,18 @@
             <h2 class="text-lg font-bold text-admin-fg">{{ tb.currency }}</h2>
             <span class="rounded-full px-2.5 py-0.5 text-xs font-semibold" :class="tb.balanced ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'" data-testid="trial-state">{{ $tr(tb.balanced ? 'Debits equal credits' : 'Out of balance') }}</span>
           </div>
-          <table class="mt-3 w-full text-left text-sm">
-            <thead class="text-xs uppercase tracking-wide text-admin-subtle"><tr><th class="py-2 pr-3">Account</th><th class="py-2 pr-3">Kind</th><th class="py-2 pr-3 text-right">Debit</th><th class="py-2 text-right">Credit</th></tr></thead>
-            <tbody class="divide-y divide-admin-line/10">
-              <tr v-for="r in tb.rows" :key="r.accountCode">
-                <td class="py-2 pr-3 text-admin-fg">{{ r.accountNumber }} · {{ $tr(r.accountTitle) }}</td>
-                <td class="py-2 pr-3 text-admin-subtle">{{ $tr(CATEGORIES[r.category]) }}</td>
-                <td class="py-2 pr-3 text-right text-admin-fg">{{ r.debit ? formatPrice(r.debit, tb.currency) : '' }}</td>
-                <td class="py-2 text-right text-admin-fg">{{ r.credit ? formatPrice(r.credit, tb.currency) : '' }}</td>
-              </tr>
-            </tbody>
-            <tfoot><tr class="border-t border-admin-line/30 font-bold text-admin-fg"><td class="py-2 pr-3" colspan="2">Total</td><td class="py-2 pr-3 text-right">{{ formatPrice(tb.totalDebit, tb.currency) }}</td><td class="py-2 text-right">{{ formatPrice(tb.totalCredit, tb.currency) }}</td></tr></tfoot>
-          </table>
+          <!-- A statement, not a list to look through: no search, so the rows always add up to the totals under them. -->
+          <DataTable class="mt-3" :columns="trialColumns" :rows="tb.rows" :row-id="(r) => r.accountCode" :searchable="false" :page-size="100">
+            <template #cell-account="{ row }"><span class="text-admin-fg">{{ row.accountNumber }} · {{ $tr(row.accountTitle) }}</span></template>
+            <template #cell-category="{ row }"><span class="text-admin-subtle">{{ $tr(CATEGORIES[row.category]) }}</span></template>
+            <template #cell-debit="{ row }"><span class="text-admin-fg">{{ row.debit ? formatPrice(row.debit, tb.currency) : '' }}</span></template>
+            <template #cell-credit="{ row }"><span class="text-admin-fg">{{ row.credit ? formatPrice(row.credit, tb.currency) : '' }}</span></template>
+          </DataTable>
+          <p class="mt-3 flex flex-wrap justify-end gap-x-6 gap-y-1 px-4 text-sm font-bold text-admin-fg" data-testid="trial-totals">
+            <span>Total</span>
+            <span><span class="font-normal text-admin-subtle">Debit</span> {{ formatPrice(tb.totalDebit, tb.currency) }}</span>
+            <span><span class="font-normal text-admin-subtle">Credit</span> {{ formatPrice(tb.totalCredit, tb.currency) }}</span>
+          </p>
           <!-- Commitments and waivers: a value, no money. Not in the totals above. -->
           <div v-if="tb.memoRows.length" class="mt-4 border-t border-admin-line/20 pt-3" data-testid="trial-memo">
             <h3 class="text-sm font-bold text-admin-fg">Commitments and waivers</h3>
@@ -190,18 +175,15 @@
       <p v-if="detail.baseAmount" class="mt-2 text-xs text-admin-subtle"><span>Stood for</span> {{ formatPrice(detail.baseAmount, detail.baseCurrency || 'ETB') }}<span v-if="detail.exchangeRate"> · <span>rate</span> {{ detail.exchangeRate }}</span></p>
       <p v-if="detail.goodsVatAmount" class="mt-1 text-xs text-admin-subtle"><span>Includes the seller's VAT of</span> {{ formatPrice(detail.goodsVatAmount, detail.currency) }}</p>
 
-      <table class="mt-4 w-full text-left text-sm" data-testid="ledger-items">
-        <thead class="text-xs uppercase tracking-wide text-admin-subtle"><tr><th class="py-2 pr-3">Account</th><th class="py-2 pr-3">Purpose</th><th class="py-2 pr-3 text-right">Debit</th><th class="py-2 pr-3 text-right">Credit</th><th class="py-2 text-right">Balance after</th></tr></thead>
-        <tbody class="divide-y divide-admin-line/10">
-          <tr v-for="i in detail.items || []" :key="i.id">
-            <td class="py-2 pr-3 text-admin-fg">{{ i.accountNumber }} · {{ $tr(i.accountTitle) }}<span v-if="i.ownerName" class="block text-xs text-admin-subtle">{{ i.ownerName }}</span></td>
-            <td class="py-2 pr-3 text-admin-subtle">{{ $tr(i.purposeTitle) }}</td>
-            <td class="py-2 pr-3 text-right text-admin-fg">{{ i.debitAmount ? formatPrice(i.debitAmount, detail.currency) : '' }}</td>
-            <td class="py-2 pr-3 text-right text-admin-fg">{{ i.creditAmount ? formatPrice(i.creditAmount, detail.currency) : '' }}</td>
-            <td class="py-2 text-right text-admin-subtle">{{ formatPrice(i.balanceAfter, detail.currency) }}</td>
-          </tr>
-        </tbody>
-      </table>
+      <div class="mt-4" data-testid="ledger-items">
+        <DataTable :columns="itemColumns" :rows="detail.items || []" :searchable="false">
+          <template #cell-account="{ row }"><span class="text-admin-fg">{{ row.accountNumber }} · {{ $tr(row.accountTitle) }}</span><span v-if="row.ownerName" class="block text-xs text-admin-subtle">{{ row.ownerName }}</span></template>
+          <template #cell-purpose="{ row }"><span class="text-admin-subtle">{{ $tr(row.purposeTitle) }}</span></template>
+          <template #cell-debit="{ row }"><span class="text-admin-fg">{{ row.debitAmount ? formatPrice(row.debitAmount, detail.currency) : '' }}</span></template>
+          <template #cell-credit="{ row }"><span class="text-admin-fg">{{ row.creditAmount ? formatPrice(row.creditAmount, detail.currency) : '' }}</span></template>
+          <template #cell-balanceAfter="{ row }"><span class="text-admin-subtle">{{ formatPrice(row.balanceAfter, detail.currency) }}</span></template>
+        </DataTable>
+      </div>
 
       <p v-if="detail.relationship === 'REVERSING'" class="mt-3 text-xs text-admin-subtle">This transaction reverses an earlier one. <button type="button" class="font-semibold text-admin-nav hover:underline" @click="show(detail.relatedTransactionId!)">Open it</button></p>
       <p v-else-if="detail.reversedById" class="mt-3 text-xs text-admin-subtle">This transaction was reversed. <button type="button" class="font-semibold text-admin-nav hover:underline" @click="show(detail.reversedById!)">Open the reversal</button></p>
@@ -224,46 +206,40 @@
       <div v-if="operation.links.length" class="mt-3 flex flex-wrap gap-2 text-xs">
         <span v-for="l in operation.links" :key="l.type + l.refId" class="rounded-full border border-admin-line/30 px-2.5 py-1 text-admin-fg"><span class="text-admin-subtle">{{ $tr(l.typeTitle) }}:</span> {{ l.label || '—' }}<span v-if="l.amount"> · {{ formatPrice(l.amount, operation.transactions?.[0]?.currency || 'ETB') }}</span></span>
       </div>
-      <table class="mt-4 w-full text-left text-sm" data-testid="ledger-operation-transactions">
-        <thead class="text-xs uppercase tracking-wide text-admin-subtle"><tr><th class="py-2 pr-3">Date</th><th class="py-2 pr-3">Reference</th><th class="py-2 pr-3">What happened</th><th class="py-2 pr-3">Purpose</th><th class="py-2 text-right">Amount</th></tr></thead>
-        <tbody class="divide-y divide-admin-line/10">
-          <tr v-for="t in operation.transactions || []" :key="t.id" class="cursor-pointer hover:bg-admin-line/5" @click="show(t.id)">
-            <td class="whitespace-nowrap py-2 pr-3 text-admin-subtle">{{ day(t.transactionDate) }}</td>
-            <td class="whitespace-nowrap py-2 pr-3 font-mono text-xs text-admin-fg">{{ t.referenceNumber }}</td>
-            <td class="py-2 pr-3 text-admin-fg">{{ $tr(t.typeTitle) }}</td>
-            <td class="py-2 pr-3 text-admin-subtle">{{ $tr(t.purposeTitle) }}</td>
-            <td class="whitespace-nowrap py-2 text-right font-semibold text-admin-fg">{{ formatPrice(t.amount, t.currency) }}</td>
-          </tr>
-        </tbody>
-      </table>
+      <div class="mt-4" data-testid="ledger-operation-transactions">
+        <DataTable :columns="operationColumns" :rows="operation.transactions || []" :searchable="false" clickable @row-click="(t) => show(t.id)">
+          <template #cell-transactionDate="{ row }"><span class="text-admin-subtle">{{ day(row.transactionDate) }}</span></template>
+          <template #cell-referenceNumber="{ row }"><span class="font-mono text-xs text-admin-fg">{{ row.referenceNumber }}</span></template>
+          <template #cell-type="{ row }"><span class="text-admin-fg">{{ $tr(row.typeTitle) }}</span></template>
+          <template #cell-purpose="{ row }"><span class="text-admin-subtle">{{ $tr(row.purposeTitle) }}</span></template>
+          <template #cell-amount="{ row }"><span class="font-semibold text-admin-fg">{{ formatPrice(row.amount, row.currency) }}</span></template>
+        </DataTable>
+      </div>
     </PopUp>
 
     <!-- One account's entries -->
     <PopUp v-if="statementOf" tone="admin" size="xl" :title="`${statementOf.accountNumber} · ${$tr(statementOf.accountTitle)}`" testid="ledger-statement" @close="statementOf = null">
       <p class="text-sm text-admin-subtle">{{ statementOf.ownerName || $tr('Platform') }} · {{ formatPrice(statementOf.balance, statementOf.currency) }}</p>
       <p v-if="statementError" class="mt-3 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">{{ statementError }}</p>
-      <table class="mt-3 w-full text-left text-sm">
-        <thead class="text-xs uppercase tracking-wide text-admin-subtle"><tr><th class="py-2 pr-3">Date</th><th class="py-2 pr-3">Reference</th><th class="py-2 pr-3">Purpose</th><th class="py-2 pr-3 text-right">Debit</th><th class="py-2 pr-3 text-right">Credit</th><th class="py-2 text-right">Balance</th></tr></thead>
-        <tbody class="divide-y divide-admin-line/10">
-          <tr v-for="i in statement" :key="i.id">
-            <td class="whitespace-nowrap py-2 pr-3 text-admin-subtle">{{ i.transactionDate ? day(i.transactionDate) : '' }}</td>
-            <td class="py-2 pr-3 font-mono text-xs text-admin-fg">{{ i.referenceNumber }}<span v-if="i.orderReference" class="block font-sans text-admin-subtle">{{ i.orderReference }}</span></td>
-            <td class="py-2 pr-3 text-admin-subtle">{{ $tr(i.purposeTitle) }}</td>
-            <td class="py-2 pr-3 text-right text-admin-fg">{{ i.debitAmount ? formatPrice(i.debitAmount, statementOf.currency) : '' }}</td>
-            <td class="py-2 pr-3 text-right text-admin-fg">{{ i.creditAmount ? formatPrice(i.creditAmount, statementOf.currency) : '' }}</td>
-            <td class="py-2 text-right text-admin-subtle">{{ formatPrice(i.balanceAfter, statementOf.currency) }}</td>
-          </tr>
-        </tbody>
-      </table>
+      <DataTable class="mt-3" :columns="statementColumns" :rows="statement" :loading="statementLoading" :page="statementPage" :total-pages="statementPages" :total="statementTotal" @page="loadStatement">
+        <template #cell-transactionDate="{ row }"><span class="text-admin-subtle">{{ row.transactionDate ? day(row.transactionDate) : '' }}</span></template>
+        <template #cell-referenceNumber="{ row }"><span class="font-mono text-xs text-admin-fg">{{ row.referenceNumber }}<span v-if="row.orderReference" class="block font-sans text-admin-subtle">{{ row.orderReference }}</span></span></template>
+        <template #cell-purpose="{ row }"><span class="text-admin-subtle">{{ $tr(row.purposeTitle) }}</span></template>
+        <template #cell-debit="{ row }"><span class="text-admin-fg">{{ row.debitAmount ? formatPrice(row.debitAmount, statementOf.currency) : '' }}</span></template>
+        <template #cell-credit="{ row }"><span class="text-admin-fg">{{ row.creditAmount ? formatPrice(row.creditAmount, statementOf.currency) : '' }}</span></template>
+        <template #cell-balanceAfter="{ row }"><span class="text-admin-subtle">{{ formatPrice(row.balanceAfter, statementOf.currency) }}</span></template>
+      </DataTable>
     </PopUp>
   </AdminLayout>
 </template>
 
 <script setup lang="ts">
-import { onMounted, reactive, ref, watch } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import AdminLayout from '@/features/admin/components/AdminLayout.vue'
+import DataTable from '@/shared/components/DataTable.vue'
 import PopUp from '@/shared/components/PopUp.vue'
+import { tr } from '@/i18n/autoText'
 import { formatPrice } from '@/shared/utils'
 import LedgerFinanceEntries from './LedgerFinanceEntries.vue'
 import LedgerIntegrity from './LedgerIntegrity.vue'
@@ -317,6 +293,10 @@ const journal = ref<InstanceType<typeof LedgerFinanceEntries> | null>(null)
 const statementOf = ref<LedgerAccount | null>(null)
 const statement = ref<LedgerItem[]>([])
 const statementError = ref<string | null>(null)
+const statementLoading = ref(false)
+const statementPage = ref(0)
+const statementPages = ref(0)
+const statementTotal = ref(0)
 
 const message = (e: any, fallback: string) => e?.response?.data?.message || fallback
 const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
@@ -399,6 +379,60 @@ function subject(t: LedgerTransaction) {
   return first ? first.label + (more > 0 ? ` +${more}` : '') : t.operationTitle || '—'
 }
 
+/** Who paid whom. */
+const parties = (t: LedgerTransaction) => [t.payerName, t.payeeName].filter(Boolean).join(' → ')
+const ownerOf = (a: LedgerAccount) => a.ownerName || tr(a.ownerType === 'PLATFORM' ? 'Platform' : 'Not named')
+const purposeKey = (p: PurposeSummary) => p.purpose + p.accountCode + p.currency
+const accountName = (r: { accountNumber: number | string; accountTitle: string }) => `${r.accountNumber} · ${tr(r.accountTitle)}`
+
+// What each table's columns hold. `value` is what a column is searched and sorted by when that is
+// not the field itself: an amount as a number, a title in the reader's language.
+const amount = (key: string, label: string, value: (r: any) => unknown, more = {}) => ({ key, label, align: 'right', value: (r: any) => Number(value(r) ?? 0), ...more })
+const transactionColumns = computed(() => [
+  { key: 'transactionDate', label: tr('Date'), nowrap: true },
+  { key: 'referenceNumber', label: tr('Reference'), nowrap: true },
+  { key: 'type', label: tr('What happened'), value: (t: LedgerTransaction) => tr(t.typeTitle) },
+  { key: 'purpose', label: tr('Purpose'), value: (t: LedgerTransaction) => tr(t.purposeTitle) },
+  { key: 'orderReference', label: tr('Order'), nowrap: true },
+  { key: 'subject', label: tr('For'), value: subject },
+  { key: 'parties', label: tr('From / to'), value: parties },
+  amount('amount', tr('Amount'), (t) => t.amount, { nowrap: true })
+])
+/** The transactions of one sale: the same columns, without what the pop-up already says. */
+const operationColumns = computed(() => transactionColumns.value.filter((c) => ['transactionDate', 'referenceNumber', 'type', 'purpose', 'amount'].includes(c.key)))
+const purposeColumns = computed(() => [
+  { key: 'purpose', label: tr('Purpose'), value: (p: PurposeSummary) => tr(p.purposeTitle) },
+  { key: 'account', label: tr('Account'), value: accountName },
+  amount('debit', tr('Debit'), (p) => p.debit),
+  amount('credit', tr('Credit'), (p) => p.credit),
+  amount('net', tr('Net'), (p) => p.net)
+])
+/** A record's own totals: what each purpose comes to. */
+const recordColumns = computed(() => purposeColumns.value.filter((c) => ['purpose', 'account', 'net'].includes(c.key)))
+const kind = () => ({ key: 'category', label: tr('Kind'), value: (r: { category: string }) => tr(CATEGORIES[r.category]) })
+const accountColumns = computed(() => [
+  { key: 'account', label: tr('Account'), value: accountName },
+  { ...kind(), filter: 'select' },
+  { key: 'owner', label: tr('Owner'), value: ownerOf },
+  amount('balance', tr('Balance'), (a) => a.balance)
+])
+const trialColumns = computed(() => [{ key: 'account', label: tr('Account'), value: accountName }, kind(), amount('debit', tr('Debit'), (r) => r.debit), amount('credit', tr('Credit'), (r) => r.credit)])
+const itemColumns = computed(() => [
+  { key: 'account', label: tr('Account'), value: (i: LedgerItem) => `${accountName(i)} ${i.ownerName || ''}`.trim() },
+  { key: 'purpose', label: tr('Purpose'), value: (i: LedgerItem) => tr(i.purposeTitle) },
+  amount('debit', tr('Debit'), (i) => i.debitAmount),
+  amount('credit', tr('Credit'), (i) => i.creditAmount),
+  amount('balanceAfter', tr('Balance after'), (i) => i.balanceAfter)
+])
+const statementColumns = computed(() => [
+  { key: 'transactionDate', label: tr('Date'), nowrap: true },
+  { key: 'referenceNumber', label: tr('Reference'), value: (i: LedgerItem) => `${i.referenceNumber || ''} ${i.orderReference || ''}`.trim() },
+  { key: 'purpose', label: tr('Purpose'), value: (i: LedgerItem) => tr(i.purposeTitle) },
+  amount('debit', tr('Debit'), (i) => i.debitAmount),
+  amount('credit', tr('Credit'), (i) => i.creditAmount),
+  amount('balanceAfter', tr('Balance'), (i) => i.balanceAfter)
+])
+
 const linkFilter = () => (route.query.linkType && route.query.linkId ? { linkType: String(route.query.linkType), linkId: String(route.query.linkId) } : {})
 
 async function reloadRecord() {
@@ -412,14 +446,33 @@ async function reloadRecord() {
   }
 }
 
-async function openStatement(account: LedgerAccount) {
+function openStatement(account: LedgerAccount) {
   statementOf.value = account
   statement.value = []
+  statementPage.value = 0
+  statementPages.value = 0
+  statementTotal.value = 0
+  return loadStatement(0)
+}
+
+/** One page of the account's entries; the table asks for the others. */
+async function loadStatement(to: number) {
+  const account = statementOf.value
+  if (!account) return
+  statementLoading.value = true
   statementError.value = null
   try {
-    statement.value = (await ledgerApi.statement(account.id, 0, 100)).content
+    const result = await ledgerApi.statement(account.id, to, 100)
+    // The reader may have opened another account meanwhile.
+    if (statementOf.value?.id !== account.id) return
+    statement.value = result.content
+    statementPage.value = result.number
+    statementPages.value = result.totalPages
+    statementTotal.value = result.totalElements
   } catch (e) {
     statementError.value = message(e, 'Could not load the entries')
+  } finally {
+    statementLoading.value = false
   }
 }
 

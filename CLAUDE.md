@@ -19,7 +19,11 @@ These exist because work was built twice or built the wrong way. They come befor
    statuses the server can name). Read them from the server.
 4. **Do the whole job in one pass:** server, website, app, tests, the Amharic, `docs/BOUNDARIES.md`.
    State what was not done or not verified in the last lines of the reply.
-5. **Keep it short.** No restating the request, no narrating steps. Run the tests of what changed
+5. **A list of records in a portal is the shared table** (`shared/components/DataTable.vue`). Do not
+   write a `<table>`, a pager, a sort or a search box in a screen: give the table columns and rows.
+   If it lacks something, add it to the table so every screen gets it. `boundaries.test.js` fails on
+   a hand-built table.
+6. **Keep it short.** No restating the request, no narrating steps. Run the tests of what changed
    while working and the full suite once before pushing.
 
 ## Where things already are
@@ -30,6 +34,7 @@ These exist because work was built twice or built the wrong way. They come befor
 | The workspace menu | `features/workspace/workspaceSections.js` (one source for sidebar, tiles and account menu) |
 | A page inside the workspace / the admin portal | `WorkspaceLayout.vue` / `AdminLayout.vue`; a record opens as a pop-up through `router/portalDetail.js` |
 | A pop-up, a confirmation | `shared/components/PopUp.vue`, `PopUpForm`, `shared/dialogs.js` |
+| A table of records in a portal | `shared/components/DataTable.vue`, always: search, a filter per column, sort on every column, paging, rows per page, selection, an expandable row, cards on a phone. `tone="plain"` in the workspace. A long list is paged by the server: `server` + `@query`, with `shared/api/pageQuery.js` (`pageParams`, `pageOf`). Never a hand-built `<table>` |
 | Text in Amharic | Write plain English; `$tr` / `tr()` translate it. Shipped Amharic is `src/i18n/auto/am.json` (sorted, two-space indent); older keyed text is `src/i18n/locales/` |
 | Typed content in Amharic (titles, descriptions) | The server does it: `shared/api/contentLanguage.js` asks on public pages only. Admin side: `ContentTranslationsPanel`, `ContentTranslationSettingsCard` under Settings > Translations |
 | A private question to a company | `features/enquiry`: the public form, `EnquiryList` (a company's inbox and a sender's own list) |

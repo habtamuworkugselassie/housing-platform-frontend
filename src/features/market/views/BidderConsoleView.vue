@@ -15,30 +15,16 @@
         <section>
           <h2 class="text-lg font-bold">{{ $t('bids.myBids') }}</h2>
           <div v-if="!mine.length" class="mt-3 rounded-2xl border border-dashed border-gray-300 bg-white p-8 text-center text-sm text-gray-500">{{ $t('bids.noBids') }}</div>
-          <ul v-else class="mt-3 space-y-3 md:hidden">
-            <li v-for="b in mine" :key="b.id" class="rounded-2xl border border-gray-200 bg-white p-4">
-              <p class="font-mono text-xs text-gray-500">{{ b.tenderReference }}</p>
-              <router-link :to="localized(`/workspace/bids/${b.tenderId}`)" class="block font-semibold leading-snug hover:underline">{{ b.tenderTitle }}</router-link>
-              <div class="mt-2 flex flex-wrap items-center justify-between gap-2">
-                <span class="font-semibold">{{ money(b.totalAmount, b.currency) }}</span>
-                <span class="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-bold">{{ $t(`tender.bidStatus.${b.status}`) }}</span>
-              </div>
-              <p class="mt-1 text-xs text-gray-500">{{ new Date(b.updatedAt).toLocaleString() }}</p>
-            </li>
-          </ul>
-          <div v-if="mine.length" class="mt-3 hidden overflow-x-auto rounded-2xl border border-gray-200 bg-white md:block">
-            <table class="w-full min-w-[640px] text-sm" data-testid="my-bids">
-              <thead class="bg-gray-50 text-xs uppercase tracking-wide text-gray-500"><tr><th class="p-3 text-left">{{ $t('tender.reference') }}</th><th class="p-3 text-left">{{ $t('tender.title') }}</th><th class="p-3 text-right">{{ $t('tender.amount') }}</th><th class="p-3 text-left">{{ $t('quotes.statusLabel') }}</th><th class="p-3 text-left">{{ $t('bids.lastUpdate') }}</th></tr></thead>
-              <tbody>
-                <tr v-for="b in mine" :key="b.id" class="border-t border-gray-100">
-                  <td class="p-3 font-mono text-xs">{{ b.tenderReference }}</td>
-                  <td class="p-3"><router-link :to="localized(`/workspace/bids/${b.tenderId}`)" class="font-semibold hover:underline">{{ b.tenderTitle }}</router-link></td>
-                  <td class="p-3 text-right font-semibold">{{ money(b.totalAmount, b.currency) }}</td>
-                  <td class="p-3"><span class="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-bold">{{ $t(`tender.bidStatus.${b.status}`) }}</span></td>
-                  <td class="p-3 text-xs text-gray-500">{{ new Date(b.updatedAt).toLocaleString() }}</td>
-                </tr>
-              </tbody>
-            </table>
+          <!-- The shared table: search, sort and paging are its own; it stacks into cards on a phone. -->
+          <div v-else class="mt-3">
+            <DataTable tone="plain" :columns="columns" :rows="mine" min-width="640px">
+              <template #cell-tenderReference="{ row: b }"><span class="font-mono text-xs">{{ b.tenderReference }}</span></template>
+              <template #cell-tenderTitle="{ row: b }"><router-link :to="localized(`/workspace/bids/${b.tenderId}`)" class="font-semibold hover:underline">{{ b.tenderTitle }}</router-link></template>
+              <template #cell-totalAmount="{ row: b }"><span class="font-semibold">{{ money(b.totalAmount, b.currency) }}</span></template>
+              <template #cell-status="{ row: b }"><span class="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-bold">{{ $t(`tender.bidStatus.${b.status}`) }}</span></template>
+              <template #cell-updatedAt="{ row: b }"><span class="text-xs text-gray-500">{{ new Date(b.updatedAt).toLocaleString() }}</span></template>
+              <template #cell-actions="{ row: b }"><router-link :to="localized(`/workspace/bids/${b.tenderId}`)" class="text-xs font-semibold text-primary-700 hover:underline">{{ $t('seller.view') }}</router-link></template>
+            </DataTable>
           </div>
         </section>
         <section class="rounded-2xl border border-gray-200 bg-white p-5" data-testid="prefs">
@@ -57,13 +43,15 @@
 </template>
 
 <script setup>
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { marketApi, money } from '../api/market.api'
 import { bidApi } from '../api/tender.api'
 import TenderCard from '../components/TenderCard.vue'
 import WorkspaceNav from '@/features/workspace/components/WorkspaceNav.vue'
 import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
+import DataTable from '@/shared/components/DataTable.vue'
+import { tr } from '@/i18n/autoText'
 
 const { t, locale } = useI18n()
 const invited = ref([])
@@ -73,6 +61,15 @@ const prefs = reactive({ autoInvite: true, categoryIds: [] })
 const loading = ref(true)
 const error = ref('')
 const prefsNotice = ref('')
+// `value` is what a column is searched and sorted by when that is not the field itself.
+const columns = computed(() => [
+  { key: 'tenderReference', label: t('tender.reference'), nowrap: true },
+  { key: 'tenderTitle', label: t('tender.title') },
+  { key: 'totalAmount', label: t('tender.amount'), align: 'right', nowrap: true, value: (b) => (b.totalAmount == null ? null : Number(b.totalAmount)), searchable: false },
+  { key: 'status', label: t('quotes.statusLabel'), value: (b) => t(`tender.bidStatus.${b.status}`) },
+  { key: 'updatedAt', label: t('bids.lastUpdate'), searchable: false },
+  { key: 'actions', label: tr('Actions'), align: 'right', sortable: false, searchable: false }
+])
 function localized(p) {
   return `${locale.value === 'am' ? '/am' : ''}${p}`
 }

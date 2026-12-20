@@ -29,142 +29,107 @@
         </button>
       </div>
 
-      <!-- Filters -->
-      <form class="bg-admin-surface border border-admin-line/10 rounded-lg p-4" @submit.prevent="applyFilters">
-        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-6">
-          <div class="lg:col-span-2">
-            <label for="po-search" class="block text-sm font-medium text-admin-muted">{{ $t('admin.purchaseOrders.filters.search') }}</label>
-            <input
-              id="po-search"
-              v-model="filters.q"
-              type="search"
-              :placeholder="$t('admin.purchaseOrders.filters.searchPlaceholder')"
-              class="mt-1 block w-full border border-admin-line/20 bg-admin-field/5 text-admin-fg rounded-md py-2 px-3 focus:ring-primary-400 focus:border-primary-400"
-            />
-          </div>
-          <div>
-            <label for="po-status" class="block text-sm font-medium text-admin-muted">{{ $t('admin.purchaseOrders.filters.status') }}</label>
-            <select id="po-status" v-model="filters.status" class="mt-1 block w-full border border-admin-line/20 bg-admin-field/5 text-admin-fg rounded-md py-2 px-3 focus:ring-primary-400 focus:border-primary-400">
-              <option value="">{{ $t('admin.purchaseOrders.filters.allStatuses') }}</option>
-              <option v-for="s in STATUSES" :key="s" :value="s">{{ $t(`purchase.status.${s}`) }}</option>
-            </select>
-          </div>
-          <div>
-            <label for="po-type" class="block text-sm font-medium text-admin-muted">{{ $t('admin.purchaseOrders.filters.type') }}</label>
-            <select id="po-type" v-model="filters.purchaseType" class="mt-1 block w-full border border-admin-line/20 bg-admin-field/5 text-admin-fg rounded-md py-2 px-3 focus:ring-primary-400 focus:border-primary-400">
-              <option value="">{{ $t('admin.purchaseOrders.filters.allTypes') }}</option>
-              <option value="CASH">{{ $t('purchase.types.CASH') }}</option>
-              <option value="BANK_FINANCED">{{ $t('purchase.types.BANK_FINANCED') }}</option>
-            </select>
-          </div>
-          <div>
-            <label for="po-from" class="block text-sm font-medium text-admin-muted">{{ $t('admin.purchaseOrders.filters.from') }}</label>
-            <input id="po-from" v-model="filters.createdFrom" type="date" class="mt-1 block w-full border border-admin-line/20 bg-admin-field/5 text-admin-fg rounded-md py-2 px-3 focus:ring-primary-400 focus:border-primary-400" />
-          </div>
-          <div>
-            <label for="po-to" class="block text-sm font-medium text-admin-muted">{{ $t('admin.purchaseOrders.filters.to') }}</label>
-            <input id="po-to" v-model="filters.createdTo" type="date" class="mt-1 block w-full border border-admin-line/20 bg-admin-field/5 text-admin-fg rounded-md py-2 px-3 focus:ring-primary-400 focus:border-primary-400" />
-          </div>
-        </div>
-        <div class="mt-4 flex flex-wrap gap-2">
-          <button type="submit" class="px-4 py-2 bg-admin-accent text-admin-accent-fg rounded-md hover:bg-admin-accent-hover transition-colors">
-            {{ $t('admin.purchaseOrders.filters.apply') }}
-          </button>
-          <button type="button" class="px-4 py-2 border border-admin-line/20 text-admin-muted rounded-md hover:text-admin-fg transition-colors" @click="resetFilters">
+      <!-- The shared table (shared/components/DataTable.vue). The server searches, filters and pages
+           this list, so those controls sit in the table's toolbar and reload on change; sorting
+           works on the page that is loaded. -->
+      <DataTable
+        :columns="columns"
+        :rows="orders"
+        :loading="loading"
+        :error="error || ''"
+        :empty-text="$t('admin.purchaseOrders.empty')"
+        :searchable="false"
+        :page="page?.number ?? 0"
+        :total-pages="page?.totalPages ?? 0"
+        :total="page?.totalElements ?? null"
+        :row-test-id="() => 'order-row'"
+        min-width="64rem"
+        @page="goTo"
+      >
+        <template #toolbar>
+          <input
+            id="po-search"
+            v-model="filters.q"
+            type="search"
+            :aria-label="$t('admin.purchaseOrders.filters.search')"
+            :placeholder="$t('admin.purchaseOrders.filters.searchPlaceholder')"
+            class="min-w-0 rounded-lg border border-admin-line/20 bg-admin-sunken/40 px-3 py-1.5 text-sm text-admin-fg sm:w-64"
+            @input="searchSoon"
+            @keyup.enter="applyFilters"
+          />
+          <select id="po-status" v-model="filters.status" :aria-label="$t('admin.purchaseOrders.filters.status')" class="min-w-0 rounded-lg border border-admin-line/20 bg-admin-sunken/40 px-2 py-1.5 text-sm text-admin-fg" @change="applyFilters">
+            <option value="">{{ $t('admin.purchaseOrders.filters.allStatuses') }}</option>
+            <option v-for="s in STATUSES" :key="s" :value="s">{{ $t(`purchase.status.${s}`) }}</option>
+          </select>
+          <select id="po-type" v-model="filters.purchaseType" :aria-label="$t('admin.purchaseOrders.filters.type')" class="min-w-0 rounded-lg border border-admin-line/20 bg-admin-sunken/40 px-2 py-1.5 text-sm text-admin-fg" @change="applyFilters">
+            <option value="">{{ $t('admin.purchaseOrders.filters.allTypes') }}</option>
+            <option value="CASH">{{ $t('purchase.types.CASH') }}</option>
+            <option value="BANK_FINANCED">{{ $t('purchase.types.BANK_FINANCED') }}</option>
+          </select>
+          <label class="flex min-w-0 items-center gap-1.5 text-xs text-admin-subtle">
+            <span class="shrink-0">{{ $t('admin.purchaseOrders.filters.from') }}</span>
+            <input id="po-from" v-model="filters.createdFrom" type="date" class="min-w-0 rounded-lg border border-admin-line/20 bg-admin-sunken/40 px-2 py-1.5 text-sm text-admin-fg" @change="applyFilters" />
+          </label>
+          <label class="flex min-w-0 items-center gap-1.5 text-xs text-admin-subtle">
+            <span class="shrink-0">{{ $t('admin.purchaseOrders.filters.to') }}</span>
+            <input id="po-to" v-model="filters.createdTo" type="date" class="min-w-0 rounded-lg border border-admin-line/20 bg-admin-sunken/40 px-2 py-1.5 text-sm text-admin-fg" @change="applyFilters" />
+          </label>
+          <button type="button" class="rounded-lg px-2 py-1.5 text-xs font-semibold text-admin-nav" data-testid="po-reset" @click="resetFilters">
             {{ $t('admin.purchaseOrders.filters.reset') }}
           </button>
-        </div>
-      </form>
-
-      <!-- Table -->
-      <div class="bg-admin-surface border border-admin-line/10 rounded-lg overflow-hidden">
-        <div v-if="loading" class="text-center py-12" data-testid="loading">
-          <div class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-admin-line/15"></div>
-        </div>
-        <div v-else-if="error" class="p-6 text-sm text-admin-danger" role="alert">{{ error }}</div>
-        <div v-else-if="!orders.length" class="p-10 text-center text-sm text-admin-subtle">{{ $t('admin.purchaseOrders.empty') }}</div>
-        <div v-else>
-          <div class="overflow-x-auto">
-            <table class="w-full min-w-[64rem] divide-y divide-admin-line/10 rtable">
-              <thead class="bg-admin-raised">
-                <tr>
-                  <th class="px-4 py-3 text-left text-xs font-medium text-admin-subtle uppercase">{{ $t('admin.purchaseOrders.columns.order') }}</th>
-                  <th class="px-4 py-3 text-left text-xs font-medium text-admin-subtle uppercase">{{ $t('admin.purchaseOrders.columns.property') }}</th>
-                  <th class="px-4 py-3 text-left text-xs font-medium text-admin-subtle uppercase">{{ $t('admin.purchaseOrders.columns.buyer') }}</th>
-                  <th class="px-4 py-3 text-left text-xs font-medium text-admin-subtle uppercase">{{ $t('admin.purchaseOrders.columns.type') }}</th>
-                  <th class="px-4 py-3 text-left text-xs font-medium text-admin-subtle uppercase">{{ $t('admin.purchaseOrders.columns.price') }}</th>
-                  <th class="px-4 py-3 text-left text-xs font-medium text-admin-subtle uppercase">{{ $t('admin.purchaseOrders.columns.deposit') }}</th>
-                  <th class="px-4 py-3 text-left text-xs font-medium text-admin-subtle uppercase">{{ $t('admin.purchaseOrders.columns.status') }}</th>
-                  <th class="px-4 py-3 text-left text-xs font-medium text-admin-subtle uppercase">{{ $t('admin.purchaseOrders.columns.created') }}</th>
-                  <th class="px-4 py-3 text-right text-xs font-medium text-admin-subtle uppercase">{{ $t('admin.purchaseOrders.columns.actions') }}</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-admin-line/10">
-                <template v-for="o in orders" :key="o.id">
-                <tr class="hover:bg-admin-nav/10 transition-colors" data-testid="order-row">
-                  <td class="px-4 py-3 text-sm font-mono text-admin-fg">{{ o.orderNumber }}</td>
-                  <td class="px-4 py-3">
-                    <div class="text-sm font-medium text-admin-fg">{{ o.property?.title || '—' }}</div>
-                    <div class="text-xs text-admin-subtle">
-                      {{ [o.property?.city, o.property?.realEstateCompanyName].filter(Boolean).join(' · ') }}
-                    </div>
-                  </td>
-                  <td class="px-4 py-3">
-                    <div class="text-sm text-admin-fg">{{ o.buyer?.fullName || '—' }}</div>
-                    <div class="text-xs text-admin-subtle">{{ o.buyer?.contactPhone }}<template v-if="o.buyer?.contactEmail"> · {{ o.buyer.contactEmail }}</template></div>
-                  </td>
-                  <td class="px-4 py-3">
-                    <div class="text-sm text-admin-fg">{{ $t(`purchase.types.${o.purchaseType}`) }}</div>
-                    <div v-if="o.financing?.financedAmount" class="text-xs text-admin-subtle">
-                      {{ $t('admin.purchaseOrders.financedVia', { amount: formatPrice(o.financing.financedAmount, o.pricing.currency), bank: o.financing.bankName || '—' }) }}
-                    </div>
-                  </td>
-                  <td class="px-4 py-3 text-sm text-admin-fg whitespace-nowrap">{{ formatPrice(o.pricing.listedPrice, o.pricing.currency) }}</td>
-                  <td class="px-4 py-3">
-                    <span v-if="o.deposit" class="inline-flex rounded-full px-2 py-0.5 text-xs font-semibold" :class="depositClass(o.deposit.status)">
-                      {{ $t(`purchase.deposit.status.${o.deposit.status}`) }}
-                    </span>
-                    <span v-else class="text-xs text-admin-subtle">{{ $t('admin.purchaseOrders.noDeposit') }}</span>
-                  </td>
-                  <td class="px-4 py-3"><PurchaseOrderStatusBadge :status="o.status" /></td>
-                  <td class="px-4 py-3 text-sm text-admin-subtle whitespace-nowrap">{{ formatDate(o.createdAt) }}</td>
-                  <td class="px-4 py-3 text-right text-sm font-medium whitespace-nowrap">
-                    <button
-                      v-if="canManage(o)"
-                      type="button"
-                      class="mr-3 rounded-md px-2 py-1 text-xs font-semibold transition-colors"
-                      :class="expanded === o.id ? 'bg-admin-accent text-admin-accent-fg' : 'border border-admin-line/20 text-admin-fg hover:text-primary-400'"
-                      :data-testid="`manage-${o.id}`"
-                      @click="expanded = o.id"
-                    >
-                      {{ $t('admin.purchaseOrders.manage') }}
-                    </button>
-                    <router-link :to="{ name: 'AdminPurchaseOrder', params: { id: o.id } }" class="text-admin-fg hover:text-primary-400 transition-colors">
-                      {{ $t('admin.purchaseOrders.view') }}
-                    </router-link>
-                  </td>
-                </tr>
-                </template>
-              </tbody>
-            </table>
+        </template>
+        <template #cell-orderNumber="{ row }"><span class="font-mono text-admin-fg">{{ row.orderNumber }}</span></template>
+        <template #cell-property="{ row }">
+          <div class="text-sm font-medium text-admin-fg">{{ row.property?.title || '—' }}</div>
+          <div class="text-xs text-admin-subtle">
+            {{ [row.property?.city, row.property?.realEstateCompanyName].filter(Boolean).join(' · ') }}
           </div>
-
-          <!-- Admin acts on behalf of the listing's company: same controls the realtor has, in a pop-up. -->
-          <PopUp v-if="managed" :title="`${$t('admin.purchaseOrders.manage')} · ${managed.orderNumber}`" :close-label="$t('common.close')" :testid="`manage-panel-${managed.id}`" @close="expanded = null">
-            <p class="mb-3 text-xs text-gray-500">
-              {{ $t('admin.purchaseOrders.onBehalf', { company: managed.property?.realEstateCompanyName || '—' }) }}
-            </p>
-            <SellerOrderActions :order="managed" @updated="onManaged" />
-          </PopUp>
-          <div v-if="page" class="flex items-center justify-between border-t border-admin-line/10 px-4 py-3 text-sm text-admin-subtle">
-            <span>{{ $t('admin.purchaseOrders.range', { from: rangeFrom, to: rangeTo, total: page.totalElements }) }}</span>
-            <div class="flex gap-2">
-              <button type="button" class="px-3 py-1 border border-admin-line/20 rounded-md disabled:opacity-40" :disabled="page.first" @click="goTo(pageIndex - 1)">{{ $t('admin.purchaseOrders.prev') }}</button>
-              <button type="button" class="px-3 py-1 border border-admin-line/20 rounded-md disabled:opacity-40" :disabled="page.last" @click="goTo(pageIndex + 1)">{{ $t('admin.purchaseOrders.next') }}</button>
-            </div>
+        </template>
+        <template #cell-buyer="{ row }">
+          <div class="text-sm text-admin-fg">{{ row.buyer?.fullName || '—' }}</div>
+          <div class="text-xs text-admin-subtle">{{ row.buyer?.contactPhone }}<template v-if="row.buyer?.contactEmail"> · {{ row.buyer.contactEmail }}</template></div>
+        </template>
+        <template #cell-purchaseType="{ row }">
+          <div class="text-sm text-admin-fg">{{ $t(`purchase.types.${row.purchaseType}`) }}</div>
+          <div v-if="row.financing?.financedAmount" class="text-xs text-admin-subtle">
+            {{ $t('admin.purchaseOrders.financedVia', { amount: formatPrice(row.financing.financedAmount, row.pricing.currency), bank: row.financing.bankName || '—' }) }}
           </div>
-        </div>
-      </div>
+        </template>
+        <template #cell-price="{ row }"><span class="text-admin-fg">{{ formatPrice(row.pricing.listedPrice, row.pricing.currency) }}</span></template>
+        <template #cell-deposit="{ row }">
+          <span v-if="row.deposit" class="inline-flex rounded-full px-2 py-0.5 text-xs font-semibold" :class="depositClass(row.deposit.status)">
+            {{ $t(`purchase.deposit.status.${row.deposit.status}`) }}
+          </span>
+          <span v-else class="text-xs text-admin-subtle">{{ $t('admin.purchaseOrders.noDeposit') }}</span>
+        </template>
+        <template #cell-status="{ row }"><PurchaseOrderStatusBadge :status="row.status" /></template>
+        <template #cell-createdAt="{ row }"><span class="text-admin-subtle">{{ formatDate(row.createdAt) }}</span></template>
+        <template #cell-actions="{ row }">
+          <span class="font-medium">
+            <button
+              v-if="canManage(row)"
+              type="button"
+              class="mr-3 rounded-md px-2 py-1 text-xs font-semibold transition-colors"
+              :class="expanded === row.id ? 'bg-admin-accent text-admin-accent-fg' : 'border border-admin-line/20 text-admin-fg hover:text-primary-400'"
+              :data-testid="`manage-${row.id}`"
+              @click="expanded = row.id"
+            >
+              {{ $t('admin.purchaseOrders.manage') }}
+            </button>
+            <router-link :to="{ name: 'AdminPurchaseOrder', params: { id: row.id } }" class="text-admin-fg hover:text-primary-400 transition-colors">
+              {{ $t('admin.purchaseOrders.view') }}
+            </router-link>
+          </span>
+        </template>
+      </DataTable>
+
+      <!-- Admin acts on behalf of the listing's company: same controls the realtor has, in a pop-up. -->
+      <PopUp v-if="managed" :title="`${$t('admin.purchaseOrders.manage')} · ${managed.orderNumber}`" :close-label="$t('common.close')" :testid="`manage-panel-${managed.id}`" @close="expanded = null">
+        <p class="mb-3 text-xs text-gray-500">
+          {{ $t('admin.purchaseOrders.onBehalf', { company: managed.property?.realEstateCompanyName || '—' }) }}
+        </p>
+        <SellerOrderActions :order="managed" @updated="onManaged" />
+      </PopUp>
     </div>
   </AdminLayout>
 </template>
@@ -173,6 +138,7 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AdminLayout from '../components/AdminLayout.vue'
+import DataTable from '@/shared/components/DataTable.vue'
 import { formatPrice } from '@/shared/utils'
 import type { PaginatedResponse } from '@/shared/types'
 import { purchaseApi } from '@/features/purchase/api/purchase.api'
@@ -220,8 +186,27 @@ function canManage(o: PurchaseOrderResponse) {
 const orders = computed(() => page.value?.content ?? [])
 const managed = computed(() => orders.value.find((o) => o.id === expanded.value) ?? null)
 const statusesWithOrders = computed(() => STATUSES.filter((s) => (stats.value?.byStatus[s] ?? 0) > 0))
-const rangeFrom = computed(() => (page.value && page.value.totalElements ? page.value.number * page.value.size + 1 : 0))
-const rangeTo = computed(() => (page.value ? page.value.number * page.value.size + page.value.content.length : 0))
+
+// `value` is what a column is searched and sorted by when that is not the field itself.
+const columns = computed(() => [
+  { key: 'orderNumber', label: t('admin.purchaseOrders.columns.order') },
+  {
+    key: 'property',
+    label: t('admin.purchaseOrders.columns.property'),
+    value: (o: PurchaseOrderResponse) => [o.property?.title, o.property?.city, o.property?.realEstateCompanyName].filter(Boolean).join(' ')
+  },
+  {
+    key: 'buyer',
+    label: t('admin.purchaseOrders.columns.buyer'),
+    value: (o: PurchaseOrderResponse) => [o.buyer?.fullName, o.buyer?.contactPhone, o.buyer?.contactEmail].filter(Boolean).join(' ')
+  },
+  { key: 'purchaseType', label: t('admin.purchaseOrders.columns.type') },
+  { key: 'price', label: t('admin.purchaseOrders.columns.price'), nowrap: true, value: (o: PurchaseOrderResponse) => Number(o.pricing?.listedPrice ?? 0) },
+  { key: 'deposit', label: t('admin.purchaseOrders.columns.deposit'), value: (o: PurchaseOrderResponse) => o.deposit?.status ?? '' },
+  { key: 'status', label: t('admin.purchaseOrders.columns.status') },
+  { key: 'createdAt', label: t('admin.purchaseOrders.columns.created'), nowrap: true },
+  { key: 'actions', label: t('admin.purchaseOrders.columns.actions'), align: 'right', nowrap: true, sortable: false, searchable: false }
+])
 
 async function load() {
   loading.value = true
@@ -244,8 +229,17 @@ async function loadStats() {
 }
 
 function applyFilters() {
+  if (searchTimer) clearTimeout(searchTimer)
+  searchTimer = null
   pageIndex.value = 0
   load()
+}
+
+// Typing in the search box asks the server once the reader pauses.
+let searchTimer: ReturnType<typeof setTimeout> | null = null
+function searchSoon() {
+  if (searchTimer) clearTimeout(searchTimer)
+  searchTimer = setTimeout(applyFilters, 300)
 }
 
 function resetFilters() {

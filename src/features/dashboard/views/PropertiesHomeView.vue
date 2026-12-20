@@ -136,51 +136,30 @@
               <p class="mt-1 text-sm text-gray-500">{{ $t('dashboard.clickSubmitProperty') }}</p>
               <router-link to="/workspace/properties/new" class="mt-3 inline-flex btn btn-primary"><span class="material-icons" aria-hidden="true">add</span>{{ $t('property.submitProperty') }}</router-link>
             </div>
-            <p v-else-if="!filteredProperties.length" class="mt-3 text-sm text-gray-500">{{ $t('workspace.props.noMatch') }}</p>
-            <template v-else>
-              <!-- Phones -->
-              <ul class="mt-3 space-y-3 md:hidden">
-                <li v-for="property in filteredProperties" :key="property.id" class="rounded-xl border border-gray-200 p-3">
-                  <div class="flex items-start justify-between gap-2">
-                    <div class="min-w-0">
-                      <p class="truncate font-semibold">{{ property.title }}</p>
-                      <p class="text-xs text-gray-500">{{ property.city }} · {{ property.type }}</p>
-                    </div>
-                    <span class="rounded-full px-2 py-0.5 text-[11px] font-bold" :class="statusCls(property.status)">{{ property.status }}</span>
-                  </div>
-                  <p class="mt-2 text-sm font-semibold text-primary-800">{{ property.priceETB ? formatPrice(property.priceETB, 'ETB') : '' }}<span v-if="property.priceUSD" class="ml-2 text-xs font-normal text-gray-500">{{ formatPrice(property.priceUSD, 'USD') }}</span></p>
-                  <div class="mt-2 flex gap-2">
-                    <router-link :to="`/workspace/properties/${property.id}`" class="btn btn-outline btn-sm"><span class="material-icons" aria-hidden="true">visibility</span>{{ $t('seller.view') }}</router-link>
-                    <button type="button" class="btn btn-outline btn-sm" @click="editProperty(property)"><span class="material-icons" aria-hidden="true">edit</span>{{ $t('common.edit') }}</button>
-                    <button type="button" class="btn btn-outline btn-sm text-red-600" @click="deleteProperty(property)"><span class="material-icons" aria-hidden="true">delete</span>{{ $t('common.delete') }}</button>
-                  </div>
-                </li>
-              </ul>
-              <!-- Desktop -->
-              <div class="mt-3 hidden overflow-x-auto md:block">
-                <table class="w-full text-sm" data-testid="properties-table">
-                  <thead class="text-left text-xs uppercase tracking-wide text-gray-500">
-                    <tr><th class="py-2">{{ $t('property.propertyTitle') }}</th><th class="py-2">{{ $t('property.type') }}</th><th class="py-2">{{ $t('property.price') }}</th><th class="py-2">{{ $t('property.city') }}</th><th class="py-2">{{ $t('property.status') }}</th><th class="py-2"></th></tr>
-                  </thead>
-                  <tbody>
-                    <tr v-for="property in filteredProperties" :key="property.id" class="border-t border-gray-100" :data-testid="`property-${property.id}`">
-                      <td class="py-2.5 pe-3 font-semibold">{{ property.title }}</td>
-                      <td class="py-2.5 pe-3 text-gray-600">{{ property.type }}</td>
-                      <td class="py-2.5 pe-3"><span v-if="property.priceETB" class="font-semibold">{{ formatPrice(property.priceETB, 'ETB') }}</span><span v-if="property.priceUSD" class="block text-xs text-gray-500">{{ formatPrice(property.priceUSD, 'USD') }}</span></td>
-                      <td class="py-2.5 pe-3 text-gray-600">{{ property.city }}</td>
-                      <td class="py-2.5 pe-3"><span class="rounded-full px-2 py-0.5 text-[11px] font-bold" :class="statusCls(property.status)">{{ property.status }}</span></td>
-                      <td class="py-2.5 text-right">
-                        <div class="flex justify-end gap-1">
-                          <router-link :to="`/workspace/properties/${property.id}`" class="btn btn-ghost btn-sm" :aria-label="$t('seller.view')"><span class="material-icons" aria-hidden="true">visibility</span></router-link>
-                          <button type="button" class="btn btn-ghost btn-sm" :aria-label="$t('common.edit')" :data-testid="`edit-property-${property.id}`" @click="editProperty(property)"><span class="material-icons" aria-hidden="true">edit</span></button>
-                          <button type="button" class="btn btn-ghost btn-sm text-red-600" :aria-label="$t('common.delete')" :data-testid="`delete-property-${property.id}`" @click="deleteProperty(property)"><span class="material-icons" aria-hidden="true">delete</span></button>
-                        </div>
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-            </template>
+            <!-- The shared table. The search box above and the status cards narrow the list, so the
+                 table's own search is off: one search, not two. -->
+            <DataTable
+              v-else
+              class="mt-3"
+              tone="plain"
+              :columns="propertyColumns"
+              :rows="filteredProperties"
+              :searchable="false"
+              :empty-text="$t('workspace.props.noMatch')"
+              :row-test-id="(r) => `property-${r.id}`"
+              data-testid="properties-table"
+            >
+              <template #cell-title="{ row }"><span class="font-semibold text-gray-900">{{ row.title }}</span></template>
+              <template #cell-price="{ row }"><span v-if="row.priceETB" class="font-semibold">{{ formatPrice(row.priceETB, 'ETB') }}</span><span v-if="row.priceUSD" class="block text-xs text-gray-500">{{ formatPrice(row.priceUSD, 'USD') }}</span></template>
+              <template #cell-status="{ row }"><span class="rounded-full px-2 py-0.5 text-[11px] font-bold" :class="statusCls(row.status)">{{ row.status }}</span></template>
+              <template #cell-actions="{ row }">
+                <div class="flex justify-end gap-1">
+                  <router-link :to="`/workspace/properties/${row.id}`" class="btn btn-ghost btn-sm" :aria-label="$t('seller.view')"><span class="material-icons" aria-hidden="true">visibility</span></router-link>
+                  <button type="button" class="btn btn-ghost btn-sm" :aria-label="$t('common.edit')" :data-testid="`edit-property-${row.id}`" @click="editProperty(row)"><span class="material-icons" aria-hidden="true">edit</span></button>
+                  <button type="button" class="btn btn-ghost btn-sm text-red-600" :aria-label="$t('common.delete')" :data-testid="`delete-property-${row.id}`" @click="deleteProperty(row)"><span class="material-icons" aria-hidden="true">delete</span></button>
+                </div>
+              </template>
+            </DataTable>
           </section>
         </template>
       </template>
@@ -1115,6 +1094,8 @@ import { DEFAULT_COUNTRY_CODE } from '@/shared/data/countryCodes'
 import { formatPrice as formatCurrencyPrice, isVideoUrl } from '@/shared/utils'
 import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
 import WorkspaceNav from '@/features/workspace/components/WorkspaceNav.vue'
+import DataTable from '@/shared/components/DataTable.vue'
+import { tr } from '@/i18n/autoText'
 
 /**
  * Properties and agents: the realtor's home inside the company portal. The company card,
@@ -1818,6 +1799,15 @@ const formatPrice = (price, currency = 'ETB') => {
 onMounted(() => {
   loadDashboardData()
 })
+
+const propertyColumns = computed(() => [
+  { key: 'title', label: t('property.propertyTitle') },
+  { key: 'type', label: t('property.type') },
+  { key: 'price', label: t('property.price'), value: (r) => Number(r.priceETB ?? r.priceUSD ?? 0) || null },
+  { key: 'city', label: t('property.city') },
+  { key: 'status', label: t('property.status') },
+  { key: 'actions', label: tr('Actions'), align: 'right', sortable: false }
+])
 
 const propertyFilter = ref('ALL')
 const propertySearch = ref('')

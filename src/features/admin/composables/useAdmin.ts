@@ -50,6 +50,8 @@ export function useAdminUsers() {
   const users = ref<any[]>([])
   const currentPage = ref(0)
   const totalPages = ref(1)
+  /** How many users there are in all, when the server says; the table shows it under the rows. */
+  const totalUsers = ref<number | null>(null)
 
   const loadUsers = async (filters, pageRequest) => {
     // Filter out empty string values
@@ -67,6 +69,7 @@ export function useAdminUsers() {
             // Spring Page response
             users.value = data.content || []
             totalPages.value = data.totalPages || 1
+            totalUsers.value = data.totalElements ?? null
             currentPage.value = data.number || 0
           } else if (Array.isArray(data)) {
             // Direct array response
@@ -92,6 +95,7 @@ export function useAdminUsers() {
     if (result && 'content' in result && users.value.length === 0) {
       users.value = result.content || []
       totalPages.value = result.totalPages || 1
+      totalUsers.value = result.totalElements ?? null
       currentPage.value = result.number || 0
     } else if (result && Array.isArray(result) && users.value.length === 0) {
       users.value = result
@@ -122,6 +126,7 @@ export function useAdminUsers() {
     error,
     currentPage,
     totalPages,
+    totalUsers,
     loadUsers,
     updateUser,
     createUser

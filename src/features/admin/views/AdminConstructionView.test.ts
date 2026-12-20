@@ -36,12 +36,12 @@ describe('AdminConstructionView', () => {
     vi.mocked(adminApi.getConstructionProjects).mockResolvedValueOnce({ content: [] } as never)
     const w = mountView()
     await flushPromises()
-    expect(w.find('[data-testid="construction-empty"]').exists()).toBe(true)
+    expect(w.find('[data-testid="table-empty"]').exists()).toBe(true)
 
     vi.mocked(adminApi.getConstructionProjects).mockRejectedValueOnce({ response: { data: { message: 'User must be associated with an organization' } } })
     const w2 = mountView()
     await flushPromises()
-    expect(w2.find('[data-testid="construction-load-error"]').text()).toContain('associated')
+    expect(w2.find('[data-testid="table-error"]').text()).toContain('associated')
     w.unmount(); w2.unmount()
   })
 

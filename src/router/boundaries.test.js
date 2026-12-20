@@ -232,4 +232,26 @@ describe('public site / portal boundary', () => {
     }
     expect(outside).toEqual([])
   })
+
+  // The owner's rule (2026-12-20): a list of records in a portal is the shared table, so every
+  // list searches, filters, sorts and pages the same way. A table that is not a list of records
+  // is named here with its reason.
+  const OWN_TABLE = {
+    'shared/components/DataTable.vue': 'the shared table itself',
+    'features/construction/views/ConstructionBoQView.vue': 'the bill editor: a form with a field in every cell and a totals row',
+    'features/market/views/BidFormView.vue': 'the price breakdown a bidder types into',
+    'features/market/views/MarketCompareView.vue': 'public: products side by side, one column each',
+    'features/market/views/MarketListingDetailView.vue': 'public: the specification of one product',
+    'features/marketplace/views/EthiopiaRealEstateMarketView.vue': 'public: figures inside an article',
+    'shared/views/CookiePolicyView.vue': 'public: the cookies listed in the policy text'
+  }
+
+  it('draws every table through the shared DataTable, never one written into a screen', () => {
+    const own = allVue().filter((f) => f.endsWith('.vue') && /<table[\s>]/.test(read(f)))
+    const strangers = own.filter((f) => !OWN_TABLE[f.split(path.sep).join('/')])
+    expect(strangers, 'use shared/components/DataTable.vue, or name the table in OWN_TABLE with its reason').toEqual([])
+    // An entry that no longer has a table is removed, so the list stays true.
+    const listed = Object.keys(OWN_TABLE).filter((f) => !own.map((o) => o.split(path.sep).join('/')).includes(f))
+    expect(listed).toEqual([])
+  })
 })

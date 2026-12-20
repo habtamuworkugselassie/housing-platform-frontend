@@ -14,83 +14,43 @@
         </button>
       </div>
 
-      <div class="bg-admin-surface border border-admin-line/10 rounded-lg p-4">
-        <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <div>
-            <label class="block text-sm font-medium text-admin-muted">Search</label>
-            <input
-              v-model="filters.search"
-              type="text"
-              :placeholder="$t('admin.searchBuildings')"
-              class="mt-1 block w-full border border-admin-line/20 bg-admin-field/5 text-admin-fg placeholder-admin-subtle rounded-md py-2 px-3 focus:ring-primary-400 focus:border-primary-400"
-            />
-          </div>
-          <div class="flex items-end">
+      <!-- The shared table (shared/components/DataTable.vue): the whole list is loaded, so it
+           searches, sorts and pages in the browser. -->
+      <DataTable
+        :columns="columns"
+        :rows="buildings"
+        :loading="loading"
+        :error="loadError"
+        :empty-text="tr('No buildings.')"
+        min-width="56rem"
+      >
+        <template #cell-name="{ row }">
+          <div class="text-sm font-medium text-admin-fg">{{ row.name }}</div>
+        </template>
+        <template #cell-address="{ row }"><span class="text-admin-fg">{{ row.address }}</span></template>
+        <template #cell-totalUnits="{ row }"><span class="text-admin-fg">{{ row.totalUnits || 0 }}</span></template>
+        <template #cell-status>
+          <span class="px-2 py-1 text-xs font-medium bg-green-500/30 text-admin-ok rounded">
+            Active
+          </span>
+        </template>
+        <template #cell-actions="{ row }">
+          <div class="flex items-center justify-end gap-3 font-medium">
             <button
-              @click="loadBuildings"
-              class="w-full px-4 py-2 bg-admin-accent text-admin-accent-fg rounded-md hover:bg-admin-accent-hover transition-colors"
+              @click="editBuilding(row)"
+              class="text-admin-fg hover:text-primary-400 transition-colors"
             >
-              Search
+              Edit
+            </button>
+            <button
+              @click="confirmDelete(row)"
+              class="text-admin-danger hover:text-admin-danger transition-colors"
+            >
+              Delete
             </button>
           </div>
-        </div>
-      </div>
-
-      <div class="bg-admin-surface border border-admin-line/10 rounded-lg overflow-hidden">
-        <div v-if="loading" class="text-center py-12">
-          <div class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-admin-line/15"></div>
-        </div>
-
-        <div v-else>
-          <div class="overflow-x-auto">
-            <table class="w-full min-w-[56rem] divide-y divide-admin-line/10 rtable">
-            <thead class="bg-admin-raised">
-              <tr>
-                <th class="px-6 py-3 text-left text-xs font-medium text-admin-subtle uppercase">Building</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-admin-subtle uppercase">Location</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-admin-subtle uppercase">Units</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-admin-subtle uppercase">Status</th>
-                <th class="px-6 py-3 text-right text-xs font-medium text-admin-subtle uppercase">Actions</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-admin-line/10">
-              <tr v-for="building in buildings" :key="building.id" class="hover:bg-admin-nav/10 transition-colors">
-                <td class="px-6 py-4">
-                  <div class="text-sm font-medium text-admin-fg">{{ building.name }}</div>
-                </td>
-                <td class="px-6 py-4 text-sm text-admin-fg">
-                  {{ building.address }}
-                </td>
-                <td class="px-6 py-4 text-sm text-admin-fg">
-                  {{ building.totalUnits || 0 }}
-                </td>
-                <td class="px-6 py-4">
-                  <span class="px-2 py-1 text-xs font-medium bg-green-500/30 text-admin-ok rounded">
-                    Active
-                  </span>
-                </td>
-                <td class="px-6 py-4 text-right text-sm font-medium">
-                  <div class="flex items-center justify-end gap-3">
-                    <button
-                      @click="editBuilding(building)"
-                      class="text-admin-fg hover:text-primary-400 transition-colors"
-                    >
-                      Edit
-                    </button>
-                    <button
-                      @click="confirmDelete(building)"
-                      class="text-admin-danger hover:text-admin-danger transition-colors"
-                    >
-                      Delete
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-          </div>
-        </div>
-      </div>
+        </template>
+      </DataTable>
 
       <!-- View Building Modal -->
       <div
@@ -345,7 +305,9 @@
 
 <script setup>
 import { confirmDialog, notify } from '@/shared/dialogs'
-import { ref, onMounted } from 'vue'
+import { computed, ref, onMounted } from 'vue'
+import DataTable from '@/shared/components/DataTable.vue'
+import { tr } from '@/i18n/autoText'
 import AdminLayout from '../components/AdminLayout.vue'
 import { OsmMapPicker } from '@/shared/components'
 import BuildingMediaEditor from '@/features/property/components/BuildingMediaEditor.vue'
@@ -356,7 +318,16 @@ const loading = ref(false)
 const submitting = ref(false)
 const buildings = ref([])
 const organizations = ref([])
-const filters = ref({ search: '' })
+const loadError = ref('')
+
+// The status cell shows "Active" for every building, so there is nothing to sort or search it by.
+const columns = computed(() => [
+  { key: 'name', label: tr('Building') },
+  { key: 'address', label: tr('Location') },
+  { key: 'totalUnits', label: tr('Units'), value: (r) => Number(r.totalUnits) || 0 },
+  { key: 'status', label: tr('Status'), sortable: false, searchable: false },
+  { key: 'actions', label: tr('Actions'), align: 'right', sortable: false, searchable: false }
+])
 
 const showCreateModal = ref(false)
 const showEditModal = ref(false)
@@ -381,10 +352,12 @@ const buildingForm = ref({
 
 const loadBuildings = async () => {
   loading.value = true
+  loadError.value = ''
   try {
-    buildings.value = await adminApi.getBuildings(filters.value)
+    const data = await adminApi.getBuildings({})
+    buildings.value = Array.isArray(data) ? data : data?.content || []
   } catch (err) {
-    console.error('Failed to load buildings:', err)
+    loadError.value = err?.response?.data?.message || tr('Could not load the buildings.')
   } finally {
     loading.value = false
   }
