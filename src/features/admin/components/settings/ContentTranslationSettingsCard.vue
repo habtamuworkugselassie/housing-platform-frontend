@@ -58,7 +58,7 @@
         <details v-for="g in groups" :key="g.record" :open="!!q || onlyOn || g.on > 0" class="py-2" :data-testid="`content-record-${g.record}`">
           <summary class="cursor-pointer text-sm font-semibold text-admin-fg">
             <span data-no-translate>{{ g.record }}</span>
-            <span class="ml-2 text-xs font-normal text-admin-subtle" data-no-translate>{{ g.on }} / {{ g.fields.length }}</span>
+            <span class="ml-2 text-xs font-normal text-admin-subtle"><span data-no-translate>{{ g.on }} / {{ g.fields.length }}</span> <span>fields switched on</span></span>
           </summary>
           <ul class="mt-1">
             <li v-for="f in g.fields" :key="f.name" class="flex items-center justify-between gap-3 py-1.5 pl-4">
