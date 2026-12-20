@@ -249,7 +249,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AdminLayout from '../components/AdminLayout.vue'
 import AdminFilterBar from '../components/AdminFilterBar.vue'
-import AdminDataTable from '../components/AdminDataTable.vue'
+import AdminDataTable from '@/shared/components/DataTable.vue'
 import ExpoWorkspaceBar from '../components/ExpoWorkspaceBar.vue'
 import { outreachApi } from '@/features/outreach/api/outreach.api'
 
