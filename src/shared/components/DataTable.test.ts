@@ -128,4 +128,41 @@ describe('DataTable: the one table of the portals', () => {
     expect(heads(w)).toEqual(['Name', 'City', 'Price', ''])
     expect(window.localStorage.getItem('table-columns:orgs')).toBeNull()
   })
+
+  it('offers every other field of the record as a column the reader can add', async () => {
+    window.localStorage.clear()
+    const people = [
+      { id: 'u1', name: 'Meron', email: 'm@x.et', phoneNumber: '+251911000000', emailVerified: true, createdAt: '2026-12-01T08:30:00', roles: ['ADMIN', 'AGENT'], passwordHash: 'x', organization: { id: 'o1', name: 'Merit Properties' }, media: [{ url: 'a.png' }] },
+      { id: 'u2', name: 'Sara', email: 's@x.et', phoneNumber: null, emailVerified: false, createdAt: null, roles: [], passwordHash: 'y', organization: null, media: [] }
+    ]
+    const cols = [{ key: 'name', label: 'Name' }, { key: 'email', label: 'Email' }, { key: 'actions', label: 'Actions', sortable: false }]
+    const heads = (w: ReturnType<typeof mount>) => w.findAll('thead th').map((h) => h.text().replace(/[▲▼↕]/g, '').trim())
+    const w = mount(DataTable, { props: { columns: cols, rows: people, storageKey: 'people' } })
+    // Nothing is added until the reader asks.
+    expect(heads(w)).toEqual(['Name', 'Email', 'Actions'])
+
+    await w.get('[data-testid="table-columns"]').trigger('click')
+    const offered = w.findAll('[data-testid^="table-column-show-"]').map((c) => c.attributes('data-testid')!.replace('table-column-show-', ''))
+    // Every field the server sent, one level into a record inside the record; never a secret, never a list of records.
+    expect(offered).toEqual(['name', 'email', 'id', 'phoneNumber', 'emailVerified', 'createdAt', 'roles', 'organization.id', 'organization.name'])
+
+    await w.get('[data-testid="table-column-show-phoneNumber"]').setValue(true)
+    await w.get('[data-testid="table-column-show-emailVerified"]').setValue(true)
+    await w.get('[data-testid="table-column-show-organization.name"]').setValue(true)
+    await w.get('[data-testid="table-column-show-roles"]').setValue(true)
+    // Added fields come before Actions, which stays last.
+    expect(heads(w)).toEqual(['Name', 'Email', 'Phone number', 'Email verified', 'Roles', 'Organization name', 'Actions'])
+    const cells = w.findAll('tbody tr')[0].findAll('td').map((c) => c.text())
+    expect(cells.slice(2, 6)).toEqual(['+251911000000', 'Yes', 'ADMIN, AGENT', 'Merit Properties'])
+    expect(w.findAll('tbody tr')[1].findAll('td').map((c) => c.text()).slice(2, 6)).toEqual(['—', 'No', '—', '—'])
+
+    // An added field sorts and is searched like any column, and is remembered.
+    await w.get('[data-testid="table-search"]').setValue('merit')
+    expect(w.findAll('tbody tr')).toHaveLength(1)
+    expect(heads(mount(DataTable, { props: { columns: cols, rows: people, storageKey: 'people' } }))).toContain('Organization name')
+
+    await w.get('[data-testid="table-search"]').setValue('')
+    await w.get('[data-testid="table-columns-reset"]').trigger('click')
+    expect(heads(w)).toEqual(['Name', 'Email', 'Actions'])
+  })
 })
