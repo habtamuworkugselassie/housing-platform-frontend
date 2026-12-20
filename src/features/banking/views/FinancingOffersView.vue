@@ -14,90 +14,60 @@
         </button>
       </div>
 
-      <!-- Loading State -->
-      <div v-if="loading" class="text-center py-12">
-        <div class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-gray-200"></div>
-      </div>
-
-      <!-- Error State -->
-      <div v-if="error" class="bg-red-900/40 border border-red-200 rounded-lg p-4 mb-6">
-        <p class="text-sm text-red-700">{{ error }}</p>
-      </div>
-
-      <!-- Financing Offers List -->
-      <div v-if="!loading" class="grid grid-cols-1 gap-6">
-        <div
-          v-for="offer in offers"
-          :key="offer.id"
-          class="bg-white border border-gray-200 rounded-lg p-6 hover:border-primary-500 hover:bg-primary-50 transition-colors"
-        >
-          <div class="flex items-start justify-between">
-            <div class="flex-1">
-              <div class="flex items-center gap-3 mb-2">
-                <h3 class="text-lg font-semibold text-gray-900">
-                  {{ $t('banking.offer') }} #{{ offer.id.substring(0, 8) }}
-                </h3>
-                <span :class="[
-                  'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium',
-                  offer.status === 'ACTIVE' ? 'bg-green-100 text-green-800' :
-                  offer.status === 'PENDING_APPROVAL' ? 'bg-primary-50 text-gray-900' :
-                  offer.status === 'EXPIRED' ? 'bg-red-50 text-red-700' :
-                  'bg-gray-100 text-gray-600'
-                ]">
-                  {{ offer.status }}
-                </span>
-              </div>
-            
-              <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-4">
-                <div>
-                  <label class="text-xs font-medium text-gray-500">{{ $t('banking.creditProduct') }}</label>
-                  <p class="text-sm text-gray-900 mt-1">{{ getProductName(offer.creditProductId) }}</p>
-                </div>
-                <div v-if="offer.propertyId">
-                  <label class="text-xs font-medium text-gray-500">{{ $t('banking.propertyId') }}</label>
-                  <p class="text-sm text-gray-900 mt-1">{{ offer.propertyId.substring(0, 8) }}...</p>
-                </div>
-                <div v-if="offer.buildingId">
-                  <label class="text-xs font-medium text-gray-500">{{ $t('banking.buildingId') }}</label>
-                  <p class="text-sm text-gray-900 mt-1">{{ offer.buildingId.substring(0, 8) }}...</p>
-                </div>
-                <div v-if="offer.specialInterestRate">
-                  <label class="text-xs font-medium text-gray-500">{{ $t('banking.specialInterestRate') }}</label>
-                  <p class="text-sm text-gray-900 mt-1">{{ offer.specialInterestRate }}%</p>
-                </div>
-                <div v-if="offer.specialLTVRatio">
-                  <label class="text-xs font-medium text-gray-500">{{ $t('banking.specialLtvRatio') }}</label>
-                  <p class="text-sm text-gray-900 mt-1">{{ (offer.specialLTVRatio * 100).toFixed(0) }}%</p>
-                </div>
-              </div>
-
-              <div v-if="offer.specialTerms" class="mt-4">
-                <label class="text-xs font-medium text-gray-500">{{ $t('loan.specialTerms') }}</label>
-                <p class="text-sm text-gray-900 mt-1">{{ offer.specialTerms }}</p>
-              </div>
-            </div>
-          
-            <div class="ml-4 flex gap-2">
-              <button
-                @click="editOffer(offer)"
-                class="px-3 py-1 text-sm text-primary-600 hover:text-primary-700 font-medium"
-              >
-                {{ $t('common.edit') }}
-              </button>
-              <button
-                @click="deleteOffer(offer.id)"
-                class="px-3 py-1 text-sm text-red-600 hover:text-red-700 font-medium"
-              >
-                {{ $t('common.delete') }}
-              </button>
-            </div>
+      <!-- The shared table: search, status filter, sort and paging are its own; the special terms are in the row's details. -->
+      <DataTable
+        tone="plain"
+        :columns="columns"
+        :rows="offers"
+        :loading="loading"
+        :error="error"
+        :empty-text="$t('banking.noFinancingOffersYet')"
+        :row-test-id="(o) => `financing-offer-${o.id}`"
+        min-width="900px"
+      >
+        <template #cell-id="{ row: offer }">
+          <span class="font-semibold text-gray-900">{{ $t('banking.offer') }} #{{ offer.id.substring(0, 8) }}</span>
+        </template>
+        <template #cell-status="{ row: offer }">
+          <span :class="[
+            'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium',
+            offer.status === 'ACTIVE' ? 'bg-green-100 text-green-800' :
+            offer.status === 'PENDING_APPROVAL' ? 'bg-primary-50 text-gray-900' :
+            offer.status === 'EXPIRED' ? 'bg-red-50 text-red-700' :
+            'bg-gray-100 text-gray-600'
+          ]">
+            {{ offer.status }}
+          </span>
+        </template>
+        <template #cell-propertyId="{ row: offer }"><span v-if="offer.propertyId">{{ offer.propertyId.substring(0, 8) }}...</span><span v-else>—</span></template>
+        <template #cell-buildingId="{ row: offer }"><span v-if="offer.buildingId">{{ offer.buildingId.substring(0, 8) }}...</span><span v-else>—</span></template>
+        <template #cell-specialInterestRate="{ row: offer }"><span v-if="offer.specialInterestRate">{{ offer.specialInterestRate }}%</span><span v-else>—</span></template>
+        <template #cell-specialLTVRatio="{ row: offer }"><span v-if="offer.specialLTVRatio">{{ (offer.specialLTVRatio * 100).toFixed(0) }}%</span><span v-else>—</span></template>
+        <template #cell-actions="{ row: offer }">
+          <div class="flex justify-end gap-2">
+            <button
+              type="button"
+              @click="editOffer(offer)"
+              class="px-3 py-1 text-sm text-primary-600 hover:text-primary-700 font-medium"
+              :data-testid="`edit-${offer.id}`"
+            >
+              {{ $t('common.edit') }}
+            </button>
+            <button
+              type="button"
+              @click="deleteOffer(offer.id)"
+              class="px-3 py-1 text-sm text-red-600 hover:text-red-700 font-medium"
+              :data-testid="`delete-${offer.id}`"
+            >
+              {{ $t('common.delete') }}
+            </button>
           </div>
-        </div>
-
-        <div v-if="offers.length === 0" class="text-center py-12 bg-white border border-gray-200 rounded-lg">
-          <p class="text-sm text-gray-500">{{ $t('banking.noFinancingOffersYet') }}</p>
-        </div>
-      </div>
+        </template>
+        <template #expanded="{ row: offer }">
+          <p class="text-xs font-medium text-gray-500">{{ $t('loan.specialTerms') }}</p>
+          <p class="text-sm text-gray-900 mt-1"><span v-if="offer.specialTerms">{{ offer.specialTerms }}</span><span v-else>—</span></p>
+        </template>
+      </DataTable>
 
       <!-- Create/Edit Modal -->
       <div
@@ -212,7 +182,7 @@
                             <h4 class="font-semibold text-gray-900">{{ property.title }}</h4>
                           </div>
                           <p class="text-xs text-gray-600 mt-1 ml-6">
-                            {{ property.city }}, {{ property.country || 'Ethiopia' }}
+                            {{ property.city }}, {{ property.country || $tr('Ethiopia') }}
                             <span v-if="property.realEstateCompanyName"> • {{ property.realEstateCompanyName }}</span>
                           </p>
                           <div class="flex flex-col gap-1 mt-1 ml-6">
@@ -325,7 +295,7 @@
                             <h4 class="font-semibold text-gray-900">{{ building.name }}</h4>
                           </div>
                           <p class="text-xs text-gray-600 mt-1 ml-6">
-                            {{ building.city }}, {{ building.country || 'Ethiopia' }}
+                            {{ building.city }}, {{ building.country || $tr('Ethiopia') }}
                             <span v-if="building.realEstateCompanyName"> • {{ building.realEstateCompanyName }}</span>
                           </p>
                           <p class="text-xs text-gray-500 mt-1 ml-6">
@@ -437,7 +407,9 @@
 <script setup>
 import { confirmDialog, notify } from '@/shared/dialogs'
 import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
-import { ref, onMounted, watch } from 'vue'
+import DataTable from '@/shared/components/DataTable.vue'
+import { computed, ref, onMounted, watch } from 'vue'
+import { tr } from '@/i18n/autoText'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import api from '@/shared/api/client'
@@ -497,6 +469,17 @@ const buildingSearchPerformed = ref(false)
 let buildingSearchTimeout = null
 
 const bankId = ref(route.params.bankId)
+
+const columns = computed(() => [
+  { key: 'id', label: t('banking.offer') },
+  { key: 'status', label: tr('Status'), filter: 'select' },
+  { key: 'creditProductId', label: t('banking.creditProduct'), value: (o) => getProductName(o.creditProductId) },
+  { key: 'propertyId', label: t('banking.propertyId') },
+  { key: 'buildingId', label: t('banking.buildingId') },
+  { key: 'specialInterestRate', label: t('banking.specialInterestRate'), nowrap: true, value: (o) => (o.specialInterestRate ? Number(o.specialInterestRate) : null) },
+  { key: 'specialLTVRatio', label: t('banking.specialLtvRatio'), nowrap: true, value: (o) => (o.specialLTVRatio ? Number(o.specialLTVRatio) : null) },
+  { key: 'actions', label: tr('Actions'), align: 'right', sortable: false, searchable: false }
+])
 
 const loadOffers = async () => {
   if (!bankId.value) {

@@ -15,175 +15,137 @@
         </button>
       </div>
 
-      <!-- Filters (Public Mode) -->
-      <div v-if="!isManagementMode" class="mb-6 bg-white border border-gray-200 p-4 rounded-lg">
-        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <div>
-            <label for="cityFilter" class="block text-sm font-medium text-gray-600">{{ $t('property.city') }}</label>
-            <input
-              id="cityFilter"
-              v-model="filters.city"
-              type="text"
-              :placeholder="$t('property.filterByCity')"
-              class="mt-1 block w-full border border-gray-300 bg-white text-gray-900 placeholder-gray-400 rounded-md py-2 px-3 focus:ring-primary-500 focus:border-primary-400"
-              @input="loadBuildings"
-            />
-          </div>
-          <div>
-            <label for="buildingTypeFilter" class="block text-sm font-medium text-gray-600">{{ $t('building.buildingTypeLabel') }}</label>
-            <select
-              id="buildingTypeFilter"
-              v-model="filters.buildingType"
-              class="mt-1 block w-full border border-gray-300 bg-white text-gray-900 rounded-md py-2 px-3 focus:ring-primary-500 focus:border-primary-400"
-              @change="loadBuildings"
-            >
-              <option value="">{{ $t('filters.all') }}</option>
-              <option value="APARTMENT_COMPLEX">{{ $t('building.apartmentComplex') }}</option>
-              <option value="CONDOMINIUM">{{ $t('building.condominium') }}</option>
-              <option value="RESIDENTIAL_COMPLEX">{{ $t('building.residentialComplex') }}</option>
-              <option value="MIXED_USE">{{ $t('building.mixedUse') }}</option>
-              <option value="COMMERCIAL_RESIDENTIAL">{{ $t('building.commercialResidential') }}</option>
-            </select>
-          </div>
-          <div class="flex items-end">
-            <button
-              @click="clearFilters"
-              class="w-full px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-900 bg-white hover:bg-primary-700/20 hover:border-primary-500 transition-colors"
-            >
-              {{ $t('filters.clearFilters') }}
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <!-- Loading State -->
-      <div v-if="loading" class="text-center py-12">
-        <div class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-gray-200"></div>
-      </div>
-
       <!-- Error State -->
       <div v-if="error" class="bg-red-900/40 border border-red-200 rounded-lg p-4 mb-6">
         <p class="text-sm text-red-700">{{ error }}</p>
       </div>
 
-      <!-- Buildings Grid -->
-      <div v-if="!loading" class="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-        <div
-          v-for="building in buildings"
-          :key="building.id"
-          @click="viewBuilding(building.id)"
-          :class="[
-            'rounded-lg border p-6 transition-all cursor-pointer hover:border-primary-500 hover:bg-primary-50',
-            building.isSponsored && isPremierListingTier(building.sponsorshipType)
-              ? 'bg-white border-2 border-gray-200'
-              : building.isSponsored && isGoldListingTier(building.sponsorshipType)
-              ? 'bg-white border-2 border-blue-400/60'
-              : 'bg-white border border-gray-200'
-          ]"
+      <!-- No building yet: the company is invited to add its first. -->
+      <div v-if="!loading && isManagementMode && buildings.length === 0" class="text-center py-12 bg-white border border-gray-200 rounded-lg">
+        <p class="text-sm text-gray-500">{{ $t('building.noBuildings') }}</p>
+        <button
+          v-if="organization"
+          @click="showCreateModal = true"
+          class="mt-4 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
         >
-          <div v-if="coverOf(building)" class="-mx-6 -mt-6 mb-4 aspect-[16/9] overflow-hidden rounded-t-lg bg-gray-100">
-            <img :src="thumbUrl(coverOf(building), 640)" :alt="building.name" class="h-full w-full object-cover" loading="lazy" />
-          </div>
-          <div class="flex items-start justify-between mb-4 gap-2 flex-wrap">
-            <h3 class="text-lg font-semibold text-gray-900 flex items-center gap-2 flex-wrap min-w-0">
-              {{ building.name }}
-              <VerifiedBadge :level="getVerificationLevel(building)" size="sm" />
-            </h3>
-            <div class="flex items-center gap-2">
+          {{ $t('building.createFirstBuilding') }}
+        </button>
+      </div>
+
+      <!-- The shared table; a row opens the building. Outside management the server filters by city
+           and type (the toolbar), so the table's own search box is off there. -->
+      <DataTable
+        v-else
+        tone="plain"
+        :columns="columns"
+        :rows="buildings"
+        :loading="loading"
+        :empty-text="$t('building.noBuildings')"
+        :row-test-id="(b) => `building-${b.id}`"
+        :searchable="isManagementMode"
+        storage-key="workspace-buildings"
+        clickable
+        min-width="1040px"
+        @row-click="(b) => viewBuilding(b.id)"
+      >
+        <template v-if="!isManagementMode" #toolbar>
+          <label for="cityFilter" class="flex items-center gap-1.5 text-xs text-gray-500">
+            <span>{{ $t('property.city') }}</span>
+            <input
+              id="cityFilter"
+              v-model="filters.city"
+              type="text"
+              :placeholder="$t('property.filterByCity')"
+              class="w-36 rounded-lg border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900 placeholder-gray-400"
+              @input="loadBuildings"
+            />
+          </label>
+          <label for="buildingTypeFilter" class="flex items-center gap-1.5 text-xs text-gray-500">
+            <span>{{ $t('building.buildingTypeLabel') }}</span>
+            <select
+              id="buildingTypeFilter"
+              v-model="filters.buildingType"
+              class="rounded-lg border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900"
+              @change="loadBuildings"
+            >
+              <option value="">{{ $t('filters.all') }}</option>
+              <option v-for="o in buildingTypes" :key="o.value" :value="o.value">{{ o.label }}</option>
+            </select>
+          </label>
+          <button type="button" class="rounded-lg px-2 py-1.5 text-xs font-semibold text-primary-700" @click="clearFilters">{{ $t('filters.clearFilters') }}</button>
+        </template>
+        <template #cell-name="{ row: building }">
+          <div class="flex items-center gap-3">
+            <div class="h-12 w-16 shrink-0 overflow-hidden rounded-lg bg-gray-100">
+              <img v-if="coverOf(building)" :src="thumbUrl(coverOf(building), 640)" :alt="building.name" class="h-full w-full object-cover" loading="lazy" />
+            </div>
+            <div class="min-w-0">
+              <p class="flex flex-wrap items-center gap-2 font-semibold text-gray-900">
+                {{ building.name }}
+                <VerifiedBadge :level="getVerificationLevel(building)" size="sm" />
+              </p>
               <!-- Sponsored Badge -->
-              <span 
+              <span
                 v-if="building.isSponsored"
                 :class="{
                   'bg-white/40 text-gray-900': isPremierListingTier(building.sponsorshipType),
                   'bg-blue-500/40 text-blue-800': isGoldListingTier(building.sponsorshipType)
                 }"
-                class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold"
+                class="mt-1 inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold"
               >
                 <span class="material-icons !text-[14px] leading-none mr-1" aria-hidden="true">star</span>
                 {{ isPremierListingTier(building.sponsorshipType) ? $t('property.premier') : (isGoldListingTier(building.sponsorshipType) ? 'GOLD' : $t('property.sponsored')) }}
               </span>
-              <span :class="[
-                'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium',
-                getStatusColor(building.status)
-              ]">
-                {{ building.status }}
-              </span>
             </div>
           </div>
-        
-          <p class="text-sm text-gray-500 mb-4">{{ building.address }}, {{ building.city }}</p>
-        
-          <!-- Real Estate Company Name -->
-          <div v-if="building.realEstateCompanyName" class="mb-3 flex items-center gap-2">
-            <svg class="w-3 h-3 text-gray-900" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
-            </svg>
-            <span class="text-xs font-semibold text-gray-900">{{ building.realEstateCompanyName }}</span>
-          </div>
-        
-          <div class="grid grid-cols-2 gap-4 text-sm">
-            <div>
-              <label class="text-xs font-medium text-gray-500">{{ $t('building.totalUnitsLabel') }}</label>
-              <p class="text-sm font-semibold text-gray-900">{{ building.totalUnits }}</p>
-            </div>
-            <div>
-              <label class="text-xs font-medium text-gray-500">{{ $t('building.floorsLabel') }}</label>
-              <p class="text-sm font-semibold text-gray-900">{{ building.totalFloors }}</p>
-            </div>
-            <div>
-              <label class="text-xs font-medium text-gray-500">{{ $t('building.availableLabel') }}</label>
-              <p class="text-sm font-semibold text-green-400">{{ building.availableUnits || 0 }}</p>
-            </div>
-            <div>
-              <label class="text-xs font-medium text-gray-500">{{ $t('building.occupiedLabel') }}</label>
-              <p class="text-sm font-semibold text-gray-600">{{ building.occupiedUnits || 0 }}</p>
-            </div>
-          </div>
-
+        </template>
+        <template #cell-company="{ row: building }">
+          <span v-if="building.realEstateCompanyName" class="text-xs font-semibold text-gray-900">{{ building.realEstateCompanyName }}</span>
+          <span v-else>—</span>
+        </template>
+        <template #cell-availableUnits="{ row: building }"><span class="font-semibold text-green-400">{{ building.availableUnits || 0 }}</span></template>
+        <template #cell-status="{ row: building }">
+          <span :class="['inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium', getStatusColor(building.status)]">{{ building.status }}</span>
+        </template>
+        <template #cell-actions="{ row: building }">
           <!-- Management Actions (only in management mode) -->
-          <div v-if="isManagementMode" class="mt-4 flex gap-2">
+          <div v-if="isManagementMode" class="flex flex-wrap items-center justify-end gap-2">
             <button
-              @click.stop="editBuilding(building)"
-              class="flex-1 px-3 py-1 text-sm bg-gray-100 text-white border border-gray-300 rounded hover:bg-primary-700/20 hover:border-primary-500 transition-colors"
+              type="button"
+              @click="editBuilding(building)"
+              class="px-3 py-1 text-sm bg-white text-gray-900 border border-gray-300 rounded hover:bg-primary-50 hover:border-primary-500 transition-colors"
+              :data-testid="`edit-building-${building.id}`"
             >
               {{ $t('common.edit') }}
             </button>
             <button
-              @click.stop="deleteBuilding(building)"
-              class="flex-1 px-3 py-1 text-sm bg-red-500/10 text-red-400 border border-red-500/20 rounded hover:bg-red-500/20 hover:border-red-500 transition-colors"
+              type="button"
+              @click="deleteBuilding(building)"
+              class="px-3 py-1 text-sm bg-red-500/10 text-red-400 border border-red-500/20 rounded hover:bg-red-500/20 hover:border-red-500 transition-colors"
+              :data-testid="`delete-building-${building.id}`"
             >
               {{ $t('common.delete') }}
             </button>
             <button
-              @click.stop="viewBuilding(building.id)"
-              class="flex-1 px-3 py-1 text-sm bg-primary-600 text-white rounded hover:bg-primary-700 transition-colors"
+              type="button"
+              @click="viewBuilding(building.id)"
+              class="px-3 py-1 text-sm bg-primary-600 text-white rounded hover:bg-primary-700 transition-colors"
             >
               {{ $t('building.viewUnits') }}
             </button>
           </div>
-        
           <!-- Public View Action -->
-          <div v-else class="mt-4">
+          <div v-else class="flex flex-wrap items-center justify-end gap-2">
             <button
-              @click.stop="viewBuilding(building.id)"
-              class="w-full px-3 py-2 text-sm bg-primary-600 text-white rounded hover:bg-primary-700 transition-colors"
+              type="button"
+              @click="viewBuilding(building.id)"
+              class="px-3 py-1 text-sm bg-primary-600 text-white rounded hover:bg-primary-700 transition-colors"
             >
               {{ $t('building.viewDetails') }}
             </button>
           </div>
-        </div>
-
-        <div v-if="buildings.length === 0" class="col-span-full text-center py-12 bg-white border border-gray-200 rounded-lg">
-          <p class="text-sm text-gray-500">{{ $t('building.noBuildings') }}</p>
-          <button
-            v-if="isManagementMode && organization"
-            @click="showCreateModal = true"
-            class="mt-4 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
-          >
-            {{ $t('building.createFirstBuilding') }}
-          </button>
-        </div>
-      </div>
+        </template>
+      </DataTable>
 
       <!-- Create/Edit Building Modal -->
       <div
@@ -309,11 +271,7 @@
                   class="mt-1 block w-full border border-gray-300 bg-white text-gray-900 rounded-md px-3 py-2 focus:ring-primary-500 focus:border-primary-400"
                 >
                   <option value="">{{ $t('propertyTypes.selectType') }}</option>
-                  <option value="APARTMENT_COMPLEX">{{ $t('building.apartmentComplex') }}</option>
-                  <option value="CONDOMINIUM">{{ $t('building.condominium') }}</option>
-                  <option value="RESIDENTIAL_COMPLEX">{{ $t('building.residentialComplex') }}</option>
-                  <option value="MIXED_USE">{{ $t('building.mixedUse') }}</option>
-                  <option value="COMMERCIAL_RESIDENTIAL">{{ $t('building.commercialResidential') }}</option>
+                  <option v-for="o in buildingTypes" :key="o.value" :value="o.value">{{ o.label }}</option>
                 </select>
                 </div>
                 <div>
@@ -439,15 +397,19 @@ import { confirmDialog } from '@/shared/dialogs'
 import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import api, { thumbUrl } from '@/shared/api/client'
 import { useAuthStore } from '@/features/auth'
 import { getVerificationLevel, isVideoUrl } from '@/shared/utils'
 import { VerifiedBadge, OsmMapPicker } from '@/shared/components'
+import DataTable from '@/shared/components/DataTable.vue'
+import { tr } from '@/i18n/autoText'
 import BuildingMediaEditor from '@/features/property/components/BuildingMediaEditor.vue'
 import PropertyTourEditor from '@/features/property/components/PropertyTourEditor.vue'
 import { isPremierListingTier, isGoldListingTier } from '@/shared/utils/sponsorshipTier'
 
 const router = useRouter()
+const { t } = useI18n()
 const authStore = useAuthStore()
 
 const loading = ref(false)
@@ -469,6 +431,26 @@ const filters = ref({
 const isManagementMode = computed(() => {
   return authStore.isAuthenticated && authStore.hasRole('REALTOR') && organization.value !== null
 })
+
+const buildingTypes = computed(() => [
+  { value: 'APARTMENT_COMPLEX', label: t('building.apartmentComplex') },
+  { value: 'CONDOMINIUM', label: t('building.condominium') },
+  { value: 'RESIDENTIAL_COMPLEX', label: t('building.residentialComplex') },
+  { value: 'MIXED_USE', label: t('building.mixedUse') },
+  { value: 'COMMERCIAL_RESIDENTIAL', label: t('building.commercialResidential') }
+])
+// `value` is what a column is searched and sorted by when that is not the field itself.
+const columns = computed(() => [
+  { key: 'name', label: t('building.buildingName') },
+  { key: 'address', label: t('property.address'), value: (b) => [b.address, b.city].filter(Boolean).join(', ') },
+  { key: 'company', label: tr('Company'), value: (b) => b.realEstateCompanyName },
+  { key: 'totalUnits', label: t('building.totalUnitsLabel'), align: 'right', searchable: false },
+  { key: 'totalFloors', label: t('building.floorsLabel'), align: 'right', searchable: false },
+  { key: 'availableUnits', label: t('building.availableLabel'), align: 'right', value: (b) => Number(b.availableUnits || 0), searchable: false },
+  { key: 'occupiedUnits', label: t('building.occupiedLabel'), align: 'right', value: (b) => Number(b.occupiedUnits || 0), searchable: false },
+  { key: 'status', label: t('property.status'), filter: 'select' },
+  { key: 'actions', label: tr('Actions'), align: 'right', sortable: false, searchable: false }
+])
 
 const buildingForm = ref({
   name: '',
@@ -612,7 +594,7 @@ const editBuilding = (building) => {
   showEditModal.value = true
 }
 
-/** The building's first photo (not a video), for its card. */
+/** The building's first photo (not a video), for its row. */
 const coverOf = (building) => (building.images || []).find((m) => m?.imageUrl && !isVideoUrl(m.imageUrl))?.imageUrl || ''
 
 const viewBuilding = (buildingId) => {

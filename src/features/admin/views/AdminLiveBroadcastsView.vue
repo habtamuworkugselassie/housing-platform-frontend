@@ -6,87 +6,74 @@
         <p class="mt-2 text-sm text-admin-subtle">{{ $t('admin.liveBroadcasts.subtitle') }}</p>
       </div>
 
-      <div class="flex flex-wrap gap-2">
-        <button
-          v-for="opt in statusFilters"
-          :key="opt.value"
-          type="button"
-          class="rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors"
-          :class="statusFilter === opt.value ? 'border-primary-400 bg-primary-500/15 text-admin-fg' : 'border-admin-line/20 text-admin-subtle hover:text-admin-fg'"
-          @click="setFilter(opt.value)"
-        >
-          {{ opt.label }}
-        </button>
-        <button type="button" class="ml-auto rounded-lg border border-admin-line/20 px-3 py-1.5 text-sm text-admin-subtle hover:text-admin-fg" @click="openTargets">
-          {{ $t('admin.simulcast.destinations') }}
-        </button>
-        <button type="button" class="rounded-lg border border-admin-line/20 px-3 py-1.5 text-sm text-admin-subtle hover:text-admin-fg" @click="load">
-          {{ $t('common.refresh') }}
-        </button>
-      </div>
-
-      <div v-if="error" class="rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-admin-danger">{{ error }}</div>
-
-      <div v-if="loading" class="flex justify-center py-16">
-        <div class="h-10 w-10 animate-spin rounded-full border-b-2 border-admin-line/40" />
-      </div>
-
-      <div v-else-if="!items.length" class="rounded-xl border border-admin-line/10 bg-admin-surface p-10 text-center text-admin-subtle">
-        {{ $t('admin.liveBroadcasts.empty') }}
-      </div>
-
-      <div v-else class="overflow-x-auto rounded-xl border border-admin-line/10 bg-admin-surface">
-        <table class="min-w-full text-sm">
-          <thead>
-            <tr class="border-b border-admin-line/10 text-left text-xs uppercase tracking-wide text-admin-faint">
-              <th class="px-4 py-3">{{ $t('admin.liveBroadcasts.stream') }}</th>
-              <th class="px-4 py-3">{{ $t('admin.liveBroadcasts.broadcaster') }}</th>
-              <th class="px-4 py-3">{{ $t('admin.liveBroadcasts.status') }}</th>
-              <th class="px-4 py-3 text-right">{{ $t('admin.liveBroadcasts.actions') }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="item in items" :key="item.id" class="border-b border-admin-line/5">
-              <td class="px-4 py-3">
-                <p class="font-medium text-admin-fg">{{ item.title }}</p>
-                <p class="text-xs text-admin-faint">{{ item.room }}</p>
-              </td>
-              <td class="px-4 py-3">
-                <p class="text-admin-muted">{{ item.broadcasterName }}<span v-if="item.companyName">, {{ item.companyName }}</span></p>
-                <p class="text-xs text-admin-faint">{{ item.broadcasterRole }}<span v-if="item.broadcasterEmail"> · {{ item.broadcasterEmail }}</span></p>
-              </td>
-              <td class="px-4 py-3">
-                <span class="rounded-full px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide" :class="statusBadgeClass(item.status)">{{ item.status }}</span>
-              </td>
-              <td class="px-4 py-3">
-                <div class="flex flex-wrap justify-end gap-2">
-                  <button v-if="item.status !== 'ENDED' && item.status !== 'REJECTED'" type="button" :disabled="busyId === item.id" class="rounded-lg border border-admin-line/30 px-3 py-1.5 text-xs font-medium text-admin-muted hover:text-admin-fg disabled:opacity-50" @click="camera(item)">
-                    {{ $t('admin.liveBroadcasts.proCamera') }}
-                  </button>
-                  <button v-if="item.status === 'REQUESTED' || item.status === 'REJECTED'" type="button" :disabled="busyId === item.id" class="rounded-lg bg-admin-accent px-3 py-1.5 text-xs font-semibold text-admin-accent-fg hover:bg-admin-accent-hover disabled:opacity-50" @click="act('approveLiveBroadcast', item)">
-                    {{ $t('admin.liveBroadcasts.approve') }}
-                  </button>
-                  <button v-if="item.status === 'REQUESTED' || item.status === 'APPROVED'" type="button" :disabled="busyId === item.id" class="rounded-lg border border-admin-line/30 px-3 py-1.5 text-xs font-medium text-admin-muted hover:text-admin-fg disabled:opacity-50" @click="act('rejectLiveBroadcast', item)">
-                    {{ $t('admin.liveBroadcasts.reject') }}
-                  </button>
-                  <button v-if="item.status === 'LIVE' && !item.simulcasting" type="button" :disabled="busyId === item.id" class="rounded-lg border border-admin-line/30 px-3 py-1.5 text-xs font-medium text-admin-muted hover:text-admin-fg disabled:opacity-50" @click="openSimulcast(item)">
-                    {{ $t('admin.simulcast.action') }}
-                  </button>
-                  <button v-if="item.status === 'LIVE' && item.simulcasting" type="button" :disabled="busyId === item.id" class="inline-flex items-center gap-1.5 rounded-lg border border-red-500/40 px-3 py-1.5 text-xs font-semibold text-admin-danger hover:bg-red-500/10 disabled:opacity-50" @click="stopCast(item)">
-                    <span class="h-1.5 w-1.5 rounded-full bg-red-400 motion-safe:animate-pulse" /> {{ $t('admin.simulcast.stop') }}
-                  </button>
-                  <button v-if="item.status === 'LIVE'" type="button" :disabled="busyId === item.id" class="rounded-lg border border-red-500/40 px-3 py-1.5 text-xs font-semibold text-admin-danger hover:bg-red-500/10 disabled:opacity-50" @click="cut(item)">
-                    {{ $t('admin.liveBroadcasts.cut') }}
-                  </button>
-                  <button v-if="item.status === 'ENDED' && item.recordingUrl" type="button" :disabled="busyId === item.id" class="rounded-lg border border-red-500/40 px-3 py-1.5 text-xs font-semibold text-admin-danger hover:bg-red-500/10 disabled:opacity-50" :data-testid="`remove-replay-${item.id}`" @click="removeReplay(item)">
-                    {{ $tr('Remove replay') }}
-                  </button>
-                </div>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+      <!-- The shared table (shared/components/DataTable.vue): search and sort are its own, on the
+           page that is loaded. The status is filtered by the server, so its buttons sit in the toolbar. -->
+      <DataTable
+        :columns="columns"
+        :rows="items"
+        :loading="loading"
+        :error="error"
+        :empty-text="$t('admin.liveBroadcasts.empty')"
+        :page="page"
+        :total-pages="totalPages"
+        :total="total"
+        @page="load"
+      >
+        <template #toolbar>
+          <button
+            v-for="opt in statusFilters"
+            :key="opt.value"
+            type="button"
+            class="rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors"
+            :class="statusFilter === opt.value ? 'border-primary-400 bg-primary-500/15 text-admin-fg' : 'border-admin-line/20 text-admin-subtle hover:text-admin-fg'"
+            @click="setFilter(opt.value)"
+          >
+            {{ opt.label }}
+          </button>
+          <button type="button" class="rounded-lg border border-admin-line/20 px-3 py-1.5 text-sm text-admin-subtle hover:text-admin-fg" @click="openTargets">
+            {{ $t('admin.simulcast.destinations') }}
+          </button>
+          <button type="button" class="rounded-lg border border-admin-line/20 px-3 py-1.5 text-sm text-admin-subtle hover:text-admin-fg" @click="load()">
+            {{ $t('common.refresh') }}
+          </button>
+        </template>
+        <template #cell-title="{ row }">
+          <p class="font-medium text-admin-fg">{{ row.title }}</p>
+          <p class="text-xs text-admin-faint">{{ row.room }}</p>
+        </template>
+        <template #cell-broadcaster="{ row }">
+          <p class="text-admin-muted">{{ row.broadcasterName }}<span v-if="row.companyName">, {{ row.companyName }}</span></p>
+          <p class="text-xs text-admin-faint">{{ row.broadcasterRole }}<span v-if="row.broadcasterEmail"> · {{ row.broadcasterEmail }}</span></p>
+        </template>
+        <template #cell-status="{ row }">
+          <span class="rounded-full px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide" :class="statusBadgeClass(row.status)">{{ row.status }}</span>
+        </template>
+        <template #cell-actions="{ row }">
+          <div class="flex flex-wrap justify-end gap-2">
+            <button v-if="row.status !== 'ENDED' && row.status !== 'REJECTED'" type="button" :disabled="busyId === row.id" class="rounded-lg border border-admin-line/30 px-3 py-1.5 text-xs font-medium text-admin-muted hover:text-admin-fg disabled:opacity-50" @click="camera(row)">
+              {{ $t('admin.liveBroadcasts.proCamera') }}
+            </button>
+            <button v-if="row.status === 'REQUESTED' || row.status === 'REJECTED'" type="button" :disabled="busyId === row.id" class="rounded-lg bg-admin-accent px-3 py-1.5 text-xs font-semibold text-admin-accent-fg hover:bg-admin-accent-hover disabled:opacity-50" @click="act('approveLiveBroadcast', row)">
+              {{ $t('admin.liveBroadcasts.approve') }}
+            </button>
+            <button v-if="row.status === 'REQUESTED' || row.status === 'APPROVED'" type="button" :disabled="busyId === row.id" class="rounded-lg border border-admin-line/30 px-3 py-1.5 text-xs font-medium text-admin-muted hover:text-admin-fg disabled:opacity-50" @click="act('rejectLiveBroadcast', row)">
+              {{ $t('admin.liveBroadcasts.reject') }}
+            </button>
+            <button v-if="row.status === 'LIVE' && !row.simulcasting" type="button" :disabled="busyId === row.id" class="rounded-lg border border-admin-line/30 px-3 py-1.5 text-xs font-medium text-admin-muted hover:text-admin-fg disabled:opacity-50" @click="openSimulcast(row)">
+              {{ $t('admin.simulcast.action') }}
+            </button>
+            <button v-if="row.status === 'LIVE' && row.simulcasting" type="button" :disabled="busyId === row.id" class="inline-flex items-center gap-1.5 rounded-lg border border-red-500/40 px-3 py-1.5 text-xs font-semibold text-admin-danger hover:bg-red-500/10 disabled:opacity-50" @click="stopCast(row)">
+              <span class="h-1.5 w-1.5 rounded-full bg-red-400 motion-safe:animate-pulse" /> {{ $t('admin.simulcast.stop') }}
+            </button>
+            <button v-if="row.status === 'LIVE'" type="button" :disabled="busyId === row.id" class="rounded-lg border border-red-500/40 px-3 py-1.5 text-xs font-semibold text-admin-danger hover:bg-red-500/10 disabled:opacity-50" @click="cut(row)">
+              {{ $t('admin.liveBroadcasts.cut') }}
+            </button>
+            <button v-if="row.status === 'ENDED' && row.recordingUrl" type="button" :disabled="busyId === row.id" class="rounded-lg border border-red-500/40 px-3 py-1.5 text-xs font-semibold text-admin-danger hover:bg-red-500/10 disabled:opacity-50" :data-testid="`remove-replay-${row.id}`" @click="removeReplay(row)">
+              {{ $tr('Remove replay') }}
+            </button>
+          </div>
+        </template>
+      </DataTable>
     </div>
 
     <!-- Pro-camera connection details (OBS / hardware encoder) -->
@@ -197,6 +184,7 @@ import { confirmDialog } from '@/shared/dialogs'
 import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AdminLayout from '../components/AdminLayout.vue'
+import DataTable from '@/shared/components/DataTable.vue'
 import { adminApi } from '../api/admin.api'
 import { tr } from '@/i18n/autoText'
 
@@ -337,12 +325,34 @@ function statusBadgeClass(status) {
   return 'bg-amber-500/20 text-amber-300'
 }
 
-async function load() {
+// `value` is what a column is searched and sorted by when that is not the field itself.
+const columns = computed(() => [
+  { key: 'title', label: t('admin.liveBroadcasts.stream'), value: (r) => [r.title, r.room].filter(Boolean).join(' ') },
+  {
+    key: 'broadcaster',
+    label: t('admin.liveBroadcasts.broadcaster'),
+    value: (r) => [r.broadcasterName, r.companyName, r.broadcasterRole, r.broadcasterEmail].filter(Boolean).join(' ')
+  },
+  { key: 'status', label: t('admin.liveBroadcasts.status') },
+  { key: 'actions', label: t('admin.liveBroadcasts.actions'), align: 'right', sortable: false, searchable: false }
+])
+
+const page = ref(0)
+const totalPages = ref(0)
+const total = ref(null)
+
+// The server pages this list; the table asks for a page and this loads it. A reload after an
+// action stays on the page that is open.
+async function load(toPage = page.value) {
   loading.value = true
   error.value = ''
   try {
-    const data = await adminApi.listLiveBroadcasts(statusFilter.value, 0, 50)
-    items.value = data?.content ?? (Array.isArray(data) ? data : [])
+    const data = await adminApi.listLiveBroadcasts(statusFilter.value, typeof toPage === 'number' ? toPage : 0, 50)
+    const paged = !!data && !Array.isArray(data) && 'content' in data
+    items.value = paged ? data.content : Array.isArray(data) ? data : []
+    page.value = paged ? data.number ?? 0 : 0
+    totalPages.value = paged ? data.totalPages ?? 0 : 0
+    total.value = paged ? data.totalElements ?? null : null
   } catch (e) {
     error.value = e?.response?.data?.message || e?.message || t('admin.liveBroadcasts.loadError')
     items.value = []
@@ -353,7 +363,7 @@ async function load() {
 
 function setFilter(value) {
   statusFilter.value = value
-  load()
+  load(0)
 }
 
 async function act(method, item) {
@@ -386,5 +396,5 @@ async function cut(item) {
   await act('endLiveBroadcast', item)
 }
 
-onMounted(load)
+onMounted(() => load(0))
 </script>

@@ -76,9 +76,14 @@ describe('Settings > Translations: how content is translated', () => {
     expect(w.find('[data-testid="content-record-Tender"]').exists()).toBe(false)
     expect(w.find('[data-testid="content-field-Property.zipCode"]').exists()).toBe(false)
     await w.find('[data-testid="content-fields-only-on"]').setValue(false)
-    await w.find('[data-testid="content-fields-search"]').setValue('tender')
+    // The table's own search, and its filter by record.
+    await w.find('[data-testid="table-search"]').setValue('tender')
     expect(w.find('[data-testid="content-record-Property"]').exists()).toBe(false)
     expect(w.find('[data-testid="content-record-Tender"]').exists()).toBe(true)
+    await w.find('[data-testid="table-search"]').setValue('')
+    await w.find('[data-testid="table-filter-record"]').setValue('Property')
+    expect(w.find('[data-testid="content-field-row-Property.title"]').exists()).toBe(true)
+    expect(w.find('[data-testid="content-field-row-Tender.title"]').exists()).toBe(false)
   })
 
   it('asks the machine for what waits and keeps the counts up to date by itself', async () => {

@@ -1,6 +1,6 @@
 <template>
   <WorkspaceLayout active="reviews">
-    <div class="mx-auto max-w-3xl text-gray-900">
+    <div class="mx-auto max-w-5xl text-gray-900">
       <h1 class="text-2xl font-semibold">Reviews</h1>
       <p class="mt-1 text-sm text-gray-500">What customers wrote about your company and your properties. Everyone can read them on your public pages.</p>
 
@@ -13,27 +13,33 @@
       <p v-if="loading" class="py-6 text-center text-sm text-gray-500">Loading...</p>
       <div v-else-if="!reviews.length && !error" class="mt-6 rounded-xl border border-dashed border-gray-300 bg-white px-4 py-10 text-center text-sm text-gray-500" data-testid="reviews-empty">No reviews yet. Signed-in customers can write one on your company page or on a property.</div>
 
-      <ul v-else class="mt-4 space-y-3">
-        <li v-for="r in reviews" :key="r.id" class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm" :data-testid="`review-${r.id}`">
-          <div class="flex flex-wrap items-start justify-between gap-2">
-            <div class="min-w-0">
-              <p class="font-semibold text-gray-900" data-no-translate>{{ r.userName }}</p>
-              <p class="text-xs text-gray-500">
-                <span v-if="r.propertyTitle">About the property</span><span v-else>About your company</span>
-                <span v-if="r.propertyTitle" class="font-medium text-gray-700" data-no-translate> {{ r.propertyTitle }}</span>
-              </p>
+      <!-- The shared table; the whole review is in the opened row. -->
+      <div v-else class="mt-4">
+        <DataTable tone="plain" :columns="columns" :rows="reviews" :row-test-id="(r) => `review-${r.id}`" :initial-sort="{ key: 'createdAt', dir: 'desc' }" min-width="760px">
+          <template #cell-userName="{ row: r }"><span class="font-semibold text-gray-900" data-no-translate>{{ r.userName }}</span></template>
+          <template #cell-about="{ row: r }">
+            <span v-if="r.propertyTitle">About the property</span><span v-else>About your company</span>
+            <span v-if="r.propertyTitle" class="font-medium text-gray-900" data-no-translate> {{ r.propertyTitle }}</span>
+          </template>
+          <template #cell-rating="{ row: r }">
+            <span class="whitespace-nowrap text-amber-500" :aria-label="`${r.rating} / 5`" data-no-translate>{{ '★'.repeat(r.rating) }}<span class="text-gray-300">{{ '★'.repeat(5 - r.rating) }}</span></span>
+          </template>
+          <template #cell-comment="{ row: r }">
+            <p v-if="r.comment" class="line-clamp-2 max-w-md break-words text-gray-800" data-no-translate>{{ r.comment }}</p>
+            <span v-else>—</span>
+          </template>
+          <template #cell-createdAt="{ row: r }"><span data-no-translate>{{ formatDate(r.createdAt) }}</span></template>
+          <template #cell-actions="{ row: r }">
+            <div class="flex flex-wrap items-center justify-end gap-2">
+              <ReportButton target-type="REVIEW" :target-id="r.id" :title="r.comment || r.userName" />
             </div>
-            <div class="text-right">
-              <p class="text-amber-500" :aria-label="`${r.rating} / 5`" data-no-translate>{{ '★'.repeat(r.rating) }}<span class="text-gray-300">{{ '★'.repeat(5 - r.rating) }}</span></p>
-              <p class="text-xs text-gray-500" data-no-translate>{{ formatDate(r.createdAt) }}</p>
-            </div>
-          </div>
-          <p v-if="r.comment" class="mt-3 whitespace-pre-line break-words text-sm text-gray-800" data-no-translate>{{ r.comment }}</p>
-          <div class="mt-3 flex justify-end border-t border-gray-100 pt-2">
-            <ReportButton target-type="REVIEW" :target-id="r.id" :title="r.comment || r.userName" />
-          </div>
-        </li>
-      </ul>
+          </template>
+          <template #expanded="{ row: r }">
+            <p v-if="r.comment" class="whitespace-pre-line break-words text-sm text-gray-800" data-no-translate>{{ r.comment }}</p>
+            <p v-else class="text-sm text-gray-500">—</p>
+          </template>
+        </DataTable>
+      </div>
     </div>
   </WorkspaceLayout>
 </template>
@@ -42,6 +48,7 @@
 import { computed, onMounted, ref } from 'vue'
 import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
 import ReportButton from '@/shared/components/ReportButton.vue'
+import DataTable from '@/shared/components/DataTable.vue'
 import api from '@/shared/api/client'
 import { tr } from '@/i18n/autoText'
 
@@ -60,6 +67,16 @@ const loading = ref(true)
 const error = ref('')
 
 const average = computed(() => (reviews.value.length ? (reviews.value.reduce((sum, r) => sum + (r.rating || 0), 0) / reviews.value.length).toFixed(1) : ''))
+
+// `value` is what a column is searched and sorted by when that is not the field itself.
+const columns = computed(() => [
+  { key: 'userName', label: tr('Name') },
+  { key: 'about', label: tr('About'), value: (r: ReceivedReview) => r.propertyTitle || tr('About your company') },
+  { key: 'rating', label: tr('Rating'), nowrap: true, value: (r: ReceivedReview) => Number(r.rating ?? 0), searchable: false, filter: 'select' },
+  { key: 'comment', label: tr('Comment'), sortable: false },
+  { key: 'createdAt', label: tr('Date'), nowrap: true, searchable: false },
+  { key: 'actions', label: tr('Actions'), align: 'right', sortable: false, searchable: false }
+])
 
 function formatDate(value: string) {
   return value ? new Date(value).toLocaleDateString([], { dateStyle: 'medium' }) : ''

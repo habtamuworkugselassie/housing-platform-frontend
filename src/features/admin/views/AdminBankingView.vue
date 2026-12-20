@@ -6,62 +6,41 @@
         <p class="mt-2 text-sm text-admin-subtle">{{ $t('admin.manageBanking') }}</p>
       </div>
 
-      <div class="bg-admin-surface border border-admin-line/10 rounded-lg overflow-hidden">
-        <div v-if="loading" class="text-center py-12">
-          <div class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-admin-line/15"></div>
-        </div>
-
-        <div v-else>
-          <div class="overflow-x-auto">
-            <table class="w-full min-w-[56rem] divide-y divide-admin-line/10 rtable">
-            <thead class="bg-admin-raised">
-              <tr>
-                <th class="px-6 py-3 text-left text-xs font-medium text-admin-subtle uppercase">Credit Product</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-admin-subtle uppercase">Bank</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-admin-subtle uppercase">Type</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-admin-subtle uppercase">Interest Rate</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-admin-subtle uppercase">Status</th>
-                <th class="px-6 py-3 text-right text-xs font-medium text-admin-subtle uppercase">Actions</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-admin-line/10">
-              <tr v-for="product in creditProducts" :key="product.id" class="hover:bg-admin-nav/10 transition-colors">
-                <td class="px-6 py-4">
-                  <div class="text-sm font-medium text-admin-fg">{{ product.name }}</div>
-                </td>
-                <td class="px-6 py-4 text-sm text-admin-fg">
-                  {{ product.bankName || 'N/A' }}
-                </td>
-                <td class="px-6 py-4 text-sm text-admin-fg">
-                  {{ product.productType }}
-                </td>
-                <td class="px-6 py-4 text-sm text-admin-fg">
-                  {{ product.interestRate }}%
-                </td>
-                <td class="px-6 py-4">
-                  <span
-                    :class="[
-                      'px-2 py-1 text-xs font-medium rounded',
-                      product.status === 'ACTIVE' ? 'bg-green-500/30 text-admin-ok' : 'bg-gray-500/30 text-admin-muted'
-                    ]"
-                  >
-                    {{ product.status }}
-                  </span>
-                </td>
-                <td class="px-6 py-4 text-right text-sm font-medium">
-                  <button
-                    @click="viewProduct(product)"
-                    class="text-admin-fg hover:text-primary-400 transition-colors"
-                  >
-                    View
-                  </button>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-          </div>
-        </div>
-      </div>
+      <!-- The shared table (shared/components/DataTable.vue): the whole list is loaded, so it
+           searches, sorts, filters and pages in the browser. -->
+      <DataTable
+        :columns="columns"
+        :rows="creditProducts"
+        :loading="loading"
+        :error="loadError"
+        :empty-text="tr('No credit products.')"
+        min-width="56rem"
+      >
+        <template #cell-name="{ row }">
+          <div class="text-sm font-medium text-admin-fg">{{ row.name }}</div>
+        </template>
+        <template #cell-bankName="{ row }"><span class="text-admin-fg">{{ row.bankName || 'N/A' }}</span></template>
+        <template #cell-productType="{ row }"><span class="text-admin-fg">{{ row.productType }}</span></template>
+        <template #cell-interestRate="{ row }"><span class="text-admin-fg">{{ row.interestRate }}%</span></template>
+        <template #cell-status="{ row }">
+          <span
+            :class="[
+              'px-2 py-1 text-xs font-medium rounded',
+              row.status === 'ACTIVE' ? 'bg-green-500/30 text-admin-ok' : 'bg-gray-500/30 text-admin-muted'
+            ]"
+          >
+            {{ row.status }}
+          </span>
+        </template>
+        <template #cell-actions="{ row }">
+          <button
+            @click="viewProduct(row)"
+            class="font-medium text-admin-fg hover:text-primary-400 transition-colors"
+          >
+            View
+          </button>
+        </template>
+      </DataTable>
 
       <!-- View Credit Product Modal -->
       <div
@@ -145,7 +124,9 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { computed, ref, onMounted } from 'vue'
+import DataTable from '@/shared/components/DataTable.vue'
+import { tr } from '@/i18n/autoText'
 import AdminLayout from '../components/AdminLayout.vue'
 import { adminApi } from '../api/admin.api'
 import { formatPrice } from '@/shared/utils'
@@ -156,12 +137,26 @@ const creditProducts = ref([])
 const showViewDialog = ref(false)
 const viewingProduct = ref(null)
 
+const loadError = ref('')
+
+// `value` is what a column is searched and sorted by when that is not the field itself.
+const columns = computed(() => [
+  { key: 'name', label: tr('Credit Product') },
+  { key: 'bankName', label: tr('Bank') },
+  { key: 'productType', label: tr('Type'), filter: 'select' },
+  { key: 'interestRate', label: tr('Interest Rate'), value: (r) => (r.interestRate == null || r.interestRate === '' ? null : Number(r.interestRate)) },
+  { key: 'status', label: tr('Status'), filter: 'select' },
+  { key: 'actions', label: tr('Actions'), align: 'right', sortable: false, searchable: false }
+])
+
 const loadProducts = async () => {
   loading.value = true
+  loadError.value = ''
   try {
-    creditProducts.value = await adminApi.getCreditProducts({})
+    const data = await adminApi.getCreditProducts({})
+    creditProducts.value = Array.isArray(data) ? data : data?.content || []
   } catch (err) {
-    console.error('Failed to load credit products:', err)
+    loadError.value = err?.response?.data?.message || tr('Could not load the credit products.')
   } finally {
     loading.value = false
   }

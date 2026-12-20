@@ -27,96 +27,66 @@
       </nav>
     </div>
 
-    <!-- Loading State -->
-    <div v-if="loading" class="text-center py-12">
-      <div class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-gray-200"></div>
-    </div>
-
-    <!-- Error State -->
-    <div v-if="error" class="bg-red-900/40 border border-red-500/30 rounded-lg p-4 mb-6">
-      <p class="text-sm text-red-200">{{ error }}</p>
-    </div>
-
-    <!-- Loan Applications List -->
-    <div v-if="!loading" class="grid grid-cols-1 gap-6">
-      <div
-        v-for="application in filteredApplications"
-        :key="application.id"
-        @click="viewDetails(application.id)"
-        class="bg-white border border-gray-200 rounded-lg p-6 hover:border-primary-400 hover:bg-primary-50 transition-colors cursor-pointer"
-      >
-        <div class="flex items-start justify-between">
-          <div class="flex-1">
-            <div class="flex items-center gap-3 mb-2">
-              <h3 class="text-lg font-semibold text-gray-900">
-                Application #{{ application.id.substring(0, 8) }}
-              </h3>
-              <span :class="[
-                'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium',
-                getStatusColor(application.status)
-              ]">
-                {{ application.status }}
-              </span>
-            </div>
-            
-            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-4">
-              <div>
-                <label class="text-xs font-medium text-gray-500">Requested Amount</label>
-                <p class="text-sm font-semibold text-gray-900 mt-1">{{ formatPrice(application.requestedAmount, application.currency || 'ETB') }}</p>
-              </div>
-              <div>
-                <label class="text-xs font-medium text-gray-500">Tenure</label>
-                <p class="text-sm text-gray-900 mt-1">{{ application.requestedTenureMonths }} months</p>
-              </div>
-              <div>
-                <label class="text-xs font-medium text-gray-500">Buyer ID</label>
-                <p class="text-sm text-gray-900 mt-1">{{ application.buyerId.substring(0, 8) }}...</p>
-              </div>
-              <div>
-                <label class="text-xs font-medium text-gray-500">Applied Date</label>
-                <p class="text-sm text-gray-900 mt-1">{{ formatDate(application.createdAt) }}</p>
-              </div>
-            </div>
-
-            <div v-if="application.purpose" class="mt-4">
-              <label class="text-xs font-medium text-gray-500">Purpose</label>
-              <p class="text-sm text-gray-900 mt-1">{{ application.purpose }}</p>
-            </div>
-          </div>
-          
-          <div class="ml-4 flex gap-2">
-            <button
-              v-if="application.status === 'SUBMITTED'"
-              @click.stop="moveToReview(application.id)"
-              class="px-3 py-1 text-sm bg-blue-600 text-white rounded hover:bg-blue-700"
-            >
-              Start Review
-            </button>
-            <button
-              v-if="application.status === 'UNDER_REVIEW'"
-              @click.stop="showApproveModal(application)"
-              class="px-3 py-1 text-sm bg-green-600 text-white rounded hover:bg-green-700"
-            >
-              Approve
-            </button>
-            <button
-              v-if="application.status === 'UNDER_REVIEW'"
-              @click.stop="showRejectModal(application)"
-              class="px-3 py-1 text-sm bg-red-600 text-white rounded hover:bg-red-700"
-            >
-              Reject
-            </button>
-            <svg class="w-5 h-5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-            </svg>
-          </div>
+    <!-- The shared table: search, sort and paging are its own; a click on a row opens the application. -->
+    <DataTable
+      tone="plain"
+      clickable
+      :columns="columns"
+      :rows="filteredApplications"
+      :loading="loading"
+      :error="error"
+      :empty-text="$t('banking.noLoanApplicationsFound')"
+      :initial-sort="{ key: 'createdAt', dir: 'desc' }"
+      :row-test-id="(a) => `loan-application-${a.id}`"
+      min-width="860px"
+      @row-click="(a) => viewDetails(a.id)"
+    >
+      <template #cell-id="{ row: a }">
+        <span class="font-semibold text-gray-900">Application #{{ a.id.substring(0, 8) }}</span>
+      </template>
+      <template #cell-status="{ row: a }">
+        <span :class="['inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium', getStatusColor(a.status)]">{{ a.status }}</span>
+      </template>
+      <template #cell-requestedAmount="{ row: a }">
+        <span class="font-semibold text-gray-900">{{ formatPrice(a.requestedAmount, a.currency || 'ETB') }}</span>
+      </template>
+      <template #cell-requestedTenureMonths="{ row: a }">{{ a.requestedTenureMonths }} months</template>
+      <template #cell-buyerId="{ row: a }"><span v-if="a.buyerId">{{ a.buyerId.substring(0, 8) }}...</span><span v-else>—</span></template>
+      <template #cell-createdAt="{ row: a }">{{ formatDate(a.createdAt) }}</template>
+      <template #cell-actions="{ row: a }">
+        <div class="flex flex-wrap items-center justify-end gap-2">
+          <button
+            v-if="a.status === 'SUBMITTED'"
+            type="button"
+            @click="moveToReview(a.id)"
+            class="px-3 py-1 text-sm bg-blue-600 text-white rounded hover:bg-blue-700"
+          >
+            Start Review
+          </button>
+          <button
+            v-if="a.status === 'UNDER_REVIEW'"
+            type="button"
+            @click="showApproveModal(a)"
+            class="px-3 py-1 text-sm bg-green-600 text-white rounded hover:bg-green-700"
+          >
+            Approve
+          </button>
+          <button
+            v-if="a.status === 'UNDER_REVIEW'"
+            type="button"
+            @click="showRejectModal(a)"
+            class="px-3 py-1 text-sm bg-red-600 text-white rounded hover:bg-red-700"
+          >
+            Reject
+          </button>
+          <router-link :to="`/workspace/loans/${a.id}`" class="font-semibold text-primary-700 hover:underline" :data-testid="`view-${a.id}`">View</router-link>
         </div>
-      </div>
-
-      <div v-if="filteredApplications.length === 0" class="text-center py-12 bg-white border border-gray-200 rounded-lg">
-        <p class="text-sm text-gray-500">{{ $t('banking.noLoanApplicationsFound') }}</p>
-      </div>
-    </div>
+      </template>
+      <template #expanded="{ row: a }">
+        <p class="text-xs font-medium text-gray-500">Purpose</p>
+        <p class="text-sm text-gray-900 mt-1"><span v-if="a.purpose">{{ a.purpose }}</span><span v-else>—</span></p>
+      </template>
+    </DataTable>
 
     <!-- Approve Modal -->
     <div
@@ -246,6 +216,8 @@
 <script setup>
 import { confirmDialog } from '@/shared/dialogs'
 import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
+import DataTable from '@/shared/components/DataTable.vue'
+import { tr } from '@/i18n/autoText'
 import { ref, onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import api from '@/shared/api/client'
@@ -283,13 +255,23 @@ const statusFilters = computed(() => {
   const rejected = applications.value.filter(a => a.status === 'REJECTED').length
 
   return [
-    { label: 'All', value: 'ALL', count: all },
-    { label: 'Submitted', value: 'SUBMITTED', count: submitted },
-    { label: 'Under Review', value: 'UNDER_REVIEW', count: underReview },
-    { label: 'Approved', value: 'APPROVED', count: approved },
-    { label: 'Rejected', value: 'REJECTED', count: rejected }
+    { label: tr('All'), value: 'ALL', count: all },
+    { label: tr('Submitted'), value: 'SUBMITTED', count: submitted },
+    { label: tr('Under Review'), value: 'UNDER_REVIEW', count: underReview },
+    { label: tr('Approved'), value: 'APPROVED', count: approved },
+    { label: tr('Rejected'), value: 'REJECTED', count: rejected }
   ]
 })
+
+const columns = computed(() => [
+  { key: 'id', label: tr('Application') },
+  { key: 'status', label: tr('Status') },
+  { key: 'requestedAmount', label: tr('Requested Amount'), nowrap: true, value: (a) => (a.requestedAmount == null ? null : Number(a.requestedAmount)) },
+  { key: 'requestedTenureMonths', label: tr('Tenure'), nowrap: true, value: (a) => (a.requestedTenureMonths == null ? null : Number(a.requestedTenureMonths)) },
+  { key: 'buyerId', label: tr('Buyer ID') },
+  { key: 'createdAt', label: tr('Applied Date'), nowrap: true, value: (a) => a.createdAt || '' },
+  { key: 'actions', label: tr('Actions'), align: 'right', sortable: false, searchable: false }
+])
 
 const filteredApplications = computed(() => {
   if (selectedStatus.value === 'ALL') {

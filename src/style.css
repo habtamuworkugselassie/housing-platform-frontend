@@ -103,6 +103,8 @@ option {
     margin-top: 0.35rem;
   }
   table.rtable td[data-label]:first-child::before { margin-top: 0; }
+  /* the workspace's light surface */
+  table.rtable.rtable-plain tr { border-bottom-color: #e5e7eb; }
   /* right-aligned action cells: lay actions out in a wrapping row on mobile */
   table.rtable td:last-child { padding-top: 0.5rem !important; }
   table.rtable td:last-child > div { justify-content: flex-start !important; }

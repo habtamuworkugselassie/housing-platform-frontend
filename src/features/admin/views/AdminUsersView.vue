@@ -15,298 +15,92 @@
         </button>
       </div>
 
-      <!-- Filters -->
-      <div class="bg-admin-surface border border-admin-line/10 rounded-lg p-4">
-        <div class="grid grid-cols-1 gap-4 sm:grid-cols-4">
-          <div>
-            <label class="block text-sm font-medium text-admin-muted">Search</label>
-            <input
-              v-model="filters.search"
-              type="text"
-              :placeholder="$t('admin.searchUsers')"
-              @input="loadUsersData"
-              class="mt-1 block w-full border border-admin-line/20 bg-admin-field/5 text-admin-fg placeholder-admin-subtle rounded-md py-2 px-3 focus:ring-primary-400 focus:border-primary-400"
-            />
+      <!-- The shared table (shared/components/DataTable.vue): sort and paging are its own. Search,
+           role and status are applied by the server, so their controls sit in its toolbar. -->
+      <DataTable
+        :columns="columns"
+        :rows="users || []"
+        :loading="loading"
+        :error="loadError"
+        :empty-text="$tr('No users found')"
+        :searchable="false"
+        :page="currentPage"
+        :total-pages="totalPages"
+        :total="totalUsers"
+        min-width="56rem"
+        @page="changePage"
+      >
+        <template #toolbar>
+          <input
+            v-model="filters.search"
+            type="search"
+            :placeholder="$t('admin.searchUsers')"
+            :aria-label="$t('admin.searchUsers')"
+            class="min-w-0 rounded-lg border border-admin-line/20 bg-admin-sunken/40 px-3 py-1.5 text-sm text-admin-fg placeholder-admin-subtle"
+            data-testid="users-search"
+            @input="applyFilters"
+          />
+          <select v-model="filters.role" class="rounded-lg border border-admin-line/20 bg-admin-sunken/40 px-2 py-1.5 text-sm text-admin-fg" data-testid="users-role" @change="applyFilters">
+            <option value="">All Roles</option>
+            <option value="BUYER">Buyer</option>
+            <option value="REALTOR">Realtor</option>
+            <option value="BANKER">Banker</option>
+            <option value="SUPPLIER">Supplier</option>
+            <option value="ADMIN">{{ $t('nav.admin') }}</option>
+          </select>
+          <select v-model="filters.status" class="rounded-lg border border-admin-line/20 bg-admin-sunken/40 px-2 py-1.5 text-sm text-admin-fg" data-testid="users-status" @change="applyFilters">
+            <option value="">All</option>
+            <option value="enabled">Enabled</option>
+            <option value="disabled">Disabled</option>
+          </select>
+          <button type="button" class="rounded-lg border border-admin-line/20 px-3 py-1.5 text-sm font-medium text-admin-fg transition-colors hover:border-primary-400 hover:bg-admin-accent-hover/20" @click="clearFilters">Clear Filters</button>
+          <button v-if="error" type="button" class="rounded-lg bg-admin-accent px-3 py-1.5 text-sm font-medium text-admin-accent-fg transition-colors hover:bg-admin-accent-hover" @click="loadUsersData">Retry</button>
+        </template>
+        <template #cell-name="{ row }">
+          <div class="flex items-center">
+            <div class="flex-shrink-0 h-10 w-10">
+              <div class="h-10 w-10 rounded-full bg-admin-field/20 flex items-center justify-center">
+                <span class="text-admin-fg font-medium text-sm">{{ getUserInitials(row) }}</span>
+              </div>
+            </div>
+            <div class="ml-4">
+              <div class="text-sm font-medium text-admin-fg">{{ row.firstName }} {{ row.lastName }}</div>
+              <div class="text-sm text-admin-subtle">{{ row.phoneNumber || 'N/A' }}</div>
+            </div>
           </div>
-          <div>
-            <label class="block text-sm font-medium text-admin-muted">Role</label>
-            <select
-              v-model="filters.role"
-              @change="loadUsersData"
-              class="mt-1 block w-full border border-admin-line/20 bg-admin-field/5 text-admin-fg rounded-md py-2 px-3 focus:ring-primary-400 focus:border-primary-400"
-            >
-              <option value="">All Roles</option>
-              <option value="BUYER">Buyer</option>
-              <option value="REALTOR">Realtor</option>
-              <option value="BANKER">Banker</option>
-              <option value="SUPPLIER">Supplier</option>
-              <option value="ADMIN">{{ $t('nav.admin') }}</option>
-            </select>
+        </template>
+        <template #cell-email="{ row }"><div class="text-sm text-admin-fg">{{ row.email }}</div></template>
+        <template #cell-roles="{ row }">
+          <div class="flex flex-wrap gap-1">
+            <span v-for="role in row.roles" :key="role" class="px-2 py-1 text-xs font-medium bg-blue-500/30 text-blue-200 rounded">{{ role }}</span>
           </div>
-          <div>
-            <label class="block text-sm font-medium text-admin-muted">Status</label>
-            <select
-              v-model="filters.status"
-              @change="loadUsersData"
-              class="mt-1 block w-full border border-admin-line/20 bg-admin-field/5 text-admin-fg rounded-md py-2 px-3 focus:ring-primary-400 focus:border-primary-400"
-            >
-              <option value="">All</option>
-              <option value="enabled">Enabled</option>
-              <option value="disabled">Disabled</option>
-            </select>
+        </template>
+        <template #cell-organization="{ row }">
+          <div class="max-w-xs">
+            <template v-for="cell in [linkedOrganizationCell(row)]" :key="`org-cell-${row.id}`">
+              <template v-if="cell.kind === 'linked'">
+                <RouterLink :to="companyPath(cell.org)" class="font-medium text-admin-fg hover:text-primary-400 hover:underline">{{ cell.org.name || 'Organization' }}</RouterLink>
+                <div v-if="cell.typeLabel" class="text-xs text-admin-subtle mt-0.5">{{ cell.typeLabel }}</div>
+              </template>
+              <span v-else-if="cell.kind === 'missing'" class="text-amber-200/90">Not linked</span>
+              <span v-else class="text-admin-faint">—</span>
+            </template>
           </div>
-          <div class="flex items-end">
-            <button
-              @click="clearFilters"
-              class="w-full px-4 py-2 border border-admin-line/20 rounded-md text-sm font-medium text-admin-fg bg-admin-field/5 hover:bg-admin-accent-hover/20 hover:border-primary-400 transition-colors"
-            >
-              Clear Filters
+        </template>
+        <template #cell-status="{ row }">
+          <span :class="['px-2 py-1 text-xs font-medium rounded', isUserActive(row) ? 'bg-green-500/30 text-admin-ok' : 'bg-red-500/30 text-admin-danger']">{{ getUserStatusText(row) }}</span>
+        </template>
+        <template #cell-createdAt="{ row }"><span class="text-admin-subtle">{{ formatDate(row.createdAt) }}</span></template>
+        <template #cell-actions="{ row }">
+          <div class="text-sm font-medium">
+            <button class="text-admin-fg hover:text-primary-400 mr-4 transition-colors" @click="viewUser(row)">View</button>
+            <button class="text-blue-300 hover:text-primary-400 mr-4 transition-colors" @click="editUser(row)">Edit</button>
+            <button :class="isUserActive(row) ? 'text-admin-danger hover:text-primary-400' : 'text-admin-ok hover:text-primary-400'" @click="toggleUserStatus(row)">
+              <span v-if="isUserActive(row)">Disable</span><span v-else>Enable</span>
             </button>
           </div>
-        </div>
-      </div>
-
-      <!-- Users Table -->
-      <div class="bg-admin-surface border border-admin-line/10 rounded-lg overflow-hidden">
-        <div class="hidden lg:block overflow-x-auto">
-          <table class="w-full min-w-[56rem] divide-y divide-admin-line/10">
-          <thead class="bg-admin-raised">
-            <tr>
-              <th class="px-6 py-3 text-left text-xs font-medium text-admin-subtle uppercase tracking-wider">User</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-admin-subtle uppercase tracking-wider">Email</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-admin-subtle uppercase tracking-wider">Roles</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-admin-subtle uppercase tracking-wider">Organization</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-admin-subtle uppercase tracking-wider">Status</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-admin-subtle uppercase tracking-wider">Joined</th>
-              <th class="px-6 py-3 text-right text-xs font-medium text-admin-subtle uppercase tracking-wider">Actions</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-admin-line/10">
-            <template v-if="loading">
-              <tr>
-                <td colspan="7" class="px-6 py-12 text-center bg-admin-surface">
-                  <div class="flex flex-col items-center">
-                    <div class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-admin-line/15 mb-2"></div>
-                    <span class="text-sm text-admin-subtle">{{ $t('admin.loadingUsers') }}</span>
-                  </div>
-                </td>
-              </tr>
-            </template>
-            <template v-else-if="error">
-              <tr>
-                <td colspan="7" class="px-6 py-12 text-center text-sm text-admin-danger bg-admin-surface">
-                  <div class="space-y-2">
-                    <div class="font-semibold">{{ $t('admin.errorLoadingUsers') }}</div>
-                    <div>{{ error }}</div>
-                    <div class="text-xs text-admin-subtle mt-2">
-                      Please check your browser console for more details.
-                    </div>
-                  </div>
-                  <button @click="loadUsersData" class="mt-4 px-4 py-2 bg-admin-accent text-admin-accent-fg rounded-md hover:bg-admin-accent-hover transition-colors">
-                    Retry
-                  </button>
-                </td>
-              </tr>
-            </template>
-            <template v-else-if="!users || users.length === 0">
-              <tr>
-                <td colspan="7" class="px-6 py-12 text-center text-sm text-admin-subtle bg-admin-surface">
-                  No users found
-                </td>
-              </tr>
-            </template>
-            <template v-else>
-              <tr
-                v-for="user in users"
-                :key="user.id"
-                class="bg-admin-surface hover:bg-admin-nav/10 transition-colors"
-              >
-                <td class="px-6 py-4 whitespace-nowrap">
-                  <div class="flex items-center">
-                    <div class="flex-shrink-0 h-10 w-10">
-                      <div class="h-10 w-10 rounded-full bg-admin-field/20 flex items-center justify-center">
-                        <span class="text-admin-fg font-medium text-sm">
-                          {{ getUserInitials(user) }}
-                        </span>
-                      </div>
-                    </div>
-                    <div class="ml-4">
-                      <div class="text-sm font-medium text-admin-fg">
-                        {{ user.firstName }} {{ user.lastName }}
-                      </div>
-                      <div class="text-sm text-admin-subtle">{{ user.phoneNumber || 'N/A' }}</div>
-                    </div>
-                  </div>
-                </td>
-                <td class="px-6 py-4 whitespace-nowrap">
-                  <div class="text-sm text-admin-fg">{{ user.email }}</div>
-                </td>
-                <td class="px-6 py-4 whitespace-nowrap">
-                  <div class="flex flex-wrap gap-1">
-                    <span
-                      v-for="role in user.roles"
-                      :key="role"
-                      class="px-2 py-1 text-xs font-medium bg-blue-500/30 text-blue-200 rounded"
-                    >
-                      {{ role }}
-                    </span>
-                  </div>
-                </td>
-                <td class="px-6 py-4 text-sm max-w-xs">
-                  <template v-for="cell in [linkedOrganizationCell(user)]" :key="`org-cell-${user.id}`">
-                    <template v-if="cell.kind === 'linked'">
-                      <RouterLink
-                        :to="companyPath(cell.org)"
-                        class="font-medium text-admin-fg hover:text-primary-400 hover:underline"
-                      >
-                        {{ cell.org.name || 'Organization' }}
-                      </RouterLink>
-                      <div v-if="cell.typeLabel" class="text-xs text-admin-subtle mt-0.5">
-                        {{ cell.typeLabel }}
-                      </div>
-                    </template>
-                    <span v-else-if="cell.kind === 'missing'" class="text-amber-200/90">Not linked</span>
-                    <span v-else class="text-admin-faint">—</span>
-                  </template>
-                </td>
-                <td class="px-6 py-4 whitespace-nowrap">
-                  <span
-                    :class="[
-                      'px-2 py-1 text-xs font-medium rounded',
-                      isUserActive(user) ? 'bg-green-500/30 text-admin-ok' : 'bg-red-500/30 text-admin-danger'
-                    ]"
-                  >
-                    {{ getUserStatusText(user) }}
-                  </span>
-                </td>
-                <td class="px-6 py-4 whitespace-nowrap text-sm text-admin-subtle">
-                  {{ formatDate(user.createdAt) }}
-                </td>
-                <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                  <button
-                    @click="viewUser(user)"
-                    class="text-admin-fg hover:text-primary-400 mr-4 transition-colors"
-                  >
-                    View
-                  </button>
-                  <button
-                    @click="editUser(user)"
-                    class="text-blue-300 hover:text-primary-400 mr-4 transition-colors"
-                  >
-                    Edit
-                  </button>
-                  <button
-                    @click="toggleUserStatus(user)"
-                    :class="isUserActive(user) ? 'text-admin-danger hover:text-primary-400' : 'text-admin-ok hover:text-primary-400'"
-                  >
-                    {{ isUserActive(user) ? 'Disable' : 'Enable' }}
-                  </button>
-                </td>
-              </tr>
-            </template>
-          </tbody>
-        </table>
-        </div>
-
-        <!-- Mobile/tablet card list (below lg): the 8-column table is unreadable on a phone -->
-        <div class="lg:hidden">
-          <div v-if="loading" class="px-4 py-12 text-center">
-            <div class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-admin-line/15 mb-2"></div>
-            <div class="text-sm text-admin-subtle">{{ $t('admin.loadingUsers') }}</div>
-          </div>
-          <div v-else-if="error" class="px-4 py-10 text-center text-sm text-admin-danger space-y-3">
-            <div class="font-semibold">{{ $t('admin.errorLoadingUsers') }}</div>
-            <div>{{ error }}</div>
-            <button @click="loadUsersData" class="px-4 py-2 bg-gold-400 text-primary-950 rounded-md text-sm font-medium">Retry</button>
-          </div>
-          <div v-else-if="!users || users.length === 0" class="px-4 py-12 text-center text-sm text-admin-subtle">
-            No users found
-          </div>
-          <ul v-else class="divide-y divide-admin-line/10">
-            <li v-for="user in users" :key="`m-${user.id}`" class="p-4 space-y-3">
-              <div class="flex items-start justify-between gap-3">
-                <div class="flex items-center gap-3 min-w-0">
-                  <div class="h-10 w-10 shrink-0 rounded-full bg-admin-field/20 flex items-center justify-center">
-                    <span class="text-admin-fg font-medium text-sm">{{ getUserInitials(user) }}</span>
-                  </div>
-                  <div class="min-w-0">
-                    <div class="text-sm font-medium text-admin-fg truncate">{{ user.firstName }} {{ user.lastName }}</div>
-                    <div class="text-xs text-admin-subtle truncate">{{ user.email }}</div>
-                    <div v-if="user.phoneNumber" class="text-xs text-admin-faint">{{ user.phoneNumber }}</div>
-                  </div>
-                </div>
-                <span
-                  :class="[
-                    'shrink-0 px-2 py-1 text-xs font-medium rounded',
-                    isUserActive(user) ? 'bg-green-500/30 text-admin-ok' : 'bg-red-500/30 text-admin-danger'
-                  ]"
-                >
-                  {{ getUserStatusText(user) }}
-                </span>
-              </div>
-
-              <div class="flex flex-wrap gap-1.5">
-                <span
-                  v-for="role in user.roles"
-                  :key="`m-${user.id}-${role}`"
-                  class="px-2 py-0.5 text-xs font-medium bg-blue-500/30 text-blue-200 rounded"
-                >
-                  {{ role }}
-                </span>
-              </div>
-
-              <div class="text-xs text-admin-subtle">
-                <template v-for="cell in [linkedOrganizationCell(user)]" :key="`m-org-${user.id}`">
-                  <template v-if="cell.kind === 'linked'">
-                    <RouterLink
-                      :to="companyPath(cell.org)"
-                      class="font-medium text-admin-fg hover:text-primary-400 hover:underline"
-                    >{{ cell.org.name || 'Organization' }}</RouterLink>
-                    <span v-if="cell.typeLabel"> · {{ cell.typeLabel }}</span>
-                  </template>
-                  <span v-else-if="cell.kind === 'missing'" class="text-amber-200/90">Not linked</span>
-                  <span v-else class="text-admin-faint">—</span>
-                </template>
-                <span class="text-admin-faint"> · {{ formatDate(user.createdAt) }}</span>
-              </div>
-
-              <div class="flex flex-wrap gap-2 pt-1 text-sm font-medium">
-                <button @click="viewUser(user)" class="text-admin-fg hover:text-primary-400">View</button>
-                <button @click="editUser(user)" class="text-blue-300 hover:text-primary-400">Edit</button>
-                <button
-                  @click="toggleUserStatus(user)"
-                  :class="isUserActive(user) ? 'text-admin-danger hover:text-primary-400' : 'text-admin-ok hover:text-primary-400'"
-                >{{ isUserActive(user) ? 'Disable' : 'Enable' }}</button>
-              </div>
-            </li>
-          </ul>
-        </div>
-
-        <!-- Pagination -->
-        <div v-if="totalPages > 1" class="bg-admin-raised px-6 py-4 border-t border-admin-line/10">
-          <div class="flex items-center justify-between">
-            <div class="text-sm text-admin-muted">
-              Page {{ currentPage + 1 }} of {{ totalPages }}
-            </div>
-            <div class="flex space-x-2">
-              <button
-                @click="changePage(currentPage - 1)"
-                :disabled="currentPage === 0"
-                class="px-4 py-2 border border-admin-line/20 rounded-md text-sm font-medium text-admin-fg bg-admin-field/5 hover:bg-admin-accent-hover/20 hover:border-primary-400 disabled:opacity-50 transition-colors"
-              >
-                Previous
-              </button>
-              <button
-                @click="changePage(currentPage + 1)"
-                :disabled="currentPage >= totalPages - 1"
-                class="px-4 py-2 border border-admin-line/20 rounded-md text-sm font-medium text-admin-fg bg-admin-field/5 hover:bg-admin-accent-hover/20 hover:border-primary-400 disabled:opacity-50 transition-colors"
-              >
-                Next
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
+        </template>
+      </DataTable>
 
       <!-- Create User Modal -->
       <div
@@ -723,10 +517,12 @@ import { ref, onMounted, computed, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import AdminLayout from '../components/AdminLayout.vue'
+import DataTable from '@/shared/components/DataTable.vue'
+import { tr } from '@/i18n/autoText'
 import { useAdminUsers, useAdminOrganizations } from '../composables/useAdmin'
 
 const { t } = useI18n()
-const { users, loading, error, currentPage, totalPages, loadUsers, updateUser, createUser } = useAdminUsers()
+const { users, loading, error, currentPage, totalPages, totalUsers, loadUsers, updateUser, createUser } = useAdminUsers()
 const { organizations, loadOrganizations } = useAdminOrganizations()
 
 /** Roles that are tied to a marketplace organization (real estate, bank, supplier). */
@@ -789,6 +585,29 @@ const filters = ref({
   role: '',
   status: ''
 })
+
+// What each column holds. `value` is what the column is searched and sorted by when that is not
+// the field itself.
+const columns = computed(() => [
+  { key: 'name', label: tr('User'), nowrap: true, value: (u) => `${u.firstName || ''} ${u.lastName || ''} ${u.phoneNumber || ''}`.trim() },
+  { key: 'email', label: tr('Email'), nowrap: true },
+  { key: 'roles', label: tr('Roles'), value: (u) => normalizeUserRoles(u.roles).join(', ') },
+  {
+    key: 'organization',
+    label: tr('Organization'),
+    value: (u) => {
+      const cell = linkedOrganizationCell(u)
+      return cell.kind === 'linked' ? cell.org.name || '' : ''
+    }
+  },
+  { key: 'status', label: tr('Status'), nowrap: true, value: (u) => getUserStatusText(u) },
+  { key: 'createdAt', label: tr('Joined'), nowrap: true, searchable: false },
+  { key: 'actions', label: tr('Actions'), align: 'right', nowrap: true, sortable: false, searchable: false }
+])
+
+// A failed load, or a failed change of status, is shown by the table, above its rows.
+const actionError = ref('')
+const loadError = computed(() => (error.value ? `${t('admin.errorLoadingUsers')} ${error.value}` : actionError.value))
 
 const showViewDialog = ref(false)
 const viewingUser = ref(null)
@@ -1007,6 +826,12 @@ const loadUsersData = async () => {
   await loadUsers(filters.value, { size: 20 })
 }
 
+// A changed filter starts again from the first page.
+const applyFilters = () => {
+  currentPage.value = 0
+  loadUsersData()
+}
+
 const clearFilters = () => {
   filters.value = { search: '', role: '', status: '' }
   currentPage.value = 0
@@ -1124,6 +949,7 @@ const getUserStatusText = (user) => {
 }
 
 const toggleUserStatus = async (user) => {
+  actionError.value = ''
   try {
     const newStatus = isUserActive(user) ? 'INACTIVE' : 'ACTIVE'
     await updateUser(user.id, { 
@@ -1132,7 +958,7 @@ const toggleUserStatus = async (user) => {
     })
     await loadUsersData()
   } catch (err) {
-    console.error('Failed to toggle user status:', err)
+    actionError.value = err?.message || tr('Could not change the status of this user.')
   }
 }
 

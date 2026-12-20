@@ -36,6 +36,32 @@ describe('MaterialUsageView', () => {
     expect(w.text()).toContain('Ayat Phase 3')
   })
 
+  it('shows the records in the shared table, with a View action that opens the record in a pop-up', async () => {
+    const w = mount(MaterialUsageView, { global: { plugins: [i18n] } })
+    await flushPromises()
+    const row = w.find('[data-testid="usage-u1"]')
+    expect(row.text()).toContain('10 m3')
+    expect(row.text()).toContain('construction.usageTypes.CONSTRUCTION')
+    // The last column holds the row's action.
+    expect(row.findAll('td').at(-1)!.find('[data-testid="view-usage-u1"]').exists()).toBe(true)
+    await w.find('[data-testid="view-usage-u1"]').trigger('click')
+    expect(w.find('[data-testid="usage-popup"]').text()).toContain('Ayat Phase 3')
+  })
+
+  it('asks the server for the chosen project only, and applies the date in the browser', async () => {
+    const w = mount(MaterialUsageView, { global: { plugins: [i18n] } })
+    await flushPromises()
+    get.mockClear()
+    await w.find('[data-testid="usage-project-filter"]').setValue('p1')
+    await flushPromises()
+    expect(get).toHaveBeenCalledWith('/material-usage/project/p1/all')
+    get.mockClear()
+    await w.find('[data-testid="usage-date-from"]').setValue('2026-12-02')
+    expect(get).not.toHaveBeenCalled()
+    expect(w.find('[data-testid="usage-u1"]').exists()).toBe(false)
+    expect(w.find('[data-testid="table-empty"]').exists()).toBe(true)
+  })
+
   it('records usage against a stock line of the project and posts what the API takes', async () => {
     post.mockResolvedValue({ data: {} } as never)
     const w = mount(MaterialUsageView, { global: { plugins: [i18n] } })

@@ -14,79 +14,56 @@
         </button>
       </div>
 
-      <!-- Loading State -->
-      <div v-if="loading" class="text-center py-12">
-        <div class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-gray-200"></div>
-      </div>
-
-      <!-- Error State -->
-      <div v-if="error" class="bg-red-900/40 border border-red-200 rounded-lg p-4 mb-6">
-        <p class="text-sm text-red-700">{{ error }}</p>
-      </div>
-
-      <!-- Credit Products List -->
-      <div v-if="!loading" class="grid grid-cols-1 gap-6">
-        <div
-          v-for="product in products"
-          :key="product.id"
-          class="bg-white border border-gray-200 rounded-lg p-6 hover:border-primary-500 hover:bg-primary-50 transition-colors"
-        >
-          <div class="flex items-start justify-between">
-            <div class="flex-1">
-              <div class="flex items-center gap-3 mb-2">
-                <h3 class="text-lg font-semibold text-gray-900">{{ product.name }}</h3>
-                <span :class="[
-                  'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium',
-                  product.status === 'ACTIVE' ? 'bg-green-100 text-green-800' :
-                  product.status === 'PENDING_APPROVAL' ? 'bg-primary-50 text-gray-900' :
-                  'bg-gray-100 text-gray-600'
-                ]">
-                  {{ product.status }}
-                </span>
-              </div>
-              <p class="text-sm text-gray-500 mb-4">{{ product.description || 'No description' }}</p>
-            
-              <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <div>
-                  <label class="text-xs font-medium text-gray-500">Product Type</label>
-                  <p class="text-sm text-gray-900 mt-1">{{ product.productType }}</p>
-                </div>
-                <div>
-                  <label class="text-xs font-medium text-gray-500">Interest Rate</label>
-                  <p class="text-sm text-gray-900 mt-1">{{ product.interestRate }}%</p>
-                </div>
-                <div>
-                  <label class="text-xs font-medium text-gray-500">Loan Amount</label>
-                  <p class="text-sm text-gray-900 mt-1">{{ formatPrice(product.minLoanAmount, product.currency || 'ETB') }} - {{ formatPrice(product.maxLoanAmount, product.currency || 'ETB') }}</p>
-                </div>
-                <div>
-                  <label class="text-xs font-medium text-gray-500">Tenure</label>
-                  <p class="text-sm text-gray-900 mt-1">{{ product.minTenureMonths }} - {{ product.maxTenureMonths }} months</p>
-                </div>
-              </div>
-            </div>
-          
-            <div class="ml-4 flex gap-2">
-              <button
-                @click="editProduct(product)"
-                class="px-3 py-1 text-sm text-gray-900 hover:text-primary-700 font-medium transition-colors"
-              >
-                Edit
-              </button>
-              <button
-                @click="deleteProduct(product.id)"
-                class="px-3 py-1 text-sm text-red-700 hover:text-primary-700 font-medium transition-colors"
-              >
-                Delete
-              </button>
-            </div>
+      <!-- The shared table: search, filters, sort and paging are its own; the description is in the row's details. -->
+      <DataTable
+        tone="plain"
+        :columns="columns"
+        :rows="products"
+        :loading="loading"
+        :error="error"
+        :empty-text="$t('banking.noCreditProductsCreateFirst')"
+        :row-test-id="(p) => `credit-product-${p.id}`"
+        min-width="820px"
+      >
+        <template #cell-name="{ row: product }"><span class="font-semibold text-gray-900">{{ product.name }}</span></template>
+        <template #cell-status="{ row: product }">
+          <span :class="[
+            'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium',
+            product.status === 'ACTIVE' ? 'bg-green-100 text-green-800' :
+            product.status === 'PENDING_APPROVAL' ? 'bg-primary-50 text-gray-900' :
+            'bg-gray-100 text-gray-600'
+          ]">
+            {{ product.status }}
+          </span>
+        </template>
+        <template #cell-interestRate="{ row: product }">{{ product.interestRate }}%</template>
+        <template #cell-loanAmount="{ row: product }">{{ formatPrice(product.minLoanAmount, product.currency || 'ETB') }} - {{ formatPrice(product.maxLoanAmount, product.currency || 'ETB') }}</template>
+        <template #cell-tenure="{ row: product }">{{ product.minTenureMonths }} - {{ product.maxTenureMonths }} months</template>
+        <template #cell-actions="{ row: product }">
+          <div class="flex justify-end gap-2">
+            <button
+              type="button"
+              @click="editProduct(product)"
+              class="px-3 py-1 text-sm text-gray-900 hover:text-primary-700 font-medium transition-colors"
+              :data-testid="`edit-${product.id}`"
+            >
+              Edit
+            </button>
+            <button
+              type="button"
+              @click="deleteProduct(product.id)"
+              class="px-3 py-1 text-sm text-red-700 hover:text-primary-700 font-medium transition-colors"
+              :data-testid="`delete-${product.id}`"
+            >
+              Delete
+            </button>
           </div>
-        </div>
-
-        <div v-if="products.length === 0" class="text-center py-12 bg-white border border-gray-200 rounded-lg">
-          <p class="text-sm text-gray-500">{{ $t('banking.noCreditProductsCreateFirst') }}</p>
-        </div>
-      </div>
+        </template>
+        <template #expanded="{ row: product }">
+          <p class="text-xs font-medium text-gray-500">Description</p>
+          <p class="text-sm text-gray-500 mt-1"><span v-if="product.description">{{ product.description }}</span><span v-else>No description</span></p>
+        </template>
+      </DataTable>
 
       <!-- Create/Edit Modal -->
       <div
@@ -288,13 +265,14 @@
 <script setup>
 import { confirmDialog } from '@/shared/dialogs'
 import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
-import { ref, onMounted, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import DataTable from '@/shared/components/DataTable.vue'
+import { computed, ref, onMounted, watch } from 'vue'
+import { useRoute } from 'vue-router'
+import { tr } from '@/i18n/autoText'
 import api from '@/shared/api/client'
 import { formatPrice as formatCurrencyPrice } from '@/shared/utils'
 
 const route = useRoute()
-const router = useRouter()
 
 const loading = ref(false)
 const error = ref('')
@@ -321,6 +299,16 @@ const productForm = ref({
 })
 
 const bankId = ref(route.params.bankId)
+
+const columns = computed(() => [
+  { key: 'name', label: tr('Name') },
+  { key: 'status', label: tr('Status'), filter: 'select' },
+  { key: 'productType', label: tr('Product Type'), filter: 'select' },
+  { key: 'interestRate', label: tr('Interest Rate'), nowrap: true, value: (p) => (p.interestRate == null ? null : Number(p.interestRate)) },
+  { key: 'loanAmount', label: tr('Loan Amount'), value: (p) => (p.minLoanAmount == null ? null : Number(p.minLoanAmount)) },
+  { key: 'tenure', label: tr('Tenure'), nowrap: true, value: (p) => (p.minTenureMonths == null ? null : Number(p.minTenureMonths)) },
+  { key: 'actions', label: tr('Actions'), align: 'right', sortable: false, searchable: false }
+])
 
 const loadProducts = async () => {
   if (!bankId.value) {

@@ -48,74 +48,31 @@
           <button type="button" class="text-xs font-semibold text-gray-600 hover:underline" @click="selected = new Set()">{{ $t('admin.reservations.clearSelection') }}</button>
         </div>
 
-        <!-- Phone: stacked cards -->
-        <ul class="space-y-3 md:hidden" data-testid="listing-cards">
-          <li v-for="l in rows" :key="l.id" class="rounded-2xl border border-gray-200 bg-white p-4">
-            <div class="flex items-start gap-3">
-              <input type="checkbox" class="mt-1" :checked="selected.has(l.id)" @change="toggleOne(l.id)" />
-              <div class="h-14 w-16 shrink-0 overflow-hidden rounded-lg bg-gray-100"><img v-if="l.images?.[0]" :src="thumbUrl(l.images[0].imageUrl, 320)" :alt="l.title" class="h-full w-full object-cover" /></div>
-              <div class="min-w-0 flex-1">
-                <router-link :to="localized(`/workspace/marketplace/listings/${l.id}`)" class="block font-semibold leading-snug hover:underline">{{ l.title }}</router-link>
-                <p class="text-xs text-gray-500">{{ (locale === 'am' && l.categoryNameAm) || l.categoryNameEn }}</p>
-                <p class="mt-1 text-sm font-semibold text-primary-800">{{ priceLabel(l, $t) }}</p>
+        <!-- The shared table: search, status filter, sort, selection and paging are its own; cards on a phone. -->
+        <DataTable v-model:selected="selected" tone="plain" selectable :columns="columns" :rows="rows" :row-test-id="(l) => `row-${l.id}`" min-width="720px">
+          <template #cell-title="{ row: l }">
+            <div class="flex items-center gap-3">
+              <div class="h-12 w-14 shrink-0 overflow-hidden rounded-lg bg-gray-100">
+                <img v-if="l.images?.[0]" :src="thumbUrl(l.images[0].imageUrl, 320)" :alt="l.title" class="h-full w-full object-cover" />
+              </div>
+              <div class="min-w-0">
+                <router-link :to="localized(`/workspace/marketplace/listings/${l.id}`)" class="block truncate font-semibold hover:underline">{{ l.title }}</router-link>
+                <p class="text-xs text-gray-500"><span v-if="l.kind === 'SERVICE'">{{ $t('market.service') }}</span><span v-else>{{ $t('market.product') }}</span><span v-if="l.brand"> · {{ l.brand }}</span></p>
               </div>
             </div>
-            <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
-              <span class="rounded-full px-2 py-0.5 text-[11px] font-bold" :class="statusCls(l.status)">{{ $t(`seller.status.${l.status}`) }}</span>
-              <span class="text-xs text-gray-500">{{ $t('market.sellerStats', { views: l.viewCount, enquiries: l.enquiryCount }) }}</span>
-            </div>
-            <div class="mt-3 flex flex-wrap gap-2">
+          </template>
+          <template #cell-price="{ row: l }"><span class="font-semibold text-primary-800">{{ priceLabel(l, $t) }}</span></template>
+          <template #cell-status="{ row: l }"><span class="rounded-full px-2 py-0.5 text-[11px] font-bold" :class="statusCls(l.status)">{{ $t(`seller.status.${l.status}`) }}</span></template>
+          <template #cell-stats="{ row: l }"><span class="text-xs text-gray-500">{{ $t('market.sellerStats', { views: l.viewCount, enquiries: l.enquiryCount }) }}</span></template>
+          <template #cell-actions="{ row: l }">
+            <div class="flex justify-end gap-1">
               <button v-if="l.status === 'PUBLISHED' || l.status === 'PENDING_REVIEW'" type="button" class="btn btn-outline btn-sm" :disabled="busy" @click="pause(l)">{{ $t('seller.pause') }}</button>
-              <button v-else-if="l.status !== 'ARCHIVED'" type="button" class="btn btn-primary btn-sm" :disabled="busy" @click="publish(l)">{{ $t('seller.publish') }}</button>
+              <button v-else-if="l.status !== 'ARCHIVED'" type="button" class="btn btn-primary btn-sm" :disabled="busy" :data-testid="`publish-${l.id}`" @click="publish(l)">{{ $t('seller.publish') }}</button>
               <router-link v-if="l.status === 'PUBLISHED'" :to="localized(`/workspace/listings/${l.slug}`)" class="btn btn-outline btn-sm">{{ $t('seller.view') }}</router-link>
-              <button v-if="l.status !== 'ARCHIVED'" type="button" class="ms-auto rounded-full px-2 py-1.5 text-xs text-gray-500 hover:text-red-600" :disabled="busy" @click="archive(l)">{{ $t('seller.archive') }}</button>
+              <button v-if="l.status !== 'ARCHIVED'" type="button" class="rounded-full px-2 py-1 text-xs text-gray-500 hover:text-red-600" :aria-label="$t('seller.archive')" :disabled="busy" @click="archive(l)">✕</button>
             </div>
-          </li>
-        </ul>
-
-        <div class="hidden overflow-x-auto rounded-2xl border border-gray-200 bg-white md:block">
-          <table class="w-full min-w-[720px] text-sm">
-            <thead class="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
-              <tr>
-                <th class="p-3 text-left"><input type="checkbox" :checked="allSelected" :aria-label="$t('seller.selectAll')" @change="toggleAll" /></th>
-                <th class="p-3 text-left">{{ $t('seller.colListing') }}</th>
-                <th class="p-3 text-left">{{ $t('seller.colCategory') }}</th>
-                <th class="p-3 text-left">{{ $t('seller.colPrice') }}</th>
-                <th class="p-3 text-left">{{ $t('seller.colStatus') }}</th>
-                <th class="p-3 text-left">{{ $t('seller.colStats') }}</th>
-                <th class="p-3"></th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="l in rows" :key="l.id" class="border-t border-gray-100" :data-testid="`row-${l.id}`">
-                <td class="p-3"><input type="checkbox" :checked="selected.has(l.id)" @change="toggleOne(l.id)" /></td>
-                <td class="p-3">
-                  <div class="flex items-center gap-3">
-                    <div class="h-12 w-14 shrink-0 overflow-hidden rounded-lg bg-gray-100">
-                      <img v-if="l.images?.[0]" :src="thumbUrl(l.images[0].imageUrl, 320)" :alt="l.title" class="h-full w-full object-cover" />
-                    </div>
-                    <div class="min-w-0">
-                      <router-link :to="localized(`/workspace/marketplace/listings/${l.id}`)" class="block truncate font-semibold hover:underline">{{ l.title }}</router-link>
-                      <p class="text-xs text-gray-500">{{ l.kind === 'SERVICE' ? $t('market.service') : $t('market.product') }}<span v-if="l.brand"> · {{ l.brand }}</span></p>
-                    </div>
-                  </div>
-                </td>
-                <td class="p-3 text-gray-700">{{ (locale === 'am' && l.categoryNameAm) || l.categoryNameEn }}</td>
-                <td class="p-3 font-semibold text-primary-800">{{ priceLabel(l, $t) }}</td>
-                <td class="p-3"><span class="rounded-full px-2 py-0.5 text-[11px] font-bold" :class="statusCls(l.status)">{{ $t(`seller.status.${l.status}`) }}</span></td>
-                <td class="p-3 text-xs text-gray-500">{{ $t('market.sellerStats', { views: l.viewCount, enquiries: l.enquiryCount }) }}</td>
-                <td class="p-3 text-right">
-                  <div class="flex justify-end gap-1">
-                    <button v-if="l.status === 'PUBLISHED' || l.status === 'PENDING_REVIEW'" type="button" class="btn btn-outline btn-sm" :disabled="busy" @click="pause(l)">{{ $t('seller.pause') }}</button>
-                    <button v-else-if="l.status !== 'ARCHIVED'" type="button" class="btn btn-primary btn-sm" :disabled="busy" :data-testid="`publish-${l.id}`" @click="publish(l)">{{ $t('seller.publish') }}</button>
-                    <router-link v-if="l.status === 'PUBLISHED'" :to="localized(`/workspace/listings/${l.slug}`)" class="btn btn-outline btn-sm">{{ $t('seller.view') }}</router-link>
-                    <button v-if="l.status !== 'ARCHIVED'" type="button" class="rounded-full px-2 py-1 text-xs text-gray-500 hover:text-red-600" :aria-label="$t('seller.archive')" :disabled="busy" @click="archive(l)">✕</button>
-                  </div>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+          </template>
+        </DataTable>
       </template>
     </div>
   </WorkspaceLayout>
@@ -131,6 +88,8 @@ import ReturnPolicyCard from '../components/ReturnPolicyCard.vue'
 import WorkspaceNav from '@/features/workspace/components/WorkspaceNav.vue'
 import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
 import PopUpForm from '@/shared/components/PopUpForm.vue'
+import DataTable from '@/shared/components/DataTable.vue'
+import { tr } from '@/i18n/autoText'
 
 const { t, locale } = useI18n()
 const rows = ref([])
@@ -143,7 +102,15 @@ const bulk = reactive({ percent: null, unitPrice: null })
 /** A failed bulk price change: shown inside its pop-up, not in the page banner. */
 const bulkError = ref('')
 
-const allSelected = computed(() => rows.value.length > 0 && rows.value.every((r) => selected.value.has(r.id)))
+// `value` is what a column is searched, sorted and filtered by when that is not the field itself.
+const columns = computed(() => [
+  { key: 'title', label: t('seller.colListing'), value: (l) => [l.title, l.brand].filter(Boolean).join(' ') },
+  { key: 'category', label: t('seller.colCategory'), value: (l) => (locale.value === 'am' && l.categoryNameAm) || l.categoryNameEn },
+  { key: 'price', label: t('seller.colPrice'), nowrap: true, value: (l) => (l.unitPrice ?? l.priceFrom) == null ? null : Number(l.unitPrice ?? l.priceFrom), searchable: false },
+  { key: 'status', label: t('seller.colStatus'), value: (l) => t(`seller.status.${l.status}`), filter: 'select' },
+  { key: 'stats', label: t('seller.colStats'), value: (l) => Number(l.viewCount || 0), searchable: false },
+  { key: 'actions', label: tr('Actions'), align: 'right', sortable: false, searchable: false }
+])
 const stats = computed(() => [
   { label: t('seller.statPublished'), value: rows.value.filter((r) => r.status === 'PUBLISHED').length },
   { label: t('seller.statReview'), value: rows.value.filter((r) => r.status === 'PENDING_REVIEW').length },
@@ -163,14 +130,6 @@ function fail(e) {
 function replace(updated) {
   const i = rows.value.findIndex((r) => r.id === updated.id)
   if (i >= 0) rows.value[i] = updated
-}
-function toggleOne(id) {
-  const s = new Set(selected.value)
-  s.has(id) ? s.delete(id) : s.add(id)
-  selected.value = s
-}
-function toggleAll() {
-  selected.value = allSelected.value ? new Set() : new Set(rows.value.map((r) => r.id))
 }
 async function load() {
   loading.value = true

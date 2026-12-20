@@ -232,4 +232,65 @@ describe('public site / portal boundary', () => {
     }
     expect(outside).toEqual([])
   })
+
+  // The owner's rule (2026-12-20): a list of records in a portal is the shared table, so every
+  // list searches, filters, sorts and pages the same way. A table that is not a list of records
+  // is named here with its reason.
+  const OWN_TABLE = {
+    'shared/components/DataTable.vue': 'the shared table itself',
+    'features/construction/views/ConstructionBoQView.vue': 'the bill editor: a form with a field in every cell and a totals row',
+    'features/market/views/BidFormView.vue': 'the price breakdown a bidder types into',
+    'features/market/views/MarketCompareView.vue': 'public: products side by side, one column each',
+    'features/market/views/MarketListingDetailView.vue': 'public: the specification of one product',
+    'features/marketplace/views/EthiopiaRealEstateMarketView.vue': 'public: figures inside an article',
+    'shared/views/CookiePolicyView.vue': 'public: the cookies listed in the policy text'
+  }
+
+  it('draws every table through the shared DataTable, never one written into a screen', () => {
+    const own = allVue().filter((f) => f.endsWith('.vue') && /<table[\s>]/.test(read(f)))
+    const strangers = own.filter((f) => !OWN_TABLE[f.split(path.sep).join('/')])
+    expect(strangers, 'use shared/components/DataTable.vue, or name the table in OWN_TABLE with its reason').toEqual([])
+    // An entry that no longer has a table is removed, so the list stays true.
+    const listed = Object.keys(OWN_TABLE).filter((f) => !own.map((o) => o.split(path.sep).join('/')).includes(f))
+    expect(listed).toEqual([])
+  })
+
+  // A portal page that lists records does it with the shared table. A page that has no list of
+  // records says here what it is instead, so a new portal page cannot quietly list records its
+  // own way: it uses the table or is named with its reason.
+  const PORTAL_PAGE_WITHOUT_TABLE = {
+    'features/admin/views/AdminDashboardView.vue': 'a dashboard: counts and what waits',
+    'features/admin/views/AdminFrameView.vue': 'the frame a record opens in',
+    'features/admin/views/AdminSettingsView.vue': 'settings; its lists are tables inside its panels',
+    'features/banking/views/BankingDashboardView.vue': 'a dashboard and the bank\'s own form',
+    'features/construction/views/ConstructionBoQView.vue': 'the bill editor: a form with a field in every cell',
+    'features/construction/views/ConstructionDashboardView.vue': 'a dashboard: a few recent items',
+    'features/construction/views/ConstructionProjectDetailsView.vue': 'one project: its phases and figures',
+    'features/construction/views/SupplierDashboardView.vue': 'a dashboard: a few recent items',
+    'features/enquiry/views/MyEnquiriesView.vue': 'holds EnquiryList, which is the table',
+    'features/exhibitor/views/ExhibitorPortalView.vue': 'the company\'s own profile, media and expo package',
+    'features/identity/views/RegisterAgentView.vue': 'a form',
+    'features/identity/views/RegisterCompanyView.vue': 'a form',
+    'features/identity/views/UserProfileView.vue': 'a form',
+    'features/loan/views/LoanApplicationDetailsView.vue': 'one application and its history',
+    'features/property/views/AgentMessagesView.vue': 'conversations are a chat; its enquiries tab is EnquiryList, the table',
+    'features/property/views/SubmitPropertyView.vue': 'a form',
+    'features/purchase/views/PurchaseOrderDetailsView.vue': 'one order: its steps and agreements',
+    'features/workspace/views/PortalFrameView.vue': 'the frame a record opens in',
+    'features/workspace/views/WorkspaceView.vue': 'the workspace home: tiles',
+    'shared/components/FormModalHost.vue': 'opens a form over the list behind it'
+  }
+
+  it('lists records in a portal page through the shared DataTable', () => {
+    const router = read('router/index.js')
+    const pages = new Set()
+    for (const m of router.matchAll(/path:\s*'(\/(?:admin|workspace)[^']*)',(.*?)\n {2}\}/gs)) {
+      const component = (m[2].match(/import\('@\/([^']+)'\)/) || [])[1]
+      if (component) pages.add(component)
+    }
+    expect(pages.size).toBeGreaterThan(40)
+    const without = [...pages].filter((f) => !/<(DataTable|AdminDataTable|EnquiryList)[\s>]/.test(read(f)))
+    const unexplained = without.filter((f) => !PORTAL_PAGE_WITHOUT_TABLE[f]).sort()
+    expect(unexplained, 'list its records with shared/components/DataTable.vue, or name the page in PORTAL_PAGE_WITHOUT_TABLE with what it is').toEqual([])
+  })
 })

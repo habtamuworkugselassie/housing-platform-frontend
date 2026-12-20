@@ -20,31 +20,18 @@
       <p v-if="order.deliveryAddress" class="text-sm text-gray-700"><span class="text-xs text-gray-500">{{ tr('Deliver to') }}: </span>{{ order.deliveryAddress }}</p>
       <p v-if="order.notes" class="whitespace-pre-line text-sm text-gray-700">{{ order.notes }}</p>
 
-      <div class="overflow-x-auto rounded-lg border border-gray-200">
-        <table class="min-w-full text-sm">
-          <thead>
-            <tr class="border-b border-gray-200 text-left text-xs uppercase tracking-wide text-gray-500">
-              <th class="px-3 py-2">{{ tr('Material') }}</th>
-              <th class="px-3 py-2 text-right">{{ tr('Ordered') }}</th>
-              <th class="px-3 py-2 text-right">{{ tr('Received') }}</th>
-              <th v-if="canReceive" class="px-3 py-2"></th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="item in order.items" :key="item.id" class="border-b border-gray-100" :data-testid="`order-item-${item.id}`">
-              <td class="px-3 py-2 text-gray-900">{{ item.materialName }}</td>
-              <td class="px-3 py-2 text-right text-gray-900">{{ item.quantity }} {{ item.unit }}</td>
-              <td class="px-3 py-2 text-right" :class="Number(item.receivedQuantity || 0) >= Number(item.quantity) ? 'text-emerald-700' : 'text-gray-900'">{{ item.receivedQuantity ?? 0 }} {{ item.unit }}</td>
-              <td v-if="canReceive" class="px-3 py-2">
-                <form class="flex items-center justify-end gap-2" novalidate @submit.prevent="receive(item)">
-                  <input v-model.number="received[item.id]" type="number" min="0" :max="item.quantity" step="any" class="w-24 rounded-lg border border-gray-300 px-2 py-1 text-sm text-gray-900" :aria-label="tr('Quantity received')" :data-testid="`receive-qty-${item.id}`" />
-                  <button type="submit" class="rounded-lg border border-gray-300 px-3 py-1 text-xs font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50" :disabled="busy" :data-testid="`receive-${item.id}`">{{ tr('Record') }}</button>
-                </form>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+      <!-- The lines of this order, in the shared table (a handful of rows: no search box). -->
+      <DataTable tone="plain" :searchable="false" :columns="columns" :rows="order.items" :row-test-id="(item) => `order-item-${item.id}`">
+        <template #cell-materialName="{ row: item }"><span class="text-gray-900">{{ item.materialName }}</span></template>
+        <template #cell-quantity="{ row: item }"><span class="text-gray-900">{{ item.quantity }} {{ item.unit }}</span></template>
+        <template #cell-receivedQuantity="{ row: item }"><span :class="Number(item.receivedQuantity || 0) >= Number(item.quantity) ? 'text-emerald-700' : 'text-gray-900'">{{ item.receivedQuantity ?? 0 }} {{ item.unit }}</span></template>
+        <template #cell-actions="{ row: item }">
+          <form class="flex items-center justify-end gap-2" novalidate @submit.prevent="receive(item)">
+            <input v-model.number="received[item.id]" type="number" min="0" :max="item.quantity" step="any" class="w-24 rounded-lg border border-gray-300 px-2 py-1 text-sm text-gray-900" :aria-label="tr('Quantity received')" :data-testid="`receive-qty-${item.id}`" />
+            <button type="submit" class="rounded-lg border border-gray-300 px-3 py-1 text-xs font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50" :disabled="busy" :data-testid="`receive-${item.id}`">{{ tr('Record') }}</button>
+          </form>
+        </template>
+      </DataTable>
 
       <p v-if="error" class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert" data-testid="order-error">{{ error }}</p>
 
@@ -74,6 +61,7 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import api from '@/shared/api/client'
 import PopUp from '@/shared/components/PopUp.vue'
+import DataTable from '@/shared/components/DataTable.vue'
 import { confirmDialog } from '@/shared/dialogs'
 import { formatPrice } from '@/shared/utils'
 import { tr } from '@/i18n/autoText'
@@ -127,6 +115,14 @@ const steps = computed(() => {
 const canDeliver = computed(() => order.value?.status === 'SHIPPED')
 /** The ordering side counts what arrived. */
 const canReceive = computed(() => buyerSide.value && ['SHIPPED', 'DELIVERED'].includes(order.value?.status))
+
+/** The lines of the order; the last column is there only for the side that counts what arrived. */
+const columns = computed(() => [
+  { key: 'materialName', label: tr('Material') },
+  { key: 'quantity', label: tr('Ordered'), align: 'right', value: (i) => Number(i.quantity ?? 0) },
+  { key: 'receivedQuantity', label: tr('Received'), align: 'right', value: (i) => Number(i.receivedQuantity ?? 0) },
+  ...(canReceive.value ? [{ key: 'actions', label: tr('Actions'), align: 'right', sortable: false, searchable: false }] : [])
+])
 
 function take(data) {
   order.value = data

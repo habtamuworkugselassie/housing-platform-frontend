@@ -49,28 +49,24 @@
     <div v-if="fields.length" class="border-t border-admin-line/10 pt-4">
       <p class="text-xs font-semibold uppercase tracking-wide text-admin-subtle">What is translated</p>
       <p class="mt-1 text-xs text-admin-subtle">Every text field of every kind of record is listed here, read from the system itself: a new kind of record or a new field appears by itself. Sentences on public pages are translated without switching anything on. Switch a field on to also translate its single words (a city, a one-word title) and everything it holds ahead of the first reader.</p>
-      <div class="mt-3 flex flex-wrap items-center gap-3">
-        <input v-model.trim="q" type="search" placeholder="Search a record or a field" class="min-w-0 flex-1 rounded-lg border border-admin-line/20 bg-admin-sunken/40 px-3 py-2 text-sm text-admin-fg" data-testid="content-fields-search" />
-        <label class="flex items-center gap-2 text-xs font-medium text-admin-muted"><input v-model="onlyOn" type="checkbox" data-testid="content-fields-only-on" /> Switched on only</label>
-      </div>
-      <p v-if="!groups.length" class="py-4 text-center text-sm text-admin-subtle" data-testid="content-fields-empty">Nothing to show.</p>
-      <div v-else class="mt-2 divide-y divide-admin-line/10" data-testid="content-fields">
-        <details v-for="g in groups" :key="g.record" :open="!!q || onlyOn || g.on > 0" class="py-2" :data-testid="`content-record-${g.record}`">
-          <summary class="cursor-pointer text-sm font-semibold text-admin-fg">
-            <span data-no-translate>{{ g.record }}</span>
-            <span class="ml-2 text-xs font-normal text-admin-subtle" data-no-translate>{{ g.on }} / {{ g.fields.length }}</span>
-          </summary>
-          <ul class="mt-1">
-            <li v-for="f in g.fields" :key="f.name" class="flex items-center justify-between gap-3 py-1.5 pl-4">
-              <p class="min-w-0 flex-1 break-words text-sm text-admin-fg" data-no-translate>{{ f.field }}</p>
-              <label class="flex shrink-0 items-center gap-2 text-xs font-medium text-admin-muted">
-                <input type="checkbox" :checked="f.enabled" :disabled="busyField === f.name" :data-testid="`content-field-${f.name}`" @change="toggle(f, ($event.target as HTMLInputElement).checked)" />
-                <span v-if="f.enabled">Translated</span><span v-else>Left as written</span>
-              </label>
-            </li>
-          </ul>
-        </details>
-      </div>
+      <!-- The shared table (shared/components/DataTable.vue): the whole list is loaded, so the search,
+           the filter by record, the sort and the paging are the table's own. -->
+      <DataTable class="mt-3" :columns="columns" :rows="rows" :empty-text="tr('Nothing to show.')" :row-id="(f) => f.name" :row-test-id="(f) => `content-field-row-${f.name}`" data-testid="content-fields">
+        <template #toolbar>
+          <label class="flex items-center gap-2 text-xs font-medium text-admin-muted"><input v-model="onlyOn" type="checkbox" data-testid="content-fields-only-on" /> Switched on only</label>
+        </template>
+        <template #cell-record="{ row }">
+          <span class="font-semibold text-admin-fg" data-no-translate>{{ row.record }}</span>
+          <span class="ml-2 text-xs text-admin-subtle" :data-testid="`content-record-${row.record}`"><span data-no-translate>{{ row.on }} / {{ row.of }}</span> <span>fields switched on</span></span>
+        </template>
+        <template #cell-field="{ row }"><span class="break-words text-admin-fg" data-no-translate>{{ row.field }}</span></template>
+        <template #cell-actions="{ row }">
+          <label class="inline-flex items-center gap-2 text-xs font-medium text-admin-muted">
+            <input type="checkbox" :checked="row.enabled" :disabled="busyField === row.name" :data-testid="`content-field-${row.name}`" @change="toggle(row, ($event.target as HTMLInputElement).checked)" />
+            <span v-if="row.enabled">Translated</span><span v-else>Left as written</span>
+          </label>
+        </template>
+      </DataTable>
       <p v-if="fieldError" class="mt-2 text-xs text-red-500" role="alert" data-testid="content-field-error">{{ fieldError }}</p>
     </div>
   </section>
@@ -78,6 +74,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
+import DataTable from '@/shared/components/DataTable.vue'
 import { tr } from '@/i18n/autoText'
 import { contentProgress, stopContentProgress, watchContentProgress } from '../../contentTranslationProgress'
 import { translationsApi, type ContentField, type ContentTranslationSettings } from '../../translations.api'
@@ -96,26 +93,33 @@ const progress = contentProgress
 const AFTER_A_CHANGE_MS = 60000
 const busyField = ref('')
 const fieldError = ref('')
-const q = ref('')
 const onlyOn = ref(false)
 
-/** The fields by kind of record: "Property.title" is the field "title" of the record "Property". */
-const groups = computed(() => {
-  const needle = q.value.toLowerCase()
-  const byRecord = new Map<string, { name: string; field: string; enabled: boolean }[]>()
-  for (const f of fields.value) {
-    if (onlyOn.value && !f.enabled) continue
-    if (needle && !f.name.toLowerCase().includes(needle)) continue
+/**
+ * One row per field: "Property.title" is the field "title" of the record "Property". A record with
+ * a field switched on comes first, as the list always had it; the reader may sort it otherwise.
+ */
+const rows = computed(() => {
+  const all = fields.value.map((f) => {
     const dot = f.name.indexOf('.')
-    const record = dot < 0 ? f.name : f.name.slice(0, dot)
-    const list = byRecord.get(record) || []
-    list.push({ name: f.name, field: dot < 0 ? f.name : f.name.slice(dot + 1), enabled: f.enabled })
-    byRecord.set(record, list)
+    return { name: f.name, record: dot < 0 ? f.name : f.name.slice(0, dot), field: dot < 0 ? f.name : f.name.slice(dot + 1), enabled: f.enabled, on: 0, of: 0 }
+  })
+  for (const r of all) {
+    const same = all.filter((x) => x.record === r.record)
+    r.of = same.length
+    r.on = same.filter((x) => x.enabled).length
   }
-  return [...byRecord.entries()]
-    .map(([record, list]) => ({ record, fields: list.sort((a, b) => a.field.localeCompare(b.field)), on: list.filter((f) => f.enabled).length }))
-    .sort((a, b) => Number(b.on > 0) - Number(a.on > 0) || a.record.localeCompare(b.record))
+  return all
+    .filter((r) => !onlyOn.value || r.enabled)
+    .sort((a, b) => Number(b.on > 0) - Number(a.on > 0) || a.record.localeCompare(b.record) || a.field.localeCompare(b.field))
 })
+
+// The switch is the action of a row, so it is the last column.
+const columns = computed(() => [
+  { key: 'record', label: tr('Record'), filter: 'select' },
+  { key: 'field', label: tr('Field') },
+  { key: 'actions', label: tr('Actions'), align: 'right', sortable: false, searchable: false }
+])
 
 async function load() {
   loadError.value = ''

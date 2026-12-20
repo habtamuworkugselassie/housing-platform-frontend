@@ -6,53 +6,44 @@
         <p class="mt-2 text-sm text-admin-subtle">{{ $t('admin.manageConstruction') }}</p>
       </div>
 
-      <div class="bg-admin-surface border border-admin-line/10 rounded-lg overflow-hidden">
-        <div v-if="loading" class="text-center py-12">
-          <div class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-admin-line/15"></div>
-        </div>
-        <p v-else-if="loadError" class="px-6 py-10 text-center text-sm text-admin-danger" role="alert" data-testid="construction-load-error">{{ loadError }}</p>
-        <p v-else-if="!projects.length" class="px-6 py-10 text-center text-sm text-admin-subtle" data-testid="construction-empty">No construction projects yet. Companies add theirs in their workspace.</p>
-        <div v-else class="overflow-x-auto">
-          <table class="w-full min-w-[56rem] divide-y divide-admin-line/10 rtable">
-            <thead class="bg-admin-raised">
-              <tr>
-                <th class="px-6 py-3 text-left text-xs font-medium text-admin-subtle uppercase">Project</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-admin-subtle uppercase">Company</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-admin-subtle uppercase">Status</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-admin-subtle uppercase">Progress</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-admin-subtle uppercase">Budget</th>
-                <th class="px-6 py-3 text-right text-xs font-medium text-admin-subtle uppercase">Actions</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-admin-line/10">
-              <tr v-for="project in projects" :key="project.id" class="hover:bg-admin-nav/10 transition-colors" :data-testid="`construction-row-${project.id}`">
-                <td class="px-6 py-4">
-                  <div class="text-sm font-medium text-admin-fg">{{ project.name }}</div>
-                  <div class="text-sm text-admin-subtle">{{ project.description }}</div>
-                </td>
-                <td class="px-6 py-4 text-sm text-admin-fg">{{ project.realEstateCompanyName || '—' }}</td>
-                <td class="px-6 py-4">
-                  <span :class="['px-2 py-1 text-xs font-medium rounded', getStatusClass(project.status)]">{{ statusLabel(project.status) }}</span>
-                </td>
-                <td class="px-6 py-4">
-                  <div class="w-full bg-admin-field/20 rounded-full h-2">
-                    <div :class="['h-2 rounded-full', getProgressColor(progressOf(project))]" :style="{ width: `${progressOf(project)}%` }"></div>
-                  </div>
-                  <span class="text-xs text-admin-subtle mt-1">{{ progressOf(project) }}%</span>
-                </td>
-                <td class="px-6 py-4 text-sm text-admin-fg">{{ budgetOf(project) }}</td>
-                <td class="px-6 py-4 text-right text-sm font-medium">
-                  <div class="flex items-center justify-end gap-3">
-                    <button type="button" class="text-admin-fg hover:text-primary-400 transition-colors" @click="viewing = project">View</button>
-                    <button type="button" class="text-blue-300 hover:text-primary-400 transition-colors" :data-testid="`construction-edit-${project.id}`" @click="openEdit(project)">Edit</button>
-                    <button type="button" class="text-admin-danger hover:text-primary-400 transition-colors" :data-testid="`construction-delete-${project.id}`" @click="remove(project)">Delete</button>
-                  </div>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
+      <!-- The shared table (shared/components/DataTable.vue): search, sort and the status filter
+           are its own, on the page that is loaded; the server pages the list. -->
+      <DataTable
+        :columns="columns"
+        :rows="projects"
+        :loading="loading"
+        :error="loadError"
+        :empty-text="tr('No construction projects yet. Companies add theirs in their workspace.')"
+        :page="page"
+        :total-pages="totalPages"
+        :total="total"
+        :row-test-id="(row) => `construction-row-${row.id}`"
+        min-width="56rem"
+        @page="loadProjects"
+      >
+        <template #cell-name="{ row }">
+          <div class="text-sm font-medium text-admin-fg">{{ row.name }}</div>
+          <div class="text-sm text-admin-subtle">{{ row.description }}</div>
+        </template>
+        <template #cell-realEstateCompanyName="{ row }"><span class="text-admin-fg">{{ row.realEstateCompanyName || '—' }}</span></template>
+        <template #cell-status="{ row }">
+          <span :class="['px-2 py-1 text-xs font-medium rounded', getStatusClass(row.status)]">{{ statusLabel(row.status) }}</span>
+        </template>
+        <template #cell-progress="{ row }">
+          <div class="w-full bg-admin-field/20 rounded-full h-2">
+            <div :class="['h-2 rounded-full', getProgressColor(progressOf(row))]" :style="{ width: `${progressOf(row)}%` }"></div>
+          </div>
+          <span class="text-xs text-admin-subtle mt-1">{{ progressOf(row) }}%</span>
+        </template>
+        <template #cell-budget="{ row }"><span class="text-admin-fg">{{ budgetOf(row) }}</span></template>
+        <template #cell-actions="{ row }">
+          <div class="flex items-center justify-end gap-3 font-medium">
+            <button type="button" class="text-admin-fg hover:text-primary-400 transition-colors" @click="viewing = row">View</button>
+            <button type="button" class="text-blue-300 hover:text-primary-400 transition-colors" :data-testid="`construction-edit-${row.id}`" @click="openEdit(row)">Edit</button>
+            <button type="button" class="text-admin-danger hover:text-primary-400 transition-colors" :data-testid="`construction-delete-${row.id}`" @click="remove(row)">Delete</button>
+          </div>
+        </template>
+      </DataTable>
     </div>
 
     <!-- View -->
@@ -141,7 +132,9 @@
 </template>
 
 <script setup>
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
+import DataTable from '@/shared/components/DataTable.vue'
+import { tr } from '@/i18n/autoText'
 import AdminLayout from '../components/AdminLayout.vue'
 import PopUp from '@/shared/components/PopUp.vue'
 import api from '@/shared/api/client'
@@ -171,12 +164,31 @@ const typeLabel = (t) => TYPE[t] || t || '—'
 const progressOf = (p) => Number(p?.overallCompletionPercentage) || 0
 const budgetOf = (p) => (p?.budget != null ? formatPrice(p.budget, p.currency || 'ETB') : '—')
 
-async function loadProjects() {
+// `value` is what a column is searched, sorted and filtered by when that is not the field itself.
+const columns = computed(() => [
+  { key: 'name', label: tr('Project'), value: (r) => `${r.name || ''} ${r.description || ''}`.trim() },
+  { key: 'realEstateCompanyName', label: tr('Company') },
+  { key: 'status', label: tr('Status'), value: (r) => statusLabel(r.status), filter: 'select' },
+  { key: 'progress', label: tr('Progress'), value: progressOf, searchable: false },
+  { key: 'budget', label: tr('Budget'), value: (r) => (r.budget != null ? Number(r.budget) : null), searchable: false },
+  { key: 'actions', label: tr('Actions'), align: 'right', sortable: false, searchable: false }
+])
+
+const page = ref(0)
+const totalPages = ref(0)
+const total = ref(null)
+
+// The server pages this list; the table asks for a page and this loads it.
+async function loadProjects(toPage = page.value) {
   loading.value = true
   loadError.value = ''
   try {
-    const data = await adminApi.getConstructionProjects({}, { size: 100 })
-    projects.value = data && 'content' in data ? data.content : data || []
+    const data = await adminApi.getConstructionProjects({}, { page: typeof toPage === 'number' ? toPage : 0, size: 100 })
+    const paged = data && 'content' in data
+    projects.value = paged ? data.content : data || []
+    page.value = paged ? data.number ?? 0 : 0
+    totalPages.value = paged ? data.totalPages ?? 0 : 0
+    total.value = paged ? data.totalElements ?? null : null
   } catch (err) {
     projects.value = []
     loadError.value = err?.response?.data?.message || 'Could not load the construction projects. Try again.'
@@ -266,5 +278,5 @@ const getProgressColor = (progress) => {
   return 'bg-green-500'
 }
 
-onMounted(loadProjects)
+onMounted(() => loadProjects(0))
 </script>

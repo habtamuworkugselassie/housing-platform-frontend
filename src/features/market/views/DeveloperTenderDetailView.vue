@@ -47,90 +47,51 @@
             </div>
             <template v-else>
               <div v-if="!bids.length" class="rounded-2xl border border-dashed border-gray-300 bg-white p-8 text-center text-sm text-gray-500">{{ $t('tender.noBids') }}</div>
-              <ul v-else class="space-y-3 md:hidden">
-                <li v-for="b in bids" :key="b.id" class="rounded-2xl border border-gray-200 bg-white p-4" :class="{ 'border-primary-300 bg-primary-50': b.status === 'AWARDED' }">
-                  <div class="flex items-start justify-between gap-2">
-                    <div><p class="font-semibold">{{ b.bidder.name }}</p><p class="text-xs text-gray-500">v{{ b.versionNo }} · {{ b.submittedAt ? new Date(b.submittedAt).toLocaleDateString() : '' }}</p></div>
-                    <span class="rounded-full px-2 py-0.5 text-[11px] font-bold" :class="bidCls(b.status)">{{ $t(`tender.bidStatus.${b.status}`) }}</span>
-                  </div>
-                  <dl class="mt-2 grid grid-cols-3 gap-2 text-xs">
-                    <div><dt class="text-gray-500">{{ $t('tender.amount') }}</dt><dd class="font-extrabold text-primary-800">{{ money(b.totalAmount, b.currency) }}</dd></div>
-                    <div><dt class="text-gray-500">{{ $t('tender.duration') }}</dt><dd class="font-semibold">{{ b.durationDays != null ? $t('market.leadDays', { n: b.durationDays }) : '—' }}</dd></div>
-                    <div><dt class="text-gray-500">{{ $t('tender.scoreTotal') }}</dt><dd class="font-semibold">{{ b.scoreTotal ?? '—' }}</dd></div>
-                  </dl>
+              <!-- The shared table: search, sort and paging are its own; it stacks into cards on a phone. -->
+              <div v-else data-testid="bids-table">
+                <DataTable tone="plain" :columns="bidColumns" :rows="bids" :row-test-id="(b) => `bid-${b.id}`" :row-class="(b) => (b.status === 'AWARDED' ? 'bg-primary-50' : '')" min-width="860px">
+                  <template #cell-bidder="{ row: b }">
+                    <p class="font-semibold">{{ b.bidder.name }}</p>
+                    <p class="text-xs text-gray-500">v{{ b.versionNo }} · {{ b.submittedAt ? new Date(b.submittedAt).toLocaleDateString() : '' }}</p>
+                    <button type="button" class="mt-1 text-xs font-semibold text-primary-700 hover:underline" data-testid="bid-details" @click="expanded = b.id">{{ $t('tender.showDetails') }}</button>
+                  </template>
+                  <template #cell-totalAmount="{ row: b }">
+                    <span class="font-extrabold text-primary-800">{{ money(b.totalAmount, b.currency) }}</span>
+                    <p class="text-[11px] font-normal text-gray-500">{{ b.vatInclusive ? $t('market.vatIncl') : $t('market.vatExcl') }}</p>
+                  </template>
+                  <template #cell-durationDays="{ row: b }">{{ b.durationDays != null ? $t('market.leadDays', { n: b.durationDays }) : '—' }}</template>
                   <!-- Scores are read here; the inputs open in a pop-up (docs/BOUNDARIES.md, rule 4). -->
-                  <div v-if="tender.evaluationMethod === 'WEIGHTED'" class="mt-2 flex flex-wrap items-center gap-2 text-xs">
-                    <span class="text-gray-500">{{ $t('tender.scoreOther') }}</span>
-                    <span class="font-semibold" :data-testid="`scores-card-${b.id}`">{{ scoreLine(b) }}</span>
-                    <PopUpForm :label="$t('tender.score')" :title="`${$t('tender.score')} · ${b.bidder.name}`" :testid="`score-card-${b.id}`" button-class="rounded-full bg-gray-800 px-3 py-1 text-[11px] font-bold text-white" size="sm" :disabled="busy" :closeable="!busy" @open="openScore(b)">
-                      <template #default="{ close }">
-                        <form class="space-y-3 text-left text-sm" data-testid="score-form" @submit.prevent="submitScore(b, close)">
-                          <p v-if="scoreError" class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert" data-testid="score-error">{{ scoreError }}</p>
-                          <div class="grid grid-cols-3 gap-2">
-                            <label class="block text-xs font-medium text-gray-600">{{ $t('tender.weightExperience') }}<input v-model.number="scores[b.id].experience" type="number" min="0" max="100" class="mt-1 w-full rounded border border-gray-300 px-2 py-1.5 text-sm" data-testid="score-experience" /></label>
-                            <label class="block text-xs font-medium text-gray-600">{{ $t('tender.weightDuration') }}<input v-model.number="scores[b.id].duration" type="number" min="0" max="100" class="mt-1 w-full rounded border border-gray-300 px-2 py-1.5 text-sm" data-testid="score-duration" /></label>
-                            <label class="block text-xs font-medium text-gray-600">{{ $t('tender.weightQuality') }}<input v-model.number="scores[b.id].quality" type="number" min="0" max="100" class="mt-1 w-full rounded border border-gray-300 px-2 py-1.5 text-sm" data-testid="score-quality" /></label>
-                          </div>
-                          <div class="flex flex-wrap gap-2">
-                            <button type="submit" class="btn btn-primary btn-sm" :disabled="busy" data-testid="score-submit">{{ $t('tender.score') }}</button>
-                            <button type="button" class="btn btn-outline btn-sm" :disabled="busy" @click="close">{{ $t('common.cancel') }}</button>
-                          </div>
-                        </form>
-                      </template>
-                    </PopUpForm>
-                  </div>
-                  <div v-if="tender.status !== 'AWARDED' && tender.status !== 'CANCELLED' && b.status !== 'REJECTED'" class="mt-3 flex flex-wrap gap-2">
-                    <button type="button" class="btn btn-primary btn-sm" :disabled="busy" @click="award(b)">{{ $t('tender.award') }}</button>
-                    <button type="button" class="btn btn-outline btn-sm" :disabled="busy" @click="actBid(() => developerTenderApi.shortlist(tender.id, b.id, b.status !== 'SHORTLISTED'))">{{ b.status === 'SHORTLISTED' ? $t('tender.unshortlist') : $t('tender.shortlist') }}</button>
-                    <button type="button" class="btn btn-danger btn-sm" :disabled="busy" @click="rejectBid(b)">{{ $t('orders.reject') }}</button>
-                  </div>
-                  <button type="button" class="mt-2 text-xs font-semibold text-primary-700 hover:underline" data-testid="bid-details" @click="expanded = b.id">{{ $t('tender.showDetails') }}</button>
-                </li>
-              </ul>
-              <div v-if="bids.length" class="hidden overflow-x-auto rounded-2xl border border-gray-200 bg-white md:block">
-                <table class="w-full min-w-[860px] text-sm" data-testid="bids-table">
-                  <thead class="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
-                    <tr><th class="p-3 text-left">{{ $t('tender.bidder') }}</th><th class="p-3 text-right">{{ $t('tender.amount') }}</th><th class="p-3 text-right">{{ $t('tender.duration') }}</th><th class="p-3 text-right">{{ $t('tender.scorePrice') }}</th><th v-if="tender.evaluationMethod === 'WEIGHTED'" class="p-3 text-right">{{ $t('tender.scoreOther') }}</th><th class="p-3 text-right">{{ $t('tender.scoreTotal') }}</th><th class="p-3 text-left">{{ $t('quotes.statusLabel') }}</th><th class="p-3"></th></tr>
-                  </thead>
-                  <tbody>
-                    <tr v-for="b in bids" :key="b.id" class="border-t border-gray-100 align-top" :class="{ 'bg-primary-50': b.status === 'AWARDED' }" :data-testid="`bid-${b.id}`">
-                      <td class="p-3"><p class="font-semibold">{{ b.bidder.name }}</p><p class="text-xs text-gray-500">v{{ b.versionNo }} · {{ b.submittedAt ? new Date(b.submittedAt).toLocaleDateString() : '' }}</p><button type="button" class="mt-1 text-xs font-semibold text-primary-700 hover:underline" data-testid="bid-details" @click="expanded = b.id">{{ $t('tender.showDetails') }}</button></td>
-                      <td class="p-3 text-right font-extrabold text-primary-800">{{ money(b.totalAmount, b.currency) }}<p class="text-[11px] font-normal text-gray-500">{{ b.vatInclusive ? $t('market.vatIncl') : $t('market.vatExcl') }}</p></td>
-                      <td class="p-3 text-right">{{ b.durationDays != null ? $t('market.leadDays', { n: b.durationDays }) : '—' }}</td>
-                      <td class="p-3 text-right">{{ b.scorePrice ?? '—' }}</td>
-                      <td v-if="tender.evaluationMethod === 'WEIGHTED'" class="p-3 text-right">
-                        <div class="flex items-center justify-end gap-2">
-                          <span :data-testid="`scores-${b.id}`">{{ scoreLine(b) }}</span>
-                          <PopUpForm :label="$t('tender.score')" :title="`${$t('tender.score')} · ${b.bidder.name}`" :testid="`score-${b.id}`" button-class="rounded-full bg-gray-800 px-2 py-0.5 text-[11px] font-bold text-white" size="sm" :disabled="busy" :closeable="!busy" @open="openScore(b)">
-                            <template #default="{ close }">
-                                <form class="space-y-3 text-left text-sm" data-testid="score-form" @submit.prevent="submitScore(b, close)">
-                                  <p v-if="scoreError" class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert" data-testid="score-error">{{ scoreError }}</p>
-                                  <div class="grid grid-cols-3 gap-2">
-                                    <label class="block text-xs font-medium text-gray-600">{{ $t('tender.weightExperience') }}<input v-model.number="scores[b.id].experience" type="number" min="0" max="100" class="mt-1 w-full rounded border border-gray-300 px-2 py-1.5 text-sm" data-testid="score-experience" /></label>
-                                    <label class="block text-xs font-medium text-gray-600">{{ $t('tender.weightDuration') }}<input v-model.number="scores[b.id].duration" type="number" min="0" max="100" class="mt-1 w-full rounded border border-gray-300 px-2 py-1.5 text-sm" data-testid="score-duration" /></label>
-                                    <label class="block text-xs font-medium text-gray-600">{{ $t('tender.weightQuality') }}<input v-model.number="scores[b.id].quality" type="number" min="0" max="100" class="mt-1 w-full rounded border border-gray-300 px-2 py-1.5 text-sm" data-testid="score-quality" /></label>
-                                  </div>
-                                  <div class="flex flex-wrap gap-2">
-                                    <button type="submit" class="btn btn-primary btn-sm" :disabled="busy" data-testid="score-submit">{{ $t('tender.score') }}</button>
-                                    <button type="button" class="btn btn-outline btn-sm" :disabled="busy" @click="close">{{ $t('common.cancel') }}</button>
-                                  </div>
-                                </form>
-                            </template>
-                          </PopUpForm>
-                        </div>
-                      </td>
-                      <td class="p-3 text-right font-bold">{{ b.scoreTotal ?? '—' }}</td>
-                      <td class="p-3"><span class="rounded-full px-2 py-0.5 text-[11px] font-bold" :class="bidCls(b.status)">{{ $t(`tender.bidStatus.${b.status}`) }}</span></td>
-                      <td class="p-3 text-right">
-                        <div v-if="tender.status !== 'AWARDED' && tender.status !== 'CANCELLED'" class="flex justify-end gap-1">
-                          <button v-if="b.status !== 'REJECTED'" type="button" class="rounded-full border border-gray-300 px-2.5 py-1 text-[11px] font-semibold" :disabled="busy" @click="actBid(() => developerTenderApi.shortlist(tender.id, b.id, b.status !== 'SHORTLISTED'))">{{ b.status === 'SHORTLISTED' ? $t('tender.unshortlist') : $t('tender.shortlist') }}</button>
-                          <button v-if="b.status !== 'REJECTED'" type="button" class="rounded-full bg-primary-600 px-2.5 py-1 text-[11px] font-bold text-white" :disabled="busy" :data-testid="`award-${b.id}`" @click="award(b)">{{ $t('tender.award') }}</button>
-                          <button v-if="b.status !== 'REJECTED'" type="button" class="btn btn-danger btn-sm" :disabled="busy" @click="rejectBid(b)">{{ $t('orders.reject') }}</button>
-                        </div>
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
+                  <template #cell-scoreOther="{ row: b }">
+                    <div class="flex items-center justify-end gap-2">
+                      <span :data-testid="`scores-${b.id}`">{{ scoreLine(b) }}</span>
+                      <PopUpForm :label="$t('tender.score')" :title="`${$t('tender.score')} · ${b.bidder.name}`" :testid="`score-${b.id}`" button-class="rounded-full bg-gray-800 px-2 py-0.5 text-[11px] font-bold text-white" size="sm" :disabled="busy" :closeable="!busy" @open="openScore(b)">
+                        <template #default="{ close }">
+                            <form class="space-y-3 text-left text-sm" data-testid="score-form" @submit.prevent="submitScore(b, close)">
+                              <p v-if="scoreError" class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert" data-testid="score-error">{{ scoreError }}</p>
+                              <div class="grid grid-cols-3 gap-2">
+                                <label class="block text-xs font-medium text-gray-600">{{ $t('tender.weightExperience') }}<input v-model.number="scores[b.id].experience" type="number" min="0" max="100" class="mt-1 w-full rounded border border-gray-300 px-2 py-1.5 text-sm" data-testid="score-experience" /></label>
+                                <label class="block text-xs font-medium text-gray-600">{{ $t('tender.weightDuration') }}<input v-model.number="scores[b.id].duration" type="number" min="0" max="100" class="mt-1 w-full rounded border border-gray-300 px-2 py-1.5 text-sm" data-testid="score-duration" /></label>
+                                <label class="block text-xs font-medium text-gray-600">{{ $t('tender.weightQuality') }}<input v-model.number="scores[b.id].quality" type="number" min="0" max="100" class="mt-1 w-full rounded border border-gray-300 px-2 py-1.5 text-sm" data-testid="score-quality" /></label>
+                              </div>
+                              <div class="flex flex-wrap gap-2">
+                                <button type="submit" class="btn btn-primary btn-sm" :disabled="busy" data-testid="score-submit">{{ $t('tender.score') }}</button>
+                                <button type="button" class="btn btn-outline btn-sm" :disabled="busy" @click="close">{{ $t('common.cancel') }}</button>
+                              </div>
+                            </form>
+                        </template>
+                      </PopUpForm>
+                    </div>
+                  </template>
+                  <template #cell-scoreTotal="{ row: b }"><span class="font-bold">{{ b.scoreTotal ?? '—' }}</span></template>
+                  <template #cell-status="{ row: b }"><span class="rounded-full px-2 py-0.5 text-[11px] font-bold" :class="bidCls(b.status)">{{ $t(`tender.bidStatus.${b.status}`) }}</span></template>
+                  <template #cell-actions="{ row: b }">
+                    <div v-if="tender.status !== 'AWARDED' && tender.status !== 'CANCELLED'" class="flex justify-end gap-1">
+                      <button v-if="b.status !== 'REJECTED'" type="button" class="rounded-full border border-gray-300 px-2.5 py-1 text-[11px] font-semibold" :disabled="busy" @click="actBid(() => developerTenderApi.shortlist(tender.id, b.id, b.status !== 'SHORTLISTED'))">{{ b.status === 'SHORTLISTED' ? $t('tender.unshortlist') : $t('tender.shortlist') }}</button>
+                      <button v-if="b.status !== 'REJECTED'" type="button" class="rounded-full bg-primary-600 px-2.5 py-1 text-[11px] font-bold text-white" :disabled="busy" :data-testid="`award-${b.id}`" @click="award(b)">{{ $t('tender.award') }}</button>
+                      <button v-if="b.status !== 'REJECTED'" type="button" class="btn btn-danger btn-sm" :disabled="busy" @click="rejectBid(b)">{{ $t('orders.reject') }}</button>
+                    </div>
+                  </template>
+                </DataTable>
               </div>
               <!-- A bid's details open in a pop-up: under the table they were out of sight. -->
               <PopUp v-if="expandedBid" size="xl" :title="`${expandedBid.bidder.name} · ${money(expandedBid.totalAmount, expandedBid.currency)}`" :close-label="$t('common.close')" testid="bid-details-popup" @close="expanded = null">
@@ -140,8 +101,13 @@
                             <div><p class="text-xs font-semibold uppercase text-gray-500">{{ $t('tender.team') }}</p><p class="mt-1 whitespace-pre-line">{{ expandedBid.team || '—' }}</p></div>
                             <div><p class="text-xs font-semibold uppercase text-gray-500">{{ $t('tender.references') }}</p><p class="mt-1 whitespace-pre-line">{{ expandedBid.referencesText || '—' }}</p></div>
                           </div>
-                          <table v-if="expandedBid.items.length" class="mt-3 w-full text-xs"><thead class="text-gray-500"><tr><th class="py-1 text-left">{{ $t('tender.item') }}</th><th class="py-1 text-right">{{ $t('orders.quantity') }}</th><th class="py-1 text-right">{{ $t('orders.unitPrice') }}</th><th class="py-1 text-right">{{ $t('orders.lineTotal') }}</th></tr></thead>
-                            <tbody><tr v-for="i in expandedBid.items" :key="i.id" class="border-t border-gray-200"><td class="py-1">{{ i.description }}</td><td class="py-1 text-right">{{ i.quantity }} {{ i.unit || '' }}</td><td class="py-1 text-right">{{ money(i.unitPrice, expandedBid.currency) }}</td><td class="py-1 text-right">{{ money(i.lineTotal, expandedBid.currency) }}</td></tr></tbody></table>
+                          <div v-if="expandedBid.items.length" class="mt-3">
+                            <DataTable tone="plain" :searchable="false" :columns="itemColumns" :rows="expandedBid.items">
+                              <template #cell-quantity="{ row: i }">{{ i.quantity }} {{ i.unit || '' }}</template>
+                              <template #cell-unitPrice="{ row: i }">{{ money(i.unitPrice, expandedBid.currency) }}</template>
+                              <template #cell-lineTotal="{ row: i }">{{ money(i.lineTotal, expandedBid.currency) }}</template>
+                            </DataTable>
+                          </div>
                           <p v-if="expandedBid.versions.length" class="mt-2 text-xs text-gray-500">{{ $t('tender.previousVersions') }}: {{ expandedBid.versions.map((v) => `v${v.versionNo} ${money(v.totalAmount, expandedBid.currency)}`).join(' · ') }}</p>
                           <p v-if="expandedBid.evaluatorNotes" class="mt-2 text-xs"><strong>{{ $t('tender.evaluatorNotes') }}:</strong> {{ expandedBid.evaluatorNotes }}</p>
                 </div>
@@ -161,20 +127,17 @@
                 <li v-for="o in orgResults" :key="o.id" class="flex items-center justify-between py-1.5"><span>{{ o.name }} <span class="text-xs text-gray-500">· {{ o.type }}</span></span><button type="button" class="btn btn-primary btn-sm" :disabled="busy" @click="invite(o)">{{ $t('tender.invite') }}</button></li>
               </ul>
             </div>
-            <div class="overflow-x-auto rounded-2xl border border-gray-200 bg-white">
-              <table class="w-full min-w-[640px] text-sm">
-                <thead class="bg-gray-50 text-xs uppercase tracking-wide text-gray-500"><tr><th class="p-3 text-left">{{ $t('tender.organization') }}</th><th class="p-3 text-left">{{ $t('tender.source') }}</th><th class="p-3 text-left">{{ $t('tender.viewed') }}</th><th class="p-3 text-left">{{ $t('tender.bidStatusCol') }}</th></tr></thead>
-                <tbody>
-                  <tr v-for="i in invitations" :key="i.id" class="border-t border-gray-100">
-                    <td class="p-3"><p class="font-semibold">{{ i.organizationName }}</p><p class="text-xs text-gray-500">{{ $t(`tender.orgType.${i.organizationType}`, i.organizationType) }} · {{ i.verificationLevel }}</p></td>
-                    <td class="p-3 text-xs">{{ $t(`tender.sourceLabel.${i.source}`) }}</td>
-                    <td class="p-3 text-xs">{{ i.viewedAt ? new Date(i.viewedAt).toLocaleDateString() : '—' }}</td>
-                    <td class="p-3 text-xs"><span v-if="i.declinedAt" class="text-red-600">{{ $t('tender.declined') }}</span><span v-else-if="i.bidSubmitted" class="font-semibold text-green-700">{{ $t('tender.bidSubmitted') }}</span><span v-else class="text-gray-500">{{ $t('tender.noBidYet') }}</span></td>
-                  </tr>
-                  <tr v-if="!invitations.length"><td colspan="4" class="p-6 text-center text-sm text-gray-500">{{ $t('tender.noInvitations') }}</td></tr>
-                </tbody>
-              </table>
-            </div>
+            <DataTable tone="plain" :columns="invitationColumns" :rows="invitations" :empty-text="$t('tender.noInvitations')" min-width="640px">
+              <template #cell-organizationName="{ row: i }">
+                <p class="font-semibold">{{ i.organizationName }}</p>
+                <p class="text-xs text-gray-500">{{ $t(`tender.orgType.${i.organizationType}`, i.organizationType) }} · {{ i.verificationLevel }}</p>
+              </template>
+              <template #cell-source="{ row: i }"><span class="text-xs">{{ $t(`tender.sourceLabel.${i.source}`) }}</span></template>
+              <template #cell-viewedAt="{ row: i }"><span class="text-xs">{{ i.viewedAt ? new Date(i.viewedAt).toLocaleDateString() : '—' }}</span></template>
+              <template #cell-bidStatus="{ row: i }">
+                <span class="text-xs"><span v-if="i.declinedAt" class="text-red-600">{{ $t('tender.declined') }}</span><span v-else-if="i.bidSubmitted" class="font-semibold text-green-700">{{ $t('tender.bidSubmitted') }}</span><span v-else class="text-gray-500">{{ $t('tender.noBidYet') }}</span></span>
+              </template>
+            </DataTable>
           </section>
 
           <!-- Questions -->
@@ -200,6 +163,8 @@
 import { confirmDialog, promptDialog } from '@/shared/dialogs'
 import PopUp from '@/shared/components/PopUp.vue'
 import PopUpForm from '@/shared/components/PopUpForm.vue'
+import DataTable from '@/shared/components/DataTable.vue'
+import { tr } from '@/i18n/autoText'
 import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'
@@ -226,6 +191,33 @@ const answers = reactive({})
 const inviteQuery = ref('')
 const orgResults = ref([])
 const expandedBid = computed(() => bids.value.find((b) => b.id === expanded.value))
+
+// `value` is what a column is searched and sorted by when that is not the field itself.
+const num = (v) => (v == null ? null : Number(v))
+const bidColumns = computed(() =>
+  [
+    { key: 'bidder', label: t('tender.bidder'), value: (b) => b.bidder?.name },
+    { key: 'totalAmount', label: t('tender.amount'), align: 'right', nowrap: true, value: (b) => num(b.totalAmount), searchable: false },
+    { key: 'durationDays', label: t('tender.duration'), align: 'right', value: (b) => num(b.durationDays), searchable: false },
+    { key: 'scorePrice', label: t('tender.scorePrice'), align: 'right', searchable: false },
+    { key: 'scoreOther', label: t('tender.scoreOther'), align: 'right', weighted: true, sortable: false, searchable: false },
+    { key: 'scoreTotal', label: t('tender.scoreTotal'), align: 'right', searchable: false },
+    { key: 'status', label: t('quotes.statusLabel'), value: (b) => t(`tender.bidStatus.${b.status}`) },
+    { key: 'actions', label: tr('Actions'), align: 'right', sortable: false, searchable: false }
+  ].filter((c) => !c.weighted || tender.value?.evaluationMethod === 'WEIGHTED')
+)
+const itemColumns = computed(() => [
+  { key: 'description', label: t('tender.item') },
+  { key: 'quantity', label: t('orders.quantity'), align: 'right', value: (i) => num(i.quantity) },
+  { key: 'unitPrice', label: t('orders.unitPrice'), align: 'right', value: (i) => num(i.unitPrice) },
+  { key: 'lineTotal', label: t('orders.lineTotal'), align: 'right', value: (i) => num(i.lineTotal) }
+])
+const invitationColumns = computed(() => [
+  { key: 'organizationName', label: t('tender.organization') },
+  { key: 'source', label: t('tender.source'), value: (i) => t(`tender.sourceLabel.${i.source}`) },
+  { key: 'viewedAt', label: t('tender.viewed'), searchable: false },
+  { key: 'bidStatus', label: t('tender.bidStatusCol'), value: (i) => (i.declinedAt ? t('tender.declined') : i.bidSubmitted ? t('tender.bidSubmitted') : t('tender.noBidYet')) }
+])
 
 function localized(p) {
   return `${locale.value === 'am' ? '/am' : ''}${p}`

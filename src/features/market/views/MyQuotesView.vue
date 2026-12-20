@@ -10,17 +10,23 @@
         <p class="mt-1 text-sm text-gray-500">{{ $t('quotes.emptyText') }}</p>
       </div>
       <div v-else>
-        <ul class="space-y-2" data-testid="quote-list">
-          <li v-for="q in rows" :key="q.id">
-            <router-link :to="localized(`/workspace/marketplace/my-quotes/${q.id}`)" class="block rounded-2xl border bg-white p-4" :class="q.id === selectedId ? 'border-primary-400' : 'border-gray-200 hover:border-primary-300'">
-              <div class="flex items-center justify-between gap-2">
-                <p class="truncate font-semibold">{{ q.listing.title }}</p>
-                <span class="rounded-full px-2 py-0.5 text-[11px] font-bold" :class="statusCls(q.status)">{{ $t(`quotes.status.${q.status}`) }}</span>
+        <!-- The shared table; a row opens the request. -->
+        <div data-testid="quote-list">
+          <DataTable tone="plain" :columns="columns" :rows="rows" clickable :row-test-id="(q) => `request-${q.id}`" min-width="680px" @row-click="(q) => router.push(detailPath(q))">
+            <template #cell-listing="{ row: q }">
+              <router-link :to="detailPath(q)" class="font-semibold text-gray-900 hover:underline">{{ q.listing.title }}</router-link>
+            </template>
+            <template #cell-createdAt="{ row: q }">{{ new Date(q.createdAt).toLocaleDateString() }}</template>
+            <template #cell-status="{ row: q }">
+              <span class="rounded-full px-2 py-0.5 text-[11px] font-bold" :class="statusCls(q.status)">{{ $t(`quotes.status.${q.status}`) }}</span>
+            </template>
+            <template #cell-actions="{ row: q }">
+              <div class="flex flex-wrap items-center justify-end gap-2">
+                <router-link :to="detailPath(q)" class="text-xs font-semibold text-primary-700 hover:underline">{{ $t('seller.view') }}</router-link>
               </div>
-              <p class="text-xs text-gray-500">{{ q.seller.name }} · {{ q.quantity ? `${q.quantity} ${q.unit || ''}` : '' }} · {{ new Date(q.createdAt).toLocaleDateString() }}</p>
-            </router-link>
-          </li>
-        </ul>
+            </template>
+          </DataTable>
+        </div>
 
         <!-- A request and its quotes open in a pop-up; closing it returns to the list. -->
         <PopUp v-if="selected" size="lg" :closeable="!busy" :close-label="$t('common.close')" testid="quote-detail" @close="closeDetail">
@@ -90,6 +96,8 @@ import { useI18n } from 'vue-i18n'
 import WorkspaceNav from '@/features/workspace/components/WorkspaceNav.vue'
 import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
 import PopUp from '@/shared/components/PopUp.vue'
+import DataTable from '@/shared/components/DataTable.vue'
+import { tr } from '@/i18n/autoText'
 import { useAuthStore } from '@/features/auth'
 import { orderApi, money } from '../api/market.api'
 
@@ -115,6 +123,16 @@ const selected = computed(() => rows.value.find((r) => r.id === selectedId.value
 function localized(p) {
   return `${locale.value === 'am' ? '/am' : ''}${p}`
 }
+const detailPath = (q) => localized(`/workspace/marketplace/my-quotes/${q.id}`)
+// `value` is what a column is searched and sorted by when that is not the field itself.
+const columns = computed(() => [
+  { key: 'listing', label: t('orders.item'), value: (q) => q.listing?.title },
+  { key: 'seller', label: t('orders.seller'), value: (q) => q.seller?.name },
+  { key: 'quantity', label: t('quotes.quantity'), nowrap: true, value: (q) => (q.quantity ? `${q.quantity} ${q.unit || ''}`.trim() : '') },
+  { key: 'createdAt', label: tr('Date'), nowrap: true, searchable: false },
+  { key: 'status', label: t('quotes.statusLabel'), value: (q) => t(`quotes.status.${q.status}`) },
+  { key: 'actions', label: tr('Actions'), align: 'right', sortable: false, searchable: false }
+])
 function statusCls(s) {
   return { OPEN: 'bg-amber-100 text-amber-800', QUOTED: 'bg-primary-100 text-primary-800', ACCEPTED: 'bg-green-100 text-green-800', DECLINED: 'bg-red-100 text-red-800', CANCELLED: 'bg-gray-200 text-gray-700', EXPIRED: 'bg-gray-200 text-gray-700' }[s] || ''
 }

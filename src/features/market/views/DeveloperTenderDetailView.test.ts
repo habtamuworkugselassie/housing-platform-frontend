@@ -77,7 +77,7 @@ describe('DeveloperTenderDetailView', () => {
     const row = w.find('[data-testid="bid-b1"]')
     // In the page: the scores as text and a button, no inputs.
     expect(row.find('[data-testid="scores-b1"]').text()).toBe('70 / 60 / 50')
-    expect(w.find('[data-testid="bids-panel"]').findAll('input').length).toBe(0)
+    expect(w.find('[data-testid="bids-panel"]').findAll('input:not([data-testid="table-search"])').length).toBe(0)
 
     await row.find('[data-testid="score-b1-open"]').trigger('click')
     const popup = w.find('[data-testid="score-b1-popup"]')

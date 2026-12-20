@@ -30,17 +30,15 @@
                     <span class="text-[11px] font-semibold text-gray-500">{{ $t(`orders.method.${order.paymentMethod}`) }} · {{ $t(`orders.payment.${order.paymentStatus}`) }}</span>
                   </div>
                 </div>
-                <table class="mt-4 w-full text-sm">
-                  <thead class="text-xs uppercase text-gray-500"><tr><th class="py-1 text-left">{{ $t('orders.item') }}</th><th class="py-1 text-right">{{ $t('orders.quantity') }}</th><th class="py-1 text-right">{{ $t('orders.unitPrice') }}</th><th class="py-1 text-right">{{ $t('orders.lineTotal') }}</th></tr></thead>
-                  <tbody>
-                    <tr v-for="i in order.items" :key="i.id" class="border-t border-gray-100">
-                      <td class="py-2"><router-link v-if="i.listingSlug" :to="localized(props.admin ? `/marketplace/listings/${i.listingSlug}` : `/workspace/listings/${i.listingSlug}`)" class="font-semibold hover:underline">{{ i.title }}</router-link><span v-else class="font-semibold">{{ i.title }}</span></td>
-                      <td class="py-2 text-right">{{ i.quantity }} {{ i.unit || '' }}</td>
-                      <td class="py-2 text-right">{{ money(i.unitPrice, order.currency) }}</td>
-                      <td class="py-2 text-right font-semibold">{{ money(i.lineTotal, order.currency) }}</td>
-                    </tr>
-                  </tbody>
-                </table>
+                <!-- The lines of this order, in the shared table (a handful of rows: no search box). -->
+                <div class="mt-4">
+                  <DataTable tone="plain" :searchable="false" :columns="itemColumns" :rows="order.items">
+                    <template #cell-title="{ row: i }"><router-link v-if="i.listingSlug" :to="localized(props.admin ? `/marketplace/listings/${i.listingSlug}` : `/workspace/listings/${i.listingSlug}`)" class="font-semibold hover:underline">{{ i.title }}</router-link><span v-else class="font-semibold">{{ i.title }}</span></template>
+                    <template #cell-quantity="{ row: i }">{{ i.quantity }} {{ i.unit || '' }}</template>
+                    <template #cell-unitPrice="{ row: i }">{{ money(i.unitPrice, order.currency) }}</template>
+                    <template #cell-lineTotal="{ row: i }"><span class="font-semibold">{{ money(i.lineTotal, order.currency) }}</span></template>
+                  </DataTable>
+                </div>
                 <p v-if="order.rejectReason" class="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{{ $t('orders.rejectedReason', { reason: order.rejectReason }) }}</p>
                 <p v-if="order.cancelReason" class="mt-3 rounded-lg bg-gray-100 px-3 py-2 text-sm text-gray-700">{{ $t('orders.cancelledReason', { reason: order.cancelReason }) }}</p>
                 <p v-if="order.sellerNote" class="mt-3 rounded-lg bg-blue-50 px-3 py-2 text-sm text-blue-800">{{ $t('orders.sellerNote') }}: {{ order.sellerNote }}</p>
@@ -139,6 +137,7 @@ import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { orderApi, sellerOrderApi, money } from '../api/market.api'
 import OrderStatusBadge from '../components/OrderStatusBadge.vue'
+import DataTable from '@/shared/components/DataTable.vue'
 import OrderTotals from '../components/OrderTotals.vue'
 import OrderActionBar from '../components/OrderActionBar.vue'
 import RefundCard from '@/shared/components/sales/RefundCard.vue'
@@ -147,6 +146,13 @@ import DisputeCard from '@/shared/components/sales/DisputeCard.vue'
 const props = defineProps({ seller: { type: Boolean, default: false }, admin: { type: Boolean, default: false } })
 const route = useRoute()
 const { t, locale } = useI18n()
+// The lines of the order; `value` is what a column is sorted by (amounts as numbers).
+const itemColumns = computed(() => [
+  { key: 'title', label: t('orders.item') },
+  { key: 'quantity', label: t('orders.quantity'), align: 'right', value: (i) => Number(i.quantity ?? 0) },
+  { key: 'unitPrice', label: t('orders.unitPrice'), align: 'right', value: (i) => Number(i.unitPrice ?? 0) },
+  { key: 'lineTotal', label: t('orders.lineTotal'), align: 'right', value: (i) => Number(i.lineTotal ?? 0) }
+])
 const order = ref(null)
 const loading = ref(true)
 const error = ref('')

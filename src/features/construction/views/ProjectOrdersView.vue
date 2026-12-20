@@ -15,39 +15,51 @@
       <p class="mt-2 font-semibold text-gray-900">{{ $t('projectOrders.emptyTitle') }}</p>
       <p class="mt-1 text-sm text-gray-500">{{ $t('projectOrders.emptyText') }}</p>
     </div>
-    <ul v-else class="space-y-3" data-testid="project-orders">
-      <li v-for="o in rows" :key="o.id">
-        <router-link :to="`/workspace/marketplace/my-orders/${o.id}`" class="flex flex-wrap items-center gap-4 rounded-2xl border border-gray-200 bg-white p-4 hover:border-primary-300">
-          <div class="min-w-0 flex-1">
-            <p class="truncate font-semibold">{{ o.seller.name }}</p>
-            <p class="truncate text-xs text-gray-500">{{ o.orderNumber }} · {{ o.items.map((i) => i.title).join(', ') }} · {{ new Date(o.createdAt).toLocaleDateString() }}</p>
-          </div>
-          <div class="text-right">
-            <p class="font-extrabold text-primary-800">{{ money(o.total, o.currency) }}</p>
-            <OrderStatusBadge :status="o.status" />
-          </div>
-        </router-link>
-      </li>
-    </ul>
+    <!-- The shared table: search, sort and paging are its own; it stacks into cards on a phone. -->
+    <div v-else data-testid="project-orders">
+      <DataTable tone="plain" :columns="columns" :rows="rows" :row-test-id="(o) => `order-${o.id}`" min-width="760px" clickable @row-click="(o) => router.push(orderPath(o))">
+        <template #cell-seller="{ row: o }"><span class="font-semibold text-gray-900">{{ o.seller.name }}</span></template>
+        <template #cell-createdAt="{ row: o }">{{ new Date(o.createdAt).toLocaleDateString() }}</template>
+        <template #cell-total="{ row: o }"><span class="font-extrabold text-primary-800">{{ money(o.total, o.currency) }}</span></template>
+        <template #cell-status="{ row: o }"><OrderStatusBadge :status="o.status" /></template>
+        <template #cell-actions="{ row: o }">
+          <router-link :to="orderPath(o)" class="text-xs font-semibold text-primary-700 hover:underline" :data-testid="`view-order-${o.id}`">{{ tr('View') }}</router-link>
+        </template>
+      </DataTable>
+    </div>
   </WorkspaceLayout>
 </template>
 
 <script setup>
 import { computed, onMounted, ref } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
 import { orderApi, money } from '@/features/market/api/market.api'
 import OrderStatusBadge from '@/features/market/components/OrderStatusBadge.vue'
 import { constructionApi } from '../api/construction.api'
+import DataTable from '@/shared/components/DataTable.vue'
+import { tr } from '@/i18n/autoText'
 
 const route = useRoute()
+const router = useRouter()
 const { t } = useI18n()
 const projectId = computed(() => String(route.params.id))
 const project = ref(null)
 const rows = ref([])
 const loading = ref(true)
 const error = ref('')
+// `value` is what a column is searched and sorted by when that is not the field itself.
+const columns = computed(() => [
+  { key: 'seller', label: t('orders.seller'), value: (o) => o.seller?.name },
+  { key: 'orderNumber', label: t('orders.order'), nowrap: true },
+  { key: 'items', label: t('orders.item'), value: (o) => (o.items || []).map((i) => i.title).join(', ') },
+  { key: 'createdAt', label: tr('Date'), nowrap: true, value: (o) => o.createdAt || '', searchable: false },
+  { key: 'total', label: t('orders.total'), align: 'right', nowrap: true, value: (o) => Number(o.total ?? 0), searchable: false },
+  { key: 'status', label: t('quotes.statusLabel'), value: (o) => t(`orders.status.${o.status}`) },
+  { key: 'actions', label: tr('Actions'), align: 'right', sortable: false, searchable: false }
+])
+const orderPath = (o) => `/workspace/marketplace/my-orders/${o.id}`
 
 onMounted(async () => {
   constructionApi.getProjectById(projectId.value).then((p) => (project.value = p)).catch(() => {})

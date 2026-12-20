@@ -43,20 +43,14 @@
 
         <div class="rounded-2xl border border-gray-200 bg-white p-5">
           <h2 class="font-bold text-gray-900">Sales and payouts</h2>
-          <p v-if="!data.lines.length" class="mt-2 text-sm text-gray-600" data-testid="payout-lines-empty">Nothing yet. A sale appears here when it is completed.</p>
-          <div v-else class="mt-2 overflow-x-auto">
-            <table class="w-full min-w-[640px] text-left text-sm" data-testid="payout-lines">
-              <thead class="text-xs uppercase tracking-wide text-gray-500"><tr><th class="py-2 pr-3">Date</th><th class="py-2 pr-3">What</th><th class="py-2 pr-3 text-right">Added</th><th class="py-2 pr-3 text-right">Taken out</th><th class="py-2 text-right">Owed after</th></tr></thead>
-              <tbody class="divide-y divide-gray-100">
-                <tr v-for="l in data.lines" :key="l.id" :data-testid="`payout-line-${l.type}`">
-                  <td class="py-2 pr-3 text-gray-700">{{ day(l.date) }}</td>
-                  <td class="py-2 pr-3 text-gray-900">{{ $tr(l.title) }}<p class="text-xs text-gray-500">{{ [l.detail ? $tr(l.detail) : null, l.orderReference, l.externalReference].filter(Boolean).join(' · ') }}</p></td>
-                  <td class="py-2 pr-3 text-right text-green-700">{{ l.added ? formatPrice(l.added, l.currency) : '' }}</td>
-                  <td class="py-2 pr-3 text-right text-gray-900">{{ l.taken ? formatPrice(l.taken, l.currency) : '' }}</td>
-                  <td class="py-2 text-right font-semibold text-gray-900">{{ formatPrice(l.balanceAfter, l.currency) }}</td>
-                </tr>
-              </tbody>
-            </table>
+          <div class="mt-2" data-testid="payout-lines">
+            <DataTable tone="plain" :columns="lineColumns" :rows="data.lines" :empty-text="$tr('Nothing yet. A sale appears here when it is completed.')" :row-test-id="(l) => `payout-line-${l.type}`" min-width="640px">
+              <template #cell-date="{ row }"><span class="text-gray-700">{{ day(row.date) }}</span></template>
+              <template #cell-what="{ row }"><div class="text-gray-900">{{ $tr(row.title) }}<p class="text-xs text-gray-500">{{ lineDetail(row) }}</p></div></template>
+              <template #cell-added="{ row }"><span class="text-green-700">{{ row.added ? formatPrice(row.added, row.currency) : '' }}</span></template>
+              <template #cell-taken="{ row }"><span class="text-gray-900">{{ row.taken ? formatPrice(row.taken, row.currency) : '' }}</span></template>
+              <template #cell-balanceAfter="{ row }"><span class="font-semibold text-gray-900">{{ formatPrice(row.balanceAfter, row.currency) }}</span></template>
+            </DataTable>
           </div>
         </div>
       </template>
@@ -90,6 +84,7 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
 import WorkspaceNav from '@/features/workspace/components/WorkspaceNav.vue'
+import DataTable from '@/shared/components/DataTable.vue'
 import PopUp from '@/shared/components/PopUp.vue'
 import { formatPrice } from '@/shared/utils'
 import { tr } from '@/i18n/autoText'
@@ -109,6 +104,16 @@ const form = reactive({ bankName: '', accountName: '', accountNumber: '', branch
 const balances = computed(() => (data.value?.balances.length ? data.value.balances : [{ currency: 'ETB', owed: 0, heldBySeller: 0, onItsWay: 0, paidOut: 0 }]))
 const message = (e: any, fallback: string) => e?.response?.data?.message || tr(fallback)
 const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
+
+type Line = SellerPayouts['lines'][number]
+const lineDetail = (l: Line) => [l.detail ? tr(l.detail) : null, l.orderReference, l.externalReference].filter(Boolean).join(' · ')
+const lineColumns = computed(() => [
+  { key: 'date', label: tr('Date'), nowrap: true },
+  { key: 'what', label: tr('What'), value: (l: Line) => `${tr(l.title)} ${lineDetail(l)}`.trim() },
+  { key: 'added', label: tr('Added'), align: 'right', value: (l: Line) => Number(l.added ?? 0) },
+  { key: 'taken', label: tr('Taken out'), align: 'right', value: (l: Line) => Number(l.taken ?? 0) },
+  { key: 'balanceAfter', label: tr('Owed after'), align: 'right', value: (l: Line) => Number(l.balanceAfter ?? 0) }
+])
 
 async function load() {
   loading.value = true

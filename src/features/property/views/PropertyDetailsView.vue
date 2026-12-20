@@ -369,7 +369,7 @@
             <div class="space-y-4">
               <div v-for="offer in financingOffers" :key="offer.id" class="hover-lift rounded-2xl border border-gray-200 bg-gray-50 p-5 hover:border-primary-300">
                 <div class="mb-2 flex flex-wrap items-center gap-3">
-                  <h3 class="text-base font-bold text-gray-900">{{ offer.creditProductName || 'Financing Offer' }}</h3>
+                  <h3 class="text-base font-bold text-gray-900">{{ offer.creditProductName || $tr('Financing offer') }}</h3>
                   <span class="rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-semibold text-green-700">{{ $t('banking.active') }}</span>
                 </div>
                 <p v-if="offer.creditProductDescription" class="mb-3 text-sm text-gray-600">{{ offer.creditProductDescription }}</p>

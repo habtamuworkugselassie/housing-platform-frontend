@@ -6,49 +6,52 @@
       <button type="button" class="rounded-lg bg-admin-accent px-3 py-1.5 text-sm font-semibold text-admin-accent-fg" data-testid="journal-new" @click="openForm">New entry</button>
     </div>
 
-    <div class="mt-3 flex flex-wrap gap-2">
-      <button v-for="s in STATUSES" :key="s.value" type="button" class="rounded-full border px-3 py-1 text-xs font-semibold" :class="status === s.value ? 'border-admin-accent bg-admin-accent text-admin-accent-fg' : 'border-admin-line/30 text-admin-fg'" :data-testid="`journal-status-${s.value || 'all'}`" @click="show(s.value)">{{ $tr(s.title) }}</button>
-    </div>
-
-    <p v-if="error" class="mt-3 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">{{ error }}</p>
-    <p v-if="!loading && !entries.length" class="mt-4 text-sm text-admin-subtle" data-testid="journal-empty">Nothing here.</p>
-    <ul v-else class="mt-3 divide-y divide-admin-line/10">
-      <li v-for="e in entries" :key="e.id" class="py-3" :data-testid="`journal-${e.id}`">
-        <div class="flex flex-wrap items-start justify-between gap-3">
-          <div class="min-w-0">
-            <p class="font-semibold text-admin-fg">{{ $tr(e.kindTitle) }}<span v-if="e.partyName || e.provider"> · {{ e.partyName || e.provider }}</span></p>
-            <p class="text-xs text-admin-subtle">
-              <span v-if="e.operationReference">{{ e.operationReference }} · </span>
-              <span v-if="e.externalReference">{{ e.externalReference }} · </span>
-              <span>Prepared by</span> {{ e.preparedByName || $tr('the system') }}, {{ day(e.preparedAt) }}
-            </p>
-            <p v-if="e.note" class="mt-1 text-sm text-admin-fg">{{ e.note }}</p>
-            <ul v-if="e.lines.length" class="mt-1 text-xs text-admin-subtle">
-              <li v-for="(l, i) in e.lines" :key="i">{{ l.accountCode }} · {{ l.debit ? `${$tr('Debit')} ${formatPrice(l.debit, e.currency || 'ETB')}` : `${$tr('Credit')} ${formatPrice(l.credit || 0, e.currency || 'ETB')}` }}</li>
-            </ul>
-            <p v-if="e.status !== 'PENDING'" class="mt-1 text-xs text-admin-subtle">
-              {{ $tr(STATUS_TITLE[e.status]) }}<span v-if="e.decidedByName"> · {{ e.decidedByName }}</span><span v-if="e.decisionNote"> · {{ e.decisionNote }}</span><span v-if="e.postedReference"> · <button type="button" class="font-mono font-semibold text-admin-nav hover:underline" @click="$emit('open', e.postedTransactionId!)">{{ e.postedReference }}</button></span>
-            </p>
-          </div>
-          <div class="text-right">
-            <p v-if="e.amount != null" class="text-lg font-bold text-admin-fg">{{ formatPrice(e.amount, e.currency || 'ETB') }}</p>
-            <p v-if="e.feeAmount" class="text-xs text-admin-subtle"><span>Charges</span> {{ formatPrice(e.feeAmount, e.currency || 'ETB') }}</p>
-          </div>
-        </div>
-        <div v-if="e.status === 'PENDING'" class="mt-2 flex flex-wrap items-center gap-2">
-          <template v-if="e.mine">
+    <!-- The shared table (shared/components/DataTable.vue). The status is filtered by the server, so
+         its buttons sit in the table's toolbar. An entry's note, lines and decision note open under its row. -->
+    <DataTable class="mt-3" :columns="columns" :rows="entries" :loading="loading" :error="error || ''" :empty-text="tr('Nothing here.')" :row-test-id="(e) => `journal-${e.id}`" min-width="64rem">
+      <template #toolbar>
+        <button v-for="s in STATUSES" :key="s.value" type="button" class="rounded-full border px-3 py-1 text-xs font-semibold" :class="status === s.value ? 'border-admin-accent bg-admin-accent text-admin-accent-fg' : 'border-admin-line/30 text-admin-fg'" :data-testid="`journal-status-${s.value || 'all'}`" @click="show(s.value)">{{ tr(s.title) }}</button>
+      </template>
+      <template #cell-kindTitle="{ row }">
+        <span class="font-semibold text-admin-fg">{{ tr(row.kindTitle) }}</span>
+      </template>
+      <template #cell-preparedAt="{ row }">{{ day(row.preparedAt) }}</template>
+      <template #cell-status="{ row }">
+        <span>{{ tr(STATUS_TITLE[row.status]) }}</span>
+        <span v-if="row.decidedByName" class="block text-xs text-admin-subtle">{{ row.decidedByName }}</span>
+        <button v-if="row.postedReference" type="button" class="block font-mono text-xs font-semibold text-admin-fg hover:underline" @click="$emit('open', row.postedTransactionId!)">{{ row.postedReference }}</button>
+      </template>
+      <template #cell-amount="{ row }">
+        <span v-if="row.amount != null" class="text-base font-bold text-admin-fg">{{ formatPrice(row.amount, row.currency || 'ETB') }}</span>
+        <span v-if="row.feeAmount" class="block text-xs text-admin-subtle"><span>Charges</span> {{ formatPrice(row.feeAmount, row.currency || 'ETB') }}</span>
+      </template>
+      <template #cell-actions="{ row }">
+        <div v-if="row.status === 'PENDING'" class="flex flex-wrap items-center justify-end gap-2">
+          <template v-if="row.mine">
             <span class="text-xs text-admin-subtle">Waiting for a second person to approve.</span>
-            <button type="button" class="rounded-lg border border-admin-line/30 px-3 py-1 text-xs font-semibold text-admin-fg disabled:opacity-60" :disabled="busy" data-testid="journal-cancel" @click="decide(e, 'cancel')">Withdraw</button>
+            <button type="button" class="rounded-lg border border-admin-line/30 px-3 py-1 text-xs font-semibold text-admin-fg disabled:opacity-60" :disabled="busy" data-testid="journal-cancel" @click="decide(row, 'cancel')">Withdraw</button>
           </template>
           <template v-else>
-            <input v-model="notes[e.id]" type="text" maxlength="1000" class="w-64 rounded-lg border border-admin-line/30 bg-transparent px-3 py-1.5 text-sm text-admin-fg" placeholder="Note, or the reason for rejecting" data-testid="journal-note" />
-            <button type="button" class="rounded-lg bg-admin-accent px-3 py-1.5 text-sm font-semibold text-admin-accent-fg disabled:opacity-60" :disabled="busy" data-testid="journal-approve" @click="decide(e, 'approve')">Approve and post</button>
-            <button type="button" class="rounded-lg border border-red-300 px-3 py-1.5 text-sm font-semibold text-red-700 disabled:opacity-60" :disabled="busy || !(notes[e.id] || '').trim()" data-testid="journal-reject" @click="decide(e, 'reject')">Reject</button>
+            <input v-model="notes[row.id]" type="text" maxlength="1000" class="w-64 rounded-lg border border-admin-line/30 bg-transparent px-3 py-1.5 text-sm text-admin-fg" placeholder="Note, or the reason for rejecting" data-testid="journal-note" />
+            <button type="button" class="rounded-lg bg-admin-accent px-3 py-1.5 text-sm font-semibold text-admin-accent-fg disabled:opacity-60" :disabled="busy" data-testid="journal-approve" @click="decide(row, 'approve')">Approve and post</button>
+            <button type="button" class="rounded-lg border border-red-300 px-3 py-1.5 text-sm font-semibold text-red-700 disabled:opacity-60" :disabled="busy || !(notes[row.id] || '').trim()" data-testid="journal-reject" @click="decide(row, 'reject')">Reject</button>
           </template>
         </div>
-        <p v-if="rowError[e.id]" class="mt-2 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700" role="alert" data-testid="journal-row-error">{{ rowError[e.id] }}</p>
-      </li>
-    </ul>
+        <p v-if="rowError[row.id]" class="mt-2 rounded-lg bg-red-50 px-3 py-2 text-left text-xs text-red-700" role="alert" data-testid="journal-row-error">{{ rowError[row.id] }}</p>
+      </template>
+      <template #expanded="{ row }">
+        <p v-if="row.note" class="whitespace-pre-line text-sm text-admin-fg"><span class="text-xs text-admin-subtle">Note</span> · {{ row.note }}</p>
+        <ul v-if="row.lines.length" class="mt-1 text-xs text-admin-subtle" data-testid="journal-lines">
+          <li v-for="(l, i) in row.lines" :key="i">
+            {{ l.accountCode }} ·
+            <span v-if="l.debit"><span>Debit</span> {{ formatPrice(l.debit, row.currency || 'ETB') }}</span>
+            <span v-else><span>Credit</span> {{ formatPrice(l.credit || 0, row.currency || 'ETB') }}</span>
+          </li>
+        </ul>
+        <p v-if="row.decisionNote" class="mt-1 whitespace-pre-line text-xs text-admin-subtle"><span>{{ tr(STATUS_TITLE[row.status]) }}</span> · {{ row.decisionNote }}</p>
+        <p v-if="!row.note && !row.lines.length && !row.decisionNote" class="text-xs text-admin-subtle">Nothing more is recorded for this entry.</p>
+      </template>
+    </DataTable>
 
     <PopUp v-if="formOpen" tone="admin" size="lg" :title="$tr('New entry')" :closeable="!busy" testid="journal-form" @close="formOpen = false">
       <form class="space-y-3" novalidate @submit.prevent="prepare">
@@ -125,6 +128,8 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import PopUp from '@/shared/components/PopUp.vue'
+import DataTable from '@/shared/components/DataTable.vue'
+import { tr } from '@/i18n/autoText'
 import { formatPrice } from '@/shared/utils'
 import { JOURNAL_KINDS, ledgerApi } from './ledger.api'
 import type { JournalInput, JournalKind, JournalLine, JournalRequest, JournalStatus, LedgerAccount } from './ledger.api'
@@ -168,6 +173,18 @@ const form = reactive(blank())
 const totalDebit = computed(() => form.lines.reduce((sum, l) => sum + Number(l.debit || 0), 0))
 const totalCredit = computed(() => form.lines.reduce((sum, l) => sum + Number(l.credit || 0), 0))
 const balanced = computed(() => totalDebit.value === totalCredit.value && totalDebit.value > 0)
+
+// `value` is what a column is searched and sorted by: amounts as numbers, the day as it was recorded.
+const columns = computed(() => [
+  { key: 'kindTitle', label: tr('Entry'), value: (e: JournalRequest) => tr(e.kindTitle) },
+  { key: 'party', label: tr('Seller or provider'), value: (e: JournalRequest) => e.partyName || e.provider },
+  { key: 'reference', label: tr('Reference'), value: (e: JournalRequest) => [e.operationReference, e.externalReference].filter(Boolean).join(' · ') },
+  { key: 'preparedByName', label: tr('Prepared by'), value: (e: JournalRequest) => e.preparedByName || tr('the system') },
+  { key: 'preparedAt', label: tr('Prepared on'), nowrap: true, searchable: false },
+  { key: 'status', label: tr('Status'), value: (e: JournalRequest) => tr(STATUS_TITLE[e.status]) },
+  { key: 'amount', label: tr('Amount'), align: 'right', nowrap: true, value: (e: JournalRequest) => (e.amount == null ? null : Number(e.amount)) },
+  { key: 'actions', label: tr('Actions'), align: 'right', sortable: false, searchable: false }
+])
 
 const message = (e: any, fallback: string) => e?.response?.data?.message || fallback
 const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })

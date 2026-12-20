@@ -103,7 +103,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AdminLayout from '../components/AdminLayout.vue'
 import AdminFilterBar from '../components/AdminFilterBar.vue'
-import AdminDataTable from '../components/AdminDataTable.vue'
+import AdminDataTable from '@/shared/components/DataTable.vue'
 import { enquiryApi } from '@/features/enquiry/api/enquiry.api'
 
 const { t, locale } = useI18n()

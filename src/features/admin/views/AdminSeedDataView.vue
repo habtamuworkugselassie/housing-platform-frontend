@@ -36,36 +36,28 @@
             <button type="button" class="rounded-lg bg-admin-accent px-3 py-2 text-sm font-semibold text-admin-accent-fg disabled:opacity-60" :disabled="!!busy || !excel" data-testid="confirmed-upload" @click="uploadExcel">{{ $t('admin.seed.confirmed.upload') }}</button>
           </div>
         </div>
-        <div v-if="status" class="mt-3 overflow-x-auto">
-          <table class="w-full text-left text-sm">
-            <thead class="text-xs uppercase text-admin-subtle">
-              <tr>
-                <th class="py-2 pr-3">{{ $t('admin.seed.confirmed.company') }}</th>
-                <th class="py-2 pr-3">{{ $t('admin.seed.confirmed.state') }}</th>
-                <th class="py-2 pr-3">{{ $t('admin.seed.confirmed.tier') }}</th>
-                <th class="py-2 pr-3">{{ $t('admin.seed.confirmed.reservation') }}</th>
-                <th class="py-2 pr-3">{{ $t('admin.seed.confirmed.amount') }}</th>
-                <th class="py-2 pr-3">{{ $t('admin.seed.confirmed.application') }}</th>
-                <th class="py-2">{{ $t('admin.seed.confirmed.booths') }}</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-admin-line/10">
-              <tr v-for="c in status.details" :key="c.key" :data-testid="`company-${c.key}`">
-                <td class="py-2 pr-3 font-semibold text-admin-fg">{{ c.name || c.key }}</td>
-                <td class="py-2 pr-3">
-                  <span v-if="!c.seed" class="text-xs text-admin-subtle">{{ $t('admin.seed.confirmed.notIdentified') }}</span>
-                  <span v-else-if="c.loaded" class="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-800">{{ $t('admin.seed.confirmed.loaded') }}<template v-if="c.organizationStatus && c.organizationStatus !== 'APPROVED'"> · {{ c.organizationStatus }}</template></span>
-                  <span v-else class="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-800">{{ $t('admin.seed.confirmed.notLoaded') }}</span>
-                </td>
-                <td class="py-2 pr-3 text-admin-muted">{{ c.tier || '—' }}</td>
-                <td class="py-2 pr-3 text-admin-muted">{{ c.reservation ? `${c.reservation} · ${c.reservationStatus}` : '—' }}</td>
-                <td class="py-2 pr-3 text-admin-muted" data-testid="amount">{{ c.amount != null ? Number(c.amount).toLocaleString('en-US') : '—' }}</td>
-                <td class="py-2 pr-3 text-admin-muted">{{ c.application || '—' }}</td>
-                <td class="py-2 text-admin-muted">{{ c.booths.length ? c.booths.join(', ') : '—' }}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+        <!-- The shared table (shared/components/DataTable.vue): the whole list is loaded, so it
+             searches, sorts, filters and pages in the browser. -->
+        <DataTable
+          v-if="status"
+          class="mt-3"
+          :columns="companyColumns"
+          :rows="status.details"
+          :row-id="(c) => c.key"
+          :row-test-id="(c) => `company-${c.key}`"
+        >
+          <template #cell-name="{ row }"><span class="font-semibold text-admin-fg">{{ row.name || row.key }}</span></template>
+          <template #cell-state="{ row }">
+            <span v-if="!row.seed" class="text-xs text-admin-subtle">{{ $t('admin.seed.confirmed.notIdentified') }}</span>
+            <span v-else-if="row.loaded" class="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-800">{{ $t('admin.seed.confirmed.loaded') }}<template v-if="row.organizationStatus && row.organizationStatus !== 'APPROVED'"> · {{ row.organizationStatus }}</template></span>
+            <span v-else class="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-800">{{ $t('admin.seed.confirmed.notLoaded') }}</span>
+          </template>
+          <template #cell-tier="{ row }">{{ row.tier || '—' }}</template>
+          <template #cell-reservation="{ row }">{{ row.reservation ? `${row.reservation} · ${row.reservationStatus}` : '—' }}</template>
+          <template #cell-amount="{ row }"><span data-testid="amount">{{ row.amount != null ? Number(row.amount).toLocaleString('en-US') : '—' }}</span></template>
+          <template #cell-application="{ row }">{{ row.application || '—' }}</template>
+          <template #cell-booths="{ row }">{{ row.booths.length ? row.booths.join(', ') : '—' }}</template>
+        </DataTable>
         <div v-if="blocked.length" class="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900" data-testid="confirmed-blocked">
           <p class="font-semibold">{{ $t('admin.seed.confirmed.blockedTitle') }}</p>
           <p class="text-xs">{{ $t('admin.seed.confirmed.blockedHelp') }}</p>
@@ -153,12 +145,16 @@
                 <p id="purge-title" class="font-semibold text-admin-fg">{{ $t('admin.seed.purge.previewTitle', { name: preview.name, rows: preview.rowsDeleted }) }}</p>
                 <p v-if="preview.blocked" class="mt-2 text-sm text-red-500" role="alert">{{ $t('admin.seed.purge.blocked') }} {{ preview.blockedReason }}</p>
                 <p v-else-if="!preview.affected.length" class="mt-2 text-sm text-admin-subtle">{{ $t('admin.seed.purge.nothingLinked') }}</p>
-                <table v-if="preview.affected.length" class="mt-2 w-full text-left text-sm">
-                  <thead class="text-xs uppercase text-admin-subtle"><tr><th class="py-1 pr-3">{{ $t('admin.seed.purge.table') }}</th><th class="py-1">{{ $t('admin.seed.purge.rows') }}</th></tr></thead>
-                  <tbody>
-                    <tr v-for="a in preview.affected" :key="a.table"><td class="py-1 pr-3 text-admin-muted">{{ a.table.replace(/_/g, ' ') }}</td><td class="py-1 font-semibold text-admin-fg">{{ a.rows }}</td></tr>
-                  </tbody>
-                </table>
+                <DataTable
+                  v-if="preview.affected.length"
+                  class="mt-2"
+                  :columns="affectedColumns"
+                  :rows="preview.affected"
+                  :row-id="(a) => a.table"
+                  :searchable="false"
+                >
+                  <template #cell-rows="{ row }"><span class="font-semibold text-admin-fg">{{ row.rows }}</span></template>
+                </DataTable>
                 <label v-if="!preview.blocked" class="mt-3 block text-xs text-admin-subtle">{{ $t('admin.seed.purge.typeName') }}
                   <span class="mt-1 block select-all font-semibold text-admin-fg">{{ preview.name }}</span>
                   <input v-model="typedName" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" class="mt-1 block w-full rounded-lg border border-admin-line/30 bg-transparent px-3 py-2 text-base text-admin-fg" data-testid="purge-name" />
@@ -183,6 +179,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/features/auth'
 import AdminLayout from '../components/AdminLayout.vue'
+import DataTable from '@/shared/components/DataTable.vue'
 import { reservationApi } from '@/features/reservation/api/reservation.api'
 import { adminSeedApi, type PurgeOrg, type PurgePreview, type SampleState, type SampleSummary, type SeedReport, type SeedStatus } from '../seed.api'
 
@@ -209,6 +206,27 @@ const counts = ['orgs', 'listings', 'quotes', 'orders', 'tenders', 'bids'] as co
 const countField: Record<(typeof counts)[number], keyof SampleSummary> = {
   orgs: 'organizations', listings: 'listings', quotes: 'quoteRequests', orders: 'orders', tenders: 'tenders', bids: 'bids'
 }
+
+type SeedCompany = SeedStatus['details'][number]
+/** What the company's state cell says, so the column sorts, searches and filters by it. */
+function stateOf(c: SeedCompany) {
+  if (!c.seed) return t('admin.seed.confirmed.notIdentified')
+  return c.loaded ? t('admin.seed.confirmed.loaded') : t('admin.seed.confirmed.notLoaded')
+}
+// `value` is what a column is searched and sorted by when that is not the field itself.
+const companyColumns = computed(() => [
+  { key: 'name', label: t('admin.seed.confirmed.company'), value: (c: SeedCompany) => c.name || c.key },
+  { key: 'state', label: t('admin.seed.confirmed.state'), value: stateOf, filter: 'select' },
+  { key: 'tier', label: t('admin.seed.confirmed.tier'), filter: 'select' },
+  { key: 'reservation', label: t('admin.seed.confirmed.reservation'), value: (c: SeedCompany) => (c.reservation ? `${c.reservation} ${c.reservationStatus ?? ''}`.trim() : '') },
+  { key: 'amount', label: t('admin.seed.confirmed.amount'), value: (c: SeedCompany) => (c.amount != null ? Number(c.amount) : null) },
+  { key: 'application', label: t('admin.seed.confirmed.application') },
+  { key: 'booths', label: t('admin.seed.confirmed.booths'), value: (c: SeedCompany) => (c.booths ?? []).join(', ') }
+])
+const affectedColumns = computed(() => [
+  { key: 'table', label: t('admin.seed.purge.table'), value: (a: { table: string }) => a.table.replace(/_/g, ' ') },
+  { key: 'rows', label: t('admin.seed.purge.rows'), value: (a: { rows: number }) => Number(a.rows) }
+])
 
 const message = (e: unknown) => (e as { response?: { data?: { message?: string } } })?.response?.data?.message || (e as Error)?.message || String(e)
 

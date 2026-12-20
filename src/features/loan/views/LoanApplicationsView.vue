@@ -14,92 +14,70 @@
         </button>
       </div>
 
-      <!-- Loading State -->
-      <div v-if="loading" class="text-center py-12">
-        <div class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-gray-200"></div>
-      </div>
-
-      <!-- Error State -->
-      <div v-if="error" class="bg-red-900/40 border border-red-200 rounded-lg p-4 mb-6">
-        <p class="text-sm text-red-700">{{ error }}</p>
-      </div>
-
-      <!-- Loan Applications List -->
-      <div v-if="!loading" class="grid grid-cols-1 gap-6">
-        <div
-          v-for="application in applications"
-          :key="application.id"
-          @click="viewDetails(application.id)"
-          class="group bg-white border border-gray-200 rounded-lg p-6 hover:border-primary-500 hover:bg-primary-50 transition-colors cursor-pointer"
-        >
-          <div class="flex items-start justify-between">
-            <div class="flex-1">
-              <div class="flex items-center gap-3 mb-2">
-                <h3 class="text-lg font-semibold text-gray-900">
-                  Loan Application #{{ application.id.substring(0, 8) }}
-                </h3>
-                <span :class="[
-                  'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium',
-                  getStatusColor(application.status)
-                ]">
-                  {{ application.status }}
-                </span>
-              </div>
-            
-              <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-4">
-                <div>
-                  <label class="text-xs font-medium text-gray-500">{{ $t('loan.requestedAmount') }}</label>
-                  <p class="text-sm font-semibold text-gray-900 mt-1">{{ formatPrice(application.requestedAmount, application.currency || 'ETB') }}</p>
-                </div>
-                <div>
-                  <label class="text-xs font-medium text-gray-500">{{ $t('loan.requestedTenure') }}</label>
-                  <p class="text-sm text-gray-900 mt-1">{{ application.requestedTenureMonths }} {{ $t('loan.tenureMonths') }}</p>
-                </div>
-                <div v-if="application.approvedAmount">
-                  <label class="text-xs font-medium text-gray-500">{{ $t('loan.approvedAmount') }}</label>
-                  <p class="text-sm font-semibold text-green-400 mt-1">{{ formatPrice(application.approvedAmount, application.approvedCurrency || application.currency || 'ETB') }}</p>
-                </div>
-                <div>
-                  <label class="text-xs font-medium text-gray-500">Applied Date</label>
-                  <p class="text-sm text-gray-900 mt-1">{{ formatDate(application.createdAt) }}</p>
-                </div>
-              </div>
-
-              <div v-if="application.purpose" class="mt-4">
-                  <label class="text-xs font-medium text-gray-500">{{ $t('loan.purpose') }}</label>
-                <p class="text-sm text-gray-900 mt-1">{{ application.purpose }}</p>
-              </div>
-
-              <div v-if="application.rejectionReason" class="mt-4 p-3 bg-red-900/40 border border-red-200 rounded">
-                <label class="text-xs font-medium text-red-700">{{ $t('loan.rejectionReason') }}</label>
-                <p class="text-sm text-red-700 mt-1">{{ application.rejectionReason }}</p>
-              </div>
-            </div>
-          
-            <div class="ml-4">
-              <svg class="w-5 h-5 text-gray-500 group-hover:text-primary-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-              </svg>
-            </div>
-          </div>
-        </div>
-
-        <div v-if="applications.length === 0" class="text-center py-12 bg-white border border-gray-200 rounded-lg">
-          <svg class="mx-auto h-12 w-12 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-          </svg>
-          <h3 class="mt-2 text-sm font-medium text-gray-900">{{ $t('loan.noLoanApplications') }}</h3>
-          <p class="mt-1 text-sm text-gray-500">{{ $t('loan.getStarted') }}</p>
-          <div class="mt-6">
-            <button
-              @click="showCreateModal = true"
-              class="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 font-medium transition-colors"
-            >
-              {{ $t('loan.applyForLoan') }}
-            </button>
-          </div>
+      <!-- No application yet: the way to make the first one. -->
+      <div v-if="!loading && !error && applications.length === 0" class="text-center py-12 bg-white border border-gray-200 rounded-lg">
+        <svg class="mx-auto h-12 w-12 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+        </svg>
+        <h3 class="mt-2 text-sm font-medium text-gray-900">{{ $t('loan.noLoanApplications') }}</h3>
+        <p class="mt-1 text-sm text-gray-500">{{ $t('loan.getStarted') }}</p>
+        <div class="mt-6">
+          <button
+            @click="showCreateModal = true"
+            class="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 font-medium transition-colors"
+          >
+            {{ $t('loan.applyForLoan') }}
+          </button>
         </div>
       </div>
+
+      <!-- The shared table: search, status filter, sort and paging are its own; a click on a row opens the application. -->
+      <DataTable
+        v-else
+        tone="plain"
+        clickable
+        :columns="columns"
+        :rows="applications"
+        :loading="loading"
+        :error="error"
+        :empty-text="$t('loan.noLoanApplications')"
+        :initial-sort="{ key: 'createdAt', dir: 'desc' }"
+        :row-test-id="(a) => `loan-application-${a.id}`"
+        min-width="820px"
+        @row-click="(a) => viewDetails(a.id)"
+      >
+        <template #cell-id="{ row: a }">
+          <span class="font-semibold text-gray-900">Loan Application #{{ a.id.substring(0, 8) }}</span>
+        </template>
+        <template #cell-status="{ row: a }">
+          <span :class="['inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium', getStatusColor(a.status)]">{{ a.status }}</span>
+        </template>
+        <template #cell-requestedAmount="{ row: a }">
+          <span class="font-semibold text-gray-900">{{ formatPrice(a.requestedAmount, a.currency || 'ETB') }}</span>
+        </template>
+        <template #cell-requestedTenureMonths="{ row: a }">{{ a.requestedTenureMonths }} {{ $t('loan.tenureMonths') }}</template>
+        <template #cell-approvedAmount="{ row: a }">
+          <span v-if="a.approvedAmount" class="font-semibold text-green-400">{{ formatPrice(a.approvedAmount, a.approvedCurrency || a.currency || 'ETB') }}</span>
+          <span v-else>—</span>
+        </template>
+        <template #cell-createdAt="{ row: a }">{{ formatDate(a.createdAt) }}</template>
+        <template #cell-actions="{ row: a }">
+          <router-link :to="`/workspace/loans/${a.id}`" class="font-semibold text-primary-700 hover:underline" :data-testid="`view-${a.id}`">View</router-link>
+        </template>
+        <template #expanded="{ row: a }">
+          <div class="space-y-3">
+            <div v-if="a.purpose">
+              <p class="text-xs font-medium text-gray-500">{{ $t('loan.purpose') }}</p>
+              <p class="text-sm text-gray-900 mt-1">{{ a.purpose }}</p>
+            </div>
+            <div v-if="a.rejectionReason" class="p-3 bg-red-900/40 border border-red-200 rounded">
+              <p class="text-xs font-medium text-red-700">{{ $t('loan.rejectionReason') }}</p>
+              <p class="text-sm text-red-700 mt-1">{{ a.rejectionReason }}</p>
+            </div>
+            <p v-if="!a.purpose && !a.rejectionReason" class="text-sm text-gray-500">—</p>
+          </div>
+        </template>
+      </DataTable>
 
       <!-- Create Loan Application Modal -->
       <div
@@ -231,12 +209,16 @@
 
 <script setup>
 import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
-import { ref, onMounted, watch } from 'vue'
+import DataTable from '@/shared/components/DataTable.vue'
+import { computed, ref, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
+import { tr } from '@/i18n/autoText'
 import api from '@/shared/api/client'
 import { formatPrice as formatCurrencyPrice } from '@/shared/utils'
 
 const router = useRouter()
+const { t } = useI18n()
 
 const loading = ref(false)
 const submitting = ref(false)
@@ -258,6 +240,16 @@ const applicationForm = ref({
   requestedTenureMonths: 12,
   purpose: ''
 })
+
+const columns = computed(() => [
+  { key: 'id', label: tr('Application') },
+  { key: 'status', label: tr('Status'), filter: 'select' },
+  { key: 'requestedAmount', label: t('loan.requestedAmount'), nowrap: true, value: (a) => (a.requestedAmount == null ? null : Number(a.requestedAmount)) },
+  { key: 'requestedTenureMonths', label: t('loan.requestedTenure'), nowrap: true, value: (a) => (a.requestedTenureMonths == null ? null : Number(a.requestedTenureMonths)) },
+  { key: 'approvedAmount', label: t('loan.approvedAmount'), nowrap: true, value: (a) => (a.approvedAmount ? Number(a.approvedAmount) : null) },
+  { key: 'createdAt', label: tr('Applied Date'), nowrap: true, value: (a) => a.createdAt || '' },
+  { key: 'actions', label: tr('Actions'), align: 'right', sortable: false, searchable: false }
+])
 
 const loadApplications = async () => {
   loading.value = true

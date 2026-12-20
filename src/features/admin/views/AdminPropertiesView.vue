@@ -15,140 +15,72 @@
         </button>
       </div>
 
-      <!-- Filters -->
-      <div class="bg-admin-surface border border-admin-line/10 rounded-lg p-4">
-        <div class="grid grid-cols-1 gap-4 sm:grid-cols-4">
-          <div>
-            <label class="block text-sm font-medium text-admin-muted">Search</label>
-            <input
-              v-model="filters.search"
-              type="text"
-              :placeholder="$t('admin.searchProperties')"
-              class="mt-1 block w-full border border-admin-line/20 bg-admin-field/5 text-admin-fg placeholder-admin-subtle rounded-md py-2 px-3 focus:ring-primary-400 focus:border-primary-400"
-            />
+      <!-- The shared table (shared/components/DataTable.vue): sort and paging are its own. Search,
+           status and category are applied by the server, so their controls sit in its toolbar. -->
+      <DataTable
+        :columns="columns"
+        :rows="properties"
+        :loading="loading"
+        :error="loadError"
+        :empty-text="$tr('No properties.')"
+        :searchable="false"
+        :page="page"
+        :total-pages="totalPages"
+        :total="total"
+        min-width="56rem"
+        @page="loadProperties"
+      >
+        <template #toolbar>
+          <input
+            v-model="filters.search"
+            type="search"
+            :placeholder="$t('admin.searchProperties')"
+            :aria-label="$t('admin.searchProperties')"
+            class="min-w-0 rounded-lg border border-admin-line/20 bg-admin-sunken/40 px-3 py-1.5 text-sm text-admin-fg placeholder-admin-subtle"
+            data-testid="properties-search"
+            @keyup.enter="loadProperties(0)"
+          />
+          <select v-model="filters.status" class="rounded-lg border border-admin-line/20 bg-admin-sunken/40 px-2 py-1.5 text-sm text-admin-fg" data-testid="properties-status" @change="loadProperties(0)">
+            <option value="">All Status</option>
+            <option value="AVAILABLE">Available</option>
+            <option value="RESERVED">Reserved</option>
+            <option value="SOLD">Sold</option>
+            <option value="WITHDRAWN">Withdrawn</option>
+          </select>
+          <select v-model="filters.category" class="rounded-lg border border-admin-line/20 bg-admin-sunken/40 px-2 py-1.5 text-sm text-admin-fg" data-testid="properties-category" @change="loadProperties(0)">
+            <option value="">All Categories</option>
+            <option value="FOR_SALE">For Sale</option>
+            <option value="FOR_RENTAL">For Rental</option>
+          </select>
+          <button type="button" class="rounded-lg bg-admin-accent px-3 py-1.5 text-sm font-medium text-admin-accent-fg transition-colors hover:bg-admin-accent-hover" @click="loadProperties(0)">Apply Filters</button>
+        </template>
+        <template #cell-title="{ row }">
+          <div class="text-sm font-medium text-admin-fg">{{ row.title }}</div>
+          <div class="text-sm text-admin-subtle">{{ row.category }}</div>
+        </template>
+        <template #cell-location="{ row }"><span class="text-admin-fg">{{ row.city }}, {{ row.country }}</span></template>
+        <template #cell-price="{ row }">
+          <div class="flex flex-col gap-1 text-admin-fg">
+            <span v-if="row.priceETB" class="font-semibold">{{ formatPrice(row.priceETB, 'ETB') }}</span>
+            <span v-if="row.priceUSD" class="text-xs text-admin-subtle">{{ formatPrice(row.priceUSD, 'USD') }}</span>
           </div>
-          <div>
-            <label class="block text-sm font-medium text-admin-muted">Status</label>
-            <select
-              v-model="filters.status"
-              class="mt-1 block w-full border border-admin-line/20 bg-admin-field/5 text-admin-fg rounded-md py-2 px-3 focus:ring-primary-400 focus:border-primary-400"
-            >
-              <option value="">All Status</option>
-              <option value="AVAILABLE">Available</option>
-              <option value="RESERVED">Reserved</option>
-              <option value="SOLD">Sold</option>
-              <option value="WITHDRAWN">Withdrawn</option>
-            </select>
+        </template>
+        <template #cell-status="{ row }">
+          <span :class="['px-2 py-1 text-xs font-medium rounded', getStatusClass(row.status)]">{{ row.status }}</span>
+        </template>
+        <template #cell-featured="{ row }">
+          <span v-if="row.featured" class="px-2 py-1 text-xs font-medium rounded bg-admin-nav/30 text-admin-fg">Yes</span>
+          <span v-else class="px-2 py-1 text-xs font-medium rounded bg-gray-500/30 text-admin-muted">No</span>
+        </template>
+        <template #cell-actions="{ row }">
+          <div class="text-sm font-medium">
+            <button class="text-emerald-300 hover:text-primary-400 mr-4 transition-colors" @click="openLoanModal(row)">Create Property Credit</button>
+            <button class="text-admin-fg hover:text-primary-400 mr-4 transition-colors" @click="viewProperty(row)">View</button>
+            <button class="text-blue-300 hover:text-primary-400 mr-4 transition-colors" @click="editProperty(row)">Edit</button>
+            <button :data-testid="`delete-property-${row.id}`" class="text-admin-danger hover:text-primary-400 transition-colors" @click="deleteProperty(row)">Delete</button>
           </div>
-          <div>
-            <label class="block text-sm font-medium text-admin-muted">Category</label>
-            <select
-              v-model="filters.category"
-              class="mt-1 block w-full border border-admin-line/20 bg-admin-field/5 text-admin-fg rounded-md py-2 px-3 focus:ring-primary-400 focus:border-primary-400"
-            >
-              <option value="">All Categories</option>
-              <option value="FOR_SALE">For Sale</option>
-              <option value="FOR_RENTAL">For Rental</option>
-            </select>
-          </div>
-          <div class="flex items-end">
-            <button
-              @click="loadProperties"
-              class="w-full px-4 py-2 bg-admin-accent text-admin-accent-fg rounded-md hover:bg-admin-accent-hover transition-colors"
-            >
-              Apply Filters
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <!-- Properties Table -->
-      <div class="bg-admin-surface border border-admin-line/10 rounded-lg overflow-hidden">
-        <div v-if="loading" class="text-center py-12">
-          <div class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-admin-line/15"></div>
-        </div>
-
-        <div v-else>
-          <div class="overflow-x-auto">
-            <table class="w-full min-w-[56rem] divide-y divide-admin-line/10 rtable">
-            <thead class="bg-admin-raised">
-              <tr>
-                <th class="px-6 py-3 text-left text-xs font-medium text-admin-subtle uppercase">Property</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-admin-subtle uppercase">Location</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-admin-subtle uppercase">Price</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-admin-subtle uppercase">Status</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-admin-subtle uppercase">Featured</th>
-                <th class="px-6 py-3 text-right text-xs font-medium text-admin-subtle uppercase">Actions</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-admin-line/10">
-              <tr v-for="property in properties" :key="property.id" class="hover:bg-admin-nav/10 transition-colors">
-                <td class="px-6 py-4">
-                  <div class="text-sm font-medium text-admin-fg">{{ property.title }}</div>
-                  <div class="text-sm text-admin-subtle">{{ property.category }}</div>
-                </td>
-                <td class="px-6 py-4 text-sm text-admin-fg">
-                  {{ property.city }}, {{ property.country }}
-                </td>
-                <td class="px-6 py-4 text-sm text-admin-fg">
-                  <div class="flex flex-col gap-1">
-                    <span v-if="property.priceETB" class="font-semibold">{{ formatPrice(property.priceETB, 'ETB') }}</span>
-                    <span v-if="property.priceUSD" class="text-xs text-admin-subtle">{{ formatPrice(property.priceUSD, 'USD') }}</span>
-                  </div>
-                </td>
-                <td class="px-6 py-4">
-                  <span
-                    :class="[
-                      'px-2 py-1 text-xs font-medium rounded',
-                      getStatusClass(property.status)
-                    ]"
-                  >
-                    {{ property.status }}
-                  </span>
-                </td>
-                <td class="px-6 py-4">
-                  <span
-                    :class="[
-                      'px-2 py-1 text-xs font-medium rounded',
-                      property.featured ? 'bg-admin-nav/30 text-admin-fg' : 'bg-gray-500/30 text-admin-muted'
-                    ]"
-                  >
-                    {{ property.featured ? 'Yes' : 'No' }}
-                  </span>
-                </td>
-                <td class="px-6 py-4 text-right text-sm font-medium">
-                  <button
-                    @click="openLoanModal(property)"
-                    class="text-emerald-300 hover:text-primary-400 mr-4 transition-colors"
-                  >
-                    Create Property Credit
-                  </button>
-                  <button
-                    @click="viewProperty(property)"
-                    class="text-admin-fg hover:text-primary-400 mr-4 transition-colors"
-                  >
-                    View
-                  </button>
-                  <button
-                    @click="editProperty(property)"
-                    class="text-blue-300 hover:text-primary-400 mr-4 transition-colors"
-                  >
-                    Edit
-                  </button>
-                  <button
-                    :data-testid="`delete-property-${property.id}`"
-                    @click="deleteProperty(property)"
-                    class="text-admin-danger hover:text-primary-400 transition-colors"
-                  >
-                    Delete
-                  </button>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-          </div>
-        </div>
-      </div>
+        </template>
+      </DataTable>
 
       <!-- View Property Modal -->
       <div
@@ -816,6 +748,8 @@ import { ref, computed, onMounted } from 'vue'
 import { Combobox, ComboboxButton, ComboboxInput, ComboboxOption, ComboboxOptions } from '@headlessui/vue'
 import { mediaUrl } from '@/shared/api/client'
 import AdminLayout from '../components/AdminLayout.vue'
+import DataTable from '@/shared/components/DataTable.vue'
+import { tr } from '@/i18n/autoText'
 import { OsmMapPicker } from '@/shared/components'
 import PropertyLoanLinkModal from '@/features/banking/components/PropertyLoanLinkModal.vue'
 import PropertyTourEditor from '@/features/property/components/PropertyTourEditor.vue'
@@ -924,13 +858,38 @@ const createForm = ref({
   isFullyFurnished: false
 })
 
-const loadProperties = async () => {
+// What each column holds. `value` is what the column is searched and sorted by when that is not
+// the field itself (a price is sorted as a number, not as its printed text).
+const columns = computed(() => [
+  { key: 'title', label: tr('Property'), value: (r) => `${r.title || ''} ${r.category || ''}`.trim() },
+  { key: 'location', label: tr('Location'), value: (r) => [r.city, r.country].filter(Boolean).join(', ') },
+  { key: 'price', label: tr('Price'), value: (r) => Number(r.priceETB ?? r.priceUSD ?? 0), searchable: false },
+  { key: 'status', label: tr('Status') },
+  { key: 'featured', label: tr('Featured'), value: (r) => !!r.featured, searchable: false },
+  { key: 'actions', label: tr('Actions'), align: 'right', sortable: false, searchable: false }
+])
+
+const page = ref(0)
+const totalPages = ref(0)
+const total = ref(null)
+const loadError = ref('')
+
+// The server pages this list; the table asks for a page and this loads it. Without a page it
+// loads the one that is shown again (after an edit or a delete).
+const loadProperties = async (toPage = page.value) => {
   loading.value = true
+  loadError.value = ''
   try {
-    const data = await adminApi.getProperties(filters.value, { size: 50 })
-    properties.value = 'content' in data ? data.content : data
+    const data = await adminApi.getProperties(filters.value, { page: typeof toPage === 'number' ? toPage : 0, size: 50 })
+    const paged = data && 'content' in data
+    properties.value = paged ? data.content : data
+    page.value = paged ? data.number ?? 0 : 0
+    totalPages.value = paged ? data.totalPages ?? 0 : 0
+    total.value = paged ? data.totalElements ?? null : null
+    // The last row of the last page was deleted: show the page before it.
+    if (paged && !properties.value.length && page.value > 0) await loadProperties(page.value - 1)
   } catch (err) {
-    console.error('Failed to load properties:', err)
+    loadError.value = err?.response?.data?.message || tr('Could not load the properties.')
   } finally {
     loading.value = false
   }

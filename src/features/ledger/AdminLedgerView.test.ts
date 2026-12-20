@@ -133,6 +133,39 @@ describe('AdminLedgerView', () => {
     await flushPromises()
     expect(w.find('[data-testid="trial-state"]').text()).toBe('Debits equal credits')
     expect(w.find('[data-testid="trial-memo"]').text()).toContain('48,000,000')
+    // The totals stay under the shared table.
+    expect(w.find('[data-testid="trial-totals"]').text()).toContain('Total')
+    expect(w.find('[data-testid="trial-totals"]').text()).toContain('150')
+  })
+
+  it('pages the transactions on the server, keeping the filters', async () => {
+    vi.mocked(ledgerApi.transactions).mockResolvedValue({ content: [TX], totalElements: 60, totalPages: 3, number: 0 } as any)
+    const w = mountView()
+    await flushPromises()
+    await w.find('[data-testid="ledger-purpose"]').setValue('VAT')
+    await w.find('[data-testid="table-next"]').trigger('click')
+    await flushPromises()
+    const last = vi.mocked(ledgerApi.transactions).mock.calls.at(-1)!
+    expect(last[0]).toMatchObject({ purpose: 'VAT' })
+    expect(last[1]).toBe(1)
+  })
+
+  it('opens an account from the accounts table and reaches every page of its entries', async () => {
+    const ACCOUNT = { id: 'a3', accountCode: 'VAT_PAYABLE', accountNumber: 2040, accountTitle: 'VAT payable', category: 'LIABILITY', ownerType: 'PLATFORM', ownerName: null, currency: 'ETB', balance: 150 }
+    const ENTRY = { ...ITEMS[2], transactionId: 't1', referenceNumber: 'FE-20261214-ABC', transactionType: 'FEE_RECEIVED', transactionDate: '2026-12-14T10:00:00', orderReference: 'PPO-1' }
+    vi.mocked(ledgerApi.accounts).mockResolvedValue([ACCOUNT] as any)
+    vi.mocked(ledgerApi.statement).mockResolvedValue({ content: [ENTRY], totalElements: 150, totalPages: 2, number: 0 } as any)
+    const w = mountView()
+    await flushPromises()
+    await w.find('[data-testid="ledger-tab-accounts"]').trigger('click')
+    await flushPromises()
+    await w.find('[data-testid="account-a3"]').trigger('click')
+    await flushPromises()
+    const popUp = w.find('[data-testid="ledger-statement"]')
+    expect(popUp.text()).toContain('FE-20261214-ABC')
+    await popUp.find('[data-testid="table-next"]').trigger('click')
+    await flushPromises()
+    expect(ledgerApi.statement).toHaveBeenLastCalledWith('a3', 1, 100)
   })
 })
 
@@ -200,6 +233,7 @@ describe('LedgerIntegrity', () => {
     await flushPromises()
     expect(w.find('[data-testid="integrity-state"]').text()).toBe('Needs attention')
     expect(w.find('[data-testid="integrity-gaps"]').text()).toContain('PPO-9')
+    expect(w.find('[data-testid="integrity-book-Property sales"]').text()).toContain('8')
 
     await w.find('[data-testid="integrity-repair"]').trigger('click')
     await flushPromises()
@@ -222,6 +256,8 @@ describe('LedgerPayouts', () => {
     // A seller who collected the sale themselves owes the platform, and cannot be paid.
     expect(w.find('[data-testid="payable-s2"] [data-testid="owes-platform"]').exists()).toBe(true)
     expect(w.find('[data-testid="pay-s2"]').exists()).toBe(false)
+    // The shared table: its Actions column is the last one.
+    expect(w.findAll('[data-testid="data-table"] thead th').at(-1)!.text()).toBe('Actions')
 
     await w.find('[data-testid="pay-s1"]').trigger('click')
     const form = w.find('[data-testid="payout-form"]')
@@ -264,6 +300,9 @@ describe('SellerPayoutsView', () => {
     expect(w.find('[data-testid="owed-ETB"]').text()).toContain('3,500')
     expect(w.find('[data-testid="payout-line-SELLER_PAYOUT"]').text()).toContain('FT-77')
     expect(w.find('[data-testid="payout-line-SALE_SETTLED"]').text()).toContain('MO-1')
+    // Newest first, as the server sent them, in the shared table.
+    expect(w.findAll('[data-testid="payout-lines"] tbody tr')).toHaveLength(2)
+    expect(w.find('[data-testid="payout-lines"] tbody tr').text()).toContain('FT-77')
 
     await w.find('[data-testid="payout-account-edit"]').trigger('click')
     await w.find('[data-testid="account-bank"]').setValue('Awash Bank')

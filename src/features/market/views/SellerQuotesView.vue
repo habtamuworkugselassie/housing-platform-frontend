@@ -9,17 +9,25 @@
         <p class="mt-3 font-semibold">{{ $t('quotes.inboxEmpty') }}</p>
       </div>
       <div v-else>
-        <ul class="space-y-2" data-testid="inbox">
-          <li v-for="q in rows" :key="q.id">
-            <button type="button" class="w-full rounded-2xl border bg-white p-4 text-left" :class="q.id === selectedId ? 'border-primary-400' : 'border-gray-200 hover:border-primary-300'" @click="selectedId = q.id">
-              <div class="flex items-center justify-between gap-2">
-                <p class="truncate font-semibold">{{ q.listing.title }}</p>
-                <span class="rounded-full px-2 py-0.5 text-[11px] font-bold" :class="q.status === 'OPEN' ? 'bg-amber-100 text-amber-800' : 'bg-gray-100 text-gray-700'">{{ $t(`quotes.status.${q.status}`) }}</span>
+        <!-- The shared table; a row opens the request. -->
+        <div data-testid="inbox">
+          <DataTable tone="plain" :columns="columns" :rows="rows" clickable :row-test-id="(q) => `request-${q.id}`" min-width="680px" @row-click="(q) => (selectedId = q.id)">
+            <template #cell-listing="{ row: q }"><span class="font-semibold text-gray-900">{{ q.listing.title }}</span></template>
+            <template #cell-buyer="{ row: q }">
+              {{ q.buyer?.name || q.buyer?.email }}
+              <p v-if="q.buyer?.organizationName" class="text-xs text-gray-500">{{ q.buyer.organizationName }}</p>
+            </template>
+            <template #cell-createdAt="{ row: q }">{{ new Date(q.createdAt).toLocaleDateString() }}</template>
+            <template #cell-status="{ row: q }">
+              <span class="rounded-full px-2 py-0.5 text-[11px] font-bold" :class="q.status === 'OPEN' ? 'bg-amber-100 text-amber-800' : 'bg-gray-100 text-gray-700'">{{ $t(`quotes.status.${q.status}`) }}</span>
+            </template>
+            <template #cell-actions="{ row: q }">
+              <div class="flex flex-wrap items-center justify-end gap-2">
+                <button type="button" class="text-xs font-semibold text-primary-700 hover:underline" :data-testid="`open-request-${q.id}`" @click="selectedId = q.id">{{ $t('seller.view') }}</button>
               </div>
-              <p class="text-xs text-gray-500">{{ q.buyer?.name || q.buyer?.email }} · {{ q.quantity ? `${q.quantity} ${q.unit || ''}` : '' }} · {{ new Date(q.createdAt).toLocaleDateString() }}</p>
-            </button>
-          </li>
-        </ul>
+            </template>
+          </DataTable>
+        </div>
 
         <!-- A request opens in a pop-up: beside the inbox it fell below the whole list on a phone. -->
         <PopUp v-if="selected" size="lg" :closeable="!busy" :close-label="$t('common.close')" testid="request-detail" @close="selectedId = null">
@@ -73,6 +81,8 @@ import { sellerOrderApi, money } from '../api/market.api'
 import WorkspaceNav from '@/features/workspace/components/WorkspaceNav.vue'
 import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
 import PopUp from '@/shared/components/PopUp.vue'
+import DataTable from '@/shared/components/DataTable.vue'
+import { tr } from '@/i18n/autoText'
 
 const { t, locale } = useI18n()
 const rows = ref([])
@@ -82,6 +92,16 @@ const actionError = ref('')
 const busy = ref(false)
 const selectedId = ref(null)
 const selected = computed(() => rows.value.find((r) => r.id === selectedId.value))
+const quantityOf = (q) => (q.quantity ? `${q.quantity} ${q.unit || ''}`.trim() : '')
+// `value` is what a column is searched and sorted by when that is not the field itself.
+const columns = computed(() => [
+  { key: 'listing', label: t('orders.item'), value: (q) => q.listing?.title },
+  { key: 'buyer', label: t('orders.buyer'), value: (q) => [q.buyer?.name || q.buyer?.email, q.buyer?.organizationName].filter(Boolean).join(' ') },
+  { key: 'quantity', label: t('quotes.quantity'), nowrap: true, value: quantityOf },
+  { key: 'createdAt', label: tr('Date'), nowrap: true, searchable: false },
+  { key: 'status', label: t('quotes.statusLabel'), value: (q) => t(`quotes.status.${q.status}`) },
+  { key: 'actions', label: tr('Actions'), align: 'right', sortable: false, searchable: false }
+])
 const form = reactive({ unitPrice: null, quantity: null, leadTimeDays: null, validUntil: '', vatInclusive: true, notes: '' })
 
 function localized(p) {

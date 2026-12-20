@@ -98,13 +98,13 @@ describe('AdminPurchaseOrdersView', () => {
     expect(purchaseApi.adminSearch).toHaveBeenLastCalledWith(expect.objectContaining({ status: '' }), { page: 0, size: 25 })
   })
 
-  it('submits the search box and type filter together', async () => {
+  it('asks the server with the search box and the type filter together', async () => {
     const wrapper = mountView()
     await flushPromises()
 
     await wrapper.find('#po-search').setValue('0911')
+    await wrapper.find('#po-search').trigger('keyup.enter')
     await wrapper.find('#po-type').setValue('CASH')
-    await wrapper.find('form').trigger('submit')
     await flushPromises()
 
     expect(purchaseApi.adminSearch).toHaveBeenLastCalledWith(
@@ -120,7 +120,7 @@ describe('AdminPurchaseOrdersView', () => {
     expect(wrapper.text()).toContain('admin.purchaseOrders.empty')
 
     vi.mocked(purchaseApi.adminSearch).mockRejectedValueOnce({ response: { data: { message: 'Forbidden' } } })
-    await wrapper.find('form').trigger('submit')
+    await wrapper.find('[data-testid="po-reset"]').trigger('click')
     await flushPromises()
     expect(wrapper.find('[role="alert"]').text()).toContain('Forbidden')
   })

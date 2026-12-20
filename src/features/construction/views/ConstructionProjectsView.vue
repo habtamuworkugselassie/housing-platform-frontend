@@ -14,150 +14,54 @@
       </button>
     </div>
 
-    <!-- Filters -->
-    <div class="mb-6 bg-white p-4 rounded-lg shadow">
-      <div class="grid grid-cols-1 gap-4 sm:grid-cols-4">
-        <div>
-          <label class="block text-sm font-medium text-gray-700">{{ $t('construction.status') }}</label>
-          <select
-            v-model="filters.status"
-            @change="loadProjects"
-            class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3"
-          >
+    <!-- The shared table: search, sort, columns and paging are its own. The status is asked of the server. -->
+    <DataTable
+      tone="plain"
+      :columns="columns"
+      :rows="projects"
+      :loading="loading"
+      :error="error"
+      :empty-text="$t('construction.noProjects')"
+      :page="currentPage"
+      :total-pages="totalPages"
+      :total="total"
+      :row-test-id="(p) => `project-${p.id}`"
+      min-width="1100px"
+      clickable
+      @row-click="open"
+      @page="changePage"
+    >
+      <template #toolbar>
+        <label class="flex items-center gap-1.5 text-xs text-gray-500">
+          <span>{{ $t('construction.status') }}</span>
+          <select v-model="filters.status" class="rounded-lg border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900" data-testid="project-status-filter" @change="applyFilters">
             <option value="">{{ $t('filters.all') }}</option>
-            <option value="PLANNING">{{ $t('construction.planning') }}</option>
-            <option value="IN_PROGRESS">{{ $t('construction.inProgress') }}</option>
-            <option value="ON_HOLD">{{ $t('construction.onHold') }}</option>
-            <option value="COMPLETED">{{ $t('construction.completed') }}</option>
-            <option value="CANCELLED">{{ $t('construction.cancelled') }}</option>
+            <option v-for="s in STATUSES" :key="s" :value="s">{{ getStatusLabel(s) }}</option>
           </select>
-        </div>
-        <div>
-          <label class="block text-sm font-medium text-gray-700">{{ $t('construction.type') }}</label>
-          <select
-            v-model="filters.type"
-            @change="loadProjects"
-            class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3"
-          >
-            <option value="">{{ $t('filters.all') }}</option>
-            <option value="NEW_CONSTRUCTION">{{ $t('construction.newConstruction') }}</option>
-            <option value="RENOVATION">{{ $t('construction.renovation') }}</option>
-            <option value="EXPANSION">{{ $t('construction.expansion') }}</option>
-            <option value="REPAIR">{{ $t('construction.repair') }}</option>
-            <option value="MAINTENANCE">{{ $t('construction.maintenance') }}</option>
-          </select>
-        </div>
-        <div class="flex items-end">
-          <button
-            @click="clearFilters"
-            class="w-full px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 bg-white hover:bg-gray-50"
-          >
-            {{ $t('filters.clearFilters') }}
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Loading State -->
-    <div v-if="loading" class="text-center py-12">
-      <div class="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
-      <p class="mt-4 text-gray-600">{{ $t('common.loading') }}</p>
-    </div>
-
-    <!-- Error State -->
-    <div v-if="error" class="bg-red-50 border border-red-200 rounded-lg p-4 mb-6">
-      <p class="text-sm text-red-800">{{ error }}</p>
-    </div>
-
-    <!-- Projects List -->
-    <div v-if="!loading" class="grid grid-cols-1 gap-6">
-      <div
-        v-for="project in projects"
-        :key="project.id"
-        @click="$router.push(`/workspace/construction/projects/${project.id}`)"
-        class="bg-white rounded-lg shadow-md hover:shadow-lg transition-shadow cursor-pointer p-6"
-      >
-        <div class="flex items-start justify-between">
-          <div class="flex-1">
-            <div class="flex items-center gap-3 mb-2">
-              <h3 class="text-xl font-semibold text-gray-900">{{ project.name }}</h3>
-              <span :class="getStatusColor(project.status)" class="px-2 py-1 text-xs font-medium rounded">
-                {{ getStatusLabel(project.status) }}
-              </span>
-              <span class="px-2 py-1 text-xs font-medium text-gray-600 bg-gray-100 rounded">
-                {{ getTypeLabel(project.type) }}
-              </span>
-            </div>
-            <p v-if="project.description" class="text-sm text-gray-600 mb-3">{{ project.description }}</p>
-            
-            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-4">
-              <div>
-                <label class="text-xs font-medium text-gray-500">{{ $t('construction.budget') }}</label>
-                <p class="text-sm font-semibold text-gray-900 mt-1">
-                  {{ formatPrice(project.budget, project.currency || 'ETB') }}
-                </p>
-              </div>
-              <div>
-                <label class="text-xs font-medium text-gray-500">{{ $t('construction.totalCost') }}</label>
-                <p class="text-sm font-semibold text-gray-900 mt-1">
-                  {{ formatPrice(project.totalCost, project.currency || 'ETB') }}
-                </p>
-              </div>
-              <div>
-                <label class="text-xs font-medium text-gray-500">{{ $t('construction.phases') }}</label>
-                <p class="text-sm font-semibold text-gray-900 mt-1">
-                  {{ project.completedPhases || 0 }}/{{ project.totalPhases || 0 }}
-                </p>
-              </div>
-              <div>
-                <label class="text-xs font-medium text-gray-500">{{ $t('construction.completion') }}</label>
-                <p class="text-sm font-semibold text-gray-900 mt-1">
-                  {{ project.overallCompletionPercentage || 0 }}%
-                </p>
-              </div>
-            </div>
-
-            <div v-if="project.locationCity || project.locationCountry" class="mt-3 text-sm text-gray-600">
-              <span class="material-icons !text-[15px] leading-none align-[-2px]" aria-hidden="true">location_on</span> {{ project.locationCity }}{{ project.locationCountry ? ', ' + project.locationCountry : '' }}
-            </div>
-
-            <div v-if="project.startDate" class="mt-2 text-xs text-gray-500">
-              {{ $t('construction.startDate') }}: {{ formatDate(project.startDate) }}
-              <span v-if="project.plannedEndDate">
-                • {{ $t('construction.plannedEnd') }}: {{ formatDate(project.plannedEndDate) }}
-              </span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div v-if="projects.length === 0" class="text-center py-12 bg-white rounded-lg shadow">
-        <p class="text-sm text-gray-500">{{ $t('construction.noProjects') }}</p>
-      </div>
-    </div>
-
-    <!-- Pagination -->
-    <div v-if="totalPages > 1" class="mt-8 flex justify-center">
-      <nav class="flex space-x-2">
-        <button
-          @click="changePage(currentPage - 1)"
-          :disabled="currentPage === 0"
-          class="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50"
-        >
-          {{ $t('common.previous') }}
-        </button>
-        <span class="px-4 py-2 text-sm text-gray-700">
-          {{ $t('common.page') }} {{ currentPage + 1 }} {{ $t('common.of') }} {{ totalPages }}
-        </span>
-        <button
-          @click="changePage(currentPage + 1)"
-          :disabled="currentPage >= totalPages - 1"
-          class="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50"
-        >
-          {{ $t('common.next') }}
-        </button>
-      </nav>
-    </div>
+        </label>
+        <button v-if="filters.status" type="button" class="rounded-lg border border-gray-300 px-2.5 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50" @click="clearFilters">{{ $t('filters.clearFilters') }}</button>
+      </template>
+      <template #cell-name="{ row: p }"><span class="font-semibold text-gray-900">{{ p.name }}</span></template>
+      <template #cell-status="{ row: p }">
+        <span :class="getStatusColor(p.status)" class="rounded px-2 py-1 text-xs font-medium">{{ getStatusLabel(p.status) }}</span>
+      </template>
+      <template #cell-type="{ row: p }">
+        <span class="rounded bg-gray-100 px-2 py-1 text-xs font-medium text-gray-600">{{ getTypeLabel(p.type) }}</span>
+      </template>
+      <template #cell-budget="{ row: p }">{{ formatPrice(p.budget, p.currency) }}</template>
+      <template #cell-totalCost="{ row: p }">{{ formatPrice(p.totalCost, p.currency) }}</template>
+      <template #cell-phases="{ row: p }">{{ p.completedPhases || 0 }}/{{ p.totalPhases || 0 }}</template>
+      <template #cell-completion="{ row: p }">{{ p.overallCompletionPercentage || 0 }}%</template>
+      <template #cell-startDate="{ row: p }">{{ formatDate(p.startDate) || '—' }}</template>
+      <template #cell-plannedEndDate="{ row: p }">{{ formatDate(p.plannedEndDate) || '—' }}</template>
+      <template #cell-actions="{ row: p }">
+        <button type="button" class="text-xs font-semibold text-primary-700 hover:underline" :data-testid="`view-project-${p.id}`" @click="open(p)">{{ tr('View') }}</button>
+      </template>
+      <template #expanded="{ row: p }">
+        <p v-if="p.description" class="whitespace-pre-line text-sm text-gray-600">{{ p.description }}</p>
+        <p v-else class="text-sm text-gray-500">—</p>
+      </template>
+    </DataTable>
 
     <!-- Create Project Modal -->
     <div
@@ -300,12 +204,14 @@
 
 <script setup>
 import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
-import { ref, onMounted, watch } from 'vue'
+import { computed, ref, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import api from '@/shared/api/client'
 import { useAuthStore } from '@/features/auth'
 import { formatPrice as formatCurrencyPrice } from '@/shared/utils'
+import DataTable from '@/shared/components/DataTable.vue'
+import { tr } from '@/i18n/autoText'
 
 const router = useRouter()
 const { t } = useI18n()
@@ -318,14 +224,32 @@ const projects = ref([])
 const currentPage = ref(0)
 const pageSize = ref(20)
 const totalPages = ref(1)
+const total = ref(null)
 const showCreateModal = ref(false)
 const createError = ref('')
 watch(showCreateModal, (open) => { if (open) createError.value = '' })
 
-const filters = ref({
-  status: '',
-  type: ''
-})
+/** The status is filtered by the server; the type, which it does not filter, by the table. */
+const filters = ref({ status: '' })
+const STATUSES = ['PLANNING', 'IN_PROGRESS', 'ON_HOLD', 'COMPLETED', 'CANCELLED']
+const TYPES = ['NEW_CONSTRUCTION', 'RENOVATION', 'EXPANSION', 'REPAIR', 'MAINTENANCE']
+
+// `value` is what a column is searched, sorted and filtered by when that is not the field itself.
+const columns = computed(() => [
+  { key: 'name', label: t('construction.projectName') },
+  { key: 'status', label: t('construction.status'), value: (p) => getStatusLabel(p.status) },
+  { key: 'type', label: t('construction.type'), value: (p) => p.type, filter: 'select', options: TYPES.map((v) => ({ value: v, label: getTypeLabel(v) })) },
+  { key: 'budget', label: t('construction.budget'), align: 'right', nowrap: true, value: (p) => Number(p.budget ?? 0), searchable: false },
+  { key: 'totalCost', label: t('construction.totalCost'), align: 'right', nowrap: true, value: (p) => Number(p.totalCost ?? 0), searchable: false },
+  { key: 'phases', label: t('construction.phases'), align: 'right', value: (p) => Number(p.completedPhases || 0), searchable: false },
+  { key: 'completion', label: t('construction.completion'), align: 'right', value: (p) => Number(p.overallCompletionPercentage || 0), searchable: false },
+  { key: 'location', label: t('construction.location'), value: (p) => [p.locationCity, p.locationCountry].filter(Boolean).join(', ') },
+  { key: 'startDate', label: t('construction.startDate'), nowrap: true, value: (p) => p.startDate || '', searchable: false },
+  { key: 'plannedEndDate', label: t('construction.plannedEnd'), nowrap: true, value: (p) => p.plannedEndDate || '', searchable: false },
+  { key: 'actions', label: tr('Actions'), align: 'right', sortable: false, searchable: false }
+])
+
+const open = (project) => router.push(`/workspace/construction/projects/${project.id}`)
 
 const projectForm = ref({
   name: '',
@@ -356,6 +280,7 @@ const loadProjects = async () => {
     const response = await api.get('/construction-projects', { params })
     projects.value = response.data.content || response.data || []
     totalPages.value = response.data.totalPages || 1
+    total.value = response.data.totalElements ?? null
   } catch (err) {
     console.error('Failed to load projects:', err)
     error.value = err.response?.data?.message || t('construction.failedToLoadProjects')
@@ -395,10 +320,14 @@ const resetForm = () => {
   }
 }
 
-const clearFilters = () => {
-  filters.value = { status: '', type: '' }
+const applyFilters = () => {
   currentPage.value = 0
   loadProjects()
+}
+
+const clearFilters = () => {
+  filters.value = { status: '' }
+  applyFilters()
 }
 
 const changePage = (page) => {

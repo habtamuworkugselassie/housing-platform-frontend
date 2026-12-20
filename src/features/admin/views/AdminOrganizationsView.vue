@@ -35,143 +35,103 @@
         </button>
       </div>
 
-      <!-- Filters -->
-      <div class="bg-admin-surface border border-admin-line/10 rounded-lg p-4">
-        <div class="grid grid-cols-1 gap-4 sm:grid-cols-4">
-          <div>
-            <label class="block text-sm font-medium text-admin-muted">Search</label>
-            <input
-              v-model="filters.search"
-              type="text"
-              :placeholder="$t('admin.searchOrganizations')"
-              @input="onSearchInput"
-              class="mt-1 block w-full border border-admin-line/20 bg-admin-field/5 text-admin-fg placeholder-admin-subtle rounded-md py-2 px-3 focus:ring-primary-400 focus:border-primary-400"
-            />
-          </div>
-          <div>
-            <label class="block text-sm font-medium text-admin-muted">Type</label>
-            <select
-              v-model="filters.type"
-              @change="onTypeOrStatusChange"
-              class="mt-1 block w-full border border-admin-line/20 bg-admin-field/5 text-admin-fg rounded-md py-2 px-3 focus:ring-primary-400 focus:border-primary-400"
-            >
-              <option value="">{{ $t('admin.orgList.allTypes') }}</option>
-              <option
-                v-for="type in organizationTypeFilterOptions"
-                :key="`filter-type-${type}`"
-                :value="type"
-              >
-                {{ getOrganizationTypeLabel(type) }} ({{ typeCounts[type] || 0 }})
-              </option>
-            </select>
-          </div>
-          <div>
-            <label for="org-sort" class="block text-sm font-medium text-admin-muted">{{ $t('admin.orgList.sortBy') }}</label>
-            <select
-              id="org-sort"
-              v-model="sortKey"
-              class="mt-1 block w-full border border-admin-line/20 bg-admin-field/5 text-admin-fg rounded-md py-2 px-3 focus:ring-primary-400 focus:border-primary-400"
-            >
-              <option value="newest">{{ $t('admin.orgList.sort.newest') }}</option>
-              <option value="oldest">{{ $t('admin.orgList.sort.oldest') }}</option>
-              <option value="name">{{ $t('admin.orgList.sort.name') }}</option>
-            </select>
-          </div>
-          <div class="flex items-end">
-            <button
-              @click="clearFilters"
-              class="w-full px-4 py-2 border border-admin-line/20 rounded-md text-sm font-medium text-admin-fg bg-admin-field/5 hover:bg-admin-accent-hover/20 hover:border-primary-400 transition-colors"
-            >
-              {{ $t('admin.orgList.clearFilters') }}
-            </button>
-          </div>
-        </div>
-        <div
-          v-if="filters.type === 'SUPPLIER'"
-          class="mt-4 flex flex-wrap items-center gap-2 border-t border-admin-line/10 pt-4"
-        >
-          <button
-            type="button"
-            class="inline-flex items-center px-3 py-2 rounded-md text-sm font-medium border border-admin-line/20 bg-admin-field/5 text-admin-fg hover:bg-admin-accent-hover/20 hover:border-primary-400 transition-colors"
-            @click="openSubcategoryCatalog"
-          >
-            {{ $t('admin.manageMaterialSubcategories') }}
-          </button>
-        </div>
-      </div>
+      <p v-if="actionError" class="rounded-lg border border-admin-line/10 bg-admin-danger/10 px-4 py-3 text-sm text-admin-danger" role="alert" data-testid="org-action-error">{{ actionError }}</p>
 
-      <!-- Organizations Table -->
-      <div class="bg-admin-surface border border-admin-line/10 rounded-lg overflow-hidden">
-        <p v-if="actionError" class="border-b border-admin-line/10 bg-admin-danger/10 px-4 py-3 text-sm text-admin-danger" role="alert" data-testid="org-action-error">{{ actionError }}</p>
-        <div v-if="loading" class="px-4 py-12 text-center">
-          <div class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-admin-line/15 mb-2"></div>
-          <div class="text-sm text-admin-subtle">{{ $t('admin.loadingOrganizations') }}</div>
-        </div>
-        <div v-else-if="error" class="px-4 py-10 text-center text-sm text-admin-danger space-y-3">
-          <div>{{ error }}</div>
-          <button @click="loadOrgs" class="px-4 py-2 bg-admin-accent text-admin-accent-fg rounded-md text-sm font-medium hover:bg-admin-accent-hover">{{ $t('admin.orgList.retry') }}</button>
-        </div>
-        <div v-else-if="!filteredOrganizations.length" class="px-4 py-12 text-center">
-          <p class="text-sm font-medium text-admin-fg">{{ $t('admin.orgList.empty') }}</p>
-          <button v-if="filters.search || filters.type || filters.status" type="button" class="mt-2 text-sm font-medium text-admin-subtle underline hover:text-admin-fg" @click="clearFilters">{{ $t('admin.orgList.clearFilters') }}</button>
-        </div>
-        <ul v-else class="divide-y divide-admin-line/10" data-testid="org-list">
-          <AdminOrganizationRow
-            v-for="org in paginatedOrganizations"
-            :key="org.id"
-            :org="org"
-            :type-label="getTypeLabel(org.type)"
-            @approve="approveOrg(org.id)"
-            @reject="showRejectModal"
-            @suspend="showSuspendModal"
-            @reactivate="reactivateOrg"
-            @edit="openEditModal"
-            @view="viewOrg"
+      <!-- The shared table (shared/components/DataTable.vue): sort, paging and rows per page are its
+           own. The search is done by the server and the type also drives the counts of the tabs
+           above, so both controls sit in its toolbar. -->
+      <DataTable
+        :columns="columns"
+        :rows="filteredOrganizations"
+        :loading="loading"
+        :error="error || ''"
+        :empty-text="$t('admin.orgList.empty')"
+        :searchable="false"
+        :initial-sort="{ key: 'createdAt', dir: 'desc' }"
+        :page-size="10"
+        :page-sizes="[10, 20, 50]"
+        :row-test-id="(org) => `org-row-${org.id}`"
+        min-width="72rem"
+        data-testid="org-list"
+      >
+        <template #toolbar>
+          <input
+            v-model="filters.search"
+            type="search"
+            :placeholder="$t('admin.searchOrganizations')"
+            :aria-label="$t('admin.searchOrganizations')"
+            class="min-w-0 rounded-lg border border-admin-line/20 bg-admin-sunken/40 px-3 py-1.5 text-sm text-admin-fg placeholder-admin-subtle"
+            data-testid="org-search"
+            @input="loadOrgs"
           />
-        </ul>
-
-        <div
-          v-if="!loading && !error && filteredOrganizations.length > 0"
-          class="border-t border-admin-line/10 px-4 py-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between bg-admin-surface"
-        >
-          <p class="text-xs text-admin-subtle">
-            Showing {{ paginationStart }}-{{ paginationEnd }} of {{ filteredOrganizations.length }} organizations
-          </p>
-          <div class="flex items-center gap-2">
-            <label class="text-xs text-admin-subtle">Rows</label>
-            <select
-              v-model.number="pageSize"
-              @change="onPageSizeChange"
-              class="border border-admin-line/20 bg-admin-field/5 text-admin-fg rounded-md py-1.5 px-2 text-xs focus:ring-primary-400 focus:border-primary-400"
-            >
-              <option
-                v-for="size in pageSizeOptions"
-                :key="`page-size-${size}`"
-                :value="size"
-              >
-                {{ size }}
-              </option>
-            </select>
+          <select v-model="filters.type" :aria-label="$tr('Type')" class="min-w-0 rounded-lg border border-admin-line/20 bg-admin-sunken/40 px-2 py-1.5 text-sm text-admin-fg" data-testid="org-type-filter">
+            <option value="">{{ $t('admin.orgList.allTypes') }}</option>
+            <option v-for="type in organizationTypeFilterOptions" :key="`filter-type-${type}`" :value="type">{{ getOrganizationTypeLabel(type) }} ({{ typeCounts[type] || 0 }})</option>
+          </select>
+          <button v-if="filters.type === 'SUPPLIER'" type="button" class="rounded-lg border border-admin-line/20 px-3 py-1.5 text-sm font-medium text-admin-fg transition-colors hover:border-primary-400 hover:bg-admin-accent-hover/20" @click="openSubcategoryCatalog">{{ $t('admin.manageMaterialSubcategories') }}</button>
+          <button type="button" class="rounded-lg border border-admin-line/20 px-3 py-1.5 text-sm font-medium text-admin-fg transition-colors hover:border-primary-400 hover:bg-admin-accent-hover/20" @click="clearFilters">{{ $t('admin.orgList.clearFilters') }}</button>
+          <button v-if="error" type="button" class="rounded-lg bg-admin-accent px-3 py-1.5 text-sm font-medium text-admin-accent-fg transition-colors hover:bg-admin-accent-hover" @click="loadOrgs">{{ $t('admin.orgList.retry') }}</button>
+        </template>
+        <template #cell-name="{ row }">
+          <div class="flex items-center gap-3">
+            <!-- Logo, or initials when there is none -->
             <button
               type="button"
-              @click="goToPreviousPage"
-              :disabled="currentPage <= 1"
-              class="px-2.5 py-1.5 border border-admin-line/20 rounded-md text-xs text-admin-fg hover:bg-admin-nav/20 hover:border-primary-400 disabled:opacity-50 disabled:cursor-not-allowed"
+              class="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-admin-line/10 bg-admin-raised text-sm font-bold text-admin-muted"
+              :aria-label="$t('admin.orgList.viewDetails', { name: displayName(row).name })"
+              @click="viewOrg(row)"
             >
-              Previous
+              <img v-if="logoOf(row)" :src="logoOf(row)" alt="" class="h-full w-full object-cover" loading="lazy" @error="onLogoError(row)" />
+              <span v-else>{{ initials(displayName(row).name) }}</span>
             </button>
-            <span class="text-xs text-admin-muted">Page {{ currentPage }} / {{ totalPages }}</span>
-            <button
-              type="button"
-              @click="goToNextPage"
-              :disabled="currentPage >= totalPages"
-              class="px-2.5 py-1.5 border border-admin-line/20 rounded-md text-xs text-admin-fg hover:bg-admin-nav/20 hover:border-primary-400 disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              Next
-            </button>
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" class="text-left text-sm font-semibold text-admin-fg hover:underline" @click="viewOrg(row)">{{ displayName(row).name || $t('admin.orgList.unnamed') }}</button>
+                <VerifiedBadge :level="getVerificationLevel(row)" size="sm" />
+                <span v-if="row.isSponsored" class="rounded-full bg-admin-warn/15 px-2 py-0.5 text-[11px] font-semibold text-admin-warn">{{ $t('admin.orgList.sponsored') }}</span>
+                <SampleBadge v-if="row.sample" size="sm" />
+              </div>
+              <span v-if="displayName(row).fromExhibition" class="mt-1 inline-block rounded-md bg-admin-info/15 px-2 py-0.5 text-xs font-medium text-admin-info">{{ $t('admin.orgList.fromExhibition') }}</span>
+            </div>
           </div>
-        </div>
-      </div>
+        </template>
+        <template #cell-type="{ row }">
+          <span class="rounded-md bg-admin-raised px-2 py-0.5 text-xs font-medium text-admin-muted">{{ getTypeLabel(row.type) }}</span>
+        </template>
+        <template #cell-location="{ row }"><span v-if="locationOf(row)" class="text-xs text-admin-subtle">{{ locationOf(row) }}</span></template>
+        <template #cell-contact="{ row }">
+          <div class="flex flex-col gap-1.5 text-sm">
+            <a v-if="row.email" :href="`mailto:${row.email}`" class="inline-flex min-w-0 items-center gap-1.5 text-admin-muted hover:text-admin-fg">
+              <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>
+              <span class="break-all">{{ row.email }}</span>
+            </a>
+            <a v-for="p in phonesOf(row)" :key="p" :href="`tel:${p.replace(/\s/g, '')}`" class="inline-flex items-center gap-1.5 text-admin-muted hover:text-admin-fg">
+              <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.95.68l1.5 4.49a1 1 0 01-.5 1.21l-2.26 1.13a11.04 11.04 0 005.52 5.52l1.13-2.26a1 1 0 011.21-.5l4.49 1.5a1 1 0 01.68.95V19a2 2 0 01-2 2h-1C9.72 21 3 14.28 3 6V5z" /></svg>
+              {{ p }}
+            </a>
+          </div>
+        </template>
+        <template #cell-documents="{ row }">
+          <span class="inline-flex items-center gap-1.5 text-xs" :class="docsClass(row)" data-testid="org-docs">
+            <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.59a1 1 0 01.7.29l5.42 5.42a1 1 0 01.29.7V19a2 2 0 01-2 2z" /></svg>
+            {{ docsLabel(row) }}
+          </span>
+        </template>
+        <template #cell-status="{ row }">
+          <span class="inline-block shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset" :class="statusMeta(row.status).badge" data-testid="org-status">{{ $t(statusMeta(row.status).key) }}</span>
+        </template>
+        <template #cell-createdAt="{ row }"><span class="text-xs text-admin-subtle" :title="joinedTitle(row)">{{ joinedLabel(row) }}</span></template>
+        <template #cell-actions="{ row }">
+          <div class="flex flex-wrap items-center justify-end gap-2">
+            <button v-if="isPending(row.status) || row.status === 'REJECTED'" type="button" :class="[ROW_BTN, 'bg-green-600 text-white hover:bg-green-700']" data-testid="org-approve" @click="approveOrg(row.id)">{{ $t('admin.orgList.approve') }}</button>
+            <button v-if="isPending(row.status)" type="button" :class="[ROW_BTN, 'border border-admin-danger/40 text-admin-danger hover:bg-admin-danger/10']" data-testid="org-reject" @click="showRejectModal(row)">{{ $t('admin.orgList.reject') }}</button>
+            <button v-if="row.status === 'APPROVED'" type="button" :class="[ROW_BTN, 'border border-admin-line/20 text-admin-muted hover:bg-admin-raised']" data-testid="org-suspend" @click="showSuspendModal(row)">{{ $t('admin.orgList.suspend') }}</button>
+            <button v-if="row.status === 'SUSPENDED'" type="button" :class="[ROW_BTN, 'border border-admin-ok/40 text-admin-ok hover:bg-admin-ok/10']" data-testid="org-reactivate" @click="reactivateOrg(row)">{{ $t('admin.reactivate') }}</button>
+            <button type="button" :class="[ROW_BTN, 'border border-admin-line/20 text-admin-fg hover:bg-admin-raised']" data-testid="org-edit" @click="openEditModal(row)">{{ $t('admin.orgList.edit') }}</button>
+            <button type="button" :class="[ROW_BTN, 'bg-admin-accent text-admin-accent-fg hover:bg-admin-accent-hover']" data-testid="org-view" @click="viewOrg(row)">{{ $t('admin.orgList.view') }}</button>
+          </div>
+        </template>
+      </DataTable>
 
       <!-- View Organization Modal -->
       <div
@@ -1430,60 +1390,35 @@
         <div class="max-h-[min(70vh,32rem)] overflow-y-auto px-5 py-4">
           <p class="mb-4 text-xs text-admin-faint">{{ $t('admin.subcategoryCatalogHelp') }}</p>
           <div v-if="subcategoryCatalogError" class="mb-3 text-sm text-admin-danger">{{ subcategoryCatalogError }}</div>
-          <div v-if="subcategoryCatalogLoading" class="py-8 text-center text-admin-subtle">{{ $t('admin.loadingOrganizations') }}</div>
-          <div v-else class="overflow-x-auto">
-            <table class="min-w-[40rem] w-full text-left text-sm">
-            <thead>
-              <tr class="border-b border-admin-line/10 text-xs text-admin-subtle">
-                <th class="py-2 pr-2">{{ $t('admin.subcategoryName') }}</th>
-                <th class="py-2 pr-2">{{ $t('admin.subcategorySlug') }}</th>
-                <th class="py-2 pr-2">{{ $t('admin.subcategorySort') }}</th>
-                <th class="py-2 pr-2">{{ $t('admin.subcategoryActive') }}</th>
-                <th class="py-2" />
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="row in subcategoryCatalogRows" :key="row.id" class="border-b border-admin-line/5">
-                <td class="py-2 pr-2">
-                  <input
-                    v-model="row.name"
-                    type="text"
-                    class="w-full rounded border border-admin-line/20 bg-admin-field/5 px-2 py-1 text-admin-fg focus:border-primary-400 focus:ring-1 focus:ring-primary-400"
-                  />
-                </td>
-                <td class="py-2 pr-2">
-                  <input
-                    v-model="row.slug"
-                    type="text"
-                    class="w-full rounded border border-admin-line/20 bg-admin-field/5 px-2 py-1 text-xs text-admin-fg focus:border-primary-400 focus:ring-1 focus:ring-primary-400"
-                  />
-                </td>
-                <td class="py-2 pr-2">
-                  <input
-                    v-model.number="row.sortOrder"
-                    type="number"
-                    class="w-20 rounded border border-admin-line/20 bg-admin-field/5 px-2 py-1 text-admin-fg focus:border-primary-400 focus:ring-1 focus:ring-primary-400"
-                  />
-                </td>
-                <td class="py-2 pr-2">
-                  <input v-model="row.active" type="checkbox" class="rounded border-admin-line/20 bg-admin-field/5 text-admin-accent-fg" />
-                </td>
-                <td class="py-2 whitespace-nowrap">
-                  <button
-                    type="button"
-                    class="mr-2 text-xs text-admin-fg hover:text-primary-400"
-                    @click="saveCatalogRow(row)"
-                  >
-                    {{ $t('common.save') }}
-                  </button>
-                  <button type="button" class="text-xs text-admin-danger hover:text-admin-danger" @click="deleteCatalogRow(row)">
-                    {{ $t('common.delete') }}
-                  </button>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-          </div>
+          <!-- The rows are edited in place, so the table neither sorts nor searches them: a row
+               must not move or vanish while its name is typed. -->
+          <DataTable
+            :columns="catalogColumns"
+            :rows="subcategoryCatalogRows"
+            :loading="subcategoryCatalogLoading"
+            :empty-text="$tr('No subcategories yet.')"
+            :searchable="false"
+            :page-size="50"
+            :page-sizes="[25, 50, 100]"
+            min-width="40rem"
+          >
+            <template #cell-name="{ row }">
+              <input v-model="row.name" type="text" :aria-label="$t('admin.subcategoryName')" class="w-full rounded border border-admin-line/20 bg-admin-field/5 px-2 py-1 text-admin-fg focus:border-primary-400 focus:ring-1 focus:ring-primary-400" />
+            </template>
+            <template #cell-slug="{ row }">
+              <input v-model="row.slug" type="text" :aria-label="$t('admin.subcategorySlug')" class="w-full rounded border border-admin-line/20 bg-admin-field/5 px-2 py-1 text-xs text-admin-fg focus:border-primary-400 focus:ring-1 focus:ring-primary-400" />
+            </template>
+            <template #cell-sortOrder="{ row }">
+              <input v-model.number="row.sortOrder" type="number" :aria-label="$t('admin.subcategorySort')" class="w-20 rounded border border-admin-line/20 bg-admin-field/5 px-2 py-1 text-admin-fg focus:border-primary-400 focus:ring-1 focus:ring-primary-400" />
+            </template>
+            <template #cell-active="{ row }">
+              <input v-model="row.active" type="checkbox" :aria-label="$t('admin.subcategoryActive')" class="rounded border-admin-line/20 bg-admin-field/5 text-admin-accent-fg" />
+            </template>
+            <template #cell-actions="{ row }">
+              <button type="button" class="mr-2 text-xs text-admin-fg hover:text-primary-400" @click="saveCatalogRow(row)">{{ $t('common.save') }}</button>
+              <button type="button" class="text-xs text-admin-danger hover:text-admin-danger" @click="deleteCatalogRow(row)">{{ $t('common.delete') }}</button>
+            </template>
+          </DataTable>
           <div class="mt-4 rounded-lg border border-admin-line/10 bg-admin-sunken/50 p-4">
             <p class="mb-2 text-xs font-medium text-admin-subtle">{{ $t('admin.addSubcategory') }}</p>
             <div class="flex flex-wrap gap-2">
@@ -1541,8 +1476,10 @@ import { VerifiedBadge, OsmMapPicker } from '@/shared/components'
 import OrganizationSocialLinks from '@/shared/components/OrganizationSocialLinks.vue'
 import AdminLayout from '../components/AdminLayout.vue'
 import OrgDocumentReviewPanel from '../components/OrgDocumentReviewPanel.vue'
-import AdminOrganizationRow from '../components/AdminOrganizationRow.vue'
-import { STATUS_TABS, matchesStatus, sortOrganizations, statusMeta } from '../utils/organizationList'
+import DataTable from '@/shared/components/DataTable.vue'
+import SampleBadge from '@/shared/components/SampleBadge.vue'
+import { tr } from '@/i18n/autoText'
+import { STATUS_TABS, displayName, documentSummary, initials, isPending, locationOf, matchesStatus, statusMeta } from '../utils/organizationList'
 import ProvisionPrimaryUserModal from '../components/ProvisionPrimaryUserModal.vue'
 import { useAdminOrganizations } from '../composables/useAdmin'
 import { adminApi } from '../api/admin.api'
@@ -1583,9 +1520,6 @@ const filters = ref({
   type: '',
   status: ''
 })
-const currentPage = ref(1)
-const pageSize = ref(10)
-const pageSizeOptions = [10, 20, 50]
 
 const marketplaceOrganizationTypeOptions = [
   'REAL_ESTATE_COMPANY',
@@ -1631,7 +1565,6 @@ const provisionPrimaryUserNames = ref({ firstName: '', lastName: '' })
 const provisionPrimaryUserApp = ref(null)
 const provisionPrimaryUserBusy = ref(false)
 
-const sortKey = ref('newest')
 const actionError = ref('')
 /** Errors of actions taken inside a modal, shown inside that modal. */
 const viewError = ref('')
@@ -1659,47 +1592,14 @@ const typeCounts = computed(() => {
 
 function setStatusTab(tab) {
   filters.value.status = tab
-  currentPage.value = 1
 }
 
+/** The rows of the table: the loaded organizations of the chosen type and status tab. */
 const filteredOrganizations = computed(() => {
   const list = Array.isArray(organizations.value) ? organizations.value : []
   const selectedType = (filters.value.type || '').trim()
   const selectedStatus = (filters.value.status || '').trim().toUpperCase()
-  const matching = list.filter(
-    (org) => (!selectedType || org.type === selectedType) && matchesStatus(org, selectedStatus)
-  )
-  return sortOrganizations(matching, sortKey.value)
-})
-
-watch(sortKey, () => {
-  currentPage.value = 1
-})
-
-const totalPages = computed(() => {
-  const pages = Math.ceil(filteredOrganizations.value.length / pageSize.value)
-  return pages > 0 ? pages : 1
-})
-
-const paginatedOrganizations = computed(() => {
-  const start = (currentPage.value - 1) * pageSize.value
-  return filteredOrganizations.value.slice(start, start + pageSize.value)
-})
-
-const paginationStart = computed(() => {
-  if (filteredOrganizations.value.length === 0) return 0
-  return (currentPage.value - 1) * pageSize.value + 1
-})
-
-const paginationEnd = computed(() => {
-  if (filteredOrganizations.value.length === 0) return 0
-  return Math.min(currentPage.value * pageSize.value, filteredOrganizations.value.length)
-})
-
-watch(totalPages, (newTotalPages) => {
-  if (currentPage.value > newTotalPages) {
-    currentPage.value = newTotalPages
-  }
+  return list.filter((org) => (!selectedType || org.type === selectedType) && matchesStatus(org, selectedStatus))
 })
 
 const loadOrgs = async () => {
@@ -1709,34 +1609,53 @@ const loadOrgs = async () => {
 
 const clearFilters = () => {
   filters.value = { search: '', type: '', status: '' }
-  currentPage.value = 1
   loadOrgs()
 }
 
-const onSearchInput = async () => {
-  currentPage.value = 1
-  await loadOrgs()
-}
+// ---- what the cells of the table show ----
+const ROW_BTN = 'inline-flex items-center rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors'
 
-const onTypeOrStatusChange = () => {
-  currentPage.value = 1
+/** Logos that failed to load: their organization shows its initials instead. */
+const failedLogos = ref(new Set())
+const logoOf = (org) => (org.logoUrl && !failedLogos.value.has(org.id) ? mediaUrl(org.logoUrl) : '')
+function onLogoError(org) {
+  failedLogos.value = new Set(failedLogos.value).add(org.id)
 }
+const phonesOf = (org) => formatOrganizationPhones(org) ?? []
+function docsLabel(org) {
+  const s = documentSummary(org)
+  if (!s.uploaded) return t('admin.orgList.docs.none')
+  if (s.needsFix) return t('admin.orgList.docs.needsFix', { count: s.needsFix })
+  if (s.toReview) return t('admin.orgList.docs.toReview', { count: s.toReview })
+  return t('admin.orgList.docs.approved', { approved: s.approved, uploaded: s.uploaded })
+}
+function docsClass(org) {
+  const s = documentSummary(org)
+  return s.toReview ? 'text-admin-warn' : s.needsFix ? 'text-admin-danger' : 'text-admin-subtle'
+}
+const joinedLabel = (org) => (org.createdAt ? new Date(org.createdAt).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : '—')
+const joinedTitle = (org) => (org.createdAt ? new Date(org.createdAt).toLocaleString() : '')
 
-const onPageSizeChange = () => {
-  currentPage.value = 1
-}
+// What each column holds. `value` is what the column is sorted by (the table starts with the
+// newest organization first).
+const columns = computed(() => [
+  { key: 'name', label: tr('Organization'), value: (o) => displayName(o).name },
+  { key: 'type', label: tr('Type'), value: (o) => getTypeLabel(o.type) },
+  { key: 'location', label: tr('Location'), value: (o) => locationOf(o) },
+  { key: 'contact', label: tr('Contact'), value: (o) => [o.email, ...phonesOf(o)].filter(Boolean).join(' ') },
+  { key: 'documents', label: tr('Documents'), value: (o) => docsLabel(o) },
+  { key: 'status', label: tr('Status'), value: (o) => t(statusMeta(o.status).key) },
+  { key: 'createdAt', label: tr('Joined'), nowrap: true, searchable: false, value: (o) => (o.createdAt ? new Date(o.createdAt).getTime() : null) },
+  { key: 'actions', label: tr('Actions'), align: 'right', sortable: false, searchable: false }
+])
 
-const goToPreviousPage = () => {
-  if (currentPage.value > 1) {
-    currentPage.value -= 1
-  }
-}
-
-const goToNextPage = () => {
-  if (currentPage.value < totalPages.value) {
-    currentPage.value += 1
-  }
-}
+const catalogColumns = computed(() => [
+  { key: 'name', label: t('admin.subcategoryName'), sortable: false },
+  { key: 'slug', label: t('admin.subcategorySlug'), sortable: false },
+  { key: 'sortOrder', label: t('admin.subcategorySort'), sortable: false },
+  { key: 'active', label: t('admin.subcategoryActive'), sortable: false },
+  { key: 'actions', label: tr('Actions'), nowrap: true, sortable: false, searchable: false }
+])
 
 const formatDate = (dateString) => {
   if (!dateString) return 'N/A'

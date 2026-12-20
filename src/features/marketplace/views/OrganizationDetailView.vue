@@ -123,13 +123,13 @@
               <SampleBadge v-if="organization.sample" />
               <VerifiedBadge :level="getVerificationLevel(organization)" size="md" />
             </h1>
-            <p class="mt-1 text-sm text-gray-600">{{ locationText || 'Location not provided' }}</p>
+            <p class="mt-1 text-sm text-gray-600">{{ locationText || tr('Location not provided') }}</p>
             <div class="mt-3 flex flex-wrap items-center gap-2">
               <span class="rounded-full border border-gray-200 bg-gray-50 px-3 py-1 text-[11px] uppercase tracking-wide text-gray-700">
                 {{ orgTypeLabel }}
               </span>
               <span :class="statusBadgeClass" class="rounded-full border px-3 py-1 text-[11px] font-semibold uppercase tracking-wide">
-                {{ organization.status || 'N/A' }}
+                {{ organization.status ? recordStatusLabel(organization.status) : 'N/A' }}
               </span>
               <ReportButton target-type="ORGANIZATION" :target-id="organization.id" :title="organization.name" />
             </div>
@@ -222,7 +222,7 @@
               </div>
               <div class="flex items-center justify-between gap-4 border-b border-gray-200 pb-3">
                 <dt class="text-sm font-medium text-gray-500">Status</dt>
-                <dd class="text-sm font-semibold text-gray-900 text-right">{{ organization.status || 'N/A' }}</dd>
+                <dd class="text-sm font-semibold text-gray-900 text-right">{{ organization.status ? recordStatusLabel(organization.status) : 'N/A' }}</dd>
               </div>
               <!-- A number still waiting for the real one (the confirmed-sponsors list writes
                    "CONFIRMED-..." until then) is not shown as if it were a registration. -->
@@ -543,6 +543,8 @@
 
 <script setup>
 import ReportButton from '@/shared/components/ReportButton.vue'
+import { tr } from '@/i18n/autoText'
+import { recordStatusLabel } from '@/shared/publicLabels'
 import { categoryOf, companyPath, developerPropertiesPath } from '@/shared/publicPaths'
 import { localeFromPath, pathForLocale, stripLocale } from '@/i18n/localeRoutes'
 import SampleBadge from '@/shared/components/SampleBadge.vue'
@@ -765,11 +767,11 @@ const createdAtDisplay = computed(() => formatDate(organization.value?.createdAt
 const timelineEntries = computed(() => {
   const org = organization.value || {}
   const candidates = [
-    { key: 'createdAt', label: 'Created', value: org.createdAt },
-    { key: 'updatedAt', label: 'Last Updated', value: org.updatedAt },
-    { key: 'approvedAt', label: 'Approved', value: org.approvedAt },
-    { key: 'rejectedAt', label: 'Rejected', value: org.rejectedAt },
-    { key: 'suspendedAt', label: 'Suspended', value: org.suspendedAt }
+    { key: 'createdAt', label: tr('Created'), value: org.createdAt },
+    { key: 'updatedAt', label: tr('Last updated'), value: org.updatedAt },
+    { key: 'approvedAt', label: tr('Approved'), value: org.approvedAt },
+    { key: 'rejectedAt', label: tr('Rejected'), value: org.rejectedAt },
+    { key: 'suspendedAt', label: tr('Suspended'), value: org.suspendedAt }
   ]
   return candidates
     .filter((entry) => entry.value)

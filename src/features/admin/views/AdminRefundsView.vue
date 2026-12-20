@@ -12,71 +12,69 @@
       <!-- Refunds to send -->
       <section class="rounded-xl border border-admin-line/20 bg-admin-surface p-4" data-testid="refunds">
         <h2 class="text-lg font-bold text-admin-fg">{{ $t('sales.admin.refunds.title') }} <span v-if="refunds.length" class="ml-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-800">{{ refunds.length }}</span></h2>
-        <p v-if="!loading && !refunds.length" class="mt-3 text-sm text-admin-subtle">{{ $t('sales.admin.refunds.empty') }}</p>
-        <ul v-else class="mt-3 divide-y divide-admin-line/10">
-          <li v-for="r in refunds" :key="r.kind + r.orderId + (r.paymentId || '')" class="py-3" :data-testid="`refund-${r.orderNumber}`">
-            <div class="flex flex-wrap items-start justify-between gap-3">
-              <div class="min-w-0">
-                <router-link v-if="isAdmin" :to="orderLink(r.kind, r.orderId)" class="font-semibold text-admin-fg hover:underline">{{ r.orderNumber }}</router-link>
-                <span v-else class="font-semibold text-admin-fg">{{ r.orderNumber }}</span>
-                <p class="text-xs text-admin-subtle">{{ $t(`sales.admin.refunds.kinds.${r.kind}`) }} · {{ r.buyerContact || '—' }}</p>
-                <p class="mt-1 text-xs text-admin-subtle">{{ $t('sales.admin.refunds.account') }}: <span class="font-semibold text-admin-fg">{{ r.refundAccount || $t('sales.admin.refunds.noAccount') }}</span></p>
-              </div>
-              <p class="text-lg font-bold text-admin-fg">{{ formatPrice(r.amount, r.currency) }}</p>
+        <!-- The shared table (shared/components/DataTable.vue): the whole list is loaded. -->
+        <DataTable class="mt-3" :columns="refundColumns" :rows="refunds" :loading="loading" :empty-text="$t('sales.admin.refunds.empty')" :row-id="key" :row-test-id="(r) => `refund-${r.orderNumber}`" storage-key="admin-refunds" min-width="56rem">
+          <template #cell-orderNumber="{ row }">
+            <router-link v-if="isAdmin" :to="orderLink(row.kind, row.orderId)" class="font-semibold text-admin-fg hover:underline">{{ row.orderNumber }}</router-link>
+            <span v-else class="font-semibold text-admin-fg">{{ row.orderNumber }}</span>
+          </template>
+          <template #cell-refundAccount="{ row }"><span class="font-semibold text-admin-fg">{{ row.refundAccount || $t('sales.admin.refunds.noAccount') }}</span></template>
+          <template #cell-amount="{ row }"><span class="text-base font-bold text-admin-fg">{{ formatPrice(row.amount, row.currency) }}</span></template>
+          <template #cell-actions="{ row }">
+            <div class="flex flex-wrap items-center justify-end gap-2">
+              <input v-model="references[key(row)]" type="text" maxlength="255" class="w-56 rounded-lg border border-admin-line/30 bg-transparent px-3 py-1.5 text-sm text-admin-fg" :placeholder="$t('sales.admin.refunds.reference')" :aria-label="$t('sales.admin.refunds.reference')" />
+              <button type="button" class="rounded-lg bg-admin-accent px-3 py-1.5 text-sm font-semibold text-admin-accent-fg disabled:opacity-60" :disabled="busy || !(references[key(row)] || '').trim()" data-testid="refund-sent" @click="markSent(row)">{{ $t('sales.admin.refunds.markSent') }}</button>
             </div>
-            <div class="mt-2 flex flex-wrap items-center gap-2">
-              <input v-model="references[key(r)]" type="text" maxlength="255" class="w-56 rounded-lg border border-admin-line/30 bg-transparent px-3 py-1.5 text-sm text-admin-fg" :placeholder="$t('sales.admin.refunds.reference')" :aria-label="$t('sales.admin.refunds.reference')" />
-              <button type="button" class="rounded-lg bg-admin-accent px-3 py-1.5 text-sm font-semibold text-admin-accent-fg disabled:opacity-60" :disabled="busy || !(references[key(r)] || '').trim()" data-testid="refund-sent" @click="markSent(r)">{{ $t('sales.admin.refunds.markSent') }}</button>
-            </div>
-          </li>
-        </ul>
+          </template>
+        </DataTable>
       </section>
 
       <!-- Disputes to decide -->
       <section v-if="isAdmin" class="rounded-xl border border-admin-line/20 bg-admin-surface p-4" data-testid="disputes">
         <h2 class="text-lg font-bold text-admin-fg">{{ $t('sales.admin.disputes.title') }} <span v-if="disputes.length" class="ml-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-800">{{ disputes.length }}</span></h2>
-        <p v-if="!loading && !disputes.length" class="mt-3 text-sm text-admin-subtle">{{ $t('sales.admin.disputes.empty') }}</p>
-        <ul v-else class="mt-3 divide-y divide-admin-line/10">
-          <li v-for="d in disputes" :key="d.kind + d.orderId" class="py-3" :data-testid="`dispute-${d.orderNumber}`">
-            <router-link :to="orderLink(d.kind, d.orderId)" class="font-semibold text-admin-fg hover:underline">{{ d.orderNumber }}</router-link>
-            <p class="text-xs text-admin-subtle">{{ $t(`sales.admin.disputes.kinds.${d.kind}`) }} · {{ $t('sales.admin.disputes.openedBy', { who: $t(`sales.party.${d.openedBy}`) }) }}</p>
-            <p class="mt-1 whitespace-pre-line text-sm text-admin-fg">{{ d.reason }}</p>
-            <!-- The decision is written in a pop-up; a failure is shown there. -->
-            <div class="mt-2">
-              <PopUpForm :label="$t('sales.admin.disputes.resolve')" :title="`${$t('sales.admin.disputes.resolve')} · ${d.orderNumber}`" testid="dispute-resolve" tone="admin" size="md" button-class="rounded-lg bg-admin-accent px-3 py-1.5 text-sm font-semibold text-admin-accent-fg disabled:opacity-60" :disabled="busy" :closeable="!busy" @open="resolveError = null" @close="resolveError = null">
-                <template #default="{ close }">
-                  <form novalidate @submit.prevent="resolve(d, close)">
-                    <textarea v-model="resolutions[d.orderId]" rows="3" maxlength="2000" class="w-full rounded-lg border border-admin-line/30 bg-transparent px-3 py-2 text-sm text-admin-fg" :placeholder="$t('sales.admin.disputes.resolution')" :aria-label="$t('sales.admin.disputes.resolution')" />
-                    <div class="mt-2 flex flex-wrap items-center gap-2">
-                      <label v-if="d.kind === 'MARKET_ORDER'" class="text-xs text-admin-subtle">{{ $t('sales.admin.disputes.refund') }}
-                        <input v-model.number="disputeRefunds[d.orderId]" type="number" min="0" step="1" class="ml-2 w-32 rounded-lg border border-admin-line/30 bg-transparent px-3 py-1.5 text-sm text-admin-fg" />
-                      </label>
-                      <button type="submit" class="rounded-lg bg-admin-accent px-3 py-1.5 text-sm font-semibold text-admin-accent-fg disabled:opacity-60" :disabled="busy || !(resolutions[d.orderId] || '').trim()" data-testid="dispute-resolve">{{ $t('sales.admin.disputes.resolve') }}</button>
-                    </div>
-                    <p v-if="resolveError" class="mt-2 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700" role="alert" data-testid="dispute-resolve-error">{{ resolveError }}</p>
-                  </form>
-                </template>
-              </PopUpForm>
-            </div>
-          </li>
-        </ul>
+        <DataTable class="mt-3" :columns="disputeColumns" :rows="disputes" :loading="loading" :empty-text="$t('sales.admin.disputes.empty')" :row-id="(d) => d.kind + d.orderId" :row-test-id="(d) => `dispute-${d.orderNumber}`" storage-key="admin-disputes" min-width="56rem">
+          <template #cell-orderNumber="{ row }">
+            <router-link :to="orderLink(row.kind, row.orderId)" class="font-semibold text-admin-fg hover:underline">{{ row.orderNumber }}</router-link>
+          </template>
+          <template #cell-reason="{ row }"><p class="min-w-[16rem] whitespace-pre-line text-sm text-admin-fg">{{ row.reason }}</p></template>
+          <!-- The decision is written in a pop-up; a failure is shown there. -->
+          <template #cell-actions="{ row }">
+            <PopUpForm :label="$t('sales.admin.disputes.resolve')" :title="`${$t('sales.admin.disputes.resolve')} · ${row.orderNumber}`" testid="dispute-resolve" tone="admin" size="md" button-class="rounded-lg bg-admin-accent px-3 py-1.5 text-sm font-semibold text-admin-accent-fg disabled:opacity-60" :disabled="busy" :closeable="!busy" @open="resolveError = null" @close="resolveError = null">
+              <template #default="{ close }">
+                <form class="text-left" novalidate @submit.prevent="resolve(row, close)">
+                  <textarea v-model="resolutions[row.orderId]" rows="3" maxlength="2000" class="w-full rounded-lg border border-admin-line/30 bg-transparent px-3 py-2 text-sm text-admin-fg" :placeholder="$t('sales.admin.disputes.resolution')" :aria-label="$t('sales.admin.disputes.resolution')" />
+                  <div class="mt-2 flex flex-wrap items-center gap-2">
+                    <label v-if="row.kind === 'MARKET_ORDER'" class="text-xs text-admin-subtle">{{ $t('sales.admin.disputes.refund') }}
+                      <input v-model.number="disputeRefunds[row.orderId]" type="number" min="0" step="1" class="ml-2 w-32 rounded-lg border border-admin-line/30 bg-transparent px-3 py-1.5 text-sm text-admin-fg" />
+                    </label>
+                    <button type="submit" class="rounded-lg bg-admin-accent px-3 py-1.5 text-sm font-semibold text-admin-accent-fg disabled:opacity-60" :disabled="busy || !(resolutions[row.orderId] || '').trim()" data-testid="dispute-resolve">{{ $t('sales.admin.disputes.resolve') }}</button>
+                  </div>
+                  <p v-if="resolveError" class="mt-2 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700" role="alert" data-testid="dispute-resolve-error">{{ resolveError }}</p>
+                </form>
+              </template>
+            </PopUpForm>
+          </template>
+        </DataTable>
       </section>
     </div>
   </AdminLayout>
 </template>
 
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { formatPrice } from '@/shared/utils'
 import AdminLayout from '../components/AdminLayout.vue'
 import { salesAdminApi, type OpenDispute, type RefundOwed } from '@/features/sales/sales.api'
 import PopUpForm from '@/shared/components/PopUpForm.vue'
+import DataTable from '@/shared/components/DataTable.vue'
+import { tr } from '@/i18n/autoText'
 import { useAuthStore } from '@/features/auth'
 
 // A finance admin sends refunds. Deciding a dispute, and reading the order behind a refund, are
 // for platform admins: the server refuses a finance admin both.
 const isAdmin = useAuthStore().isAdmin
-
+const { t } = useI18n()
 
 const refunds = ref<RefundOwed[]>([])
 const disputes = ref<OpenDispute[]>([])
@@ -90,6 +88,22 @@ const error = ref<string | null>(null)
 const key = (r: RefundOwed) => r.kind + r.orderId + (r.paymentId || '')
 /** Admins read a property order on the order page and a marketplace order in the admin market. */
 const orderLink = (kind: string, id: string) => (kind === 'MARKET_ORDER' ? `/admin/marketplace/orders/${id}` : `/admin/purchase-orders/${id}`)
+
+const refundColumns = computed(() => [
+  { key: 'orderNumber', label: tr('Order') },
+  { key: 'kind', label: tr('Kind'), filter: 'select', value: (r: RefundOwed) => t(`sales.admin.refunds.kinds.${r.kind}`) },
+  { key: 'buyerContact', label: tr('Buyer') },
+  { key: 'refundAccount', label: t('sales.admin.refunds.account') },
+  { key: 'amount', label: tr('Amount'), align: 'right', nowrap: true, value: (r: RefundOwed) => Number(r.amount) },
+  { key: 'actions', label: tr('Actions'), align: 'right', sortable: false, searchable: false }
+])
+const disputeColumns = computed(() => [
+  { key: 'orderNumber', label: tr('Order') },
+  { key: 'kind', label: tr('Kind'), filter: 'select', value: (d: OpenDispute) => t(`sales.admin.disputes.kinds.${d.kind}`) },
+  { key: 'openedBy', label: tr('Opened by'), value: (d: OpenDispute) => t(`sales.party.${d.openedBy}`) },
+  { key: 'reason', label: tr('Reason') },
+  { key: 'actions', label: tr('Actions'), align: 'right', sortable: false, searchable: false }
+])
 
 async function load() {
   loading.value = true

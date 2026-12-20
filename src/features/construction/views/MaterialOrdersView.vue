@@ -14,50 +14,6 @@
       </button>
     </div>
 
-    <!-- Filters -->
-    <div class="mb-6 bg-white p-4 rounded-lg shadow">
-      <div class="grid grid-cols-1 gap-4 sm:grid-cols-4">
-        <div>
-          <label class="block text-sm font-medium text-gray-700">{{ $t('construction.status') }}</label>
-          <select
-            v-model="filters.status"
-            @change="loadOrders"
-            class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3"
-          >
-            <option value="">{{ $t('filters.all') }}</option>
-            <option value="DRAFT">{{ $t('construction.draft') }}</option>
-            <option value="PENDING">{{ $t('construction.pending') }}</option>
-            <option value="CONFIRMED">{{ $t('construction.confirmed') }}</option>
-            <option value="PROCESSING">{{ $t('construction.processing') }}</option>
-            <option value="SHIPPED">{{ $t('construction.shipped') }}</option>
-            <option value="DELIVERED">{{ $t('construction.delivered') }}</option>
-            <option value="CANCELLED">{{ $t('construction.cancelled') }}</option>
-          </select>
-        </div>
-        <div v-if="authStore.hasRole('REALTOR')">
-          <label class="block text-sm font-medium text-gray-700">{{ $t('construction.project') }}</label>
-          <select
-            v-model="filters.projectId"
-            @change="loadOrders"
-            class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3"
-          >
-            <option value="">{{ $t('filters.all') }}</option>
-            <option v-for="proj in projects" :key="proj.id" :value="proj.id">
-              {{ proj.name }}
-            </option>
-          </select>
-        </div>
-        <div class="flex items-end">
-          <button
-            @click="clearFilters"
-            class="w-full px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 bg-white hover:bg-gray-50"
-          >
-            {{ $t('filters.clearFilters') }}
-          </button>
-        </div>
-      </div>
-    </div>
-
     <!-- An order opened from the list (its address carries the id): a pop-up over this page. -->
     <MaterialOrderDetail
       v-if="route.params.id"
@@ -69,99 +25,66 @@
       @changed="loadOrders"
     />
 
-    <!-- Loading State -->
-    <div v-if="loading" class="text-center py-12">
-      <div class="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
-    </div>
-
-    <!-- Orders List -->
-    <div v-if="!loading" class="space-y-4">
-      <div
-        v-for="order in orders"
-        :key="order.id"
-        @click="$router.push(`/workspace/construction/orders/${order.id}`)"
-        class="bg-white rounded-lg shadow-md hover:shadow-lg transition-shadow cursor-pointer p-6"
-      >
-        <div class="flex items-start justify-between">
-          <div class="flex-1">
-            <div class="flex items-center gap-3 mb-2">
-              <h3 class="text-lg font-semibold text-gray-900">{{ order.orderNumber }}</h3>
-              <span :class="getOrderStatusColor(order.status)" class="px-2 py-1 text-xs font-medium rounded">
-                {{ getOrderStatusLabel(order.status) }}
-              </span>
-            </div>
-            
-            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-4">
-              <div>
-                <label class="text-xs font-medium text-gray-500">{{ $t('construction.supplier') }}</label>
-                <p class="text-sm font-semibold text-gray-900 mt-1">{{ order.supplierName || 'N/A' }}</p>
-              </div>
-              <div>
-                <label class="text-xs font-medium text-gray-500">{{ $t('construction.project') }}</label>
-                <p class="text-sm font-semibold text-gray-900 mt-1">{{ order.projectName || $t('construction.generalOrder') }}</p>
-              </div>
-              <div>
-                <label class="text-xs font-medium text-gray-500">{{ $t('construction.totalAmount') }}</label>
-                <p class="text-sm font-semibold text-gray-900 mt-1">
-                  {{ formatPrice(order.totalAmount, order.currency || 'ETB') }}
-                </p>
-              </div>
-              <div>
-                <label class="text-xs font-medium text-gray-500">{{ $t('construction.orderDate') }}</label>
-                <p class="text-sm text-gray-900 mt-1">{{ formatDate(order.orderDate) }}</p>
-              </div>
-            </div>
-
-            <div v-if="order.items && order.items.length > 0" class="mt-3">
-              <p class="text-xs text-gray-500 mb-1">{{ $t('construction.items') }}:</p>
-              <div class="flex flex-wrap gap-2">
-                <span
-                  v-for="item in order.items.slice(0, 3)"
-                  :key="item.id"
-                  class="text-xs bg-gray-100 text-gray-700 px-2 py-1 rounded"
-                >
-                  {{ item.materialName }} ({{ item.quantity }} {{ item.unit }})
-                </span>
-                <span v-if="order.items.length > 3" class="text-xs text-gray-500">
-                  +{{ order.items.length - 3 }} {{ $t('construction.more') }}
-                </span>
-              </div>
-            </div>
-
-            <div v-if="order.expectedDeliveryDate" class="mt-2 text-xs text-gray-500">
-              {{ $t('construction.expectedDelivery') }}: {{ formatDate(order.expectedDeliveryDate) }}
-            </div>
-          </div>
+    <!-- The shared table: search, sort, columns and paging are its own. The status and the project are asked of the server. -->
+    <DataTable
+      tone="plain"
+      :columns="columns"
+      :rows="orders"
+      :loading="loading"
+      :error="error"
+      :empty-text="$t('construction.noOrders')"
+      :page="currentPage"
+      :total-pages="totalPages"
+      :total="total"
+      :row-test-id="(o) => `order-${o.id}`"
+      min-width="1000px"
+      clickable
+      @row-click="open"
+      @page="changePage"
+    >
+      <template #toolbar>
+        <label class="flex items-center gap-1.5 text-xs text-gray-500">
+          <span>{{ $t('construction.status') }}</span>
+          <select v-model="filters.status" class="rounded-lg border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900" data-testid="order-status-filter" @change="applyFilters">
+            <option value="">{{ $t('filters.all') }}</option>
+            <option v-for="s in STATUSES" :key="s" :value="s">{{ getOrderStatusLabel(s) }}</option>
+          </select>
+        </label>
+        <label v-if="authStore.hasRole('REALTOR')" class="flex items-center gap-1.5 text-xs text-gray-500">
+          <span>{{ $t('construction.project') }}</span>
+          <select v-model="filters.projectId" class="max-w-[12rem] rounded-lg border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900" data-testid="order-project-filter" @change="applyFilters">
+            <option value="">{{ $t('filters.all') }}</option>
+            <option v-for="proj in projects" :key="proj.id" :value="proj.id">{{ proj.name }}</option>
+          </select>
+        </label>
+        <button v-if="filters.status || filters.projectId" type="button" class="rounded-lg border border-gray-300 px-2.5 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50" @click="clearFilters">{{ $t('filters.clearFilters') }}</button>
+      </template>
+      <template #cell-orderNumber="{ row: o }"><span class="font-semibold text-gray-900">{{ o.orderNumber }}</span></template>
+      <template #cell-status="{ row: o }">
+        <span :class="getOrderStatusColor(o.status)" class="rounded px-2 py-1 text-xs font-medium">{{ getOrderStatusLabel(o.status) }}</span>
+      </template>
+      <template #cell-totalAmount="{ row: o }"><span class="font-semibold text-gray-900">{{ formatPrice(o.totalAmount, o.currency) }}</span></template>
+      <template #cell-orderDate="{ row: o }">{{ formatDate(o.orderDate) || '—' }}</template>
+      <template #cell-expectedDeliveryDate="{ row: o }">{{ formatDate(o.expectedDeliveryDate) || '—' }}</template>
+      <template #cell-items="{ row: o }">
+        <div v-if="o.items && o.items.length" class="flex flex-wrap gap-1.5">
+          <span v-for="item in o.items.slice(0, 3)" :key="item.id" class="rounded bg-gray-100 px-2 py-1 text-xs text-gray-700">{{ item.materialName }} ({{ item.quantity }} {{ item.unit }})</span>
+          <span v-if="o.items.length > 3" class="text-xs text-gray-500">+{{ o.items.length - 3 }} {{ $t('construction.more') }}</span>
         </div>
-      </div>
-
-      <div v-if="orders.length === 0" class="text-center py-12 bg-white rounded-lg shadow">
-        <p class="text-sm text-gray-500">{{ $t('construction.noOrders') }}</p>
-      </div>
-    </div>
-
-    <!-- Pagination -->
-    <div v-if="totalPages > 1" class="mt-8 flex justify-center">
-      <nav class="flex space-x-2">
-        <button
-          @click="changePage(currentPage - 1)"
-          :disabled="currentPage === 0"
-          class="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50"
-        >
-          {{ $t('common.previous') }}
-        </button>
-        <span class="px-4 py-2 text-sm text-gray-700">
-          {{ $t('common.page') }} {{ currentPage + 1 }} {{ $t('common.of') }} {{ totalPages }}
-        </span>
-        <button
-          @click="changePage(currentPage + 1)"
-          :disabled="currentPage >= totalPages - 1"
-          class="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50"
-        >
-          {{ $t('common.next') }}
-        </button>
-      </nav>
-    </div>
+        <span v-else>—</span>
+      </template>
+      <template #cell-actions="{ row: o }">
+        <button type="button" class="text-xs font-semibold text-primary-700 hover:underline" :data-testid="`view-order-${o.id}`" @click="open(o)">{{ tr('View') }}</button>
+      </template>
+      <!-- Every item of the order: the row shows the first three. -->
+      <template #expanded="{ row: o }">
+        <p class="mb-1 text-xs font-medium text-gray-500">{{ $t('construction.items') }}</p>
+        <ul v-if="o.items && o.items.length" class="space-y-1 text-sm text-gray-700">
+          <li v-for="item in o.items" :key="item.id">{{ item.materialName }} ({{ item.quantity }} {{ item.unit }})</li>
+        </ul>
+        <p v-else class="text-sm text-gray-500">—</p>
+      </template>
+    </DataTable>
 
     <!-- Create Order Modal -->
     <div
@@ -376,13 +299,15 @@
 
 <script setup>
 import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
-import { ref, onMounted, watch } from 'vue'
+import { computed, ref, onMounted, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import api from '@/shared/api/client'
 import { useAuthStore } from '@/features/auth'
 import MaterialOrderDetail from '../components/MaterialOrderDetail.vue'
 import { formatPrice as formatCurrencyPrice } from '@/shared/utils'
+import DataTable from '@/shared/components/DataTable.vue'
+import { tr } from '@/i18n/autoText'
 
 const router = useRouter()
 const route = useRoute()
@@ -400,14 +325,32 @@ const projects = ref([])
 const currentPage = ref(0)
 const pageSize = ref(20)
 const totalPages = ref(1)
+const total = ref(null)
 const showCreateModal = ref(false)
 const orderError = ref('')
 watch(showCreateModal, (open) => { if (open) orderError.value = '' })
 
+/** Both are filtered by the server. */
 const filters = ref({
   status: '',
   projectId: ''
 })
+const STATUSES = ['DRAFT', 'PENDING', 'CONFIRMED', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED']
+
+// `value` is what a column is searched and sorted by when that is not the field itself.
+const columns = computed(() => [
+  { key: 'orderNumber', label: t('construction.orderNumber'), nowrap: true },
+  { key: 'status', label: t('construction.status'), value: (o) => getOrderStatusLabel(o.status) },
+  { key: 'supplierName', label: t('construction.supplier') },
+  { key: 'projectName', label: t('construction.project'), value: (o) => o.projectName || t('construction.generalOrder') },
+  { key: 'totalAmount', label: t('construction.totalAmount'), align: 'right', nowrap: true, value: (o) => Number(o.totalAmount ?? 0), searchable: false },
+  { key: 'orderDate', label: t('construction.orderDate'), nowrap: true, value: (o) => o.orderDate || '', searchable: false },
+  { key: 'expectedDeliveryDate', label: t('construction.expectedDelivery'), nowrap: true, value: (o) => o.expectedDeliveryDate || '', searchable: false },
+  { key: 'items', label: t('construction.items'), value: (o) => (o.items || []).map((i) => i.materialName).join(', ') },
+  { key: 'actions', label: tr('Actions'), align: 'right', sortable: false, searchable: false }
+])
+
+const open = (order) => router.push(`/workspace/construction/orders/${order.id}`)
 
 const orderForm = ref({
   supplierId: '',
@@ -453,6 +396,7 @@ const loadOrders = async () => {
     const response = await api.get('/material-orders', { params })
     orders.value = response.data.content || response.data || []
     totalPages.value = response.data.totalPages || 1
+    total.value = response.data.totalElements ?? null
   } catch (err) {
     console.error('Failed to load orders:', err)
     error.value = err.response?.data?.message || t('construction.failedToLoadOrders')
@@ -529,10 +473,14 @@ const resetOrderForm = () => {
   }
 }
 
-const clearFilters = () => {
-  filters.value = { status: '', projectId: '' }
+const applyFilters = () => {
   currentPage.value = 0
   loadOrders()
+}
+
+const clearFilters = () => {
+  filters.value = { status: '', projectId: '' }
+  applyFilters()
 }
 
 const changePage = (page) => {
