@@ -49,10 +49,11 @@
     </div>
     <!-- Which columns show, and in what order. Kept on this device for this table. -->
     <div v-if="choosing" :class="['border-b px-3 py-3', t.line, t.expanded]" data-testid="table-columns-panel">
+      <p v-if="fieldColumns.length" class="mb-2 text-xs" :class="t.subtle">{{ tr('Tick a field to add it as a column. Every field of the record is listed.') }}</p>
       <ul class="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-3">
         <li v-for="(c, i) in arranged" :key="c.key" :class="['flex items-center gap-2 rounded-lg border px-2 py-1.5 text-sm', t.line, t.cell]">
           <label class="flex min-w-0 flex-1 items-center gap-2">
-            <input type="checkbox" :checked="!hidden.includes(c.key)" :disabled="!hidden.includes(c.key) && shownChoosable.length <= 1" :data-testid="`table-column-show-${c.key}`" @change="toggleColumn(c.key)" />
+            <input type="checkbox" :checked="!isHidden(c)" :disabled="!isHidden(c) && shownChoosable.length <= 1" :data-testid="`table-column-show-${c.key}`" @change="toggleColumn(c.key)" />
             <span class="truncate">{{ c.label }}</span>
           </label>
           <button type="button" :disabled="i === 0" :class="['rounded border px-1.5 text-xs disabled:opacity-30', t.button]" :aria-label="tr('Move earlier')" :data-testid="`table-column-up-${c.key}`" @click="moveColumn(c.key, -1)">▲</button>
@@ -171,6 +172,8 @@ import { tr } from '@/i18n/autoText'
  *            filter: 'select' | 'text', options: [{ value, label }] (a select without options offers the values the rows hold),
  *            searchable (default true),
  *            choosable (default true; false keeps the column always shown, where it is) }.
+ * Under Columns the reader also finds every other field the server sent with the rows (one level
+ * into a record inside the record), switched off until ticked: no screen lists them.
  * The reader can hide columns and reorder them with the Columns button; the column of buttons
  * (`actions`) always stays. Turn that off for a tiny fixed table with `:column-chooser="false"`.
  * A cell is drawn by the slot `cell-<key>` when the screen gives one, else as text.
@@ -210,6 +213,8 @@ const props = defineProps({
   rowClass: { type: Function, default: null },
   /** The reader may hide columns and change their order (the Columns button); the choice is kept on the device. */
   columnChooser: { type: Boolean, default: true },
+  /** Offer every other field the rows carry as a column the reader can add (off for a table whose rows are not records). */
+  allFields: { type: Boolean, default: true },
   /** Names the table for that choice when one page has several tables with the same columns. */
   storageKey: { type: String, default: '' },
   /** A click on a row (outside its buttons and links) emits `row-click`: it opens the record. */
@@ -273,9 +278,87 @@ const size = ref(props.pageSize)
 const choosing = ref(false)
 const order = ref([])
 const hidden = ref([])
+/** Fields of the record the reader added as columns (see `fieldColumns`). */
+const added = ref([])
 /** The column of buttons is not the reader's to remove or move: it stays, where the screen put it. */
 const fixed = (c) => c.key === 'actions' || c.choosable === false || !c.label
-const choosable = computed(() => props.columnChooser && props.columns.filter((c) => !fixed(c)).length > 1)
+
+// ---- every field of the record can be a column ----
+// The screen names the columns it opens with. Every other field the server sent with the rows is
+// offered under Columns too, switched off until the reader ticks it: nothing is listed in code, so
+// a field added to the record on the server appears here by itself.
+const NOT_FOR_SHOW = /pass(word)?|secret|token|hash|salt/i
+function fieldLabel(path) {
+  const words = path
+    .replace(/\./g, ' ')
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .replace(/[_-]+/g, ' ')
+    .trim()
+    .toLowerCase()
+  return tr(words.charAt(0).toUpperCase() + words.slice(1))
+}
+const plain = (v) => v === null || v === undefined || ['string', 'number', 'boolean'].includes(typeof v)
+const listOfPlain = (v) => Array.isArray(v) && v.every(plain)
+function at(row, path) {
+  let v = row
+  for (const k of path.split('.')) v = v === null || v === undefined ? undefined : v[k]
+  return v
+}
+/** A field's value as a reader reads it: Yes/No, a date and time, a list in one line. */
+function fieldText(v) {
+  if (v === null || v === undefined || v === '') return '—'
+  if (typeof v === 'boolean') return v ? tr('Yes') : tr('No')
+  if (Array.isArray(v)) return v.length ? v.join(', ') : '—'
+  if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(v)) {
+    const d = new Date(v)
+    return Number.isNaN(d.getTime()) ? v : d.toLocaleString()
+  }
+  return v
+}
+const fieldColumns = computed(() => {
+  if (!props.columnChooser || !props.allFields) return []
+  const taken = new Set(props.columns.map((c) => c.key))
+  const paths = []
+  const seen = new Set()
+  const note = (path, value) => {
+    if (seen.has(path) || taken.has(path) || NOT_FOR_SHOW.test(path)) return
+    if (!(plain(value) || listOfPlain(value))) return
+    seen.add(path)
+    paths.push(path)
+  }
+  const sample = props.rows.slice(0, 50).filter((row) => row && typeof row === 'object')
+  // What a field holds is judged over the sample, not one row: empty in one row, it may be a
+  // record or a list of records in the next, and then it is not a single value to show.
+  const records = new Set()
+  const lists = new Set()
+  for (const row of sample) {
+    for (const [key, value] of Object.entries(row)) {
+      if (Array.isArray(value)) {
+        if (!value.every(plain)) lists.add(key)
+      } else if (value && typeof value === 'object') records.add(key)
+    }
+  }
+  for (const row of sample) {
+    for (const [key, value] of Object.entries(row)) {
+      if (lists.has(key)) continue
+      if (records.has(key)) {
+        // A record inside the record (the user of an agent, the seller of an order): its own fields.
+        if (value && typeof value === 'object') for (const [inner, innerValue] of Object.entries(value)) note(`${key}.${inner}`, innerValue)
+      } else note(key, value)
+    }
+  }
+  return paths.map((path) => ({ key: path, label: fieldLabel(path), field: true, value: (row) => { const v = at(row, path); return Array.isArray(v) ? v.join(', ') : v } }))
+})
+/** The screen's columns, then the record's other fields, then the screen's closing fixed columns (Actions). */
+const allColumns = computed(() => {
+  const own = [...props.columns]
+  const tail = []
+  while (own.length && fixed(own[own.length - 1])) tail.unshift(own.pop())
+  return [...own, ...fieldColumns.value, ...tail]
+})
+const isHidden = (c) => (c.field ? !added.value.includes(c.key) : hidden.value.includes(c.key))
+
+const choosable = computed(() => props.columnChooser && allColumns.value.filter((c) => !fixed(c)).length > 1)
 const tableId = computed(() => {
   if (props.storageKey) return `table-columns:${props.storageKey}`
   const page = typeof window === 'undefined' ? '' : window.location.pathname.replace(/^\/am(?=\/|$)/, '')
@@ -286,15 +369,17 @@ function recall() {
     const saved = JSON.parse(window.localStorage.getItem(tableId.value) || 'null')
     order.value = Array.isArray(saved?.order) ? saved.order : []
     hidden.value = Array.isArray(saved?.hidden) ? saved.hidden : []
+    added.value = Array.isArray(saved?.added) ? saved.added : []
   } catch {
     order.value = []
     hidden.value = []
+    added.value = []
   }
 }
 function remember() {
   try {
-    if (!order.value.length && !hidden.value.length) window.localStorage.removeItem(tableId.value)
-    else window.localStorage.setItem(tableId.value, JSON.stringify({ order: order.value, hidden: hidden.value }))
+    if (!order.value.length && !hidden.value.length && !added.value.length) window.localStorage.removeItem(tableId.value)
+    else window.localStorage.setItem(tableId.value, JSON.stringify({ order: order.value, hidden: hidden.value, added: added.value }))
   } catch {
     // Private browsing: the choice lasts for this visit only.
   }
@@ -303,25 +388,27 @@ watch(tableId, recall, { immediate: true })
 
 /** The columns the reader may arrange, in the order chosen; a column added later comes where the screen has it. */
 const arranged = computed(() => {
-  const free = props.columns.filter((c) => !fixed(c))
+  const free = allColumns.value.filter((c) => !fixed(c))
   const known = order.value.filter((k) => free.some((c) => c.key === k))
-  const at = (c) => (known.includes(c.key) ? known.indexOf(c.key) : known.length + free.indexOf(c))
-  return [...free].sort((a, b) => at(a) - at(b))
+  const place = (c) => (known.includes(c.key) ? known.indexOf(c.key) : known.length + free.indexOf(c))
+  return [...free].sort((a, b) => place(a) - place(b))
 })
-const shownChoosable = computed(() => arranged.value.filter((c) => !hidden.value.includes(c.key)))
+const shownChoosable = computed(() => arranged.value.filter((c) => !isHidden(c)))
 /** What is drawn: the arranged columns take the places of the free ones; fixed ones keep theirs. */
 const shownColumns = computed(() => {
   if (!props.columnChooser) return props.columns
   const queue = [...arranged.value]
   const out = []
-  for (const c of props.columns) {
+  for (const c of allColumns.value) {
     const next = fixed(c) ? c : queue.shift()
-    if (fixed(c) || !hidden.value.includes(next.key)) out.push(next)
+    if (fixed(c) || !isHidden(next)) out.push(next)
   }
   return out
 })
 function toggleColumn(key) {
-  hidden.value = hidden.value.includes(key) ? hidden.value.filter((k) => k !== key) : [...hidden.value, key]
+  const c = allColumns.value.find((x) => x.key === key)
+  if (c?.field) added.value = added.value.includes(key) ? added.value.filter((k) => k !== key) : [...added.value, key]
+  else hidden.value = hidden.value.includes(key) ? hidden.value.filter((k) => k !== key) : [...hidden.value, key]
   remember()
 }
 function moveColumn(key, by) {
@@ -336,6 +423,7 @@ function moveColumn(key, by) {
 function resetColumns() {
   order.value = []
   hidden.value = []
+  added.value = []
   remember()
 }
 
@@ -347,6 +435,7 @@ function valueOf(c, row) {
   return typeof c.value === 'function' ? c.value(row) : row?.[c.key]
 }
 function shownValue(c, row) {
+  if (c.field) return fieldText(at(row, c.key))
   const v = valueOf(c, row)
   return v === null || v === undefined || v === '' ? '—' : v
 }
