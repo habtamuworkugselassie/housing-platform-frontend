@@ -18,7 +18,6 @@
       </div>
 
       <p v-if="!loading && error" class="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">{{ error }}</p>
-      <AdminFilterBar v-model="leadFilters" :fields="filterFields" @apply="applyFilters" />
       <AdminDataTable
         :columns="columns"
         :rows="tableRows"
@@ -31,7 +30,9 @@
         :total-pages="totalPages"
         min-width="72rem"
         @page="goTo"
+        :searchable="false"
       >
+        <template #toolbar><AdminFilterBar v-model="leadFilters" :fields="filterFields" @apply="applyFilters" /></template>
         <template #cell-createdAt="{ row }">{{ formatDate(row.createdAt) }}</template>
         <template #cell-contact="{ row }">
           <template v-if="row.kind === 'lead'">

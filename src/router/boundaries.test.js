@@ -263,12 +263,9 @@ describe('public site / portal boundary', () => {
     'features/admin/views/AdminFrameView.vue': 'the frame a record opens in',
     'features/admin/views/AdminSettingsView.vue': 'settings; its lists are tables inside its panels',
     'features/banking/views/BankingDashboardView.vue': 'a dashboard and the bank\'s own form',
-    'features/construction/views/ConstructionBoQView.vue': 'the bill editor: a form with a field in every cell',
     'features/construction/views/ConstructionDashboardView.vue': 'a dashboard: a few recent items',
-    'features/construction/views/ConstructionProjectDetailsView.vue': 'one project: its phases and figures',
     'features/construction/views/SupplierDashboardView.vue': 'a dashboard: a few recent items',
     'features/enquiry/views/MyEnquiriesView.vue': 'holds EnquiryList, which is the table',
-    'features/exhibitor/views/ExhibitorPortalView.vue': 'the company\'s own profile, media and expo package',
     'features/identity/views/RegisterAgentView.vue': 'a form',
     'features/identity/views/RegisterCompanyView.vue': 'a form',
     'features/identity/views/UserProfileView.vue': 'a form',
@@ -292,5 +289,31 @@ describe('public site / portal boundary', () => {
     const without = [...pages].filter((f) => !/<(DataTable|AdminDataTable|EnquiryList)[\s>]/.test(read(f)))
     const unexplained = without.filter((f) => !PORTAL_PAGE_WITHOUT_TABLE[f]).sort()
     expect(unexplained, 'list its records with shared/components/DataTable.vue, or name the page in PORTAL_PAGE_WITHOUT_TABLE with what it is').toEqual([])
+  })
+
+  // One search box for a list. A table has its own; a search the server applies sits inside the
+  // table's toolbar and the table's own is switched off. A search box beside a table that is not
+  // for that table (a picker in a form) is named here.
+  const OTHER_SEARCH_BESIDE_A_TABLE = {
+    'features/admin/views/AdminReservationsView.vue': 'the organization picker in the "new reservation" form',
+    'features/market/views/DeveloperTenderDetailView.vue': 'the picker for companies to invite'
+  }
+
+  it('shows one search box for a list, inside the shared table', () => {
+    const doubled = []
+    for (const f of allVue().filter((x) => x.endsWith('.vue'))) {
+      const file = f.split(path.sep).join('/')
+      if (file === 'shared/components/DataTable.vue' || OTHER_SEARCH_BESIDE_A_TABLE[file]) continue
+      const source = read(f)
+      if (!/<(DataTable|AdminDataTable)[\s>]/.test(source)) continue
+      const template = source.split('<script')[0]
+      const outside = template.replace(/<template #toolbar>[\s\S]*?<\/template>/g, '')
+      if (/<input[^>]*type="search"|<AdminFilterBar\b/.test(outside)) doubled.push(file)
+      // A search in the toolbar means the table's own is off for that table.
+      const inToolbar = (template.match(/<template #toolbar>[\s\S]*?<\/template>/g) || []).filter((t) => /type="search"/.test(t)).length
+      const off = (template.match(/:searchable="false"/g) || []).length
+      if (inToolbar > off) doubled.push(`${file} (a search in the toolbar, but the table's own is still on)`)
+    }
+    expect(doubled, 'put the search in the table\'s #toolbar with :searchable="false", or use the table\'s own search').toEqual([])
   })
 })

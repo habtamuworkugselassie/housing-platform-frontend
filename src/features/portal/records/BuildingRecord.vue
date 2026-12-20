@@ -7,13 +7,12 @@
     <RecordSection v-if="building.description" :title="$t('record.description')"><p class="whitespace-pre-line">{{ building.description }}</p></RecordSection>
     <RecordSection v-if="building.amenities" :title="$t('record.fields.amenities')"><p>{{ building.amenities }}</p></RecordSection>
     <RecordSection :title="$t('record.units', { n: units.length })">
-      <p v-if="!units.length" class="text-gray-500">{{ $t('record.noUnits') }}</p>
-      <ul v-else class="divide-y divide-gray-100" data-testid="record-units">
-        <li v-for="u in units" :key="u.id" class="flex flex-wrap items-center justify-between gap-2 py-2">
-          <router-link :to="propertyPath(u.id)" class="min-w-0 truncate font-semibold text-primary-700 hover:underline">{{ u.title }}</router-link>
-          <span class="text-xs text-gray-600">{{ [u.priceETB ? formatPrice(u.priceETB, 'ETB') : '', u.status].filter(Boolean).join(' · ') }}</span>
-        </li>
-      </ul>
+      <!-- The record views are light in both portals (AdminFrameView gives them a white surface), so the table is plain. -->
+      <DataTable tone="plain" :columns="unitColumns" :rows="units" :empty-text="$t('record.noUnits')" :row-test-id="(u) => `record-unit-${u.id}`" clickable data-testid="record-units" @row-click="openUnit">
+        <template #cell-title="{ row }"><router-link :to="propertyPath(row.id)" class="font-semibold text-primary-700 hover:underline">{{ row.title }}</router-link></template>
+        <template #cell-price="{ row }"><span v-if="row.priceETB">{{ formatPrice(row.priceETB, 'ETB') }}</span><span v-else>—</span></template>
+        <template #cell-actions="{ row }"><router-link :to="propertyPath(row.id)" class="font-semibold text-primary-700 hover:underline" :data-testid="`record-unit-view-${row.id}`">{{ tr('View') }}</router-link></template>
+      </DataTable>
     </RecordSection>
     <RecordSection v-if="building.realEstateCompanyId" :title="$t('record.company')">
       <router-link :to="companyPath(building.realEstateCompanyId)" class="font-semibold text-primary-700 hover:underline">{{ building.realEstateCompanyName || $t('record.openCompany') }}</router-link>
@@ -25,17 +24,22 @@
 import { companyPath, propertyPath } from '@/shared/publicPaths'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
 import api from '@/shared/api/client'
 import { formatPrice } from '@/shared/utils'
 import { useAuthStore } from '@/features/auth'
 import RecordShell from './RecordShell.vue'
 import RecordFacts from './RecordFacts.vue'
 import RecordSection from './RecordSection.vue'
+import DataTable from '@/shared/components/DataTable.vue'
+import { tr } from '@/i18n/autoText'
 
 /** A building as the portals read it: its facts and its units. */
 const props = defineProps({ recordId: { type: String, required: true }, portal: { type: String, default: 'workspace' } })
 const { t } = useI18n()
 const auth = useAuthStore()
+// Inside the pop-up this is the pop-up's own router (PortalDetailPopUp): the unit opens in it.
+const router = useRouter()
 
 const building = ref(null)
 const units = ref([])
@@ -56,6 +60,14 @@ async function load() {
   }
 }
 watch(() => props.recordId, load, { immediate: true })
+
+const unitColumns = computed(() => [
+  { key: 'title', label: tr('Title') },
+  { key: 'price', label: t('record.fields.price'), value: (u) => u.priceETB },
+  { key: 'status', label: tr('Status') },
+  { key: 'actions', label: tr('Actions'), align: 'right', sortable: false, searchable: false }
+])
+const openUnit = (u) => router.push(propertyPath(u.id))
 
 const place = computed(() => [building.value?.address, building.value?.city, building.value?.country].filter(Boolean).join(', '))
 const facts = computed(() => {

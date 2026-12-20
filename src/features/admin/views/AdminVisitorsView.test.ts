@@ -50,6 +50,11 @@ describe('AdminVisitorsView', () => {
     await flushPromises()
     expect(visitorApi.checkIn).toHaveBeenCalledWith('k7m2px')
     expect(w.find('[data-testid="check-in-result"]').text()).toContain('Sara Tesfaye')
+    // The recent check-ins are the shared table, without a search box of their own.
+    const recent = w.find('[data-testid="scanner-panel"] [data-testid="data-table"]')
+    expect(recent.find('tbody tr').text()).toContain('Sara Tesfaye')
+    expect(recent.find('tbody tr').text()).toContain('11:00')
+    expect(recent.find('[data-testid="table-search"]').exists()).toBe(false)
   })
 
   it('shows the refusal when a badge was already used', async () => {

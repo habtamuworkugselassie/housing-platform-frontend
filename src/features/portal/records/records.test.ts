@@ -6,6 +6,9 @@ import en from '@/i18n/locales/en.json'
 import ListingRecord from './ListingRecord.vue'
 import TenderRecord from './TenderRecord.vue'
 import PropertyRecord from './PropertyRecord.vue'
+import BuildingRecord from './BuildingRecord.vue'
+import BrowseRecords from './BrowseRecords.vue'
+import { routerKey } from 'vue-router'
 import { marketApi } from '@/features/market/api/market.api'
 import { tenderApi } from '@/features/market/api/tender.api'
 import api from '@/shared/api/client'
@@ -70,5 +73,47 @@ describe('portal record views', () => {
     vi.mocked(api.get).mockRejectedValue({ response: { data: { message: 'Property not found' } } })
     const w = await show(PropertyRecord, { recordId: 'p-missing', portal: 'admin' })
     expect(w.find('[data-testid="record-error"]').text()).toBe('Property not found')
+  })
+
+  it('lists a building\'s units in the shared table; a row opens the unit', async () => {
+    vi.mocked(api.get).mockReset()
+    vi.mocked(api.get).mockResolvedValueOnce({ data: { id: 'b1', name: 'Sunrise Tower', units: [{ id: 'p1', title: 'Unit 4B', priceETB: 5000000, status: 'AVAILABLE' }] } })
+    const push = vi.fn()
+    const w = mount(BuildingRecord, { props: { recordId: 'b1', portal: 'admin' }, global: { plugins: [i18n], stubs, provide: { [routerKey as symbol]: { push } } } })
+    await flushPromises()
+    const row = w.find('[data-testid="record-units"] [data-testid="record-unit-p1"]')
+    expect(row.text()).toContain('Unit 4B')
+    expect(row.text()).toContain('AVAILABLE')
+    expect(row.text()).toMatch(/5,000,000/)
+    expect(row.find('[data-testid="record-unit-view-p1"]').attributes('data-to')).toBe('/marketplace/properties/p1')
+    await row.find('td').trigger('click')
+    expect(push).toHaveBeenCalledWith('/marketplace/properties/p1')
+  })
+
+  it('browses in the shared table with one search box, the server\'s; a row opens the record', async () => {
+    vi.mocked(api.get).mockReset()
+    vi.mocked(api.get).mockImplementation((url: string) =>
+      Promise.resolve({ data: url === '/buildings' ? [{ id: 'b1', name: 'Sunrise Tower', city: 'Adama' }] : { content: [{ id: 'p1', title: 'Villa', city: 'Addis Ababa', realEstateCompanyName: 'Noah', priceETB: 100 }], totalPages: 3 } }) as any
+    )
+    const push = vi.fn()
+    const w = mount(BrowseRecords, { props: { start: 'properties' }, global: { plugins: [i18n], stubs, provide: { [routerKey as symbol]: { push } } } })
+    await flushPromises()
+    expect(w.findAll('input[type="search"]')).toHaveLength(1)
+    expect(w.find('[data-testid="table-search"]').exists()).toBe(false)
+    expect(w.find('[data-testid="browse-row-b-b1"]').text()).toContain('Building')
+    const row = w.find('[data-testid="browse-row-p1"]')
+    expect(row.text()).toContain('Villa')
+    expect(row.text()).toContain('Noah')
+    expect(row.find('[data-testid="browse-view-p1"]').attributes('data-to')).toBe('/marketplace/properties/p1')
+    await row.find('td').trigger('click')
+    expect(push).toHaveBeenCalledWith('/marketplace/properties/p1')
+
+    await w.find('[data-testid="browse-search"]').setValue('Adama')
+    await w.find('[data-testid="browse-search"]').trigger('submit')
+    await flushPromises()
+    expect(api.get).toHaveBeenLastCalledWith('/buildings', { params: { city: 'Adama' } })
+    await w.find('[data-testid="table-next"]').trigger('click')
+    await flushPromises()
+    expect(api.get).toHaveBeenLastCalledWith('/properties', { params: { page: 1, size: 12, city: 'Adama' } })
   })
 })

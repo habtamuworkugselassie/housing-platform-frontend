@@ -65,7 +65,6 @@
 
       <!-- Sponsorship Packages Tab -->
       <div v-if="activeTab === 'packages'" class="space-y-6">
-        <AdminFilterBar v-model="packageFilterValues" :fields="packageFilterFields" :count="packages.length" @apply="loadPackages" />
 
         <!-- Packages Table -->
         <AdminDataTable
@@ -76,6 +75,7 @@
           :row-test-id="(r) => `package-${r.id}`"
           min-width="56rem"
         >
+          <template #toolbar><AdminFilterBar v-model="packageFilterValues" :fields="packageFilterFields" :count="packages.length" @apply="loadPackages" /></template>
           <template #cell-name="{ row }">
             <div class="text-sm font-medium text-admin-fg">{{ row.name }}</div>
             <div class="text-xs text-admin-faint line-clamp-2">{{ row.description || $t('admin.expo.noDescription') }}</div>
@@ -106,7 +106,6 @@
       <!-- Applications Tab -->
       <div v-if="activeTab === 'applications'" class="space-y-6">
         <!-- Filters -->
-        <AdminFilterBar v-model="applicationFilterValues" :fields="applicationFilterFields" :count="applications.length" @apply="loadApplications" />
 
         <!-- Applications Table -->
         <AdminDataTable
@@ -117,6 +116,7 @@
           :row-test-id="(r) => `application-${r.id}`"
           min-width="56rem"
         >
+          <template #toolbar><AdminFilterBar v-model="applicationFilterValues" :fields="applicationFilterFields" :count="applications.length" @apply="loadApplications" /></template>
           <template #cell-organizationName="{ row }">
             <div class="text-sm font-medium text-admin-fg">{{ row.organizationName }}</div>
             <div class="text-xs text-admin-faint">{{ row.organizationEmail || '—' }}</div>

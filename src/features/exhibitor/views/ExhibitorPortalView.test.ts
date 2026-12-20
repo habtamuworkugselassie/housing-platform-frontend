@@ -71,7 +71,7 @@ describe('ExhibitorPortalView', () => {
 
     const current = w.find('[data-testid="sponsorships"]')
     expect(current.text()).toContain('exhibitor.sponsorshipStatus.APPROVED')
-    expect(current.findAll('.rounded-xl')).toHaveLength(1) // the cancelled application is not listed
+    expect(current.findAll('[data-testid^="sponsorship-"]').map((r) => r.attributes('data-testid'))).toEqual(['sponsorship-a2']) // the cancelled application is not listed
 
     const cards = w.findAll('[data-testid^="reservation-RSV-"]')
     expect(cards.map((c) => c.attributes('data-testid'))).toEqual(['reservation-RSV-NEW002', 'reservation-RSV-OLD001'])

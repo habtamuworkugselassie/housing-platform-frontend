@@ -6,7 +6,7 @@ import { adminApi } from '@/features/admin/api/admin.api'
 
 vi.mock('@/features/auth', () => ({ useAuthStore: () => ({ hasRole: (r: string) => r === 'SUPER_ADMIN' }) }))
 vi.mock('@/features/admin/api/admin.api', () => ({
-  adminApi: { getOrganizationAccounts: vi.fn(), createOrganizationAccount: vi.fn(), setOrganizationAccountPassword: vi.fn() }
+  adminApi: { getOrganizationAccounts: vi.fn(), createOrganizationAccount: vi.fn(), setOrganizationAccountPassword: vi.fn(), unlinkOrganizationAccount: vi.fn() }
 }))
 
 const i18n = createI18n({ legacy: false, globalInjection: true, locale: 'en', messages: { en: {} }, missingWarn: false, fallbackWarn: false })
@@ -83,5 +83,29 @@ describe('OrganizationAccountsPanel', () => {
     await flushPromises()
     expect(adminApi.setOrganizationAccountPassword).toHaveBeenLastCalledWith('o1', 'a1', 'Passw0rdOk')
     expect(w.find('[data-testid="account-password-a1-popup"]').exists()).toBe(false)
+  })
+
+  it('lists the accounts in the shared table, the buttons in its last column', async () => {
+    const w = await mountPanel()
+    expect(w.find('[data-testid="accounts-table"]').exists()).toBe(true)
+    const row = w.find('[data-testid="account-a1"]')
+    expect(row.text()).toContain('Sara Bekele')
+    expect(row.text()).toContain('sara@example.com')
+    expect(row.text()).toContain('admin.accountsPrimaryBadge')
+    expect(row.text()).toContain('admin.accountsStatus_ACTIVE')
+    expect(row.findAll('td').at(-1)!.find('[data-testid="account-password-a1-open"]').exists()).toBe(true)
+    // One search box: the table's own.
+    expect(w.findAll('input[type="search"]')).toHaveLength(1)
+  })
+
+  it('asks before unlinking, in the row', async () => {
+    vi.mocked(adminApi.unlinkOrganizationAccount).mockResolvedValueOnce({} as never)
+    const w = await mountPanel()
+    await w.find('[data-testid="account-unlink-a1"]').trigger('click')
+    expect(adminApi.unlinkOrganizationAccount).not.toHaveBeenCalled()
+    expect(w.find('[data-testid="account-a1"] [data-testid="account-unlink-confirm-a1"]').exists()).toBe(true)
+    await w.find('[data-testid="account-unlink-yes-a1"]').trigger('click')
+    await flushPromises()
+    expect(adminApi.unlinkOrganizationAccount).toHaveBeenCalledWith('o1', 'a1')
   })
 })

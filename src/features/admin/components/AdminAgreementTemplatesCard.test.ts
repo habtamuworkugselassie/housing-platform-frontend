@@ -18,15 +18,23 @@ describe('AdminAgreementTemplatesCard', () => {
     vi.mocked(api.post).mockResolvedValue({ data: {} })
   })
 
-  it('groups versions by kind, newest first, and marks the one in use', async () => {
+  it('lists the versions in the shared table, newest first, and marks the one in use', async () => {
     const w = mountCard()
     await flushPromises()
-    const group = w.find('[data-testid="template-group-PROMISE_TO_PURCHASE"]')
-    expect(group.text()).toContain('Promise to purchase')
-    const rows = group.findAll('li')
-    expect(rows[0].text()).toContain('Version 2')
+    expect(w.findAll('input[type="search"]')).toHaveLength(1)
+    const rows = w.findAll('[data-testid="templates-table"] tbody tr')
+    expect(rows.map((r) => r.attributes('data-testid'))).toEqual(['template-t2', 'template-t1'])
+    expect(rows[0].text()).toContain('Promise to purchase')
     expect(rows[0].text()).toContain('In use')
+    expect(rows[0].text()).toContain('When the order is placed')
+    expect(rows[0].text()).toContain('Every order')
+    expect(rows[0].text()).toContain('must be signed before the sale completes')
     expect(rows[1].text()).not.toContain('In use')
+    // A new version starts from the one in use: its button is on that row only.
+    expect(rows[0].find('[data-testid="template-version-PROMISE_TO_PURCHASE"]').exists()).toBe(true)
+    expect(rows[1].find('[data-testid="template-version-PROMISE_TO_PURCHASE"]').exists()).toBe(false)
+    await rows[1].find('[data-testid="template-read-t1"]').trigger('click')
+    expect(w.find('[data-testid="template-read-popup"]').text()).toContain('Old text')
   })
 
   it('switches the version in use, and stops using one', async () => {

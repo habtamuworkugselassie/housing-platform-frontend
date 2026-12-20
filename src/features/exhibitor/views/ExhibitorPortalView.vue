@@ -41,38 +41,39 @@
              current ones: a cancelled or rejected application is history, not status. -->
         <section v-if="sponsorships.length" class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6" data-testid="sponsorships">
           <h2 class="text-lg font-bold">{{ $t('exhibitor.sponsorshipTitle') }}</h2>
-          <div class="mt-3 grid gap-3 md:grid-cols-2">
-            <div v-for="s in sponsorships" :key="s.id" class="rounded-xl border border-gray-200 p-4">
-              <div class="flex items-start justify-between gap-2">
-                <p class="text-sm font-semibold">{{ s.sponsorshipName }}</p>
-                <span class="rounded-full px-2 py-0.5 text-[11px] font-bold" :class="s.status === 'APPROVED' ? 'bg-green-100 text-green-800' : 'bg-gold-400 text-primary-950'">{{ $t(`exhibitor.sponsorshipStatus.${s.status}`) }}</span>
-              </div>
-              <p v-if="s.startDate && s.endDate" class="mt-2 text-sm text-gray-600">{{ $t('exhibitor.sponsorshipPeriod', { from: day(s.startDate), to: day(s.endDate) }) }}</p>
-            </div>
-          </div>
+          <DataTable class="mt-3" tone="plain" :columns="sponsorshipColumns" :rows="sponsorships" :searchable="false" storage-key="exhibitor-sponsorships" :row-test-id="(s) => `sponsorship-${s.id}`">
+            <template #cell-sponsorshipName="{ row: s }"><span class="font-semibold">{{ s.sponsorshipName }}</span></template>
+            <template #cell-status="{ row: s }">
+              <span class="rounded-full px-2 py-0.5 text-[11px] font-bold" :class="s.status === 'APPROVED' ? 'bg-green-100 text-green-800' : 'bg-gold-400 text-primary-950'">{{ $t(`exhibitor.sponsorshipStatus.${s.status}`) }}</span>
+            </template>
+            <template #cell-period="{ row: s }">
+              <span v-if="s.startDate && s.endDate">{{ $t('exhibitor.sponsorshipPeriod', { from: day(s.startDate), to: day(s.endDate) }) }}</span><span v-else>—</span>
+            </template>
+          </DataTable>
         </section>
 
         <!-- Reservations -->
         <section v-if="reservations.length" class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6" data-testid="reservations">
           <h2 class="text-lg font-bold">{{ $t('exhibitor.reservationsTitle') }}</h2>
-          <div class="mt-3 grid gap-3 md:grid-cols-2">
-            <div v-for="r in reservations" :key="r.reference" class="rounded-xl border border-gray-200 p-4" :class="r.status === 'CANCELLED' ? 'opacity-70' : ''" :data-testid="`reservation-${r.reference}`">
-              <div class="flex items-start justify-between gap-2">
-                <div>
-                  <p class="font-extrabold tracking-[0.1em] text-primary-900">{{ r.reference }}</p>
-                  <p class="text-sm font-semibold">{{ r.packageName }}</p>
-                  <p v-if="r.boothCodes.length" class="text-sm text-primary-800">{{ $t('booth.picked', { codes: r.boothCodes.join(', ') }) }}</p>
-                  <p v-else-if="r.boothsIncluded > 0 && r.status !== 'CANCELLED'" class="text-sm text-amber-700">{{ $t('exhibitor.boothsPending') }}</p>
-                </div>
-                <span class="rounded-full px-2 py-0.5 text-[11px] font-bold" :class="statusCls(r.status)">{{ $t(`admin.reservations.status.${r.status}`) }}</span>
-              </div>
+          <DataTable class="mt-3" tone="plain" :columns="reservationColumns" :rows="reservations" :row-id="(r) => r.reference" :searchable="false" storage-key="exhibitor-reservations" :row-test-id="(r) => `reservation-${r.reference}`" :row-class="(r) => (r.status === 'CANCELLED' ? 'opacity-70' : '')">
+            <template #cell-reference="{ row: r }"><span class="font-extrabold tracking-[0.1em] text-primary-900">{{ r.reference }}</span></template>
+            <template #cell-packageName="{ row: r }"><span class="font-semibold">{{ r.packageName }}</span></template>
+            <template #cell-booths="{ row: r }">
+              <span v-if="r.boothCodes.length" class="text-primary-800">{{ $t('booth.picked', { codes: r.boothCodes.join(', ') }) }}</span>
+              <span v-else-if="r.boothsIncluded > 0 && r.status !== 'CANCELLED'" class="text-amber-700">{{ $t('exhibitor.boothsPending') }}</span>
+              <span v-else>—</span>
+            </template>
+            <template #cell-status="{ row: r }"><span class="rounded-full px-2 py-0.5 text-[11px] font-bold" :class="statusCls(r.status)">{{ $t(`admin.reservations.status.${r.status}`) }}</span></template>
+            <template #cell-payment="{ row: r }">
               <!-- A package the team granted has no amount and no payments to show. -->
-              <p v-if="r.complimentary" class="mt-2 text-sm text-gray-600" data-testid="complimentary">{{ $t('exhibitor.complimentary') }}</p>
-              <p v-else class="mt-2 text-sm text-gray-600">{{ $t('exhibitor.paidOf', { paid: money(r.amountPaid), total: money(r.amount) }) }}</p>
+              <span v-if="r.complimentary" data-testid="complimentary">{{ $t('exhibitor.complimentary') }}</span>
+              <span v-else>{{ $t('exhibitor.paidOf', { paid: money(r.amountPaid), total: money(r.amount) }) }}</span>
+            </template>
+            <template #cell-actions="{ row: r }">
               <!-- A cancelled reservation has nothing left to pay or pick. -->
-              <router-link v-if="r.status !== 'CANCELLED'" :to="`/reserve/${r.reference}?email=${encodeURIComponent(r.email)}`" class="mt-2 inline-block text-sm font-semibold text-primary-700 hover:underline">{{ r.status === 'PAID' ? $t('exhibitor.viewReservation') : $t('exhibitor.payBalance') }}</router-link>
-            </div>
-          </div>
+              <router-link v-if="r.status !== 'CANCELLED'" :to="`/reserve/${r.reference}?email=${encodeURIComponent(r.email)}`" class="text-sm font-semibold text-primary-700 hover:underline">{{ r.status === 'PAID' ? $t('exhibitor.viewReservation') : $t('exhibitor.payBalance') }}</router-link>
+            </template>
+          </DataTable>
         </section>
 
         <!-- Logo -->
@@ -167,12 +168,14 @@
 </template>
 
 <script setup>
-import { sponsorTierLabel, recordStatusLabel } from '@/shared/publicLabels'
+import { sponsorTierLabel } from '@/shared/publicLabels'
 import { companyPath } from '@/shared/publicPaths'
 import { confirmDialog } from '@/shared/dialogs'
 import { computed, defineComponent, h, onMounted, ref } from 'vue'
 import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
 import PopUpForm from '@/shared/components/PopUpForm.vue'
+import DataTable from '@/shared/components/DataTable.vue'
+import { tr } from '@/i18n/autoText'
 import { useI18n } from 'vue-i18n'
 import { exhibitorApi, ORGANIZATION_TYPES } from '../api/exhibitor.api'
 import { reservationApi } from '@/features/reservation/api/reservation.api'
@@ -190,6 +193,21 @@ const error = ref('')
 const form = ref(emptyForm())
 /** A failed save of the profile form: shown inside its pop-up, not in the page banner. */
 const profileError = ref('')
+
+// `value` is what a column is sorted by when that is not the field itself.
+const sponsorshipColumns = computed(() => [
+  { key: 'sponsorshipName', label: tr('Sponsorship') },
+  { key: 'status', label: tr('Status'), value: (s) => t(`exhibitor.sponsorshipStatus.${s.status}`) },
+  { key: 'period', label: tr('Dates'), value: (s) => s.startDate || '' }
+])
+const reservationColumns = computed(() => [
+  { key: 'reference', label: tr('Reference'), nowrap: true },
+  { key: 'packageName', label: tr('Package') },
+  { key: 'booths', label: tr('Booth'), value: (r) => r.boothCodes.join(', ') },
+  { key: 'status', label: tr('Status'), value: (r) => t(`admin.reservations.status.${r.status}`) },
+  { key: 'payment', label: tr('Payment'), value: (r) => Number(r.amountPaid ?? 0) },
+  { key: 'actions', label: tr('Actions'), align: 'right', sortable: false, searchable: false }
+])
 
 function emptyForm() {
   return { name: '', type: 'SUPPLIER', description: '', email: '', website: '', address: '', city: '', phone: '', facebookUrl: '', instagramUrl: '', linkedinUrl: '', youtubeUrl: '' }

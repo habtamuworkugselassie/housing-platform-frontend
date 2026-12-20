@@ -26,12 +26,24 @@
           <template #cell-recorded="{ row }"><span class="text-admin-fg">{{ row.recorded }}</span></template>
           <template #cell-gaps="{ row }"><span class="font-semibold" :class="row.gaps.length ? 'text-red-600' : 'text-admin-fg'">{{ row.gaps.length }}</span></template>
         </DataTable>
-        <ul v-if="gaps.length" class="mt-3 divide-y divide-admin-line/10 text-sm" data-testid="integrity-gaps">
-          <li v-for="g in gaps" :key="g.idempotencyKey" class="flex flex-wrap justify-between gap-2 py-2">
-            <span class="text-admin-fg">{{ g.orderReference || '—' }} · {{ g.type }}</span>
-            <span class="text-admin-subtle">{{ formatPrice(g.amount, g.currency) }} · {{ g.recordedAmount == null ? $tr('not recorded') : `${$tr('recorded as')} ${formatPrice(g.recordedAmount, g.currency)}` }}</span>
-          </li>
-        </ul>
+        <!-- What is missing or differs, one row per fact: read only, the buttons above bring the books up to date. -->
+        <DataTable
+          v-if="gaps.length"
+          class="mt-3"
+          :columns="gapColumns"
+          :rows="gaps"
+          :row-id="(g) => g.idempotencyKey"
+          :row-test-id="(g) => `integrity-gap-${g.idempotencyKey}`"
+          storage-key="admin-ledger-integrity-gaps"
+          data-testid="integrity-gaps"
+        >
+          <template #cell-orderReference="{ row }"><span class="text-admin-fg">{{ row.orderReference || '—' }}</span></template>
+          <template #cell-amount="{ row }">{{ formatPrice(row.amount, row.currency) }}</template>
+          <template #cell-recordedAmount="{ row }">
+            <span v-if="row.recordedAmount == null">not recorded</span>
+            <span v-else>{{ formatPrice(row.recordedAmount, row.currency) }}</span>
+          </template>
+        </DataTable>
       </div>
 
       <div class="rounded-xl border border-admin-line/20 bg-admin-surface p-4 text-sm">
@@ -53,7 +65,7 @@ import DataTable from '@/shared/components/DataTable.vue'
 import { formatPrice } from '@/shared/utils'
 import { tr } from '@/i18n/autoText'
 import { ledgerApi } from './ledger.api'
-import type { IntegrityReport } from './ledger.api'
+import type { FactGap, IntegrityReport } from './ledger.api'
 
 const emit = defineEmits<{ repaired: [] }>()
 const report = ref<IntegrityReport | null>(null)
@@ -66,6 +78,12 @@ const bookColumns = computed(() => [
   { key: 'expected', label: tr('Should be recorded'), align: 'right' },
   { key: 'recorded', label: tr('Recorded'), align: 'right' },
   { key: 'gaps', label: tr('Missing or different'), align: 'right', value: (b: { gaps: unknown[] }) => b.gaps.length }
+])
+const gapColumns = computed(() => [
+  { key: 'orderReference', label: tr('Order') },
+  { key: 'type', label: tr('Type') },
+  { key: 'amount', label: tr('Amount'), align: 'right', nowrap: true, value: (g: FactGap) => Number(g.amount) },
+  { key: 'recordedAmount', label: tr('Recorded'), align: 'right', nowrap: true, value: (g: FactGap) => (g.recordedAmount == null ? null : Number(g.recordedAmount)) }
 ])
 const message = (e: any, fallback: string) => e?.response?.data?.message || fallback
 
