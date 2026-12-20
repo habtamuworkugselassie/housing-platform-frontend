@@ -193,7 +193,9 @@ const TONES = {
     cell: 'text-admin-muted',
     input: 'border-admin-line/20 bg-admin-sunken/40 text-admin-fg',
     button: 'border-admin-line/20 text-admin-muted hover:bg-admin-sunken/60',
-    link: 'text-admin-nav',
+    // The text colour of the theme, not the nav colour: that one is dark violet and cannot be read
+    // on the dark theme.
+    link: 'text-admin-fg hover:underline',
     rowHover: 'hover:bg-admin-nav/5',
     rowOpen: 'bg-admin-nav/5',
     expanded: 'bg-admin-sunken/40',
