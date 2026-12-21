@@ -175,7 +175,8 @@ function onFiles(e) {
 async function uploadDocs() {
   busy.value = true
   try {
-    fill(await developerTenderApi.addDocuments(String(route.params.id), files.value))
+    // Only the documents change: filling the whole form again would wipe what was typed and not saved.
+    documents.value = (await developerTenderApi.addDocuments(String(route.params.id), files.value)).documents
     files.value = []
   } catch (e) {
     error.value = e?.response?.data?.message || t('market.loadError')
@@ -186,7 +187,7 @@ async function uploadDocs() {
 async function removeDoc(d) {
   if (!await confirmDialog(t('tender.confirmRemoveDoc'))) return
   try {
-    fill(await developerTenderApi.removeDocument(String(route.params.id), d.id))
+    documents.value = (await developerTenderApi.removeDocument(String(route.params.id), d.id)).documents
   } catch (e) {
     error.value = e?.response?.data?.message || t('market.loadError')
   }

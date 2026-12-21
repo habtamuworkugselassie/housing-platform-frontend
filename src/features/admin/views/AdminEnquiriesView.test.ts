@@ -4,6 +4,7 @@ import { createPinia } from 'pinia'
 import { createI18n } from 'vue-i18n'
 import AdminEnquiriesView from './AdminEnquiriesView.vue'
 import { enquiryApi } from '@/features/enquiry/api/enquiry.api'
+import { adminBadgesChanged } from '../composables/useAdmin'
 
 vi.mock('@/features/enquiry/api/enquiry.api', () => ({
   enquiryApi: { adminList: vi.fn(), adminUpdateStatus: vi.fn(), adminCountNew: vi.fn() }
@@ -79,5 +80,23 @@ describe('AdminEnquiriesView', () => {
     await wrapper.find('[data-testid="filter-status"]').setValue('NEW')
     await flushPromises()
     expect(enquiryApi.adminList).toHaveBeenLastCalledWith({ status: 'NEW', page: 0, size: 25 })
+  })
+
+  it('under a status filter, an enquiry that changes status leaves the list, and the menu count follows', async () => {
+    const before = adminBadgesChanged.value
+    vi.mocked(enquiryApi.adminUpdateStatus).mockResolvedValue(row({ status: 'CONTACTED' }) as any)
+    const wrapper = mountView()
+    await flushPromises()
+    vi.mocked(enquiryApi.adminList).mockResolvedValueOnce({ content: [row()], totalElements: 1, totalPages: 1, number: 0, size: 25 } as any)
+    await wrapper.find('[data-testid="filter-status"]').setValue('NEW')
+    await flushPromises()
+    const calls = vi.mocked(enquiryApi.adminList).mock.calls.length
+    vi.mocked(enquiryApi.adminList).mockResolvedValueOnce({ content: [], totalElements: 0, totalPages: 0, number: 0, size: 25 } as any)
+    await wrapper.find('[data-testid="enquiry-e1"]').findAll('button')[0].trigger('click')
+    await flushPromises()
+    expect(enquiryApi.adminList).toHaveBeenCalledTimes(calls + 1)
+    expect(enquiryApi.adminList).toHaveBeenLastCalledWith({ status: 'NEW', page: 0, size: 25 })
+    expect(wrapper.find('[data-testid="enquiry-e1"]').exists()).toBe(false)
+    expect(adminBadgesChanged.value).toBe(before + 1)
   })
 })

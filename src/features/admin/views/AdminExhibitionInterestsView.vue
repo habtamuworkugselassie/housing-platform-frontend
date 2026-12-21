@@ -17,6 +17,7 @@
         </div>
       </div>
 
+      <p v-if="actionError" class="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700" role="alert" data-testid="action-error">{{ actionError }}</p>
       <p v-if="!loading && error" class="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">{{ error }}</p>
       <AdminDataTable
         :columns="columns"
@@ -304,12 +305,14 @@
 <script setup>
 import { companyPath } from '@/shared/publicPaths'
 import { ref, computed, onMounted } from 'vue'
+import { tr } from '@/i18n/autoText'
 import { useI18n } from 'vue-i18n'
 import AdminLayout from '../components/AdminLayout.vue'
 import AdminFilterBar from '../components/AdminFilterBar.vue'
 import AdminDataTable from '@/shared/components/DataTable.vue'
 import ExpoWorkspaceBar from '../components/ExpoWorkspaceBar.vue'
 import { adminApi } from '../api/admin.api'
+import { refreshAdminBadges } from '../composables/useAdmin'
 import SponsorshipReviewCells from '../components/SponsorshipReviewCells.vue'
 import SponsorshipContactCell from '../components/SponsorshipContactCell.vue'
 import SponsorshipActionButtons from '../components/SponsorshipActionButtons.vue'
@@ -340,6 +343,7 @@ function goTo(p) {
 
 const loading = ref(true)
 const error = ref('')
+const actionError = ref('')
 const notice = ref('')
 const rows = ref([])
 const page = ref(0)
@@ -559,12 +563,17 @@ function goNext() {
   load()
 }
 
+/** A failed action is said on the page, not only in the console. */
+function showFailure(e) {
+  actionError.value = e?.response?.data?.message || e?.message || tr('That did not work. Please try again.')
+}
+
 async function verifyOrgApp(id) {
   try {
     await adminApi.verifyOrganizationForSponsorshipApplication(id)
     await afterSponsorshipMutation()
   } catch (e) {
-    console.error(e)
+    showFailure(e)
   }
 }
 
@@ -575,7 +584,7 @@ async function verifyUserApp(app) {
       await adminApi.verifyUserForSponsorshipApplication(app.id)
       await afterSponsorshipMutation()
     } catch (e) {
-      console.error(e)
+      showFailure(e)
     }
     return
   }
@@ -594,7 +603,7 @@ async function approveSponsorshipApp(id) {
     await adminApi.approveSponsorshipApplication(id)
     await afterSponsorshipMutation()
   } catch (e) {
-    console.error(e)
+    showFailure(e)
   }
 }
 
@@ -617,7 +626,7 @@ async function confirmRejectSponsorship() {
     selectedSponsorshipApp.value = null
     await afterSponsorshipMutation()
   } catch (e) {
-    console.error(e)
+    showFailure(e)
     rejectSponsorshipError.value = e?.response?.data?.message || 'Could not reject the sponsorship application.'
   }
 }
@@ -627,15 +636,16 @@ async function cancelPendingSponsorshipApp(id) {
     await adminApi.cancelSponsorshipApplication(id)
     await afterSponsorshipMutation()
   } catch (e) {
-    console.error(e)
+    showFailure(e)
   }
 }
 
 async function afterSponsorshipMutation() {
+  actionError.value = ''
   try {
     await Promise.all([loadExhibitionPage(), loadPendingSponsorship(), loadExhibitionOrgIdSnapshot()])
   } catch (e) {
-    console.error(e)
+    showFailure(e)
   }
 }
 
@@ -694,7 +704,7 @@ async function onProvisionPrimaryUserConfirm(payload) {
     showProvisionModal.value = false
     provisionContext.value = null
   } catch (e) {
-    console.error(e)
+    showFailure(e)
     provisionError.value = e?.response?.data?.message || 'Could not create and verify the contact.'
   } finally {
     exhibitionBusyKey.value = null
@@ -707,8 +717,9 @@ async function approveExhibitionOrg(row) {
   try {
     await adminApi.approveOrganization(row.organizationId)
     await loadExhibitionPage()
+    refreshAdminBadges()
   } catch (e) {
-    console.error(e)
+    showFailure(e)
   } finally {
     exhibitionBusyKey.value = null
   }
@@ -731,8 +742,9 @@ async function confirmRejectExhibitionOrg() {
     showRejectExhibitionOrgDialog.value = false
     selectedExhibitionRow.value = null
     await loadExhibitionPage()
+    refreshAdminBadges()
   } catch (e) {
-    console.error(e)
+    showFailure(e)
     rejectExhibitionOrgError.value = e?.response?.data?.message || 'Could not reject the organization.'
   } finally {
     exhibitionBusyKey.value = null

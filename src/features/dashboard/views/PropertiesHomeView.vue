@@ -1597,6 +1597,9 @@ const updateAgent = async () => {
   try {
     await api.put(`/real-estate-agents/${editingAgent.value.id}`, agentForm.value)
     await loadAgents()
+    // The agent who is signed in may be the one edited: the card above shows its licence and status.
+    const mine = agents.value.find((a) => a.id === agent.value?.id)
+    if (mine) agent.value = { ...agent.value, licenseNumber: mine.licenseNumber, status: mine.status }
     showEditAgentModal.value = false
     editingAgent.value = null
     notify('Agent updated successfully')

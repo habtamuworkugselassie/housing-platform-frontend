@@ -107,6 +107,11 @@ async function load() {
   error.value = null
   try {
     const res = await documentsApi.adminList(status.value, page.value)
+    // The last row of the last page was dealt with: show the page before it.
+    if (!res.content.length && page.value > 0) {
+      page.value -= 1
+      return await load()
+    }
     docs.value = res.content
     totalPages.value = res.totalPages
     total.value = res.totalElements ?? res.content.length
@@ -132,8 +137,10 @@ async function review(d: PropertyDocument, action: 'verify' | 'reject') {
   error.value = null
   try {
     const updated = action === 'verify' ? await documentsApi.verify(d.id, notes[d.id]) : await documentsApi.reject(d.id, notes[d.id] ?? '')
-    // Leave the filtered list once the status no longer matches it.
-    docs.value = status.value && updated.status !== status.value ? docs.value.filter((x) => x.id !== d.id) : docs.value.map((x) => (x.id === d.id ? updated : x))
+    docs.value = docs.value.map((x) => (x.id === d.id ? updated : x))
+    // It leaves the filtered list once its status no longer matches: read the page again, so the
+    // count under the table and the pages are right and the next document moves up.
+    if (status.value && updated.status !== status.value) await load()
   } catch (err: any) {
     error.value = err?.response?.data?.message || t('documents.errors.reviewFailed')
   } finally {

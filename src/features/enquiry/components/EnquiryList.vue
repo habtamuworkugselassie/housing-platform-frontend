@@ -142,6 +142,12 @@ async function mark(e: ListingEnquiry, next: ListingEnquiryStatus) {
     const saved = await enquiryApi.setReceivedStatus(e.id, next)
     rows.value = rows.value.map((r) => (r.id === saved.id ? saved : r))
     emit('changed')
+    // Under a status filter the enquiry no longer belongs in this list: read the page again, or it
+    // stays among "New" as answered while the total and the pages still count it.
+    if (status.value && saved.status !== status.value) {
+      if (rows.value.length === 1 && page.value > 0) page.value--
+      await load()
+    }
   } catch (err: any) {
     error.value = err?.response?.data?.message || tr('Could not update the enquiry.')
   } finally {

@@ -1484,7 +1484,7 @@ import SampleBadge from '@/shared/components/SampleBadge.vue'
 import { tr } from '@/i18n/autoText'
 import { STATUS_TABS, displayName, documentSummary, initials, isPending, locationOf, matchesStatus, statusMeta } from '../utils/organizationList'
 import ProvisionPrimaryUserModal from '../components/ProvisionPrimaryUserModal.vue'
-import { useAdminOrganizations } from '../composables/useAdmin'
+import { useAdminOrganizations, refreshAdminBadges } from '../composables/useAdmin'
 import { adminApi } from '../api/admin.api'
 const route = useRoute()
 
@@ -1729,6 +1729,7 @@ const approveOrg = async (id) => {
   try {
     await approveOrganization(id)
     await loadOrgs()
+    refreshAdminBadges()
   } catch (err) {
     console.error('Failed to approve organization:', err)
     showActionError(err, 'admin.orgList.errors.approve')
@@ -1755,6 +1756,7 @@ const rejectOrg = async () => {
     selectedOrg.value = null
     rejectReason.value = ''
     await loadOrgs()
+    refreshAdminBadges()
   } catch (err) {
     console.error('Failed to reject organization:', err)
     if (showRejectDialog.value) {
@@ -2082,6 +2084,15 @@ async function loadSponsorshipData(organizationId) {
   }
 }
 
+/**
+ * A sponsorship was assigned, approved, rejected or cancelled in the organization's pop-up: the
+ * list behind it shows who is sponsored and each organization's status, so it is read again.
+ */
+async function sponsorshipChanged() {
+  await loadOrgs()
+  refreshAdminBadges()
+}
+
 function canApproveSponsorshipApplication(app) {
   return !!(app?.organizationVerifiedAt && app?.userVerifiedAt)
 }
@@ -2105,6 +2116,7 @@ async function submitAssignSponsorship() {
     } catch (_) {
       /* keep existing */
     }
+    await sponsorshipChanged()
     assignSponsorship.value = { sponsorshipId: '', startDate: '', endDate: '', autoApprove: true }
   } catch (e) {
     console.error('Assign sponsorship failed:', e)
@@ -2125,6 +2137,7 @@ async function approveSponsorshipApp(applicationId) {
       } catch (_) {
         /* keep */
       }
+      await sponsorshipChanged()
     }
   } catch (e) {
     console.error('Approve sponsorship failed:', e)
@@ -2175,6 +2188,7 @@ async function verifyUserSponsorshipApp(app) {
       } catch (_) {
         /* keep */
       }
+      await sponsorshipChanged()
     } catch (e) {
       console.error('Verify user failed:', e)
       viewError.value = e?.response?.data?.message || 'Could not verify the user.'
@@ -2206,6 +2220,7 @@ async function onProvisionPrimaryUserConfirm(payload) {
       } catch (_) {
         /* keep */
       }
+      await sponsorshipChanged()
     }
   } catch (e) {
     console.error('Verify user failed:', e)
@@ -2236,6 +2251,7 @@ async function confirmRejectSponsorship() {
       } catch (_) {
         /* keep */
       }
+      await sponsorshipChanged()
     }
   } catch (e) {
     console.error('Reject sponsorship failed:', e)
@@ -2255,6 +2271,7 @@ async function cancelSponsorshipApp(app) {
       } catch (_) {
         /* keep */
       }
+      await sponsorshipChanged()
     }
   } catch (e) {
     console.error('Cancel sponsorship failed:', e)
@@ -2274,6 +2291,7 @@ async function cancelPendingSponsorshipApp(app) {
       } catch (_) {
         /* keep */
       }
+      await sponsorshipChanged()
     }
   } catch (e) {
     console.error('Cancel pending sponsorship failed:', e)
@@ -2299,6 +2317,7 @@ async function suspendOrg() {
     selectedOrgForSuspend.value = null
     suspendReason.value = ''
     await loadOrgs()
+    refreshAdminBadges()
     if (viewingOrg.value?.id === suspendedId) {
       viewingOrg.value = (await getOrganizationById(suspendedId)) || viewingOrg.value
     }
@@ -2323,6 +2342,7 @@ async function reactivateOrg(org) {
       viewingOrg.value = full
     }
     await loadOrgs()
+    refreshAdminBadges()
   } catch (e) {
     console.error('Reactivate organization failed:', e)
     if (showViewDialog.value) {
@@ -2638,6 +2658,7 @@ async function submitOrganizationForm() {
           : {})
       })
       await loadOrgs()
+      refreshAdminBadges()
       if (created?.id) {
         try {
           const full = await getOrganizationById(created.id)

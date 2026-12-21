@@ -51,6 +51,21 @@ describe('AdminLiveBroadcastsView: removing a replay', () => {
     expect(api.listLiveBroadcasts).toHaveBeenCalledTimes(2)
   })
 
+  it('goes back a page when the last broadcast of the last page leaves the list', async () => {
+    api.listLiveBroadcasts.mockReset()
+    api.listLiveBroadcasts
+      .mockResolvedValueOnce({ content: [REPLAY], number: 1, totalPages: 2, totalElements: 51 })
+      .mockResolvedValueOnce({ content: [], number: 1, totalPages: 1, totalElements: 50 })
+      .mockResolvedValueOnce({ content: [NO_RECORDING], number: 0, totalPages: 1, totalElements: 50 })
+    confirmDialog.mockResolvedValue(true)
+    api.takeDownLiveBroadcast.mockResolvedValue({})
+    const w = await mountView()
+    await w.find('[data-testid="remove-replay-b1"]').trigger('click')
+    await flushPromises()
+    expect(api.listLiveBroadcasts.mock.calls.map((c) => c[1])).toEqual([0, 1, 0])
+    expect(w.text()).toContain('Short test')
+  })
+
   it('shows why a replay could not be removed', async () => {
     const w = await mountView()
     confirmDialog.mockResolvedValue(true)

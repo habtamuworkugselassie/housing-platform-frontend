@@ -520,7 +520,8 @@ async function applyBulk() {
     const updated = await reservationApi.updateBooths(body)
     notice.value = t('admin.reservations.bulkDone', { n: updated.length })
     bulkForm.value = { status: '', boothType: '', priceEtb: '' }
-    await Promise.all([loadBooths(), loadPipeline()])
+    // A changed status can take a booth away from its reservation: the reservations are read too.
+    await Promise.all([loadBooths(), loadPipeline(), body.status ? load(page.value) : null])
   } catch (e) {
     fail(e)
   } finally {
@@ -535,6 +536,8 @@ async function saveBooth(body) {
     const i = booths.value.findIndex((b) => b.code === updated.code)
     if (i >= 0) booths.value.splice(i, 1, updated)
     loadPipeline()
+    // A changed status can take the booth away from its reservation: the reservations are read too.
+    if (body.status) load(page.value)
   } catch (e) {
     fail(e)
   }
@@ -717,6 +720,8 @@ async function load(p = 0) {
   error.value = ''
   try {
     const data = await reservationApi.list({ q: q.value, status: statusFilter.value, page: p, size: 50 })
+    // The last reservation of the last page left the filter: show the page before it.
+    if (!(data?.content || []).length && p > 0) return await load(p - 1)
     rows.value = data?.content || []
     total.value = data?.totalElements || 0
     totalPages.value = data?.totalPages || 0
@@ -741,6 +746,8 @@ async function save(row, body) {
     const updated = await reservationApi.update(row.id, body)
     Object.assign(row, updated)
     loadPipeline()
+    // Under a stage filter the reservation no longer belongs in the list: read the page again.
+    if (statusFilter.value && updated?.status !== statusFilter.value) load(page.value)
   } catch (e) {
     fail(e)
     throw e

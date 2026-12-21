@@ -78,6 +78,23 @@ describe('AdminConstructionView', () => {
     w.unmount()
   })
 
+  it('goes back a page when the last project of the last page is deleted', async () => {
+    vi.mocked(adminApi.getConstructionProjects)
+      .mockResolvedValueOnce({ content: [project], number: 1, totalPages: 2, totalElements: 101 } as never)
+      .mockResolvedValueOnce({ content: [], number: 1, totalPages: 1, totalElements: 100 } as never)
+      .mockResolvedValueOnce({ content: [{ ...project, id: 'c0', name: 'Kazanchis block' }], number: 0, totalPages: 1, totalElements: 100 } as never)
+    vi.mocked(api.delete).mockResolvedValue({ data: null } as never)
+    const w = mountView()
+    await flushPromises()
+    await w.find('[data-testid="construction-delete-c1"]').trigger('click')
+    await flushPromises()
+    answerDialog(dialogs.open.at(-1)!.id, true)
+    await flushPromises()
+    expect(vi.mocked(adminApi.getConstructionProjects).mock.calls.map((c) => (c[1] as any).page)).toEqual([0, 1, 0])
+    expect(w.find('[data-testid="construction-row-c0"]').exists()).toBe(true)
+    w.unmount()
+  })
+
   it('a refused save stays in the edit pop-up', async () => {
     vi.mocked(adminApi.getConstructionProjects).mockResolvedValue({ content: [project] } as never)
     vi.mocked(api.put).mockRejectedValueOnce({ response: { data: { message: 'Project name is required' } } })

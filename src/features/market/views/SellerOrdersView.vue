@@ -16,7 +16,7 @@
         <p class="mt-3 font-semibold">{{ $t('orders.boardEmpty') }}</p>
       </div>
       <!-- The shared table: search, sort and paging are its own; it stacks into cards on a phone. -->
-      <DataTable v-else tone="plain" :columns="columns" :rows="visible" :row-test-id="(o) => `row-${o.id}`" min-width="720px">
+      <DataTable :error="actionError" v-else tone="plain" :columns="columns" :rows="visible" :row-test-id="(o) => `row-${o.id}`" min-width="720px">
         <template #cell-orderNumber="{ row: o }">
           <router-link :to="localized(`/workspace/marketplace/orders/${o.id}`)" class="font-semibold hover:underline">{{ o.orderNumber }}</router-link>
           <p class="text-xs text-gray-500">{{ new Date(o.createdAt).toLocaleDateString() }}</p>
@@ -60,6 +60,7 @@ const stats = ref(null)
 const loading = ref(true)
 const busy = ref(false)
 const error = ref('')
+const actionError = ref('')
 const filter = ref(null)
 const visible = computed(() => rows.value.filter((o) => !filter.value || o.status === filter.value))
 // `value` is what a column is searched and sorted by when that is not the field itself.
@@ -84,13 +85,15 @@ function localized(p) {
 }
 async function act(o, fn) {
   busy.value = true
+  actionError.value = ''
   try {
     const u = await fn()
     const i = rows.value.findIndex((r) => r.id === u.id)
     if (i >= 0) rows.value[i] = u
     stats.value = await sellerOrderApi.stats()
   } catch (e) {
-    error.value = e?.response?.data?.message || t('market.loadError')
+    // Beside the table, which stays: the page-level error would replace the whole list.
+    actionError.value = e?.response?.data?.message || t('market.loadError')
   } finally {
     busy.value = false
   }

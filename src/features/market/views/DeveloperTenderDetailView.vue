@@ -140,8 +140,8 @@
                 <input v-model.trim="inviteQuery" type="search" class="min-w-[14rem] flex-1 rounded-lg border border-gray-300 px-3 py-2 text-sm" :placeholder="$t('tender.inviteSearch')" @keyup.enter="searchOrgs" />
                 <button type="button" class="btn btn-outline" @click="searchOrgs">{{ $t('common.search') }}</button>
               </div>
-              <ul v-if="orgResults.length" class="mt-2 divide-y divide-gray-100 text-sm">
-                <li v-for="o in orgResults" :key="o.id" class="flex items-center justify-between py-1.5"><span>{{ o.name }} <span class="text-xs text-gray-500">· {{ o.type }}</span></span><button type="button" class="btn btn-primary btn-sm" :disabled="busy" @click="invite(o)">{{ $t('tender.invite') }}</button></li>
+              <ul v-if="invitable.length" class="mt-2 divide-y divide-gray-100 text-sm">
+                <li v-for="o in invitable" :key="o.id" class="flex items-center justify-between py-1.5"><span>{{ o.name }} <span class="text-xs text-gray-500">· {{ o.type }}</span></span><button type="button" class="btn btn-primary btn-sm" :disabled="busy" @click="invite(o)">{{ $t('tender.invite') }}</button></li>
               </ul>
             </div>
             <DataTable tone="plain" :columns="invitationColumns" :rows="invitations" :empty-text="$t('tender.noInvitations')" min-width="640px">
@@ -207,6 +207,8 @@ const scoreError = ref('')
 const answers = reactive({})
 const inviteQuery = ref('')
 const orgResults = ref([])
+// A company already invited is not offered again: it used to stay in the results with its button.
+const invitable = computed(() => orgResults.value.filter((o) => !invitations.value.some((i) => i.organizationId === o.id)))
 const expandedBid = computed(() => bids.value.find((b) => b.id === expanded.value))
 
 // `value` is what a column is searched and sorted by when that is not the field itself.

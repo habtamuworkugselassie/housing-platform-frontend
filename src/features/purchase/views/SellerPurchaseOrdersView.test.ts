@@ -81,13 +81,41 @@ describe('SellerPurchaseOrdersView', () => {
   })
 
   it('swaps the card in place after an action', async () => {
-    vi.mocked(purchaseApi.accept).mockResolvedValue(order({ status: 'AWAITING_PAYMENT' }) as any)
+    vi.mocked(purchaseApi.accept).mockImplementation(async () => {
+      // The list is read again afterwards: the server now has the order as accepted.
+      vi.mocked(purchaseApi.received).mockResolvedValue(pageOf([order({ status: 'AWAITING_PAYMENT' })]) as any)
+      return order({ status: 'AWAITING_PAYMENT' }) as any
+    })
     const wrapper = mountView()
     await flushPromises()
     await wrapper.find('[data-testid="accept"]').trigger('click')
     await wrapper.find('[data-testid="accept-confirm"]').trigger('submit')
     await flushPromises()
     expect(wrapper.findAll('[data-testid="order-card"]')[0].text()).toContain('purchase.status.AWAITING_PAYMENT')
+  })
+
+  it('reads the tab again after an action, so an order that left it is gone from the list and the count', async () => {
+    let accepted = false
+    vi.mocked(purchaseApi.received).mockImplementation(async (params: any) => {
+      const waiting = accepted ? [order({ id: 'o5' })] : [order(), order({ id: 'o5' })]
+      if (params?.size === 1) return pageOf(waiting.slice(0, 1)) as any
+      return { ...pageOf(waiting), totalPages: accepted ? 1 : 2, totalElements: accepted ? 1 : 51 } as any
+    })
+    vi.mocked(purchaseApi.accept).mockImplementation(async () => {
+      accepted = true
+      return order({ status: 'AWAITING_PAYMENT' }) as any
+    })
+    const wrapper = mountView()
+    await flushPromises()
+    await wrapper.find('[data-testid="filter-review"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-testid="table-count"]').text()).toContain('51')
+    await wrapper.find('[data-testid="accept"]').trigger('click')
+    await wrapper.find('[data-testid="accept-confirm"]').trigger('submit')
+    await flushPromises()
+    expect(purchaseApi.received).toHaveBeenLastCalledWith({ status: 'PENDING_SELLER_REVIEW', page: 0, size: 50 })
+    expect(wrapper.findAll('[data-testid="order-card"]')).toHaveLength(1)
+    expect(wrapper.find('[data-testid="table-footer"]').exists()).toBe(false)
   })
 
   it('reaches every page the server has', async () => {

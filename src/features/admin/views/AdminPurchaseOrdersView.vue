@@ -124,7 +124,7 @@
       </DataTable>
 
       <!-- Admin acts on behalf of the listing's company: same controls the realtor has, in a pop-up. -->
-      <PopUp v-if="managed" :title="`${$t('admin.purchaseOrders.manage')} · ${managed.orderNumber}`" :close-label="$t('common.close')" :testid="`manage-panel-${managed.id}`" @close="expanded = null">
+      <PopUp v-if="managed" :title="`${$t('admin.purchaseOrders.manage')} · ${managed.orderNumber}`" :close-label="$t('common.close')" :testid="`manage-panel-${managed.id}`" @close="closeManaged">
         <p class="mb-3 text-xs text-gray-500">
           {{ $t('admin.purchaseOrders.onBehalf', { company: managed.property?.realEstateCompanyName || '—' }) }}
         </p>
@@ -212,7 +212,13 @@ async function load() {
   loading.value = true
   error.value = null
   try {
-    page.value = await purchaseApi.adminSearch({ ...filters }, { page: pageIndex.value, size: PAGE_SIZE })
+    const result = await purchaseApi.adminSearch({ ...filters }, { page: pageIndex.value, size: PAGE_SIZE })
+    // The last order of the last page left the filter: show the page before it.
+    if (!result.content.length && pageIndex.value > 0) {
+      pageIndex.value -= 1
+      return await load()
+    }
+    page.value = result
   } catch (err: any) {
     error.value = err?.response?.data?.message || t('admin.purchaseOrders.loadError')
   } finally {
@@ -257,12 +263,26 @@ function goTo(index: number) {
   load()
 }
 
+/**
+ * Set when an order changed status under a status filter it no longer matches: the list is read
+ * again once the pop-up closes (the pop-up shows the row, so it stays until then).
+ */
+let leftFilter = false
+function closeManaged() {
+  expanded.value = null
+  if (leftFilter) {
+    leftFilter = false
+    load()
+  }
+}
+
 /** After accept / reject / complete on behalf of the seller: swap the row, refresh the chips. */
 function onManaged(updated: PurchaseOrderResponse) {
   if (page.value) {
     page.value = { ...page.value, content: page.value.content.map((o) => (o.id === updated.id ? updated : o)) }
   }
-  if (!canManage(updated)) expanded.value = null
+  if (filters.status && updated.status !== filters.status) leftFilter = true
+  if (!canManage(updated)) closeManaged()
   loadStats()
 }
 

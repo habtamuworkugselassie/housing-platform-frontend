@@ -78,6 +78,7 @@ import AdminFilterBar from '../components/AdminFilterBar.vue'
 import AdminDataTable from '@/shared/components/DataTable.vue'
 import PopUp from '@/shared/components/PopUp.vue'
 import { tr } from '@/i18n/autoText'
+import { refreshAdminBadges } from '../composables/useAdmin'
 import { buildingPath, companyPath, propertyPath } from '@/shared/publicPaths'
 
 /**
@@ -134,6 +135,11 @@ async function load() {
   error.value = ''
   try {
     const { data } = await api.get('/admin/reports', { params: { status: statusFilter.value || undefined, page: page.value, size: 25 } })
+    // The last report of the last page was resolved: show the page before it.
+    if (!(data?.content || []).length && page.value > 0) {
+      page.value -= 1
+      return await load()
+    }
     rows.value = data?.content || []
     totalPages.value = data?.totalPages || 0
   } catch (e) {
@@ -168,7 +174,9 @@ async function resolve() {
     const { data } = await api.put(`/admin/reports/${resolving.value.id}/resolve`, { note: note.value })
     Object.assign(resolving.value, data)
     resolving.value = null
-    if (statusFilter.value === 'OPEN') load()
+    // One report fewer is open: the count beside "Reported content" in the menu follows.
+    refreshAdminBadges()
+    if (statusFilter.value === 'OPEN') await load()
   } catch (e) {
     saveError.value = e?.response?.data?.message || tr('The report could not be saved. Please try again.')
   } finally {

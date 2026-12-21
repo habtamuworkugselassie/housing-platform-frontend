@@ -4,6 +4,7 @@ import { createPinia } from 'pinia'
 import { createI18n } from 'vue-i18n'
 import AdminPurchaseOrdersView from './AdminPurchaseOrdersView.vue'
 import { purchaseApi } from '@/features/purchase/api/purchase.api'
+import PopUp from '@/shared/components/PopUp.vue'
 
 vi.mock('@/features/purchase/api/purchase.api', () => ({
   purchaseApi: { adminSearch: vi.fn(), adminStats: vi.fn(), accept: vi.fn(), reject: vi.fn(), complete: vi.fn() }
@@ -144,5 +145,31 @@ describe('AdminPurchaseOrdersView', () => {
     expect(purchaseApi.accept).toHaveBeenCalledWith('o1', undefined)
     expect(wrapper.findAll('[data-testid="order-row"]')[0].text()).toContain('purchase.status.AWAITING_PAYMENT')
     expect(purchaseApi.adminStats).toHaveBeenCalledTimes(2)
+  })
+
+  it('under a status filter, an order that changed status leaves the list once its pop-up closes', async () => {
+    vi.mocked(purchaseApi.accept).mockResolvedValue(order({ status: 'AWAITING_PAYMENT' }) as any)
+    const wrapper = mountView()
+    await flushPromises()
+    vi.mocked(purchaseApi.adminSearch).mockResolvedValueOnce(pageOf([order()]) as any)
+    await wrapper.find('[data-testid="stat-PENDING_SELLER_REVIEW"]').trigger('click')
+    await flushPromises()
+    const calls = vi.mocked(purchaseApi.adminSearch).mock.calls.length
+
+    await wrapper.find('[data-testid="manage-o1"]').trigger('click')
+    const panel = wrapper.find('[data-testid="manage-panel-o1"]')
+    await panel.find('[data-testid="accept"]').trigger('click')
+    await panel.find('[data-testid="accept-confirm"]').trigger('submit')
+    await flushPromises()
+    // Still the seller's to act on: the pop-up stays, showing the order as it is now.
+    expect(wrapper.find('[data-testid="manage-panel-o1"]').exists()).toBe(true)
+    expect(purchaseApi.adminSearch).toHaveBeenCalledTimes(calls)
+
+    vi.mocked(purchaseApi.adminSearch).mockResolvedValueOnce(pageOf([]) as any)
+    wrapper.findComponent(PopUp).vm.$emit('close')
+    await flushPromises()
+    expect(purchaseApi.adminSearch).toHaveBeenCalledTimes(calls + 1)
+    expect(purchaseApi.adminSearch).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'PENDING_SELLER_REVIEW' }), { page: 0, size: 25 })
+    expect(wrapper.findAll('[data-testid="order-row"]')).toHaveLength(0)
   })
 })

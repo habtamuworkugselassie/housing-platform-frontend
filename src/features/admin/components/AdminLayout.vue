@@ -136,14 +136,14 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { stripLocale } from '@/i18n/localeRoutes'
 import { useI18n } from 'vue-i18n'
 import LocaleSwitcher from '@/shared/components/LocaleSwitcher.vue'
 import AdminVersionFooter from './AdminVersionFooter.vue'
 import { useAuthStore } from '@/features/auth'
-import { useAdmin } from '../composables/useAdmin'
+import { useAdmin, adminBadgesChanged } from '../composables/useAdmin'
 import { useAdminTheme } from '../composables/useAdminTheme'
 import UserDropdown from '@/shared/components/UserDropdown.vue'
 import { enquiryApi } from '@/features/enquiry/api/enquiry.api'
@@ -163,7 +163,7 @@ const { stats, loadStats } = useAdmin()
 const pendingApprovals = computed(() => stats.value?.pendingApprovals ?? 0)
 const newEnquiries = ref(0)
 const openReports = ref(0)
-onMounted(async () => {
+async function loadBadges() {
   if (!authStore.isAdmin) return
   api.get('/admin/reports/count').then((r) => (openReports.value = r.data?.openCount || 0)).catch(() => (openReports.value = 0))
   try {
@@ -171,6 +171,14 @@ onMounted(async () => {
   } catch {
     newEnquiries.value = 0
   }
+}
+onMounted(loadBadges)
+// A screen inside the layout approved an organization, answered an enquiry or resolved a report:
+// the counts in the menu are read again.
+watch(adminBadgesChanged, () => {
+  if (!authStore.isAdmin) return
+  loadBadges()
+  loadStats()
 })
 
 const isActive = (path) => {

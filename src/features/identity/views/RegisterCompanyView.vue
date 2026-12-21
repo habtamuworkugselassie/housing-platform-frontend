@@ -278,6 +278,9 @@ const handleSubmit = async () => {
     }
     const { phoneNumbers: _pn, ...rest } = form.value
     await api.post('/organizations', { ...rest, phoneNumbers })
+    // The account now belongs to the company: read it again, or the workspace opens with the
+    // menu of an account that has none until the next sign-in.
+    await auth.hydrateUser().catch(() => {})
     success.value = tr('Your company is registered. An administrator reviews it before it appears in the directory.')
     setTimeout(() => {
       router.push('/workspace')

@@ -594,6 +594,15 @@ const editBuilding = (building) => {
   showEditModal.value = true
 }
 
+// A building just created is edited in the pop-up before its row is in the list, so photos added
+// there go to the pop-up's copy: give them to the row too, or the list shows it without a picture.
+watch(
+  () => editingBuilding.value?.images,
+  (images) => {
+    const row = buildings.value.find((b) => b.id === editingBuilding.value?.id)
+    if (row && row !== editingBuilding.value && images) row.images = images
+  }
+)
 /** The building's first photo (not a video), for its row. */
 const coverOf = (building) => (building.images || []).find((m) => m?.imageUrl && !isVideoUrl(m.imageUrl))?.imageUrl || ''
 

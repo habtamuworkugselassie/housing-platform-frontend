@@ -114,6 +114,7 @@
 import { ref, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import api from '@/shared/api/client'
+import { formatPrice as formatCurrencyPrice } from '@/shared/utils'
 import { useAuthStore } from '@/features/auth'
 import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
 import AdminLayout from '@/features/admin/components/AdminLayout.vue'

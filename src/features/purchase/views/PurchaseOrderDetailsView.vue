@@ -183,7 +183,7 @@
               </section>
 
               <!-- Balance: price − deposit − loan, paid to the provider after acceptance -->
-              <BalanceCard :order-id="order.id" :is-buyer="isBuyer" :is-seller="isSeller" :closed="orderClosed" @changed="onBalance" />
+              <BalanceCard ref="balanceCard" :order-id="order.id" :is-buyer="isBuyer" :is-seller="isSeller" :closed="orderClosed" @changed="onBalance" />
 
               <!-- Official property documents (Annex A of the Promise to Purchase) -->
               <section class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
@@ -424,6 +424,14 @@ function onBalance(b: PurchaseBalanceResponse) {
   balancePaid.value = Number(b.paid || 0) + Number(b.fees?.paid || 0)
   balanceRefundDue.value = b.payments.filter((p) => p.status === 'REFUND_PENDING').reduce((sum, p) => sum + Number(p.amount), 0)
 }
+/**
+ * The balance is read by its own card. Whatever replaces the order (accepted, turned into a cash
+ * purchase, a smaller loan, a waived deposit) can change what is owed, so the card reads it again.
+ */
+const balanceCard = ref<{ reload?: () => Promise<void> } | null>(null)
+watch(order, (now, before) => {
+  if (now && before && now.id === before.id) balanceCard.value?.reload?.()
+})
 /** Cancelled, declined or expired: nothing more is owed on it. */
 const orderClosed = computed(() => ['CANCELLED', 'REJECTED', 'EXPIRED'].includes(order.value?.status ?? ''))
 const DEPOSIT_METHODS: DepositPaymentMethod[] = ['TELEBIRR', 'CBE_BIRR', 'MPESA', 'AWASH_BIRR', 'CARD']

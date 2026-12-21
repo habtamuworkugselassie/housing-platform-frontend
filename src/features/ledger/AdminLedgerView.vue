@@ -150,7 +150,7 @@
       </section>
 
       <LedgerPayouts v-if="tab === 'payouts'" @approvals="open('journal')" />
-      <LedgerFinanceEntries v-if="tab === 'journal'" ref="journal" @open="show" />
+      <LedgerFinanceEntries v-if="tab === 'journal'" ref="journal" @open="show" @decided="reloadRecord" />
       <LedgerIntegrity v-if="tab === 'integrity'" @repaired="reloadRecord" />
     </div>
 
@@ -357,6 +357,8 @@ async function reverse() {
     await ledgerApi.prepare({ kind: 'REVERSAL', targetTransactionId: detail.value.id, note: reverseReason.value.trim() })
     reverseReason.value = ''
     reverseSent.value = true
+    // Asked from the finance entries: the request joins the list behind this pop-up.
+    journal.value?.reload()
   } catch (e) {
     detailError.value = message(e, 'Could not ask for the reversal')
   } finally {

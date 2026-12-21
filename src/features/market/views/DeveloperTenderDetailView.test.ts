@@ -155,4 +155,18 @@ describe('DeveloperTenderDetailView', () => {
     expect(w.find('[data-testid="reopen-open"]').exists()).toBe(false)
     expect(w.get('[data-testid="tender-status-UNDER_EVALUATION"]').text()).not.toBe('Closed, no bids')
   })
+
+  it('does not offer a company that is already invited', async () => {
+    vi.mocked(developerTenderApi.one).mockResolvedValue(tender() as never)
+    vi.mocked(developerTenderApi.bids).mockResolvedValue([] as never)
+    vi.mocked(developerTenderApi.invitations).mockResolvedValue([{ id: 'i1', organizationId: 'o1', organizationName: 'Alpha Builders', source: 'AUTO_MATCH' }] as never)
+    vi.spyOn(api, 'get').mockResolvedValue({ data: [{ id: 'o1', name: 'Alpha Builders', type: 'CONTRACTOR' }, { id: 'o2', name: 'Beta Civil Works', type: 'CONTRACTOR' }] } as never)
+    const w = await mountView()
+    await w.get('[data-testid="invitations-panel"] input[type="search"]').setValue('')
+    await w.get('[data-testid="invitations-panel"] input[type="search"]').trigger('keyup.enter')
+    await flushPromises()
+    const offered = w.get('[data-testid="invitations-panel"] ul').text()
+    expect(offered).toContain('Beta Civil Works')
+    expect(offered).not.toContain('Alpha Builders')
+  })
 })

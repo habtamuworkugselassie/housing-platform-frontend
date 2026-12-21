@@ -418,6 +418,8 @@ const loadProject = async () => {
     const response = await api.get(`/construction-projects/${route.params.id}`)
     project.value = response.data
     phases.value = response.data.phases || []
+    // A new phase goes after the ones there are now: the blank form was numbered before this read.
+    if (!showPhaseModal.value) phaseForm.value.sequence = phases.value.length + 1
   } catch (err) {
     console.error('Failed to load project:', err)
     error.value = err.response?.data?.message || t('construction.failedToLoadProject')
