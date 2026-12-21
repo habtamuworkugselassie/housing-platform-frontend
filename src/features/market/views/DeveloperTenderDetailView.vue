@@ -281,6 +281,9 @@ async function reopen(close) {
   reopenError.value = ''
   try {
     tender.value = await developerTenderApi.reopen(tender.value.id, reopenAt.value.length === 16 ? `${reopenAt.value}:00` : reopenAt.value)
+    // Reopening invites companies: read the invitations and bids again, or the list under
+    // "Invitations" stays as it was before (empty) while the count above it says 4.
+    await loadAll()
     notice.value = tr('The tender is open for bids again.')
     close()
   } catch (e) {

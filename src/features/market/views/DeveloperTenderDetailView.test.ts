@@ -130,9 +130,18 @@ describe('DeveloperTenderDetailView', () => {
     await flushPromises()
     expect(w.get('[data-testid="reopen-error"]').text()).toContain('24 hours')
 
-    vi.mocked(developerTenderApi.reopen).mockResolvedValueOnce(tender({ status: 'OPEN', submissionDeadline: '2027-01-15T17:00:00', bidCount: 0 }) as never)
+    const reopened = tender({ status: 'OPEN', submissionDeadline: '2027-01-15T17:00:00', bidCount: 0, invitationCount: 2 })
+    vi.mocked(developerTenderApi.reopen).mockResolvedValueOnce(reopened as never)
+    // Reopening invites companies: the page reads the tender and its invitations again.
+    vi.mocked(developerTenderApi.one).mockResolvedValue(reopened as never)
+    vi.mocked(developerTenderApi.invitations).mockResolvedValue([
+      { id: 'i1', organizationId: 'o1', organizationName: 'Alpha Builders', source: 'AUTO_MATCH', createdAt: '2026-12-21T19:31:00', viewedAt: null, hasBid: false },
+      { id: 'i2', organizationId: 'o2', organizationName: 'Beta Civil Works', source: 'AUTO_MATCH', createdAt: '2026-12-21T19:31:00', viewedAt: null, hasBid: false }
+    ] as never)
     await w.get('[data-testid="reopen-popup"] form').trigger('submit')
     await flushPromises()
+    expect(w.get('[data-testid="invitations-panel"]').text()).toContain('Alpha Builders')
+    expect(w.get('[data-testid="invitations-panel"]').text()).toContain('Beta Civil Works')
     expect(developerTenderApi.reopen).toHaveBeenLastCalledWith('t1', '2027-01-15T17:00:00')
     expect(w.find('[data-testid="reopen-popup"]').exists()).toBe(false)
     expect(w.find('[data-testid="tender-status-OPEN"]').exists()).toBe(true)
