@@ -16,7 +16,7 @@ vi.mock('@/shared/dialogs', () => ({
 
 vi.mock('../api/tender.api', async (orig) => {
   const actual = await orig<typeof import('../api/tender.api')>()
-  return { ...actual, developerTenderApi: { ...actual.developerTenderApi, one: vi.fn(), bids: vi.fn(), invitations: vi.fn(), award: vi.fn(), score: vi.fn() } }
+  return { ...actual, developerTenderApi: { ...actual.developerTenderApi, one: vi.fn(), bids: vi.fn(), invitations: vi.fn(), award: vi.fn(), score: vi.fn(), reopen: vi.fn() } }
 })
 
 const i18n = createI18n({ legacy: false, globalInjection: true, locale: 'en', messages: { en: {} }, missingWarn: false, fallbackWarn: false })
@@ -113,5 +113,37 @@ describe('DeveloperTenderDetailView', () => {
     expect(names).toContain('Alpha Builders')
     expect(names).not.toContain('Beta Civil')
     get.mockRestore()
+  })
+
+  it('says a tender past its deadline with no bids is closed, not under evaluation, and reopens it for bids', async () => {
+    vi.mocked(developerTenderApi.one).mockResolvedValue(tender({ status: 'UNDER_EVALUATION', openedAt: '2026-12-13T19:07:00', submissionDeadline: '2026-12-13T18:07:00', bidCount: 0 }) as never)
+    vi.mocked(developerTenderApi.bids).mockResolvedValue([] as never)
+    const w = await mountView()
+    expect(w.get('[data-testid="tender-status-UNDER_EVALUATION"]').text()).toBe('Closed, no bids')
+    expect(w.get('[data-testid="no-bids-note"]').text()).toContain('nothing to evaluate')
+
+    await w.get('[data-testid="reopen-open"]').trigger('click')
+    // A refusal is shown inside the pop-up.
+    vi.mocked(developerTenderApi.reopen).mockRejectedValueOnce({ response: { data: { message: 'The submission deadline must be at least 24 hours away' } } })
+    await w.get('[data-testid="reopen-deadline"]').setValue('2027-01-15T17:00')
+    await w.get('[data-testid="reopen-popup"] form').trigger('submit')
+    await flushPromises()
+    expect(w.get('[data-testid="reopen-error"]').text()).toContain('24 hours')
+
+    vi.mocked(developerTenderApi.reopen).mockResolvedValueOnce(tender({ status: 'OPEN', submissionDeadline: '2027-01-15T17:00:00', bidCount: 0 }) as never)
+    await w.get('[data-testid="reopen-popup"] form').trigger('submit')
+    await flushPromises()
+    expect(developerTenderApi.reopen).toHaveBeenLastCalledWith('t1', '2027-01-15T17:00:00')
+    expect(w.find('[data-testid="reopen-popup"]').exists()).toBe(false)
+    expect(w.find('[data-testid="tender-status-OPEN"]').exists()).toBe(true)
+    expect(w.find('[data-testid="reopen-open"]').exists()).toBe(false)
+  })
+
+  it('does not offer to reopen a tender whose bids were opened and read', async () => {
+    vi.mocked(developerTenderApi.one).mockResolvedValue(tender({ status: 'UNDER_EVALUATION', openedAt: '2026-12-13T19:07:00', bidCount: 2 }) as never)
+    vi.mocked(developerTenderApi.bids).mockResolvedValue([] as never)
+    const w = await mountView()
+    expect(w.find('[data-testid="reopen-open"]').exists()).toBe(false)
+    expect(w.get('[data-testid="tender-status-UNDER_EVALUATION"]').text()).not.toBe('Closed, no bids')
   })
 })

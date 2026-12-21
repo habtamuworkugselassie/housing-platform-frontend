@@ -122,7 +122,7 @@
           </template>
           <template #cell-deadline="{ row }">{{ row.submissionDeadline ? new Date(row.submissionDeadline).toLocaleString() : '—' }}</template>
           <template #cell-counts="{ row }">{{ row.invitationCount }} / {{ row.bidCount }}</template>
-          <template #cell-status="{ row }"><span class="rounded-full bg-admin-sunken/60 px-2 py-0.5 text-[11px] font-bold text-admin-fg">{{ $t(`tender.status.${row.status}`) }}</span></template>
+          <template #cell-status="{ row }"><span class="rounded-full bg-admin-sunken/60 px-2 py-0.5 text-[11px] font-bold text-admin-fg"><span v-if="row.bidCount === 0 && (row.status === 'CLOSED' || row.status === 'UNDER_EVALUATION')">Closed, no bids</span><span v-else>{{ $t(`tender.status.${row.status}`) }}</span></span></template>
           <template #cell-actions="{ row }">
             <div class="flex flex-wrap gap-1">
               <router-link v-if="row.status !== 'DRAFT'" :to="`/admin/view/tenders/${row.reference}`" class="rounded-lg border border-admin-line/20 px-2.5 py-1 text-xs font-semibold text-admin-muted">{{ $t('seller.view') }}</router-link>

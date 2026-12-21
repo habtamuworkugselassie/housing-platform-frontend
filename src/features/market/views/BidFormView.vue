@@ -15,7 +15,7 @@
                 <p class="text-sm text-gray-600">{{ tender.developer.name }} · <router-link :to="localized(`/workspace/tenders/${tender.reference}`)" class="font-semibold text-primary-700 hover:underline">{{ $t('bids.readTender') }}</router-link></p>
               </div>
               <div class="text-right">
-                <TenderStatusBadge :status="tender.status" :deadline="tender.submissionDeadline" />
+                <TenderStatusBadge :status="tender.status" :deadline="tender.submissionDeadline" :bids="tender.bidCount ?? null" />
                 <p class="mt-1 text-xs text-gray-500">{{ $t('tender.deadline') }}: {{ tender.submissionDeadline ? new Date(tender.submissionDeadline).toLocaleString() : '—' }}</p>
               </div>
             </div>
