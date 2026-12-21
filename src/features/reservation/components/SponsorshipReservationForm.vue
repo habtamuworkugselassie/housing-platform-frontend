@@ -259,6 +259,20 @@ function payload() {
       website: form.website || undefined
   }
 }
+/**
+ * After a refusal the plan is read again: a booth picked here may have been taken by someone else
+ * a moment ago, and would otherwise still show as free and be refused again.
+ */
+async function rereadMap() {
+  try {
+    const fresh = await reservationApi.boothMap()
+    const own = props.existing?.boothCodes || []
+    map.value = fresh
+    selectedBooths.value = selectedBooths.value.filter((code) => own.includes(code) || fresh.booths.find((b) => b.code === code)?.status === 'AVAILABLE')
+  } catch {
+    /* the plan read before stays */
+  }
+}
 async function submit() {
   submitError.value = ''
   existing.value = null
@@ -285,6 +299,7 @@ async function submit() {
     } else {
       const status = e?.response?.status
       submitError.value = status === 429 ? t('reservation.errors.tooMany') : e?.response?.data?.message || t('reservation.errors.generic')
+      await rereadMap()
     }
   } finally {
     submitting.value = false

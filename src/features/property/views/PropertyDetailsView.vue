@@ -502,7 +502,7 @@
           :target-id="property.id"
           :average-rating="property.averageRating"
           :review-count="property.reviewCount"
-          @review-added="loadProperty"
+          @review-added="refreshRating"
         />
       </div>
 
@@ -1005,6 +1005,25 @@ const galleryIndex = ref(0)
 const isFavorite = computed(() => (property.value ? isSaved(property.value.id) : false))
 const toggleFavorite = () => {
   if (property.value) toggleSaved(property.value.id)
+}
+
+/**
+ * After a review is added, changed or deleted: the property's totals are read again for search
+ * engines. A failure leaves the page as it is (reading the whole page again would replace it with
+ * "not found"), and the review section shows its own list either way.
+ */
+const refreshRating = async () => {
+  const p = property.value
+  if (!p) return
+  try {
+    const { data } = await api.get(`/properties/${p.id}`)
+    if (property.value !== p) return
+    p.averageRating = data.averageRating
+    p.reviewCount = data.reviewCount
+    syncPropertySeo(p)
+  } catch {
+    /* the page stays as it is */
+  }
 }
 
 const loadProperty = async () => {

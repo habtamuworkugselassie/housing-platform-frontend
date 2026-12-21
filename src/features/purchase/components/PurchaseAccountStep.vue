@@ -184,8 +184,11 @@ function fail(err: any, fallbackKey: string) {
   }
 }
 
-function finish(auth: AuthResponse, details: AccountDetails) {
+async function finish(auth: AuthResponse, details: AccountDetails) {
   authStore.setAuth(auth)
+  // The rest of the profile (photo, phone, saved payment method), as after a password sign-in:
+  // without it the header and the forms that fill themselves in are bare until a reload.
+  await authStore.hydrateUser()
   emit('authenticated', details)
 }
 
@@ -202,7 +205,7 @@ async function submitRegister() {
       email: register.email.trim() || undefined,
       password: register.password || undefined
     })
-    finish(auth, { fullName: register.fullName.trim(), phone, email: register.email.trim() || undefined })
+    await finish(auth, { fullName: register.fullName.trim(), phone, email: register.email.trim() || undefined })
   } catch (err) {
     fail(err, 'purchase.account.errors.registerFailed')
   } finally {
@@ -249,7 +252,7 @@ async function confirmCode() {
     const byEmail = loginBy.value === 'email'
     const phone = byEmail ? undefined : normalizePhone(login.phone)!
     const auth = await authApi.confirmOtpLogin(loginContact(), login.code.trim())
-    finish(auth, { phone, email: auth.email || undefined, fullName: [auth.firstName, auth.lastName].filter(Boolean).join(' ') || undefined })
+    await finish(auth, { phone, email: auth.email || undefined, fullName: [auth.firstName, auth.lastName].filter(Boolean).join(' ') || undefined })
   } catch (err) {
     fail(err, 'purchase.account.errors.codeInvalid')
   } finally {
@@ -262,7 +265,7 @@ async function onGoogleCredential(idToken: string) {
   error.value = null
   try {
     const auth = await authApi.loginWithGoogle({ idToken })
-    finish(auth, { email: auth.email || undefined, fullName: [auth.firstName, auth.lastName].filter(Boolean).join(' ') || undefined })
+    await finish(auth, { email: auth.email || undefined, fullName: [auth.firstName, auth.lastName].filter(Boolean).join(' ') || undefined })
   } catch (err) {
     fail(err, 'purchase.account.errors.googleFailed')
   } finally {

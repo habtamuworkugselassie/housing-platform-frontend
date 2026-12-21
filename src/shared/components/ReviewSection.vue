@@ -1,20 +1,23 @@
 <template>
   <div class="bg-white border border-gray-200 rounded-2xl p-6 sm:p-8 mt-6">
     <div class="flex items-center justify-between mb-6">
-      <h2 class="text-2xl font-bold text-gray-900">{{ $t('common.reviews') || 'Reviews' }} ({{ reviewCount || 0 }})</h2>
-      <div v-if="averageRating" class="flex items-center gap-2">
+      <h2 class="text-2xl font-bold text-gray-900">{{ $t('common.reviews') || 'Reviews' }} (<span data-testid="review-count">{{ shownCount || 0 }}</span>)</h2>
+      <div v-if="shownAverage" class="flex items-center gap-2">
         <div class="flex text-gray-900">
-          <svg v-for="i in 5" :key="i" class="w-5 h-5" :class="i <= Math.round(averageRating) ? 'fill-current text-gray-900' : 'text-gray-600'" viewBox="0 0 20 20">
+          <svg v-for="i in 5" :key="i" class="w-5 h-5" :class="i <= Math.round(shownAverage) ? 'fill-current text-gray-900' : 'text-gray-600'" viewBox="0 0 20 20">
             <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
           </svg>
         </div>
-        <span class="text-gray-900 font-bold">{{ Number(averageRating).toFixed(1) }}</span>
+        <span class="text-gray-900 font-bold" data-testid="review-average">{{ Number(shownAverage).toFixed(1) }}</span>
       </div>
     </div>
 
     <!-- Review List -->
     <div v-if="loading" class="flex justify-center py-8">
       <div class="inline-block h-8 w-8 animate-spin rounded-full border-b-2 border-gray-200"></div>
+    </div>
+    <div v-else-if="loadFailed" class="text-center py-8 text-red-600 border border-gray-200 rounded-xl bg-white mb-8" role="alert" data-testid="reviews-load-error">
+      Could not load reviews.
     </div>
     <div v-else-if="reviews.length" class="space-y-4 mb-8">
       <div
@@ -56,7 +59,7 @@
               class="px-4 py-2 rounded-lg font-semibold bg-primary-600 text-white hover:bg-primary-100 disabled:opacity-50 disabled:bg-primary-300 transition-colors"
               @click="saveEdit(review.id)"
             >
-              {{ savingEdit ? 'Saving…' : 'Save' }}
+              <span v-if="savingEdit">Saving…</span><span v-else>Save</span>
             </button>
             <button
               type="button"
@@ -178,6 +181,7 @@ import { ref, watch, onMounted, computed } from 'vue'
 import { useAuthStore } from '@/features/auth'
 import api, { mediaUrl } from '@/shared/api/client'
 import PopUp from './PopUp.vue'
+import { tr } from '@/i18n/autoText'
 
 
 const props = defineProps({
@@ -208,6 +212,10 @@ const user = computed(() => authStore.user)
 
 const loading = ref(true)
 const reviews = ref([])
+/** The list could not be read: the totals the page gave stay, and the list says so. */
+const loadFailed = ref(false)
+/** The list has been read: it is every review, so the count and the average come from it. */
+const listed = ref(false)
 const submitting = ref(false)
 const submitError = ref(null)
 const hoverRating = ref(0)
@@ -228,6 +236,15 @@ const reviewsBasePath = () =>
     ? `/properties/${props.targetId}/reviews`
     : `/organizations/${props.targetId}/reviews`
 
+// The page's own totals can be minutes old (the server keeps a property for a while) and are not
+// read again when a review is added, changed or deleted; the list is.
+const shownCount = computed(() => (listed.value ? reviews.value.length : props.reviewCount))
+const shownAverage = computed(() => {
+  if (!listed.value) return props.averageRating
+  if (!reviews.value.length) return 0
+  return reviews.value.reduce((sum, r) => sum + (Number(r.rating) || 0), 0) / reviews.value.length
+})
+
 const hasMyReview = computed(() => {
   const uid = user.value?.id
   if (!uid || !isAuthenticated.value) return false
@@ -242,11 +259,15 @@ function isOwnReview(review) {
 const fetchReviews = async () => {
   if (!props.targetId) return
   loading.value = true
+  loadFailed.value = false
   try {
     const response = await api.get(reviewsBasePath())
     reviews.value = response.data.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
-  } catch (err) {
-    console.error('Failed to load reviews', err)
+    listed.value = true
+  } catch {
+    reviews.value = []
+    listed.value = false
+    loadFailed.value = true
   } finally {
     loading.value = false
   }
@@ -272,7 +293,7 @@ const submitReview = async () => {
 
     emit('review-added')
   } catch (err) {
-    submitError.value = err.response?.data?.message || 'Failed to submit review'
+    submitError.value = err.response?.data?.message || tr('Could not send your review. Please try again.')
   } finally {
     submitting.value = false
   }
@@ -304,7 +325,7 @@ const saveEdit = async (reviewId) => {
     editingId.value = null
     emit('review-added')
   } catch (err) {
-    editError.value = err.response?.data?.message || 'Failed to update review'
+    editError.value = err.response?.data?.message || tr('Could not save your review. Please try again.')
   } finally {
     savingEdit.value = false
   }
@@ -319,7 +340,7 @@ const confirmDelete = async (reviewId) => {
     if (editingId.value === reviewId) cancelEdit()
     emit('review-added')
   } catch (err) {
-    notify(err.response?.data?.message || 'Failed to delete review')
+    notify(err.response?.data?.message || tr('Could not delete your review. Please try again.'))
   } finally {
     deletingId.value = null
   }

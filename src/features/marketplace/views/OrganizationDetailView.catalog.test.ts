@@ -7,6 +7,7 @@ import OrganizationDetailView from './OrganizationDetailView.vue'
 import { marketApi } from '@/features/market/api/market.api'
 import { tenderApi } from '@/features/market/api/tender.api'
 import api from '@/shared/api/client'
+import ReviewSection from '@/shared/components/ReviewSection.vue'
 
 vi.mock('@/shared/api/client', () => ({ default: { get: vi.fn(), post: vi.fn() }, mediaUrl: (u: string) => u }))
 vi.mock('@/features/market/api/market.api', async (orig) => {
@@ -126,5 +127,30 @@ describe('OrganizationDetailView catalog tabs', () => {
     const link = w.find('[data-testid=org-listings] a')
     expect(link.attributes('href')).toBe('/marketplace/products?organizationId=o1')
     expect(link.text()).toContain('8')
+  })
+
+  it('stays on the page, where the reader was, when a review is added, changed or deleted', async () => {
+    vi.mocked(marketApi.byOrganization).mockResolvedValue([])
+    vi.mocked(tenderApi.board).mockResolvedValue({ content: [], totalElements: 0 } as never)
+    const company = { ...org('BANK'), averageRating: 4, reviewCount: 1 }
+    const w = await mountView(company)
+    const reviews = () => w.findComponent(ReviewSection)
+    const sameSection = reviews().element
+
+    // The company's totals are read again, behind the page: no spinner in its place.
+    vi.mocked(api.get).mockResolvedValueOnce({ data: { ...company, averageRating: 3, reviewCount: 2 } })
+    reviews().vm.$emit('review-added')
+    await w.vm.$nextTick()
+    expect(reviews().exists()).toBe(true)
+    await flushPromises()
+    expect(reviews().element).toBe(sameSection)
+    expect(reviews().attributes()).toMatchObject({ 'average-rating': '3', 'review-count': '2' })
+
+    // A failed read after a review that was saved does not replace the page with an error.
+    vi.mocked(api.get).mockRejectedValueOnce(new Error('network'))
+    reviews().vm.$emit('review-added')
+    await flushPromises()
+    expect(reviews().element).toBe(sameSection)
+    expect(w.text()).toContain('Sunrise Developers')
   })
 })

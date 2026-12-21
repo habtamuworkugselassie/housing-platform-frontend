@@ -519,7 +519,7 @@
           :target-id="organization.id" 
           :average-rating="organization.averageRating" 
           :review-count="organization.reviewCount" 
-          @review-added="loadOrganization" 
+          @review-added="refreshRating" 
         />
       </section>
 
@@ -939,6 +939,25 @@ function syncOrganizationSeo() {
 
 /** The company in the address: the name in it (/directory/<category>/<slug>) or, on the old address, its id. */
 const routeKey = () => route.params.slug || route.params.id
+
+/**
+ * After a review is added, changed or deleted: the company's totals are read again for search
+ * engines. The page is not drawn again (that would throw the reader back to the top) and the
+ * review section shows its own list either way.
+ */
+async function refreshRating() {
+  const org = organization.value
+  if (!org) return
+  try {
+    const { data } = await api.get(`/organizations/${org.id}`)
+    if (organization.value !== org) return
+    org.averageRating = data.averageRating
+    org.reviewCount = data.reviewCount
+    syncOrganizationSeo()
+  } catch {
+    /* the page stays as it is */
+  }
+}
 
 async function loadOrganization() {
   const id = route.params.id

@@ -102,6 +102,7 @@
                 <input v-model.trim="question" type="text" required class="flex-1 rounded-lg border border-gray-300 px-3 py-2 text-sm" :placeholder="$t('tender.askPlaceholder')" data-testid="question-input" />
                 <button type="submit" class="btn btn-primary" :disabled="busy">{{ $t('tender.ask') }}</button>
               </form>
+              <p v-if="askError" class="mt-2 text-sm font-medium text-red-700" role="alert" data-testid="question-error">{{ askError }}</p>
             </section>
           </div>
         </div>
@@ -131,6 +132,8 @@ const loading = ref(true)
 const error = ref('')
 const busy = ref(false)
 const question = ref('')
+/** A question that could not be sent: said beside the form, the tender stays on the page. */
+const askError = ref('')
 
 const categoryName = computed(() => (locale.value === 'am' && tender.value?.categoryNameAm) || tender.value?.categoryNameEn || '')
 const scope = computed(() => (locale.value === 'am' && tender.value?.scopeAm) || tender.value?.scopeEn || '')
@@ -192,12 +195,14 @@ async function load() {
   }
 }
 async function ask() {
+  if (busy.value) return
   busy.value = true
+  askError.value = ''
   try {
     tender.value = await bidApi.ask(tender.value.id, question.value)
     question.value = ''
   } catch (e) {
-    error.value = e?.response?.data?.message || t('market.loadError')
+    askError.value = e?.response?.data?.message || t('market.loadError')
   } finally {
     busy.value = false
   }

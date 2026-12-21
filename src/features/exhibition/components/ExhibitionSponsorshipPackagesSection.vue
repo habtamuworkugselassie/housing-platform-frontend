@@ -299,12 +299,13 @@
             <div>
               <p class="text-xs font-semibold text-primary-700">{{ $t('booth.planEyebrow') }}</p>
               <h3 class="text-xl font-extrabold tracking-tight sm:text-2xl">{{ $t('booth.planTitle') }}</h3>
-              <p v-if="floorPlan" class="mt-1 text-sm text-gray-600">{{ $t('booth.availableCount', { n: floorPlan.counts.AVAILABLE || 0, total: floorPlan.counts.TOTAL || 0 }) }}</p>
+              <p v-if="floorPlan" class="mt-1 text-sm text-gray-600" data-testid="floor-plan-count">{{ $t('booth.availableCount', { n: floorPlan.counts.AVAILABLE || 0, total: floorPlan.counts.TOTAL || 0 }) }}</p>
             </div>
             <button type="button" class="rounded-xl p-2 text-gray-400 hover:text-gray-600" :aria-label="$t('exhibition.sponsorshipPackages.close')" @click="floorPlanOpen = false"><XMarkIcon class="h-6 w-6" /></button>
           </div>
           <div class="mt-4">
             <BoothMap v-if="floorPlan" :booths="floorPlan.booths" />
+            <p v-else-if="floorPlanFailed" class="py-10 text-center text-sm text-red-600" role="alert" data-testid="floor-plan-error">Could not load this. Check your connection and try again.</p>
             <p v-else class="py-10 text-center text-sm text-gray-500">{{ $t('booth.loading') }}</p>
           </div>
           <p class="mt-3 text-xs text-gray-500">{{ $t('booth.planNote') }}</p>
@@ -656,13 +657,16 @@ const reserveModalOpen = ref(false)
 const reservePackage = ref(null)
 const floorPlanOpen = ref(false)
 const floorPlan = ref(null)
+const floorPlanFailed = ref(false)
+// Read every time it is opened: the booth someone reserved a moment ago on this page (or anyone
+// else did since) must not still show as free. The plan read before stays while the new one loads.
 watch(floorPlanOpen, async (open) => {
-  if (open && !floorPlan.value) {
-    try {
-      floorPlan.value = await reservationApi.boothMap()
-    } catch {
-      floorPlan.value = null
-    }
+  if (!open) return
+  floorPlanFailed.value = false
+  try {
+    floorPlan.value = await reservationApi.boothMap()
+  } catch {
+    floorPlanFailed.value = !floorPlan.value
   }
 })
 function openReserveModal(pkg) {

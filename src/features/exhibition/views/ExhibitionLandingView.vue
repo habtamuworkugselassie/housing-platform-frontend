@@ -326,12 +326,13 @@
             </div>
           </a>
         </div>
-        <p v-else class="py-8 text-center text-sm text-gray-600">
+        <p v-else-if="propertiesFailed" class="py-8 text-center text-sm text-red-600" role="alert" data-testid="properties-error">Could not load the properties.</p>
+        <p v-else class="py-8 text-center text-sm text-gray-600" data-testid="properties-empty">
           {{ propertiesSearchQuery.trim() ? $t('property.noPropertiesFound') : $t('property.noProperties') }}
         </p>
         <!-- Pagination: shown when not searching (9 per page) -->
         <div
-          v-if="!propertiesSearchQuery.trim() && (propertiesList || []).length > 0"
+          v-if="!propertiesSearchQuery.trim() && ((propertiesList || []).length > 0 || (propertiesFailed && propertiesPage > 0))"
           class="mt-8 flex flex-wrap items-center justify-center gap-0 rounded-xl border border-gray-200 bg-white p-1.5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.06)]"
         >
           <button
@@ -570,10 +571,13 @@ const propertiesPage = ref(0)
 const propertiesTotalPages = ref(0)
 const propertiesPageSize = 9
 const propertiesSearchQuery = ref('')
+/** The list or the search could not be read: said so, instead of "no properties found". */
+const propertiesFailed = ref(false)
 let propertiesSearchDebounce = null
 
 const loadProperties = async () => {
   propertiesLoading.value = true
+  propertiesFailed.value = false
   try {
     const res = await propertyApi.getProperties(
       { status: 'AVAILABLE' },
@@ -584,6 +588,7 @@ const loadProperties = async () => {
     propertiesTotalPages.value = res?.totalPages ?? (Math.ceil((res?.totalElements ?? 0) / propertiesPageSize) || 1)
   } catch (err) {
     console.error('Failed to load properties:', err)
+    propertiesFailed.value = true
     propertiesList.value = []
     propertiesTotalPages.value = 0
   } finally {
@@ -599,12 +604,14 @@ const runPropertiesSearch = async () => {
     return
   }
   propertiesLoading.value = true
+  propertiesFailed.value = false
   try {
     const list = await propertyApi.searchPropertiesByQuery({ title: q, limit: 50 })
     propertiesList.value = Array.isArray(list) ? list : []
     propertiesTotalPages.value = 0
   } catch (err) {
     console.error('Search failed:', err)
+    propertiesFailed.value = true
     propertiesList.value = []
     propertiesTotalPages.value = 0
   } finally {

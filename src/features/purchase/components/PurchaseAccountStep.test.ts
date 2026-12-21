@@ -14,7 +14,8 @@ vi.mock('@/features/auth/api/auth.api', () => ({
   }
 }))
 const setAuth = vi.fn()
-vi.mock('@/features/auth', () => ({ useAuthStore: () => ({ setAuth }) }))
+const hydrateUser = vi.fn(async () => {})
+vi.mock('@/features/auth', () => ({ useAuthStore: () => ({ setAuth, hydrateUser }) }))
 vi.mock('vue-router', () => ({ useRoute: () => ({ fullPath: '/properties/p1/purchase' }) }))
 
 const AUTH = { accessToken: 'a', refreshToken: 'r', userId: 'u1', email: 'abebe@example.com', firstName: 'Abebe', lastName: 'Kebede', roles: ['BUYER'], scopes: [] }
@@ -42,6 +43,7 @@ describe('PurchaseAccountStep', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
     setAuth.mockReset()
+    hydrateUser.mockClear()
   })
 
   it('hides the Google button when no client id is configured', () => {
@@ -75,6 +77,25 @@ describe('PurchaseAccountStep', () => {
     expect(wrapper.emitted('authenticated')?.[0]).toEqual([
       { fullName: 'Abebe Kebede', phone: undefined, email: 'abebe@example.com' }
     ])
+  })
+
+  it('reads the whole profile once signed in, before the page is told, so the header and the next forms are filled without a reload', async () => {
+    vi.mocked(authApi.quickRegister).mockReset()
+    vi.mocked(authApi.quickRegister).mockResolvedValue(AUTH as any)
+    let toldBeforeProfile = false
+    const wrapper = mountStep()
+    hydrateUser.mockImplementationOnce(async () => {
+      toldBeforeProfile = Boolean(wrapper.emitted('authenticated'))
+    })
+    await wrapper.find('#acc-name').setValue('Abebe Kebede')
+    await wrapper.find('#acc-email').setValue('abebe@example.com')
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    expect(setAuth).toHaveBeenCalledWith(AUTH)
+    expect(hydrateUser).toHaveBeenCalledTimes(1)
+    expect(toldBeforeProfile).toBe(false)
+    expect(wrapper.emitted('authenticated')).toHaveLength(1)
   })
 
   it('still rejects a malformed phone number when an email is given', async () => {

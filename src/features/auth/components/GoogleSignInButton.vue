@@ -36,6 +36,9 @@ async function onCredential(idToken: string) {
   error.value = ''
   try {
     authStore.setAuth(await authApi.loginWithGoogle({ idToken }))
+    // The rest of the profile (photo, phone, saved payment method), as after a password sign-in:
+    // without it the header and the forms that fill themselves in are bare until a reload.
+    await authStore.hydrateUser()
     emit('signed-in')
   } catch (e: any) {
     error.value = e?.response?.data?.message || t('purchase.account.errors.googleFailed')

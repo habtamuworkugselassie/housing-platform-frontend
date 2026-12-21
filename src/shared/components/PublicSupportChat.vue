@@ -664,7 +664,8 @@ async function sendWithText(text) {
 
   try {
     const payload = {
-      messages: messages.value.map((m) => ({
+      // A "could not answer" line is ours, not the assistant's: it is not sent back as history.
+      messages: messages.value.filter((m) => !m.failed).map((m) => ({
         role: m.role,
         content: m.content
       }))
@@ -673,10 +674,11 @@ async function sendWithText(text) {
     const reply = data?.reply ?? ''
     messages.value.push({
       role: 'assistant',
-      content: reply || t('common.supportChat.error')
+      content: reply || t('common.supportChat.error'),
+      failed: !reply
     })
   } catch {
-    messages.value.push({ role: 'assistant', content: t('common.supportChat.error') })
+    messages.value.push({ role: 'assistant', content: t('common.supportChat.error'), failed: true })
   } finally {
     loading.value = false
     await nextTick()
