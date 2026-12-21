@@ -22,7 +22,7 @@
                     <span>· {{ categoryName }}</span><span v-if="tender.siteLocation">· {{ tender.siteLocation }}</span>
                   </p>
                 </div>
-                <TenderStatusBadge :status="tender.status" :deadline="tender.submissionDeadline" />
+                <TenderStatusBadge :status="tender.status" :deadline="tender.submissionDeadline" :bids="tender.bidCount ?? null" />
               </div>
               <p v-if="tender.eligibility?.invited" class="mt-3 inline-flex items-center gap-1 rounded-full bg-primary-50 px-3 py-1 text-xs font-bold text-primary-700"><span class="material-icons !text-[14px]" aria-hidden="true">mail</span>{{ $t('tender.invitedRibbon') }}</p>
 

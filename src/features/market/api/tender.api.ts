@@ -245,6 +245,10 @@ export const developerTenderApi = {
   async close(id: string): Promise<Tender> {
     return (await api.post<Tender>(`/developer/tenders/${id}/close`)).data
   },
+  /** Takes bids again until a new deadline. The server refuses once bids were opened and read. */
+  async reopen(id: string, submissionDeadline: string): Promise<Tender> {
+    return (await api.post<Tender>(`/developer/tenders/${id}/reopen`, { submissionDeadline })).data
+  },
   async invite(id: string, organizationIds: string[]): Promise<Tender> {
     return (await api.post<Tender>(`/developer/tenders/${id}/invite`, { organizationIds })).data
   },

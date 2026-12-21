@@ -21,7 +21,7 @@
           <p class="text-xs text-gray-500">{{ (locale === 'am' && x.categoryNameAm) || x.categoryNameEn }}</p>
         </template>
         <template #cell-submissionDeadline="{ row: x }"><span v-if="x.submissionDeadline">{{ new Date(x.submissionDeadline).toLocaleString() }}</span><span v-else>—</span></template>
-        <template #cell-status="{ row: x }"><TenderStatusBadge :status="x.status" :deadline="x.submissionDeadline" /></template>
+        <template #cell-status="{ row: x }"><TenderStatusBadge :status="x.status" :deadline="x.submissionDeadline" :bids="x.bidCount ?? null" /></template>
         <template #cell-actions="{ row: x }"><router-link :to="localized(`/workspace/my-tenders/${x.id}`)" class="text-xs font-semibold text-primary-700 hover:underline">{{ $t('seller.view') }}</router-link></template>
       </DataTable>
     </div>

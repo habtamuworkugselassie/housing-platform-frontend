@@ -2,7 +2,7 @@
   <router-link :to="to" class="hover-lift flex flex-col rounded-2xl border border-gray-200 bg-white p-5 hover:border-primary-300" :data-testid="`tender-${tender.id}`">
     <div class="flex items-start justify-between gap-2">
       <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">{{ tender.reference }}</p>
-      <TenderStatusBadge :status="tender.status" :deadline="tender.submissionDeadline" />
+      <TenderStatusBadge :status="tender.status" :deadline="tender.submissionDeadline" :bids="tender.bidCount ?? null" />
     </div>
     <h3 class="mt-2 line-clamp-2 text-lg font-bold">{{ tender.title }}</h3>
     <p class="mt-1 flex items-center gap-1 text-sm text-gray-600">{{ tender.developer.name }} <VerifiedBadge :level="tender.developer.verificationLevel" size="sm" /></p>

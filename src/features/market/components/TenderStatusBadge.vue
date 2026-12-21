@@ -6,15 +6,24 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { daysUntil } from '../api/tender.api'
+import { tr } from '@/i18n/autoText'
 
-const props = defineProps({ status: { type: String, required: true }, deadline: { type: String, default: null } })
+const props = defineProps({
+  status: { type: String, required: true },
+  deadline: { type: String, default: null },
+  /** How many bids came in, when the screen knows. With none, a tender past its deadline has nothing to evaluate. */
+  bids: { type: Number, default: null }
+})
 const { t } = useI18n()
 const closingSoon = computed(() => {
   const d = daysUntil(props.deadline)
   return props.status === 'OPEN' && d != null && d > 0 && d <= 3
 })
-const label = computed(() => (closingSoon.value ? t('tender.status.CLOSING_SOON') : t(`tender.status.${props.status}`)))
+// The deadline passed and nobody bid: "under evaluation" would suggest someone is deciding.
+const noBids = computed(() => props.bids === 0 && (props.status === 'CLOSED' || props.status === 'UNDER_EVALUATION'))
+const label = computed(() => (noBids.value ? tr('Closed, no bids') : closingSoon.value ? t('tender.status.CLOSING_SOON') : t(`tender.status.${props.status}`)))
 const cls = computed(() => {
+  if (noBids.value) return 'bg-gray-200 text-gray-700'
   if (closingSoon.value) return 'bg-amber-100 text-amber-800'
   return {
     DRAFT: 'bg-gray-100 text-gray-600',
