@@ -205,6 +205,13 @@ describe('public site / portal boundary', () => {
     expect(leaks, `Portal-only UI on a public page:\n${leaks.join('\n')}`).toEqual([])
   })
 
+  it('reads a company for the public page from the public address, not the signed-in one', () => {
+    // The owner, 2026-12-22: an address that asks for sign-in is never opened for the public site.
+    const page = read('features/marketplace/views/OrganizationDetailView.vue')
+    expect(page).toContain('`/public/organizations/by-slug/')
+    expect(page).not.toMatch(/[`'"]\/organizations\/by-slug\//)
+  })
+
   it('lists the money screens under Finance, and the moderation queues under Media, in the admin menu', () => {
     const layout = read('features/admin/components/AdminLayout.vue')
     const group = (key) => {
