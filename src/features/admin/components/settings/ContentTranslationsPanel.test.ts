@@ -42,6 +42,22 @@ describe('Settings > Translations: what people typed', () => {
     expect(w.find('[data-testid="content-translations-no-machine"]').exists()).toBe(false)
   })
 
+  it('shows everything that has no translation with one click, a page at a time from the server', async () => {
+    content.mockResolvedValue({ entries: [row()], page: 0, total: 1, pending: 3, failed: 2, machineConfigured: true })
+    const w = mountPanel()
+    await flushPromises()
+    content.mockResolvedValue({ entries: [row({ id: 'r2', source: 'Parking', translation: null, status: 'PENDING' })], page: 0, total: 60, pending: 3, failed: 2, machineConfigured: true })
+    await w.find('[data-testid="content-translations-show-missing"]').trigger('click')
+    await flushPromises()
+    expect(content).toHaveBeenLastCalledWith('am', expect.objectContaining({ status: 'MISSING', page: 0 }))
+    expect((w.find('[data-testid="content-translations-status"]').element as HTMLSelectElement).value).toBe('MISSING')
+    expect(w.find('[data-testid="content-translations-list"]').text()).toContain('Parking')
+    // The table's pager asks the server for the next page of the same filter.
+    w.findComponent({ name: 'DataTable' }).vm.$emit('query', { page: 1, size: 25, sort: 'source', dir: 'asc', filters: { origin: 'MACHINE' } })
+    await flushPromises()
+    expect(content).toHaveBeenLastCalledWith('am', expect.objectContaining({ status: 'MISSING', page: 1, size: 25, sort: 'source,asc', origin: 'MACHINE' }))
+  })
+
   it('says so when the server has no translation service', async () => {
     content.mockResolvedValue({ entries: [], pending: 4, failed: 0, machineConfigured: false })
     const w = mountPanel()
@@ -82,7 +98,7 @@ describe('Settings > Translations: what people typed', () => {
     await w.find('form').trigger('submit')
     await flushPromises()
     // The list was read again with the filter that is on: the text left it and nothing has failed.
-    expect(content).toHaveBeenLastCalledWith('am', 'FAILED', '')
+    expect(content).toHaveBeenLastCalledWith('am', expect.objectContaining({ status: 'FAILED', q: '', page: 0 }))
     expect(w.find('[data-testid="content-translations-count"]').text()).toContain('0 could not be translated')
     expect(w.find('[data-testid="content-translation-row-r1"]').exists()).toBe(false)
   })
