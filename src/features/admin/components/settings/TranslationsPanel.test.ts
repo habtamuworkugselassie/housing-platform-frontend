@@ -6,7 +6,7 @@ import TranslationsPanel from './TranslationsPanel.vue'
 import { translationsApi } from '../../translations.api'
 import { applySavedTranslation } from '@/i18n/autoText'
 
-vi.mock('../../translations.api', () => ({ translationsApi: { saved: vi.fn(), save: vi.fn(), sentences: vi.fn() } }))
+vi.mock('../../translations.api', () => ({ translationsApi: { saved: vi.fn(), save: vi.fn(), sentences: vi.fn(), translateMissing: vi.fn() } }))
 vi.mock('@/i18n/autoText', () => ({ applySavedTranslation: vi.fn(), shippedTranslations: vi.fn(async () => ({ Back: 'ተመለስ' })), tr: (s: string) => s }))
 
 const i18n = createI18n({ legacy: false, locale: 'en', messages: { en } })
@@ -19,7 +19,8 @@ const show = async () => {
 describe('Settings > Translations', () => {
   beforeEach(() => {
     vi.mocked(translationsApi.sentences).mockResolvedValue([{ text: 'Back', files: ['src/a.vue'] }, { text: 'Contact Channels', files: ['src/b.vue'] }, { text: 'Phone Lines', files: [] }])
-    vi.mocked(translationsApi.saved).mockResolvedValue([{ locale: 'am', source: 'Phone Lines', translation: 'የስልክ መስመሮች', updatedAt: '' }])
+    vi.mocked(translationsApi.saved).mockResolvedValue([{ locale: 'am', source: 'Phone Lines', translation: 'የስልክ መስመሮች', origin: 'ADMIN', updatedAt: '' }])
+    vi.mocked(translationsApi.translateMissing).mockReset().mockResolvedValue({ queued: 0, machineConfigured: true })
   })
 
   it('lists the sentences with no Amharic first, and counts them', async () => {
@@ -31,11 +32,40 @@ describe('Settings > Translations', () => {
     expect(w.find('[data-testid="translations-list"]').text()).toContain('የስልክ መስመሮች')
     expect(w.find('[data-testid="translations-list"]').text()).toContain('ተመለስ')
     // The one typed here says so; the table's own search narrows the list.
-    expect(w.find('[data-testid="translation-row-2"]').text()).toContain('Yes')
-    expect(w.find('[data-testid="translation-row-0"]').text()).toContain('No')
+    expect(w.find('[data-testid="translation-row-2"]').text()).toContain('An admin')
+    expect(w.find('[data-testid="translation-row-0"]').text()).toContain('Built in')
     await w.find('[data-testid="table-search"]').setValue('phone')
     expect(w.find('[data-testid="translation-row-2"]').exists()).toBe(true)
     expect(w.find('[data-testid="translation-row-0"]').exists()).toBe(false)
+    w.unmount()
+  })
+
+  it('sends the sentences with no Amharic to the AI by itself, and shows them as they are done', async () => {
+    vi.useFakeTimers()
+    vi.mocked(translationsApi.translateMissing).mockResolvedValue({ queued: 1, machineConfigured: true })
+    const w = await show()
+    expect(translationsApi.translateMissing).toHaveBeenCalledWith('am', ['Contact Channels'])
+    expect(w.find('[data-testid="translations-ai-working"]').text()).toContain('1')
+    vi.mocked(translationsApi.saved).mockResolvedValue([
+      { locale: 'am', source: 'Phone Lines', translation: 'የስልክ መስመሮች', origin: 'ADMIN', updatedAt: '' },
+      { locale: 'am', source: 'Contact Channels', translation: 'የመገናኛ መንገዶች', origin: 'MACHINE', updatedAt: '' }
+    ])
+    await vi.advanceTimersByTimeAsync(8100)
+    await flushPromises()
+    expect(applySavedTranslation).toHaveBeenCalledWith('am', 'Contact Channels', 'የመገናኛ መንገዶች')
+    expect(w.find('[data-testid="translations-count"]').text().replace(/\s+/g, ' ')).toBe('0 missing of 3')
+    expect(w.find('[data-testid="translations-ai-working"]').exists()).toBe(false)
+    await w.find('[data-testid="translations-only-missing"]').setValue(false)
+    expect(w.find('[data-testid="translation-row-1"]').text()).toContain('AI')
+    w.unmount()
+    vi.useRealTimers()
+  })
+
+  it('says so when the server has no AI service, and the sentence can still be typed', async () => {
+    vi.mocked(translationsApi.translateMissing).mockResolvedValue({ queued: 0, machineConfigured: false })
+    const w = await show()
+    expect(w.find('[data-testid="translations-no-ai"]').exists()).toBe(true)
+    expect(w.find('[data-testid="translation-edit-1"]').exists()).toBe(true)
     w.unmount()
   })
 

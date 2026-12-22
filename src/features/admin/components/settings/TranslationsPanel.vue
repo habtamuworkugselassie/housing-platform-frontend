@@ -4,10 +4,12 @@
   <section class="space-y-4" data-testid="translations-panel">
     <div class="rounded-xl border border-admin-line/20 bg-admin-surface p-4">
       <p class="text-sm font-semibold text-admin-fg">Amharic translations</p>
-      <p class="mt-1 text-xs text-admin-subtle">Every sentence written in the site's pages is listed here. One with no Amharic yet shows in English on the Amharic site until it is filled in. What you save here shows on the site at once.</p>
+      <p class="mt-1 text-xs text-admin-subtle">Every sentence written in the site's pages is listed here. One with no Amharic yet is translated by AI by itself, like the content people type; until then it shows in English on the Amharic site. Correct any of them here: what you save shows on the site at once, and AI never replaces it.</p>
       <p class="mt-3 text-sm text-admin-fg" data-testid="translations-count">
         <span class="font-bold">{{ missing.length }}</span> <span class="text-admin-subtle">missing of</span> <span class="font-bold">{{ rows.length }}</span>
       </p>
+      <p v-if="withAi" class="mt-3 text-xs text-admin-fg" role="status" data-testid="translations-ai-working"><span class="font-bold">{{ withAi }}</span> <span>sentences are with the AI now. They appear here as they are done.</span></p>
+      <p v-else-if="noAi" class="mt-3 text-xs text-admin-subtle" data-testid="translations-no-ai">No AI service is set up on the server: a missing sentence is typed here by hand.</p>
       <p v-if="listNote" class="mt-3 text-xs text-admin-subtle" data-testid="translations-note">{{ listNote }}</p>
     </div>
 
@@ -55,11 +57,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import PopUp from '@/shared/components/PopUp.vue'
 import DataTable from '@/shared/components/DataTable.vue'
 import { applySavedTranslation, shippedTranslations, tr } from '@/i18n/autoText'
-import { translationsApi, type AppSentence } from '../../translations.api'
+import { translationsApi, type AppSentence, type SavedTranslation } from '../../translations.api'
 
 /**
  * The text of this screen is plain English in the template on purpose: like every other page, it is
@@ -70,22 +72,25 @@ const LOCALE = 'am'
 const sentences = ref<AppSentence[]>([])
 const shipped = ref<Record<string, string>>({})
 const typed = ref<Record<string, string>>({})
+/** The sentences whose saved Amharic is the AI's. */
+const byAi = ref<Set<string>>(new Set())
 const loading = ref(true)
 const loadError = ref('')
 const listNote = ref('')
 const onlyMissing = ref(true)
 
 const rows = computed(() =>
-  sentences.value.map((s, index) => ({ index, text: s.text, files: s.files, translation: typed.value[s.text] ?? shipped.value[s.text] ?? '', typed: s.text in typed.value }))
+  sentences.value.map((s, index) => ({ index, text: s.text, files: s.files, translation: typed.value[s.text] ?? shipped.value[s.text] ?? '', by: byAi.value.has(s.text) ? 'ai' : s.text in typed.value ? 'admin' : 'built' }))
 )
 const missing = computed(() => rows.value.filter((r) => !r.translation))
 const shown = computed(() => (onlyMissing.value ? missing.value : rows.value))
 
-// Where the Amharic comes from: typed here by an admin, or shipped with the site.
+// Where the Amharic comes from: typed here by an admin, translated by AI, or shipped with the site.
+const WRITERS: Record<string, string> = { admin: 'An admin', ai: 'AI', built: 'Built in' }
 const columns = computed(() => [
   { key: 'text', label: tr('English') },
   { key: 'translation', label: tr('Amharic') },
-  { key: 'typed', label: tr('Typed here'), filter: 'select', value: (r: { typed: boolean }) => (r.typed ? tr('Yes') : tr('No')) },
+  { key: 'by', label: tr('Written by'), filter: 'select', value: (r: { by: string; translation: string }) => (r.translation ? tr(WRITERS[r.by]) : '') },
   { key: 'actions', label: tr('Actions'), align: 'right', sortable: false, searchable: false }
 ])
 
@@ -94,7 +99,7 @@ async function load() {
   loadError.value = ''
   try {
     const [saved, ship] = await Promise.all([translationsApi.saved(LOCALE), shippedTranslations(LOCALE)])
-    typed.value = Object.fromEntries(saved.map((s) => [s.source, s.translation]))
+    keep(saved)
     shipped.value = ship
     try {
       sentences.value = await translationsApi.sentences()
@@ -108,7 +113,51 @@ async function load() {
   } finally {
     loading.value = false
   }
+  askAi()
 }
+
+function keep(saved: SavedTranslation[]) {
+  typed.value = Object.fromEntries(saved.map((s) => [s.source, s.translation]))
+  byAi.value = new Set(saved.filter((s) => s.origin === 'MACHINE').map((s) => s.source))
+}
+
+/**
+ * A sentence with no Amharic is translated by AI by itself, like typed content: the list is sent
+ * once it is known, and read again while the AI works. A failure here is silent: the sentences
+ * stay listed as missing and can be typed.
+ */
+const withAi = ref(0)
+const noAi = ref(false)
+const WATCH_MS = 8000
+const WATCH_ROUNDS = 40
+let watch: ReturnType<typeof setTimeout> | undefined
+async function askAi() {
+  if (!missing.value.length || listNote.value) return
+  try {
+    const answer = await translationsApi.translateMissing(LOCALE, missing.value.map((r) => r.text))
+    noAi.value = !answer.machineConfigured
+    withAi.value = answer.queued
+    if (answer.queued) follow(WATCH_ROUNDS)
+  } catch {
+    withAi.value = 0
+  }
+}
+function follow(rounds: number) {
+  watch = setTimeout(async () => {
+    const before = missing.value.length
+    try {
+      const saved = await translationsApi.saved(LOCALE)
+      for (const s of saved) if (typed.value[s.source] !== s.translation) applySavedTranslation(LOCALE, s.source, s.translation)
+      keep(saved)
+    } catch {
+      // Read again on the next round.
+    }
+    withAi.value = Math.max(0, withAi.value - (before - missing.value.length))
+    if (withAi.value && missing.value.length && rounds > 1) follow(rounds - 1)
+    else withAi.value = 0
+  }, WATCH_MS)
+}
+onBeforeUnmount(() => clearTimeout(watch))
 
 const editing = ref<{ text: string; files: string[] } | null>(null)
 const draft = ref('')
@@ -143,6 +192,7 @@ async function save() {
     if (value && value !== (shipped.value[source] ?? '')) next[source] = value
     else delete next[source]
     typed.value = next
+    byAi.value = new Set([...byAi.value].filter((t) => t !== source))
     applySavedTranslation(LOCALE, source, next[source] || '')
     editing.value = null
   } catch (e: any) {

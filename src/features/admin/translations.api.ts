@@ -4,6 +4,8 @@ export interface SavedTranslation {
   locale: string
   source: string
   translation: string
+  /** Who wrote it: an admin here, or the AI for a sentence no one had translated. */
+  origin?: 'ADMIN' | 'MACHINE'
   updatedAt: string
 }
 /** One sentence of the app, as the build lists it, with the files it appears in. */
@@ -24,6 +26,9 @@ export interface ContentTranslation {
 }
 export interface ContentTranslationList {
   entries: ContentTranslation[]
+  /** The page shown, and how many texts match in all. */
+  page?: number
+  total?: number
   pending: number
   failed: number
   machineConfigured: boolean
@@ -75,9 +80,14 @@ export const translationsApi = {
   async contentProgress(): Promise<{ waiting: number; translated: number; failed: number }> {
     return (await api.get<{ waiting: number; translated: number; failed: number }>('/admin/content-translations/progress')).data
   },
-  /** Typed content (titles, descriptions, addresses) and its translation, newest first. */
-  async content(locale = 'am', status = '', q = ''): Promise<ContentTranslationList> {
-    return (await api.get<ContentTranslationList>('/admin/content-translations', { params: { locale, status: status || undefined, q: q || undefined } })).data
+  /**
+   * One page of typed content (titles, descriptions, addresses) and its translation, newest first.
+   * The server searches and filters the whole table: `status` is a status, or MISSING for all that
+   * have no translation; `origin` is who translated it.
+   */
+  async content(locale = 'am', query: { status?: string; origin?: string; q?: string; page?: number; size?: number; sort?: string } = {}): Promise<ContentTranslationList> {
+    const params = { locale, status: query.status || undefined, origin: query.origin || undefined, q: query.q || undefined, page: query.page ?? 0, size: query.size ?? 25, sort: query.sort || undefined }
+    return (await api.get<ContentTranslationList>('/admin/content-translations', { params })).data
   },
   /** Corrects a translation of typed content; an empty one sends it back to the machine. */
   async saveContent(id: string, translation: string): Promise<ContentTranslation> {
@@ -91,6 +101,13 @@ export const translationsApi = {
   async save(locale: string, source: string, translation: string): Promise<SavedTranslation | null> {
     const r = await api.put<SavedTranslation>('/admin/translations', { locale, source, translation })
     return r.status === 204 ? null : r.data
+  },
+  /**
+   * Sends the sentences that have no Amharic anywhere to the AI that translates typed content. It
+   * works in the background; `queued` is how many it now has, and the saved list fills as it goes.
+   */
+  async translateMissing(locale: string, sources: string[]): Promise<{ queued: number; machineConfigured: boolean }> {
+    return (await api.post<{ queued: number; machineConfigured: boolean }>('/admin/translations/machine', { locale, sources })).data
   },
   /**
    * Every sentence written in the site's pages (listed when the site was built), together with
