@@ -30,6 +30,16 @@ describe('admin: reported content', () => {
     expect(row.text()).toContain('Asks for payment outside the site.')
     expect(row.text()).toContain('A visitor')
     expect(w.find('[data-testid="report-open-r1"]').attributes('href')).toBe('/marketplace/listings/rebar-12')
+    // A plain button to the record as well: on a phone the name alone does not look like a link.
+    expect(w.find('[data-testid="report-view-r1"]').attributes('href')).toBe('/marketplace/listings/rebar-12')
+    expect(w.find('[data-testid="report-no-details-r1"]').exists()).toBe(false)
+  })
+
+  it('says so when the reporter wrote nothing, so the admin is not left looking for it', async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: { content: [{ ...REPORT, details: null }], totalPages: 1 } })
+    const w = mount(AdminReportsView, { global: { plugins: [i18n], stubs } })
+    await flushPromises()
+    expect(w.find('[data-testid="report-no-details-r1"]').text()).toContain('wrote nothing more')
   })
 
   it('resolves a report with a note, in a pop-up, and shows a failure inside it', async () => {

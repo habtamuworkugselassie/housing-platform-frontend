@@ -25,13 +25,14 @@
         <template #cell-target="{ row }">
           <span class="inline-block rounded-full bg-admin-sunken/60 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-admin-muted">{{ typeLabel(row.targetType) }}</span>
           <div class="mt-1">
-            <router-link v-if="linkOf(row)" :to="linkOf(row)" class="font-medium text-admin-fg hover:underline" :data-testid="`report-open-${row.id}`">{{ row.targetTitle || row.targetId }}</router-link>
+            <router-link v-if="linkOf(row)" :to="linkOf(row)" class="font-medium text-admin-fg underline decoration-admin-line/60 underline-offset-2" :data-testid="`report-open-${row.id}`">{{ row.targetTitle || row.targetId }}</router-link>
             <span v-else class="font-medium text-admin-fg">{{ row.targetTitle || row.targetId }}</span>
           </div>
         </template>
         <template #cell-reason="{ row }">
           <div class="font-medium text-admin-fg">{{ reasonLabel(row.reason) }}</div>
-          <p v-if="row.details" class="mt-1 whitespace-pre-line break-words text-sm text-admin-muted">{{ row.details }}</p>
+          <p v-if="row.details" class="mt-1 whitespace-pre-line break-words text-sm text-admin-muted" :data-testid="`report-details-${row.id}`">{{ row.details }}</p>
+          <p v-else class="mt-1 text-sm italic text-admin-subtle" :data-testid="`report-no-details-${row.id}`">The reporter wrote nothing more.</p>
           <p class="mt-1 text-xs text-admin-subtle"><span v-if="row.reporterName">{{ row.reporterName }}</span><span v-else>A visitor</span></p>
         </template>
         <template #cell-status="{ row }">
@@ -40,6 +41,7 @@
           <p v-if="row.resolutionNote" class="mt-1 text-xs text-admin-subtle">{{ row.resolutionNote }}</p>
         </template>
         <template #cell-actions="{ row }">
+          <router-link v-if="linkOf(row)" :to="linkOf(row)" class="me-2 inline-block rounded-lg border border-admin-line/30 px-3 py-1.5 text-xs font-semibold text-admin-fg hover:bg-admin-sunken/40" :data-testid="`report-view-${row.id}`">Open what was reported</router-link>
           <button v-if="row.status !== 'RESOLVED'" type="button" class="rounded-lg bg-admin-nav px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90" :data-testid="`report-resolve-${row.id}`" @click="openResolve(row)">Resolve</button>
         </template>
       </AdminDataTable>
