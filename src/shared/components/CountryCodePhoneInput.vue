@@ -80,7 +80,7 @@
               <span class="flex-1 truncate">{{ opt.label }}</span>
             </li>
             <li v-if="filteredOptions.length === 0" class="px-3 py-4 text-center text-gray-400 text-sm country-code-option">
-              {{ noMatchLabel.replace('{query}', searchQuery) }}
+              {{ $trv(noMatchLabel).replace('{query}', searchQuery) }}
             </li>
           </ul>
         </div>

@@ -6,7 +6,7 @@ import { notificationsApi } from '@/shared/api/notifications.api'
 vi.mock('@/shared/api/notifications.api', () => ({
   notificationsApi: { list: vi.fn(), unreadCount: vi.fn(), markRead: vi.fn(), markAllRead: vi.fn() }
 }))
-vi.mock('@/i18n/autoText', () => ({ tr: (s: string) => s }))
+vi.mock('@/i18n/autoText', () => ({ tr: (s: string) => s, trf: (s: string, v: Record<string, unknown> = {}) => s.replace(/\{\{(\w+)\}\}/g, (w: string, k: string) => String(v[k] ?? w)) }))
 const push = vi.fn()
 vi.mock('vue-router', () => ({ useRouter: () => ({ push }) }))
 

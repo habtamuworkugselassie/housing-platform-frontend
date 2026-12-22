@@ -749,7 +749,7 @@ import { Combobox, ComboboxButton, ComboboxInput, ComboboxOption, ComboboxOption
 import { mediaUrl } from '@/shared/api/client'
 import AdminLayout from '../components/AdminLayout.vue'
 import DataTable from '@/shared/components/DataTable.vue'
-import { tr } from '@/i18n/autoText'
+import { tr, trf } from '@/i18n/autoText'
 import { OsmMapPicker } from '@/shared/components'
 import PropertyLoanLinkModal from '@/features/banking/components/PropertyLoanLinkModal.vue'
 import PropertyTourEditor from '@/features/property/components/PropertyTourEditor.vue'
@@ -906,7 +906,7 @@ const getStatusClass = (status) => {
 }
 
 const deleteProperty = async (property) => {
-  if (!(await confirmDialog(`Delete the property "${property.title}"? Its pictures, documents, 360° tour and reviews are deleted with it.`))) return
+  if (!(await confirmDialog(trf('Delete the property "{{title}}"? Its pictures, documents, 360° tour and reviews are deleted with it.', { title: property.title })))) return
   try {
     await adminApi.deleteProperty(property.id)
     await loadProperties()
@@ -1030,7 +1030,7 @@ const submitEdit = async () => {
         editNewCreditOffers.value = editNewCreditOffers.value.filter((_, i) => offerResults[i]?.status === 'rejected')
         const existingOffers = await adminApi.getPropertyFinancingOffers(propertyId).catch(() => null)
         if (Array.isArray(existingOffers)) editExistingCreditOffers.value = existingOffers
-        editError.value = `Property updated, but ${failedCount} credit offer(s) failed to save.`
+        editError.value = trf('Property updated, but {{n}} credit offer(s) failed to save.', { n: failedCount })
         await loadProperties()
         return
       }
@@ -1136,16 +1136,16 @@ const validateEditCreditOffers = () => {
   for (let i = 0; i < offers.length; i += 1) {
     const offer = offers[i]
     if (!offer.bankId) {
-      return { validOffers: [], validationError: `Credit offer ${i + 1}: bank is required` }
+      return { validOffers: [], validationError: trf('Credit offer {{n}}: bank is required', { n: i + 1 }) }
     }
     if (!offer.coveragePercentage || offer.coveragePercentage <= 0 || offer.coveragePercentage > 100) {
-      return { validOffers: [], validationError: `Credit offer ${i + 1}: coverage must be between 0 and 100` }
+      return { validOffers: [], validationError: trf('Credit offer {{n}}: coverage must be between 0 and 100', { n: i + 1 }) }
     }
     if (existingBankIds.has(offer.bankId)) {
-      return { validOffers: [], validationError: `Credit offer ${i + 1}: selected bank already has an offer` }
+      return { validOffers: [], validationError: trf('Credit offer {{n}}: selected bank already has an offer', { n: i + 1 }) }
     }
     if (seenBanks.has(offer.bankId)) {
-      return { validOffers: [], validationError: `Credit offer ${i + 1}: duplicate bank selected` }
+      return { validOffers: [], validationError: trf('Credit offer {{n}}: duplicate bank selected', { n: i + 1 }) }
     }
     seenBanks.add(offer.bankId)
   }
@@ -1175,13 +1175,13 @@ const validateCreateCreditOffers = () => {
   for (let i = 0; i < offers.length; i += 1) {
     const offer = offers[i]
     if (!offer.bankId) {
-      return { validOffers: [], validationError: `Credit offer ${i + 1}: bank is required` }
+      return { validOffers: [], validationError: trf('Credit offer {{n}}: bank is required', { n: i + 1 }) }
     }
     if (!offer.coveragePercentage || offer.coveragePercentage <= 0 || offer.coveragePercentage > 100) {
-      return { validOffers: [], validationError: `Credit offer ${i + 1}: coverage must be between 0 and 100` }
+      return { validOffers: [], validationError: trf('Credit offer {{n}}: coverage must be between 0 and 100', { n: i + 1 }) }
     }
     if (seenBanks.has(offer.bankId)) {
-      return { validOffers: [], validationError: `Credit offer ${i + 1}: duplicate bank selected` }
+      return { validOffers: [], validationError: trf('Credit offer {{n}}: duplicate bank selected', { n: i + 1 }) }
     }
     seenBanks.add(offer.bankId)
   }
@@ -1283,7 +1283,7 @@ async function submitCreate() {
       if (failedCount > 0) {
         // The property exists now: show the failure in its edit modal, where the failed offers
         // can be retried without creating the property a second time.
-        const message = `Property created, but ${failedCount} credit offer(s) failed to save.`
+        const message = trf('Property created, but {{n}} credit offer(s) failed to save.', { n: failedCount })
         const failedOffers = validOffers.filter((_, i) => offerResults[i]?.status === 'rejected')
         createFormMediaFiles.value = []
         await loadProperties()
@@ -1294,7 +1294,7 @@ async function submitCreate() {
           editNewCreditOffers.value = failedOffers.map((offer) => ({ ...newEditCreditOffer(), bankId: offer.bankId, coveragePercentage: offer.coveragePercentage }))
           editError.value = message
         } else {
-          createError.value = `${message} Do not create it again: close this form and add the offers from Edit.`
+          createError.value = `${message} ${tr('Do not create it again: close this form and add the offers from Edit.')}`
         }
         return
       }

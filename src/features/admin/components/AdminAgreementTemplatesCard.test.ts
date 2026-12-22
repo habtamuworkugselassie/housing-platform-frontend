@@ -4,11 +4,11 @@ import AdminAgreementTemplatesCard from './AdminAgreementTemplatesCard.vue'
 import api from '@/shared/api/client'
 
 vi.mock('@/shared/api/client', () => ({ default: { get: vi.fn(), post: vi.fn() } }))
-vi.mock('@/i18n/autoText', () => ({ tr: (s: string) => s }))
+vi.mock('@/i18n/autoText', () => ({ tr: (s: string) => s, trf: (s: string, v: Record<string, unknown> = {}) => s.replace(/\{\{(\w+)\}\}/g, (w: string, k: string) => String(v[k] ?? w)) }))
 
 const V1 = { id: 't1', type: 'PROMISE_TO_PURCHASE', version: 1, title: 'Promise to Purchase', body: 'Old text', issueTrigger: 'ORDER_CREATION', appliesTo: 'ALL', blocksCompletion: true, active: false }
 const V2 = { ...V1, id: 't2', version: 2, body: 'Text in use', active: true }
-const mountCard = () => mount(AdminAgreementTemplatesCard, { global: { mocks: { $tr: (s: string) => s } } })
+const mountCard = () => mount(AdminAgreementTemplatesCard, { global: { mocks: { $tr: (s: string) => s, trf: (s: string, v: Record<string, unknown> = {}) => s.replace(/\{\{(\w+)\}\}/g, (w: string, k: string) => String(v[k] ?? w)) } } })
 
 /** The agreements buyers sign: versions are never edited, one of each kind is in use. */
 describe('AdminAgreementTemplatesCard', () => {

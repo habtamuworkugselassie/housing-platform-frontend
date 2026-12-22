@@ -134,7 +134,7 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import DataTable from '@/shared/components/DataTable.vue'
-import { tr } from '@/i18n/autoText'
+import { tr, trf } from '@/i18n/autoText'
 import AdminLayout from '../components/AdminLayout.vue'
 import PopUp from '@/shared/components/PopUp.vue'
 import api from '@/shared/api/client'
@@ -254,7 +254,7 @@ async function save() {
 }
 
 async function remove(p) {
-  if (!(await confirmDialog(`Delete the construction project "${p.name}"? Its phases are deleted with it.`))) return
+  if (!(await confirmDialog(trf('Delete the construction project "{{name}}"? Its phases are deleted with it.', { name: p.name })))) return
   try {
     await api.delete(`/construction-projects/${p.id}`)
     await loadProjects()

@@ -972,7 +972,7 @@ async function loadOrganization() {
   error.value = null
   currentMediaIndex.value = 0
   try {
-    const res = await api.get(slug ? `/organizations/by-slug/${encodeURIComponent(slug)}` : `/organizations/${id}`)
+    const res = await api.get(slug ? `/public/organizations/by-slug/${encodeURIComponent(slug)}` : `/organizations/${id}`)
     organization.value = res.data
     // The old address (/organizations/<id>), or a category the company is no longer in: show the
     // company at its own address without adding a step to the history.

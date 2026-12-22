@@ -13,10 +13,12 @@
  * quoting a figure this page cannot source would be worse than omitting it. Where a
  * number would help, the page links to the platform's own live listings instead.
  *
- * English only, unlike the rest of the app. The queries this page answers are English
- * ("ethiopia real estate market"), and shipping machine-guessed Amharic prose of this
- * length would be worse than shipping none — an Amharic edition wants a native writer
- * and its own URL. See the note in `docs/SEO.md`.
+ * Written in English here and shown in the reader's language like every other sentence of the
+ * site: the page puts each text through the translator, and the Amharic ships in
+ * `src/i18n/auto/am.json` (the owner's decision of 2026-12-22: nothing on the site stays in English).
+ * The prerendered page is the English one.
+ *
+ * @translate-everything: every text in this file is for the page (vite/autoTranslate.js lists them).
  */
 
 export const MARKET_OVERVIEW_PATH = '/ethiopia-real-estate-market'

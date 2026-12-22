@@ -146,6 +146,7 @@
 </template>
 
 <script setup>
+import { trf } from '@/i18n/autoText'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { mediaUrl } from '@/shared/api/client'
 import { confirmDialog } from '@/shared/dialogs'
@@ -308,7 +309,7 @@ function move(index, step) {
 }
 
 async function remove(s) {
-  if (!(await confirmDialog(`Delete the room "${s.title}" from the 360° tour?`))) return
+  if (!(await confirmDialog(trf('Delete the room "{{title}}" from the 360° tour?', { title: s.title })))) return
   return run(() => api.removeScene(props.propertyId, s.id))
 }
 

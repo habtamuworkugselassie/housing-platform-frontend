@@ -272,7 +272,7 @@ import AdminFilterBar from '../components/AdminFilterBar.vue'
 import AdminDataTable from '@/shared/components/DataTable.vue'
 import ExpoWorkspaceBar from '../components/ExpoWorkspaceBar.vue'
 import { outreachApi } from '@/features/outreach/api/outreach.api'
-import { tr } from '@/i18n/autoText'
+import { tr, trf } from '@/i18n/autoText'
 
 const { t, locale } = useI18n()
 const columns = computed(() => [
@@ -564,8 +564,8 @@ const attachmentNames = computed(() => {
   const lang = (drawer.value?.locale || 'en') === 'am' ? 'Amharic' : 'English'
   const names = []
   if (compose.attachBrochure) names.push(`Brochure (${lang})`)
-  if (compose.attachSponsorship) names.push(`Sponsorship packages (${lang})`)
-  if (compose.attachAgreement) names.push(`Exhibitor agreement (${lang})`)
+  if (compose.attachSponsorship) names.push(trf('Sponsorship packages ({{lang}})', { lang }))
+  if (compose.attachAgreement) names.push(trf('Exhibitor agreement ({{lang}})', { lang }))
   if (compose.attachUploads) names.push(...uploads.value.map((u) => u.fileName))
   return names
 })

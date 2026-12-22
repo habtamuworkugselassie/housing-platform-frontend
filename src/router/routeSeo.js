@@ -186,11 +186,10 @@ export const seoByRouteName = {
  * prose. If a page needs wording that does not already exist in the catalogue, it wants a
  * translator, not this file.
  *
- * Deliberately absent, because their bodies are English whatever the interface language:
- * the market guide (English-only by design, see marketOverviewContent.js) and the three
- * legal documents. Also absent: the property, building and organization detail pages,
- * whose content is whatever the listing company typed — the same text under two URLs is a
- * duplicate, not a translation, so Amharic serves them without being indexed.
+ * The market guide and the three legal documents are in Amharic too (2026-12), so they are here.
+ * The property, building and organization detail pages carry `index: false`: the title a visitor
+ * sees is Amharic, but the page is not offered to search engines as an Amharic page, because its
+ * content is what the listing company typed. Sign-in pages are `noindex` on their routes already.
  */
 export const amSeoByRouteName = {
   RegisterVisitor: {
@@ -248,5 +247,82 @@ export const amSeoByRouteName = {
   MarketplaceFinishingWork: {
     title: 'የማጠናቀቂያ ሥራ ተቋራጮች ማውጫ',
     description: 'በኢትዮጵያ የማጠናቀቂያ ሥራ ተቋራጮች እና የውስጥ ማስዋቢያ ባለሙያዎች ማውጫ።'
+  },
+  MarketProducts: {
+    title: 'በኢትዮጵያ የግንባታ ቁሳቁሶች እና ምርቶች - ኢትዮ ቢልድ ኮኔክት',
+    description: 'በአዲስ አበባ እና በመላ ኢትዮጵያ ካሉ የተረጋገጡ አቅራቢዎች ሲሚንቶ፣ ብረት፣ ሴራሚክ፣ ቀለም፣ የቧንቧ እና የኤሌክትሪክ ምርቶችን ያወዳድሩ። ዋጋዎች፣ ዝርዝር መግለጫዎች እና የማድረሻ አካባቢዎች።'
+  },
+  MarketServices: {
+    title: 'በኢትዮጵያ የግንባታ እና የዲዛይን አገልግሎቶች - ኢትዮ ቢልድ ኮኔክት',
+    description: 'በኢትዮጵያ ኮንትራክተሮችን፣ አርኪቴክቶችን፣ መሐንዲሶችን፣ የሥራ መጠን ገማቾችን እና የማጠናቀቂያ ባለሙያዎችን ያግኙ። የዋጋ ጥያቄ ይላኩ፣ አገልግሎት ሰጪዎችንም ያወዳድሩ።'
+  },
+  TenderBoard: {
+    title: 'በኢትዮጵያ የግንባታ ጨረታዎች - ኢትዮ ቢልድ ኮኔክት',
+    description: 'ከኢትዮጵያ የሪል እስቴት አልሚዎች ለስትራክቸር፣ ለማጠናቀቂያ፣ ለኤሌክትሮ-ሜካኒካል እና ለዲዛይን ሥራዎች የወጡ ክፍት ጨረታዎች። የተረጋገጡ ኮንትራክተሮች እና አርኪቴክቶች በራስ-ሰር ይጋበዛሉ፣ በመስመር ላይም ይጫረታሉ።'
+  },
+  EthiopiaRealEstateMarket: {
+    title: 'የኢትዮጵያ ሪል እስቴት ገበያ አጠቃላይ እይታ - ዋጋ፣ ፍላጎት እና አዝማሚያ',
+    description: 'የኢትዮጵያ ሪል እስቴት ገበያ እንዴት እንደሚሠራ፦ የአዲስ አበባ ፍላጎት፣ ዋጋ፣ ፋይናንስ፣ የግንባታ ወጪዎች፣ እና ማን እንደሚገነባና እንደሚሸጥ።'
+  },
+  ReservePackage: {
+    title: 'የስፖንሰርሺፕ ጥቅል ያስይዙ - ኢትዮ ቢልድ ኮኔክት ኤክስፖ 2027',
+    description: 'ለኢትዮ ቢልድ ኮኔክት ኤክስፖ 2027 የስፖንሰርሺፕ ወይም የልዩ ተሳታፊ ጥቅል ያስይዙ፤ ስምምነቱን እና የክፍያ ዝርዝሮችን በኢሜይል ይቀበሉ።'
+  },
+  PrivacyPolicy: {
+    title: 'የግላዊነት ፖሊሲ - ኢትዮ ቢልድ ኮኔክት',
+    description: 'ኢትዮ ቢልድ ኮኔክት በድረ-ገጹ እና በሞባይል መተግበሪያዎቹ መረጃዎን እንዴት እንደሚሰበስብ፣ እንደሚጠቀም እና እንደሚጠብቅ።'
+  },
+  TermsOfUse: {
+    title: 'የአጠቃቀም ውሎች - ኢትዮ ቢልድ ኮኔክት',
+    description: 'የኢትዮ ቢልድ ኮኔክት ገበያን፣ ዝርዝሮችን እና ተያያዥ አገልግሎቶችን ለመጠቀም የሚያገለግሉ ውሎች እና ሁኔታዎች።'
+  },
+  CookiePolicy: {
+    title: 'የኩኪ ፖሊሲ - ኢትዮ ቢልድ ኮኔክት',
+    description: 'ኢትዮ ቢልድ ኮኔክት በአሳሽዎ ውስጥ ምን እንደሚያስቀምጥ፣ የትኞቹ ሦስተኛ ወገኖች ኩኪ እንደሚያስቀምጡ፣ እና ማንኛውንም እንዴት ማጥፋት እንደሚቻል።'
+  },
+  LegalHub: {
+    title: 'ሕጋዊ - ኢትዮ ቢልድ ኮኔክት',
+    description: 'የኢትዮ ቢልድ ኮኔክት የግላዊነት ፖሊሲ እና የአጠቃቀም ውሎች።'
+  },
+  Login: {
+    title: 'ግባ - ኢትዮ ቢልድ ኮኔክት',
+    description: 'ወደ ኢትዮ ቢልድ ኮኔክት መለያዎ ይግቡ።'
+  },
+  Register: {
+    title: 'መለያ ይፍጠሩ - ኢትዮ ቢልድ ኮኔክት',
+    description: 'ንብረቶችን ለመዘርዘር እና ገበያውን ለመጠቀም በኢትዮ ቢልድ ኮኔክት ይመዝገቡ።'
+  },
+  ForgotPassword: {
+    title: 'የይለፍ ቃል ረሱ - ኢትዮ ቢልድ ኮኔክት',
+    description: 'የኢትዮ ቢልድ ኮኔክት መለያዎን የይለፍ ቃል ዳግም ያስጀምሩ።'
+  },
+  ResetPassword: {
+    title: 'የይለፍ ቃል ዳግም ማስጀመር - ኢትዮ ቢልድ ኮኔክት',
+    description: 'ለኢትዮ ቢልድ ኮኔክት መለያዎ አዲስ የይለፍ ቃል ያስገቡ።'
+  },
+  ThankYou: {
+    title: 'እናመሰግናለን - ኢትዮ ቢልድ ኮኔክት',
+    description: 'የኤክስፖ ምዝገባዎ በኢትዮ ቢልድ ኮኔክት ደርሷል።',
+    index: false
+  },
+  NotFound: {
+    title: 'ገጹ አልተገኘም - ኢትዮ ቢልድ ኮኔክት',
+    description: 'ይህ ገጽ ሊገኝ አልቻለም። የኢትዮጵያ ንብረት ዝርዝሮችን፣ የግንባታ ገበያውን እና የኢትዮ ቢልድ ኮኔክት ኤክስፖን ይመልከቱ።',
+    index: false
+  },
+  PropertyDetails: {
+    title: 'የንብረት ዝርዝር - ኢትዮ ቢልድ ኮኔክት',
+    description: 'በኢትዮ ቢልድ ኮኔክት ላይ የንብረቱን ሙሉ መረጃ፣ ምስሎች እና አካባቢ ይመልከቱ።',
+    index: false
+  },
+  BuildingDetails: {
+    title: 'የሕንፃ ዝርዝር - ኢትዮ ቢልድ ኮኔክት',
+    description: 'በኢትዮ ቢልድ ኮኔክት ላይ የሕንፃውን መረጃ፣ ቤቶች፣ አካባቢ እና የፋይናንስ አማራጮች ይመልከቱ።',
+    index: false
+  },
+  OrganizationDetail: {
+    title: 'የድርጅት መገለጫ - ኢትዮ ቢልድ ኮኔክት',
+    description: 'በኢትዮ ቢልድ ኮኔክት ላይ የኩባንያውን ዝርዝር፣ የመገናኛ መረጃ እና ዝርዝሮች ይመልከቱ።',
+    index: false
   }
 }

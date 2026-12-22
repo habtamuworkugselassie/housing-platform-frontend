@@ -48,6 +48,7 @@
 </template>
 
 <script setup>
+import { trf } from '@/i18n/autoText'
 import { ref, computed } from 'vue'
 import api, { mediaUrl, thumbUrl } from '@/shared/api/client'
 import { isVideoUrl } from '@/shared/utils'
@@ -72,7 +73,7 @@ async function upload(event) {
   if (!files.length) return
   const big = files.find((f) => f.size > 100 * 1024 * 1024)
   if (big) {
-    error.value = `${big.name} is larger than 100 MB.`
+    error.value = trf('{{name}} is larger than 100 MB.', { name: big.name })
     return
   }
   error.value = ''

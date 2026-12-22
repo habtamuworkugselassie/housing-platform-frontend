@@ -4,7 +4,7 @@ import ReportButton from './ReportButton.vue'
 import api from '@/shared/api/client'
 
 vi.mock('@/shared/api/client', () => ({ default: { post: vi.fn() } }))
-vi.mock('@/i18n/autoText', () => ({ tr: (s: string) => s }))
+vi.mock('@/i18n/autoText', () => ({ tr: (s: string) => s, trf: (s: string, v: Record<string, unknown> = {}) => s.replace(/\{\{(\w+)\}\}/g, (w: string, k: string) => String(v[k] ?? w)) }))
 
 const post = api.post as unknown as ReturnType<typeof vi.fn>
 const el = (id: string) => document.querySelector(`[data-testid="${id}"]`) as HTMLElement
@@ -13,7 +13,7 @@ async function open(props: Record<string, unknown> = {}) {
   const w = mount(ReportButton, {
     props: { targetType: 'LISTING', targetId: 'rebar-12', title: 'Rebar 12mm', ...props },
     attachTo: document.body,
-    global: { mocks: { $tr: (s: string) => s } }
+    global: { mocks: { $tr: (s: string) => s, trf: (s: string, v: Record<string, unknown> = {}) => s.replace(/\{\{(\w+)\}\}/g, (w: string, k: string) => String(v[k] ?? w)) } }
   })
   await w.find('[data-testid="report-open"]').trigger('click')
   return w

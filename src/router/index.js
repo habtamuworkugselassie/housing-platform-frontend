@@ -907,6 +907,21 @@ const routes = [
  * it. The page still works — an Amharic visitor can browse the whole site under `/am` —
  * it simply is not offered to search engines as an Amharic page when it is not one.
  */
+/**
+ * A redirect of a mirrored route stays in its language: `/am/register-company` goes to
+ * `/am/register`, not to the English page. Without this a visitor who opens an Amharic address
+ * that redirects (an old link, a short link, a page that asks them to sign in) lands in English.
+ */
+function redirectInLanguage(redirect, locale) {
+  return (to) => {
+    const target = typeof redirect === 'function' ? redirect(to) : redirect
+    if (typeof target === 'string') return localeFromPath(target) === DEFAULT_URL_LOCALE ? pathForLocale(target, locale) : target
+    if (target?.path && localeFromPath(target.path) === DEFAULT_URL_LOCALE) return { ...target, path: pathForLocale(target.path, locale) }
+    if (target?.name && !String(target.name).includes(':')) return { ...target, name: `${locale}:${target.name}` }
+    return target
+  }
+}
+
 function localizedRoutes(baseRoutes) {
   const mirrored = []
   for (const locale of URL_LOCALES) {
@@ -918,6 +933,7 @@ function localizedRoutes(baseRoutes) {
         ...route,
         path: route.path === '/' ? prefix : `${prefix}${route.path}`,
         name: route.name ? `${locale}:${route.name}` : undefined,
+        ...(route.redirect ? { redirect: redirectInLanguage(route.redirect, locale) } : {}),
         meta: {
           ...route.meta,
           locale,
@@ -926,7 +942,7 @@ function localizedRoutes(baseRoutes) {
           ...(route.meta?.canonicalPath
             ? { canonicalPath: pathForLocale(route.meta.canonicalPath, locale) }
             : {}),
-          ...(translated ? {} : { noindex: true })
+          ...(translated && translated.index !== false ? {} : { noindex: true })
         }
       })
     }
@@ -1019,6 +1035,8 @@ router.beforeEach(async (to, from, next) => {
   // English twin of the page you are on. Any other link goes somewhere else, so it keeps
   // the prefix. A link that does happen to point at the current page's twin is a language
   // switch by any reasonable reading.
+  // Where the guard sends someone else (sign in first, not your page), in the language they came in.
+  const stay = (target) => (to.meta?.locale ? redirectInLanguage(target, to.meta.locale)(to) : target)
   const fromLocale = localeFromPath(from.path)
   const toLocale = localeFromPath(to.path)
   if (
@@ -1054,23 +1072,23 @@ router.beforeEach(async (to, from, next) => {
   }
 
   if (to.meta.requiresAuth && !authStore.isAuthenticated) {
-    next({ name: 'Login', query: { redirect: to.fullPath } })
+    next(stay({ name: 'Login', query: { redirect: to.fullPath } }))
   } else if (to.meta.requiresRealtor && !authStore.hasRole('REALTOR')) {
-    next(to.meta.realtorElse ? { path: to.meta.realtorElse } : { name: 'Dashboard' })
+    next(stay(to.meta.realtorElse ? { path: to.meta.realtorElse } : { name: 'Dashboard' }))
   } else if (to.meta.finance && !canSeeFinance(authStore)) {
     // The ledger is for the owner and finance; another admin goes back to their own home.
-    next({ path: authStore.isAdmin ? '/admin' : '/workspace' })
+    next(stay({ path: authStore.isAdmin ? '/admin' : '/workspace' }))
   } else if (to.meta.requiresAdmin && !to.meta.finance && !authStore.isAdmin && !(to.meta.financeToo && canSeeFinance(authStore))) {
-    next({ name: 'Dashboard' })
+    next(stay({ name: 'Dashboard' }))
   } else if (authStore.isAdmin && /^\/(am\/)?workspace(\/|$)/.test(to.path)) {
     // An admin stays in the admin portal: a workspace address opens its admin twin.
     next({ path: adminTwin(to.path), query: to.query, hash: to.hash })
   } else if (to.meta.requiresBanker && !authStore.hasRole('BANKER')) {
-    next({ name: 'Dashboard' })
+    next(stay({ name: 'Dashboard' }))
   } else if (to.meta.requiresBuyer && !authStore.hasRole('BUYER')) {
-    next({ name: 'Dashboard' })
+    next(stay({ name: 'Dashboard' }))
   } else if (to.meta.requiresSupplier && !authStore.hasRole('SUPPLIER')) {
-    next({ name: 'Dashboard' })
+    next(stay({ name: 'Dashboard' }))
   } else {
     next()
   }
@@ -1089,7 +1107,7 @@ router.afterEach((to) => {
 
   // Alternates only where the page is genuinely published and indexable in both
   // languages — that is, an English route that is indexable and has an Amharic entry.
-  const indexableInBoth = !to.meta.noindex && Boolean(amSeoByRouteName[baseName])
+  const indexableInBoth = !to.meta.noindex && Boolean(amSeoByRouteName[baseName]) && amSeoByRouteName[baseName].index !== false
   applyHreflangAlternates(
     to.meta.canonicalPath || to.path,
     indexableInBoth ? ['en', 'am'] : []

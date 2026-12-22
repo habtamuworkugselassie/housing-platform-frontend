@@ -60,7 +60,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import PopUp from '@/shared/components/PopUp.vue'
 import DataTable from '@/shared/components/DataTable.vue'
-import { applySavedTranslation, shippedTranslations, tr } from '@/i18n/autoText'
+import { applySavedTranslation, shippedTranslations, tr, trf } from '@/i18n/autoText'
 import { translationsApi, type AppSentence, type SavedTranslation } from '../../translations.api'
 
 /**
@@ -180,7 +180,7 @@ async function save() {
   const value = draft.value.trim()
   const lost = value ? slots.value.filter((slot) => !value.includes(slot)) : []
   if (lost.length) {
-    saveError.value = `Keep ${lost.join(' and ')} in the Amharic: the app puts the value there.`
+    saveError.value = trf('Keep {{names}} in the Amharic: the app puts the value there.', { names: lost.join(', ') })
     return
   }
   // Nothing typed for a sentence that has only the built-in translation: nothing to remove.

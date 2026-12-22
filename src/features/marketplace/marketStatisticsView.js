@@ -18,6 +18,8 @@
  *    reported minimum sample size, and null renders as a plain "too few listings" rather
  *    than being hidden — a reader can then see the coverage honestly instead of wondering
  *    why a row is blank.
+ *
+ * @translate-everything: every text in this file is for the page (vite/autoTranslate.js lists them).
  */
 
 /** Path appended to the API base (`VITE_API_BASE_URL`, e.g. https://host/api/v1). */
@@ -83,7 +85,11 @@ function breakdownRows(entries) {
  * consisting of "Too few listings" repeated eleven times is worse than no section, and the
  * page's prose stands on its own.
  */
-export function buildMarketStatisticsView(payload) {
+/** English, with the values put in: what the prerendered page and a page with no translator get. */
+const plain = (sentence, values = {}) => sentence.replace(/\{\{(\w+)\}\}/g, (whole, key) => (key in values ? String(values[key]) : whole))
+
+/** `say` puts a sentence with values into the reader's language (`trf` on the page). */
+export function buildMarketStatisticsView(payload, say = plain) {
   const forSale = categoryOf(payload, 'FOR_SALE')
   const forRental = categoryOf(payload, 'FOR_RENTAL')
   if (!forSale || !forSale.pricedListingCount) return null
@@ -93,7 +99,7 @@ export function buildMarketStatisticsView(payload) {
       key: 'median',
       label: 'Median asking price, for sale',
       value: birr(forSale.medianPrice),
-      note: `across ${count(forSale.pricedListingCount)} priced listings`
+      note: say('across {{n}} priced listings', { n: count(forSale.pricedListingCount) })
     },
     {
       key: 'range',
@@ -102,21 +108,21 @@ export function buildMarketStatisticsView(payload) {
         forSale.lowerQuartilePrice == null || forSale.upperQuartilePrice == null
           ? NOT_ENOUGH
           : `${birr(forSale.lowerQuartilePrice)} – ${birr(forSale.upperQuartilePrice)}`,
-      note: 'the 25th to 75th percentile'
+      note: say('the 25th to 75th percentile')
     },
     {
       key: 'persqm',
       label: 'Median asking price per m²',
       value: birr(forSale.medianPricePerSqm),
-      note: `across ${count(forSale.measuredListingCount)} listings that state a floor area`
+      note: say('across {{n}} listings that state a floor area', { n: count(forSale.measuredListingCount) })
     },
     {
       key: 'supply',
       label: 'Live listings',
       value: count(payload.totalListings),
       note: forRental
-        ? `${count(forSale.listingCount)} for sale, ${count(forRental.listingCount)} to rent`
-        : `${count(forSale.listingCount)} for sale`
+        ? say('{{sale}} for sale, {{rent}} to rent', { sale: count(forSale.listingCount), rent: count(forRental.listingCount) })
+        : say('{{sale}} for sale', { sale: count(forSale.listingCount) })
     }
   ]
 
@@ -154,18 +160,11 @@ export function buildMarketStatisticsView(payload) {
   return {
     id: 'listings-data',
     heading: 'What listings on this platform are asking',
-    standfirst:
-      'Computed from live listings on Ethio Build Connect. These are asking prices published by' +
-      ' registered companies and agents — not sale prices, and not a market index — and they' +
-      ' change as listings do.',
+    standfirst: say('Computed from live listings on Ethio Build Connect. These are asking prices published by registered companies and agents — not sale prices, and not a market index — and they change as listings do.'),
     generatedOn: payload.generatedOn,
     minimumSampleSize: payload.minimumSampleSize,
     headline,
     tables,
-    footnote:
-      `Medians rather than averages, because asking prices are skewed by a small number of` +
-      ` high-value properties. A figure is withheld where fewer than ${payload.minimumSampleSize}` +
-      ` listings in that row publish a price. Rental asking prices are not shown: listings do not` +
-      ` record a rental period, so a median would mix monthly and annual figures.`
+    footnote: say('Medians rather than averages, because asking prices are skewed by a small number of high-value properties. A figure is withheld where fewer than {{n}} listings in that row publish a price. Rental asking prices are not shown: listings do not record a rental period, so a median would mix monthly and annual figures.', { n: payload.minimumSampleSize })
   }
 }

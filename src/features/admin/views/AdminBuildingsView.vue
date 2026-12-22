@@ -307,7 +307,7 @@
 import { confirmDialog, notify } from '@/shared/dialogs'
 import { computed, ref, onMounted } from 'vue'
 import DataTable from '@/shared/components/DataTable.vue'
-import { tr } from '@/i18n/autoText'
+import { tr, trf } from '@/i18n/autoText'
 import AdminLayout from '../components/AdminLayout.vue'
 import { OsmMapPicker } from '@/shared/components'
 import BuildingMediaEditor from '@/features/property/components/BuildingMediaEditor.vue'
@@ -416,7 +416,7 @@ const editBuilding = (building) => {
 }
 
 const confirmDelete = async (building) => {
-  if (await confirmDialog(`Delete the building "${building.name}"? All its properties are deleted with it.`)) {
+  if (await confirmDialog(trf('Delete the building "{{name}}"? All its properties are deleted with it.', { name: building.name }))) {
     try {
       await adminApi.deleteBuilding(building.realEstateCompanyId, building.id)
       loadBuildings()

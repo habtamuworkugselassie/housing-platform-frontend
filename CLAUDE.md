@@ -53,9 +53,13 @@ Add a row when you add something another task could rebuild.
 
 ## Checks that are easy to get wrong
 
-- Text inside `{{ a ? 'One' : 'Two' }}` is **not** translated: use `v-if` / `v-else` spans, or `tr()`.
+- Text in a script (a column's label, an error, `{{ a ? 'One' : 'Two' }}`) is translated when it reaches the page:
+  the build lists it and `$trv` looks it up. A sentence with a value inside is not: write
+  `trf('Delete the building "{{name}}"?', { name })`, never a template literal.
+- `src/i18n/everySentence.test.js` fails when a sentence, a keyed text (`locales/`) or a page title
+  (`router/routeSeo.js`) has no Amharic. Add the Amharic in the same change; do not weaken the test.
 - After adding text, build and compare `dist/i18n/strings.json` with `src/i18n/auto/am.json`: nothing
-  may be missing. Sentences passed to `tr()` in script are not in that file; check them by hand.
+  may be missing. Sentences in scripts are in that file too.
 - In a test, a failed request is `mockRejectedValueOnce`, not `mockRejectedValue` (the second makes
   vitest fail the test with the rejection itself).
 - A test that lists the workspace menu fails when an entry is added: update it, that is expected.

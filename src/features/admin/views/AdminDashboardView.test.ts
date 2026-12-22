@@ -8,7 +8,7 @@ import { salesAdminApi } from '@/features/sales/sales.api'
 
 vi.mock('@/shared/api/client', () => ({ default: { get: vi.fn() } }))
 vi.mock('@/features/sales/sales.api', () => ({ salesAdminApi: { refunds: vi.fn(), disputes: vi.fn() } }))
-vi.mock('@/i18n/autoText', () => ({ tr: (s: string) => s }))
+vi.mock('@/i18n/autoText', () => ({ tr: (s: string) => s, trf: (s: string, v: Record<string, unknown> = {}) => s.replace(/\{\{(\w+)\}\}/g, (w: string, k: string) => String(v[k] ?? w)) }))
 vi.mock('../composables/useAdmin', () => ({
   useAdmin: () => ({ stats: ref({}), loading: ref(false), error: ref(null), loadStats: vi.fn() })
 }))

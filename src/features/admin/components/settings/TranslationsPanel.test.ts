@@ -7,7 +7,7 @@ import { translationsApi } from '../../translations.api'
 import { applySavedTranslation } from '@/i18n/autoText'
 
 vi.mock('../../translations.api', () => ({ translationsApi: { saved: vi.fn(), save: vi.fn(), sentences: vi.fn(), translateMissing: vi.fn() } }))
-vi.mock('@/i18n/autoText', () => ({ applySavedTranslation: vi.fn(), shippedTranslations: vi.fn(async () => ({ Back: 'ተመለስ' })), tr: (s: string) => s }))
+vi.mock('@/i18n/autoText', () => ({ applySavedTranslation: vi.fn(), shippedTranslations: vi.fn(async () => ({ Back: 'ተመለስ' })), tr: (s: string) => s, trf: (s: string, v: Record<string, unknown> = {}) => s.replace(/\{\{(\w+)\}\}/g, (w: string, k: string) => String(v[k] ?? w)) }))
 
 const i18n = createI18n({ legacy: false, locale: 'en', messages: { en } })
 const show = async () => {

@@ -4,7 +4,7 @@ import MaterialOrderDetail from './MaterialOrderDetail.vue'
 import api from '@/shared/api/client'
 
 vi.mock('@/shared/api/client', () => ({ default: { get: vi.fn(), put: vi.fn() } }))
-vi.mock('@/i18n/autoText', () => ({ tr: (s: string) => s }))
+vi.mock('@/i18n/autoText', () => ({ tr: (s: string) => s, trf: (s: string, v: Record<string, unknown> = {}) => s.replace(/\{\{(\w+)\}\}/g, (w: string, k: string) => String(v[k] ?? w)) }))
 const confirmDialog = vi.fn()
 vi.mock('@/shared/dialogs', () => ({ confirmDialog: (m: string) => confirmDialog(m) }))
 
