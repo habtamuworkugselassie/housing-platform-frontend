@@ -40,6 +40,7 @@ import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import api from '@/shared/api/client'
 import { useDynamicSeo } from '@/shared/composables/useDynamicSeo'
+import { trf } from '@/i18n/autoText'
 import { tourApiFor } from '../api/tour.api'
 import { tourHasContent } from '../tour/tourHosts'
 import VirtualTourViewer from '../components/VirtualTourViewer.vue'
@@ -69,7 +70,7 @@ async function load() {
   tour.value = t.status === 'fulfilled' ? t.value : null
   if (property.value) {
     seo.value = {
-      title: `360° tour: ${property.value.title || property.value.name} | Ethio Build Connect`,
+      title: trf('360° tour: {{name}} | Ethio Build Connect', { name: property.value.title || property.value.name }),
       description: property.value.description || property.value.title || property.value.name,
       imageUrl: property.value.images?.[0]?.imageUrl,
       pagePath: `/marketplace/${kind.value}/${id}/tour`

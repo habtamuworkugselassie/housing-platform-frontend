@@ -543,7 +543,7 @@
 
 <script setup>
 import ReportButton from '@/shared/components/ReportButton.vue'
-import { tr } from '@/i18n/autoText'
+import { tr, trf } from '@/i18n/autoText'
 import { recordStatusLabel } from '@/shared/publicLabels'
 import { categoryOf, companyPath, developerPropertiesPath } from '@/shared/publicPaths'
 import { localeFromPath, pathForLocale, stripLocale } from '@/i18n/localeRoutes'
@@ -896,7 +896,9 @@ function syncOrganizationSeo() {
   const loc = locationText.value || ''
   const description = truncateMetaDescription(
     org.description?.trim() ||
-      `${orgTypeLabel.value}${loc ? ` in ${loc}` : ''} on Ethio Build Connect.`
+      (loc
+        ? trf('{{type}} in {{place}} on Ethio Build Connect.', { type: orgTypeLabel.value, place: loc })
+        : trf('{{type}} on Ethio Build Connect.', { type: orgTypeLabel.value }))
   )
   const img = imageMedia.value[0]?.url || org.logoUrl
   seoOptions.value = {

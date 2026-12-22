@@ -13,6 +13,13 @@ export const defaultSeo = {
     'Buy construction materials, hire contractors and architects, follow tenders and find property in one Ethiopia marketplace, with a directory of verified companies.'
 }
 
+/** The same, for a page of the Amharic site that has no title of its own yet. */
+export const amDefaultSeo = {
+  title: 'ኢትዮ ቢልድ ኮኔክት - የኢትዮጵያ የሪል እስቴት እና የግንባታ ገበያ',
+  description:
+    'የግንባታ ዕቃዎችን ይግዙ፣ ተቋራጮችንና አርክቴክቶችን ይቅጠሩ፣ ጨረታዎችን ይከታተሉ እና ንብረት ያግኙ፤ ሁሉም በአንድ የኢትዮጵያ ገበያ፣ ከተረጋገጡ ድርጅቶች ማውጫ ጋር።'
+}
+
 export const seoByRouteName = {
   // The home page renders the expo landing view, so its title describes the expo. It
   // used to promise "Addis Ababa Real Estate, Betoch and Construction" — a listings

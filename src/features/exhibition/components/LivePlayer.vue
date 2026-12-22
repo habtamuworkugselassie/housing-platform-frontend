@@ -187,7 +187,7 @@ function viewerName() {
 
 async function share() {
   const url = `${window.location.origin}/live?b=${props.broadcast.id}`
-  const title = props.broadcast.title || 'Live on Ethio Build Connect'
+  const title = props.broadcast.title || tr('Live on Ethio Build Connect')
   try {
     if (navigator.share) {
       await navigator.share({ title, url })

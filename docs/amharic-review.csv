@@ -1249,3 +1249,8 @@ The reporter wrote nothing more.,ሪፖርት ያደረገው ሰው ተጨማ�
 Open what was reported,ሪፖርት የተደረገውን ክፈት,new: not written by a native reader,admin/views/AdminReportsView.vue,,
 "Write what is wrong, so our team knows what to look at.",ቡድናችን ምን መመልከት እንዳለበት እንዲያውቅ ችግሩን ይጻፉ።,new: not written by a native reader,shared/components/ReportButton.vue,,
 What is wrong?,ችግሩ ምንድን ነው?,new: not written by a native reader,shared/components/ReportButton.vue,,
+360° tour: {{name}} | Ethio Build Connect,የ360° ጉብኝት፦ {{name}} | ኢትዮ ቢልድ ኮኔክት,new: not written by a native reader,page titles and descriptions,,
+{{type}} in {{place}} on Ethio Build Connect.,{{type}} በ{{place}}፣ በኢትዮ ቢልድ ኮኔክት ላይ።,new: not written by a native reader,page titles and descriptions,,
+{{type}} on Ethio Build Connect.,{{type}} በኢትዮ ቢልድ ኮኔክት ላይ።,new: not written by a native reader,page titles and descriptions,,
+Ethio Build Connect - Ethiopia Real Estate and Construction Marketplace,ኢትዮ ቢልድ ኮኔክት - የኢትዮጵያ የሪል እስቴት እና የግንባታ ገበያ,new: not written by a native reader,router/routeSeo.js (default title),,
+"Buy construction materials, hire contractors and architects, follow tenders and find property in one Ethiopia marketplace, with a directory of verified companies.",የግንባታ ዕቃዎችን ይግዙ፣ ተቋራጮችንና አርክቴክቶችን ይቅጠሩ፣ ጨረታዎችን ይከታተሉ እና ንብረት ያግኙ፤ ሁሉም በአንድ የኢትዮጵያ ገበያ፣ ከተረጋገጡ ድርጅቶች ማውጫ ጋር።,new: not written by a native reader,router/routeSeo.js (default description),,

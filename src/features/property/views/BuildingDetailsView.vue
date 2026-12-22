@@ -321,6 +321,7 @@
 </template>
 
 <script setup>
+import { tr } from '@/i18n/autoText'
 import ReportButton from '@/shared/components/ReportButton.vue'
 import { propertyPath, buildingPath } from '@/shared/publicPaths'
 import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
@@ -401,7 +402,7 @@ function syncBuildingSeo(b) {
   const description = truncateMetaDescription(
     (b.description && String(b.description).trim()) ||
       [b.status, locationLine].filter(Boolean).join(' · ') ||
-      'Building details on Ethio Build Connect.'
+      tr('Building details on Ethio Build Connect.')
   )
   const cover = (b.images || []).find((m) => m?.imageUrl && !isVideoUrl(m.imageUrl))?.imageUrl
   seoOptions.value = {
