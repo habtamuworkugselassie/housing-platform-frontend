@@ -697,7 +697,7 @@
         },
         "expo": {
           "name": "Expo",
-          "help": "Booth prices on the floor plan."
+          "help": "The dates of the Expo, and booth prices on the floor plan."
         },
         "translations": {"name": "Translations", "help": "The Amharic of every sentence on the site. Fill in the missing ones here; they show on the site at once."},
         "outreach": {
@@ -1989,7 +1989,7 @@
       "items": {
         "whenWhere": {
           "q": "When and where is the Ethio Build Connect Expo?",
-          "a": "The expo runs 9–13 January 2027 at the Addis Convention Center in Addis Ababa, Ethiopia."
+          "a": "The expo runs {{expo_dates}} at the Addis Convention Center in Addis Ababa, Ethiopia."
         },
         "whoExhibits": {
           "q": "Who can exhibit at the expo?",
@@ -2099,7 +2099,7 @@
       "tagline1": "Bold Projects.",
       "tagline2": "Big Connections.",
       "tagline3": "Bigger Opportunities.",
-      "dateVenue": "9–13 January 2027 — Addis Convention Center — Addis Ababa, Ethiopia",
+      "dateVenue": "{{expo_dates}} — Addis Convention Center — Addis Ababa, Ethiopia",
       "subtitle": "Meet global visionaries, explore iconic projects, and unlock pathways to growth and collaboration at the region's biggest real estate and construction show.",
       "registerInterest": "Register your interest 2027",
       "downloadBrochure": "Download event brochure",
@@ -2110,7 +2110,7 @@
       "panelStage": "Main stage",
       "panelEntrance": "Entrance",
       "datesLabel": "Dates",
-      "datesValue": "9–13 January 2027",
+      "datesValue": "{{expo_dates}}",
       "venueLabel": "Venue",
       "venueValue": "Addis Convention Center",
       "statDays": "5 days",
@@ -2146,7 +2146,7 @@
       "statStages": "5",
       "statStagesLabel": "Expo days",
       "statHours": "AICC",
-      "statHoursLabel": "9–13 Jan 2027"
+      "statHoursLabel": "{{expo_dates_abbr}}"
     },
     "brochureStrip": {
       "eyebrow": "Download",
@@ -2384,7 +2384,7 @@
       "playVideo": "Play sponsor video"
     },
     "directory": {
-      "eyebrow": "Expo 2027 · 9–13 January · AICC",
+      "eyebrow": "Expo 2027 · {{expo_dates_short}} · AICC",
       "title": "Who is exhibiting",
       "intro": "The developers, banks, insurers, contractors, consultants, suppliers and finishing trades confirmed for Ethio Build Connect Expo 2027, with their booths. Updated as reservations are paid.",
       "reserveCta": "Reserve your booth",
@@ -3287,7 +3287,7 @@
     "eyebrow": "Ethio Build Connect Expo 2027",
     "title": "Register to visit",
     "subtitle": "Get your free visitor badge. We email you a QR code; show it on your phone at the entrance.",
-    "free": "Free entry · 9–13 January 2027 · Addis International Convention Center",
+    "free": "Free entry · {{expo_dates}} · Addis International Convention Center",
     "name": "Full name",
     "email": "Email",
     "phone": "Phone (optional)",
@@ -3299,7 +3299,7 @@
     "submitting": "Registering…",
     "privacy": "We use your details only for the expo and its updates. Reply to any email to opt out.",
     "factDate": "Dates",
-    "factDateValue": "9–13 January 2027",
+    "factDateValue": "{{expo_dates}}",
     "factVenue": "Venue",
     "factVenueValue": "AICC, Addis Ababa",
     "factEntry": "Entry",
@@ -3393,7 +3393,7 @@
     "payFullCta": "Pay {amount} ETB",
     "redirecting": "Opening secure checkout…",
     "chapaNote": "Payments are processed by Chapa. All prices exclude VAT.",
-    "allPaid": "Paid in full. Your place is confirmed; see you in January.",
+    "allPaid": "Paid in full. Your place is confirmed; see you in {{expo_month}}.",
     "paymentsTitle": "Online payments",
     "resume": "Resume",
     "methods": {

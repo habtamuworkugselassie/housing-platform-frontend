@@ -380,7 +380,8 @@ import { localePrefix } from '@/i18n/localeRoutes'
 import { exhibitionApi, getActiveSponsorshipPackages, getExclusiveOrganizations } from '@/features/exhibition/api/exhibition.api'
 import { trackInterestRegistration } from '@/utils/analytics'
 import { setExpoEventJsonLd, removeExpoEventJsonLd, getPublicSiteUrl } from '@/utils/seo'
-import { EXPO_EVENT } from '@/features/exhibition/eventDetails'
+import { expoEvent } from '@/features/exhibition/eventDetails'
+import { expoDates } from '@/shared/expoDates'
 import { formatPrice, getVerificationLevel } from '@/shared/utils'
 import { VerifiedBadge } from '@/shared/components'
 import {
@@ -631,7 +632,7 @@ watch(propertiesPage, () => {
 // The expo is a real dated event at a real venue, so it can appear in Google's event
 // results — but only if it says so in markup. Nothing on the site did.
 function syncExpoEventJsonLd() {
-  setExpoEventJsonLd(EXPO_EVENT, {
+  setExpoEventJsonLd(expoEvent(), {
     description: t('exhibition.hero.subtitle'),
     // The canonical origin, not window.location.origin: on the www host the latter
     // would point the markup at a different hostname than every other URL we publish.
@@ -646,6 +647,8 @@ onMounted(() => {
 })
 // The description is translated, so the markup follows a language switch.
 watch(locale, syncExpoEventJsonLd)
+// The dates are a setting: the markup follows the date line when they change.
+watch(() => [expoDates.startDate, expoDates.endDate], syncExpoEventJsonLd)
 onUnmounted(removeExpoEventJsonLd)
 
 // Deep-link scrolling. The target is the hash, or the form when the link only carries

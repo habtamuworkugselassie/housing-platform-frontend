@@ -24,7 +24,7 @@ export const seoByRouteName = {
   Home: {
     title: 'Ethiopia Real Estate Expo and Construction Exhibition 2027',
     description:
-      "Ethiopia's real estate and construction expo: 9-13 January 2027 at the Addis Convention Center, Addis Ababa. See exhibitors, sponsors and property listings."
+      "Ethiopia's real estate and construction expo: {{expo_dates}} at the Addis Convention Center, Addis Ababa. See exhibitors, sponsors and property listings."
   },
   EthiopiaRealEstateMarket: {
     title: 'Ethiopia Real Estate Market Overview - Prices, Demand and Outlook',
@@ -128,7 +128,7 @@ export const seoByRouteName = {
   RegisterVisitor: {
     title: 'Register to Visit - Ethio Build Connect Expo 2027',
     description:
-      'Free visitor registration for the Ethio Build Connect Expo, 9-13 January 2027 at the Addis International Convention Center. Get your QR entry badge by email.'
+      'Free visitor registration for the Ethio Build Connect Expo, {{expo_dates}} at the Addis International Convention Center. Get your QR entry badge by email.'
   },
   Login: {
     title: 'Sign In - Ethio Build Connect',
@@ -196,12 +196,12 @@ export const amSeoByRouteName = {
   RegisterVisitor: {
     title: 'ለመጎብኘት ይመዝገቡ - ኢትዮ ቢልድ ኮኔክት ኤክስፖ 2027',
     description:
-      'ለኢትዮ ቢልድ ኮኔክት ኤክስፖ (ጥር 01–05, 2019 ዓ.ም፣ አዲስ ዓለም አቀፍ ኮንቬንሽን ሴንተር) ነፃ የጎብኚ ምዝገባ። የQR መግቢያ ባጅዎን በኢሜይል ያግኙ።'
+      'ለኢትዮ ቢልድ ኮኔክት ኤክስፖ ({{expo_ethiopian_dates_am}}፣ አዲስ ዓለም አቀፍ ኮንቬንሽን ሴንተር) ነፃ የጎብኚ ምዝገባ። የQR መግቢያ ባጅዎን በኢሜይል ያግኙ።'
   },
   Home: {
     title: 'የኢትዮጵያ የሪል እስቴት ኤክስፖ እና የግንባታ ኤግዚቢሽን 2027',
     description:
-      '9–13 ጃንዋሪ 2027፣ በአዲስ ኮንቬንሽን ማእከል፣ አዲስ አበባ። የንብረት ኩባንያዎች፣ ተቋራጮች፣ አቅራቢዎች እና ኮንሳልታንቶች ፕሮጀክቶቻቸውን ለገዢዎች፣ ባለሃብቶች እና አጋሮች የሚያሳዩበት መድረክ።'
+      '{{expo_dates_am}}፣ በአዲስ ኮንቬንሽን ማእከል፣ አዲስ አበባ። የንብረት ኩባንያዎች፣ ተቋራጮች፣ አቅራቢዎች እና ኮንሳልታንቶች ፕሮጀክቶቻቸውን ለገዢዎች፣ ባለሃብቶች እና አጋሮች የሚያሳዩበት መድረክ።'
   },
   MarketHub: {
     title: 'የሪል እስቴት እና የግንባታ ገበያ',

@@ -25,24 +25,25 @@
 
 <script setup>
 import { computed, onMounted, onUnmounted, ref } from 'vue'
-import { EXPO_EVENT } from '@/features/exhibition/eventDetails'
+import { expoPeriod } from '@/shared/expoDates'
 
 /** Show the counter only inside the final stretch. */
 const VISIBLE_WITHIN_DAYS = 10
 
 // The stored dates carry their +03:00 offset, so these are the same instants for a
 // visitor in Addis Ababa and one abroad — no local-time reinterpretation.
-const startsAt = new Date(EXPO_EVENT.startDate).getTime()
-const endsAt = new Date(EXPO_EVENT.endDate).getTime()
+// Computed: the dates are a setting, and the counter follows when a super admin moves them.
+const startsAt = computed(() => new Date(expoPeriod().startDate).getTime())
+const endsAt = computed(() => new Date(expoPeriod().endDate).getTime())
 
 const now = ref(Date.now())
 let timer = null
 
-const msLeft = computed(() => startsAt - now.value)
+const msLeft = computed(() => startsAt.value - now.value)
 
 const phase = computed(() => {
-  if (now.value >= endsAt) return 'over'
-  if (now.value >= startsAt) return 'live'
+  if (now.value >= endsAt.value) return 'over'
+  if (now.value >= startsAt.value) return 'live'
   return msLeft.value <= VISIBLE_WITHIN_DAYS * 86400000 ? 'counting' : 'waiting'
 })
 

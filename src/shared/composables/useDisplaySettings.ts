@@ -5,6 +5,7 @@
 import { reactive } from 'vue'
 import api from '@/shared/api/client'
 import { coerceDisplayBool } from '@/shared/utils/displaySettingsBooleans'
+import { applyExpoDates } from '@/shared/expoDates'
 
 /** One publishable contact line. */
 export interface FooterPhone {
@@ -58,6 +59,8 @@ export interface DisplaySettings {
   /** When true, a broadcast auto-simulcasts to all enabled RTMP destinations on go-live (default off). */
   exhibitionLiveAutoSimulcast?: boolean
   footer?: FooterContact | null
+  /** The Expo's dates and their written forms; kept in shared/expoDates.js. */
+  expo?: { startDate: string; endDate: string; texts: Record<string, string> } | null
 }
 
 const defaults: DisplaySettings = {
@@ -112,6 +115,7 @@ export function mergeDisplaySettings(data: DisplaySettings) {
     next.marketplaceTendersVisible = coerceDisplayBool(data.marketplaceTendersVisible, false)
   }
   Object.assign(displaySettings, next)
+  applyExpoDates(data.expo)
 }
 
 export function useDisplaySettings() {

@@ -505,6 +505,12 @@ export const adminApi = {
     return response.data
   },
 
+  /** The first and last day of the Expo (super admin). Answers with the display settings. */
+  updateExpoDates: async (body: { startDate: string; endDate: string }): Promise<DisplaySettings> => {
+    const response = await api.put<DisplaySettings>('/admin/display-settings/expo-dates', body)
+    return response.data
+  },
+
   // --- Exhibition visitor video feedback moderation -------------------------
   listVideoFeedback: async (status = '', page = 0, size = 20) => {
     const params: Record<string, unknown> = { page, size }

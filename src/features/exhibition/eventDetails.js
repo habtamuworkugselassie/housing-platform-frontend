@@ -1,22 +1,22 @@
+// A relative path: the build's prerender step loads this file with Node, which knows no alias.
+import { expoPeriod } from '../../shared/expoDates.js'
+
 /**
  * Structured facts about the expo, for schema.org markup.
  *
- * These must stay in step with the display string the hero renders
- * (`exhibition.hero.dateVenue` in the locale files, currently
- * "9–13 January 2027 — Addis Convention Center — Addis Ababa, Ethiopia").
- * Search engines penalise event markup that disagrees with the visible page, so if
- * the dates or venue move, change both.
- *
- * Times are +03:00 (Africa/Addis_Ababa, no DST). The dates carry no clock time on
- * the page, so the day boundaries are used rather than invented opening hours.
+ * The dates are a setting (shared/expoDates.js), the same one the hero's date line is written
+ * from: search engines penalise event markup that disagrees with the visible page.
  */
-export const EXPO_EVENT = {
+export const EXPO_VENUE = {
   name: 'Ethio Build Connect Expo',
-  startDate: '2027-01-09T00:00:00+03:00',
-  endDate: '2027-01-13T23:59:59+03:00',
   venueName: 'Addis Convention Center',
   addressLocality: 'Addis Ababa',
   addressCountry: 'ET'
+}
+
+/** The event as it stands now; `dates` is given only by the build. */
+export function expoEvent(dates) {
+  return { ...EXPO_VENUE, ...expoPeriod(dates) }
 }
 
 /**
@@ -37,7 +37,7 @@ export const EXPO_EVENT = {
  * canonicalises to /. An Event pointing at a URL Google has folded away would describe
  * a page it will not show.
  */
-export function buildExpoEventJsonLd({ event = EXPO_EVENT, url, description, image } = {}) {
+export function buildExpoEventJsonLd({ event = expoEvent(), url, description, image } = {}) {
   return {
     '@context': 'https://schema.org',
     '@type': 'ExhibitionEvent',

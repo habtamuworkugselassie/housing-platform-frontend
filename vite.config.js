@@ -2,6 +2,7 @@ import { defineConfig, loadEnv } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import path from 'path'
 import prerenderMarketingPages from './vite/prerender.js'
+import expoDatesPlugin from './vite/expoDates.js'
 import autoTranslate from './vite/autoTranslate.js'
 
 // Optional, dev server only: where to fetch uploaded files (logos, photos) from. Set
@@ -20,7 +21,7 @@ export default defineConfig({
     // runtime free of eval so the Content-Security-Policy can forbid it.
     __INTLIFY_JIT_COMPILATION__: true,
   },
-  plugins: [vue({ template: { compilerOptions: { nodeTransforms: [translate.nodeTransform] } } }), translate.plugin, prerenderMarketingPages()],
+  plugins: [vue({ template: { compilerOptions: { nodeTransforms: [translate.nodeTransform] } } }), translate.plugin, expoDatesPlugin(), prerenderMarketingPages()],
   optimizeDeps: {
     // Avoid pre-bundle stripping named re-exports (e.g. createHead) from @unhead/vue on Vite 6
     exclude: ['@unhead/vue', 'unhead'],

@@ -43,6 +43,7 @@
       </div>
 
       <div v-else-if="tab === 'expo'" class="space-y-4" role="tabpanel" data-testid="settings-panel-expo">
+        <AdminExpoDatesCard />
         <AdminBoothPricesCard />
       </div>
 
@@ -77,6 +78,7 @@ import AdminCancellationTermsCard from '../components/AdminCancellationTermsCard
 import AdminAgreementTemplatesCard from '../components/AdminAgreementTemplatesCard.vue'
 import { tr } from '@/i18n/autoText'
 import AdminBoothPricesCard from '../components/AdminBoothPricesCard.vue'
+import AdminExpoDatesCard from '../components/AdminExpoDatesCard.vue'
 import AdminOutreachTemplatesCard from '../components/AdminOutreachTemplatesCard.vue'
 import AdminOutreachSettingsCard from '../components/AdminOutreachSettingsCard.vue'
 

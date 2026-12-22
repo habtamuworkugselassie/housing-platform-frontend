@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { buildExpoDates, fillWith } from './expoDates.js'
 
 /**
  * Bakes the marketing pages' own copy into static HTML at build time.
@@ -287,6 +288,7 @@ export default function prerenderMarketingPages() {
     },
 
     async closeBundle() {
+      const expoDates = await buildExpoDates()
       const catalogues = {}
       for (const locale of ['en', 'am']) {
         const file = path.join(root, `src/i18n/locales/${locale}.json`)
@@ -307,7 +309,7 @@ export default function prerenderMarketingPages() {
         await import(
           pathToFileURL(path.join(root, 'src/features/marketplace/marketStatisticsView.js'))
         )
-      const { buildExpoEventJsonLd, EXPO_EVENT_JSON_LD_ID } = await import(
+      const { buildExpoEventJsonLd, expoEvent, EXPO_EVENT_JSON_LD_ID } = await import(
         pathToFileURL(path.join(root, 'src/features/exhibition/eventDetails.js'))
       )
 
@@ -320,11 +322,12 @@ export default function prerenderMarketingPages() {
       // backend's page for them, with its own card.)
       const EXPO_CARD = {
         url: `${SITE_URL}/images/branding/ethio-build-connect-share-card.png`,
-        alt: 'Ethiopia Real Estate Expo and Construction Exhibition, 9-13 January 2027, Addis Convention Center, Addis Ababa'
+        alt: 'Ethiopia Real Estate Expo and Construction Exhibition, {{expo_dates}}, Addis Convention Center, Addis Ababa'
       }
 
       const expoEventJsonLd = (translate) =>
         buildExpoEventJsonLd({
+          event: expoEvent(expoDates),
           url: `${SITE_URL}/`,
           description: translate('exhibition.hero.subtitle'),
           image: `${SITE_URL}/images/branding/ethio-build-connect-banner.png`
@@ -482,6 +485,8 @@ export default function prerenderMarketingPages() {
         }
 
         await fs.mkdir(path.dirname(path.join(dir, page.file)), { recursive: true })
+        // Every text names the Expo's dates by placeholder; the build knows the setting.
+        html = fillWith(html, expoDates.texts)
         await fs.writeFile(path.join(dir, page.file), html, 'utf8')
       }
 
