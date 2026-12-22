@@ -52,6 +52,25 @@ describe('SponsorshipReservationForm', () => {
     expect(w.emitted('reserved')).toBeTruthy()
   })
 
+  it('reads the plan again when a reservation is refused, so a booth taken meanwhile is no longer picked or free', async () => {
+    vi.mocked(reservationApi.reserve).mockRejectedValueOnce({ response: { status: 409, data: { message: 'Booth B104 is no longer available' } } })
+    const w = mountForm()
+    await flushPromises()
+    await w.find('g.booth').trigger('click')
+    expect(w.find('[data-testid="picked-booths"]').exists()).toBe(true)
+    await w.find('input[autocomplete="organization"]').setValue('Noah Real Estate')
+    await w.find('input[autocomplete="name"]').setValue('Sara Tesfaye')
+    await w.find('input[type="email"]').setValue('sara@noah.et')
+    vi.mocked(reservationApi.boothMap).mockResolvedValueOnce({ booths: [{ code: 'B104', block: 'B', col: 3, row: 2, boothType: 'CORNER', sizeSqm: 9, status: 'HELD' }], counts: { AVAILABLE: 118, TOTAL: 120 }, holdBusinessDays: 10 } as any)
+    await w.find('[data-testid="reservation-form"]').trigger('submit')
+    await flushPromises()
+    expect(w.text()).toContain('Booth B104 is no longer available')
+    expect(w.find('g.booth').classes()).toContain('held')
+    expect(w.find('[data-testid="picked-booths"]').exists()).toBe(false)
+    // Still the form, with what was typed, to pick another booth and send again.
+    expect((w.find('input[type="email"]').element as HTMLInputElement).value).toBe('sara@noah.et')
+  })
+
   it('offers to update the reservation the organization already holds', async () => {
     vi.mocked(reservationApi.reserve).mockRejectedValueOnce({ response: { status: 409, data: { message: 'exists', details: { existingReference: 'RSV-OLD001', existingEmail: 'sara@noah.et', existingPackageName: 'Silver', existingStatus: 'REQUESTED', existingBoothCodes: ['B104'] } } } })
     vi.mocked(reservationApi.updateOwn).mockResolvedValue({

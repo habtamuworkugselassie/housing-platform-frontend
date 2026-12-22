@@ -68,4 +68,23 @@ describe('AdminVisitorsView', () => {
     await flushPromises()
     expect(w.find('[data-testid="check-in-result"]').text()).toContain('Already checked in')
   })
+
+  it('under a status filter, a cancelled visitor leaves the list and the count drops', async () => {
+    vi.mocked(visitorApi.setStatus).mockResolvedValue(row({ status: 'CANCELLED' }) as any)
+    const w = mountView()
+    await flushPromises()
+    await w.find('[data-testid="filter-status"]').setValue('REGISTERED')
+    await w.find('[data-testid="filter-apply"]').trigger('click')
+    await flushPromises()
+    expect(visitorApi.adminList).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'REGISTERED', page: 0 }))
+    const calls = vi.mocked(visitorApi.adminList).mock.calls.length
+
+    vi.mocked(visitorApi.adminList).mockResolvedValueOnce({ content: [], totalElements: 0, totalPages: 0, number: 0, size: 50 } as any)
+    const buttons = w.find('[data-testid="visitor-EBC-K7M2PX"]').findAll('button')
+    await buttons[buttons.length - 1].trigger('click')
+    await flushPromises()
+    expect(visitorApi.setStatus).toHaveBeenCalledWith('v1', 'CANCELLED')
+    expect(visitorApi.adminList).toHaveBeenCalledTimes(calls + 1)
+    expect(w.find('[data-testid="visitor-EBC-K7M2PX"]').exists()).toBe(false)
+  })
 })

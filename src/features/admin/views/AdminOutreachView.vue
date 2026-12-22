@@ -367,6 +367,8 @@ async function load(p = 0) {
   page.value = p
   try {
     const data = await outreachApi.list({ status: statusFilter.value, sector: sectorFilter.value, q: q.value, page: p, size: 50 })
+    // The last contact of the last page left the filter: show the page before it.
+    if (!(data.content || []).length && p > 0) return await load(p - 1)
     rows.value = data.content || []
     totalPages.value = data.totalPages || 0
     selected.value = new Set()
@@ -542,11 +544,20 @@ async function saveContact() {
     drawer.value = updated
     notice.value = t('admin.outreach.savedContact')
     loadStats()
+    reloadIfLeftFilter(updated)
   } catch (e) {
     fail(e)
   } finally {
     saving.value = false
   }
+}
+
+/**
+ * A contact saved or written to from the drawer may no longer match the status filter of the
+ * list behind it: the page is read again (the drawer keeps what it shows).
+ */
+function reloadIfLeftFilter(contact) {
+  if (statusFilter.value && contact.status !== statusFilter.value) return load(page.value)
 }
 
 const attachmentNames = computed(() => {
@@ -607,6 +618,7 @@ async function sendNow() {
     notice.value = t('admin.outreach.sentNow', { to: updated.email })
     history.value = await outreachApi.messages(updated.id)
     loadStats()
+    reloadIfLeftFilter(updated)
   } catch (e) {
     fail(e)
   } finally {

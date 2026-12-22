@@ -41,14 +41,15 @@
             <li v-for="req in pendingCohosts" :key="req.id" class="flex items-center gap-2">
               <span class="material-icons !text-[18px] text-primary-600" aria-hidden="true">person</span>
               <span class="flex-1 truncate text-sm text-gray-800">{{ req.displayName }}</span>
-              <button type="button" class="rounded-md bg-primary-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-primary-700" @click="approveCohost(req.id)">
+              <button type="button" class="rounded-md bg-primary-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-primary-700 disabled:opacity-50" :disabled="cohostBusy === req.id" data-testid="cohost-approve" @click="approveCohost(req.id)">
                 {{ $t('live.cohost.approve') }}
               </button>
-              <button type="button" class="rounded-md border border-gray-300 px-2.5 py-1 text-xs font-medium text-gray-600 hover:bg-gray-50" @click="denyCohost(req.id)">
+              <button type="button" class="rounded-md border border-gray-300 px-2.5 py-1 text-xs font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-50" :disabled="cohostBusy === req.id" data-testid="cohost-deny" @click="denyCohost(req.id)">
                 {{ $t('live.cohost.deny') }}
               </button>
             </li>
           </ul>
+          <p v-if="cohostError" class="mt-2 text-sm text-red-600" role="alert" data-testid="cohost-error">{{ cohostError }}</p>
         </div>
 
         <!-- Live chat (broadcaster side) -->
@@ -199,6 +200,10 @@ const {
 
 // Co-host moderation: viewers who asked to join, awaiting this broadcaster's approval.
 const pendingCohosts = ref([])
+/** An approval or a refusal that did not go through: said beside the requests. */
+const cohostError = ref('')
+/** The request being answered, so it is not answered twice. */
+const cohostBusy = ref('')
 let cohostPollTimer = null
 const isAuthenticated = computed(() => authStore.isAuthenticated)
 const isAdmin = computed(() => authStore.isAdmin)
@@ -453,24 +458,30 @@ function stopCohostPolling() {
     clearInterval(cohostPollTimer)
     cohostPollTimer = null
   }
+  cohostError.value = ''
   pendingCohosts.value = []
 }
 
-async function approveCohost(reqId) {
-  try {
-    await exhibitionApi.approveCohost(broadcastId, reqId)
-    pendingCohosts.value = pendingCohosts.value.filter((r) => r.id !== reqId)
-  } catch {
-    /* ignore; the poll will refresh */
-  }
+function approveCohost(reqId) {
+  return answerCohost(reqId, 'approveCohost')
 }
 
-async function denyCohost(reqId) {
+function denyCohost(reqId) {
+  return answerCohost(reqId, 'denyCohost')
+}
+
+async function answerCohost(reqId, answer) {
+  if (cohostBusy.value) return
+  cohostBusy.value = reqId
+  cohostError.value = ''
   try {
-    await exhibitionApi.denyCohost(broadcastId, reqId)
+    await exhibitionApi[answer](broadcastId, reqId)
     pendingCohosts.value = pendingCohosts.value.filter((r) => r.id !== reqId)
-  } catch {
-    /* ignore */
+  } catch (e) {
+    // The request stays in the list (the poll reads it again), so it can be answered again.
+    cohostError.value = e?.response?.data?.message || t('auth.somethingWentWrong')
+  } finally {
+    cohostBusy.value = ''
   }
 }
 

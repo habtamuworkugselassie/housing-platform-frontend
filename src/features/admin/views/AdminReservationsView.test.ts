@@ -63,6 +63,41 @@ describe('AdminReservationsView', () => {
     expect(reservationApi.update).toHaveBeenLastCalledWith('r1', { status: 'SIGNED' })
   })
 
+  it('under a stage filter, a reservation moved to another stage leaves the list', async () => {
+    vi.mocked(reservationApi.update).mockResolvedValue(row({ status: 'SIGNED' }) as any)
+    const w = mountView()
+    await flushPromises()
+    await w.find('[data-testid="filter-status"]').setValue('AGREEMENT_SENT')
+    await w.find('[data-testid="filter-apply"]').trigger('click')
+    await flushPromises()
+    expect(reservationApi.list).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'AGREEMENT_SENT', page: 0 }))
+    const calls = vi.mocked(reservationApi.list).mock.calls.length
+
+    vi.mocked(reservationApi.list).mockResolvedValueOnce({ content: [], totalElements: 0, totalPages: 0, number: 0, size: 50 } as any)
+    await w.find('[data-testid="edit-RSV-K7M2PX"]').trigger('click')
+    await w.find('[data-testid="status-RSV-K7M2PX"]').setValue('SIGNED')
+    await w.find('[data-testid="edit-form"]').trigger('submit.prevent')
+    await flushPromises()
+    expect(reservationApi.list).toHaveBeenCalledTimes(calls + 1)
+    expect(w.find('[data-testid="reservation-RSV-K7M2PX"]').exists()).toBe(false)
+  })
+
+  it('reads the reservations again when a booth changes status on the floor plan', async () => {
+    vi.mocked(reservationApi.updateBooth).mockResolvedValue({ code: 'B104', block: 'B', col: 3, row: 2, boothType: 'CORNER', sizeSqm: 9, status: 'AVAILABLE' } as any)
+    vi.mocked(reservationApi.list).mockResolvedValueOnce({ content: [row({ boothCodes: ['B104'] })], totalElements: 1, totalPages: 1, number: 0, size: 50 } as any)
+    const w = mountView()
+    await flushPromises()
+    const calls = vi.mocked(reservationApi.list).mock.calls.length
+    await w.find('[data-testid="tab-map"]').trigger('click')
+    await flushPromises()
+    await w.findAll('g.booth')[0].trigger('click')
+    await w.find('[data-testid="booth-edit"]').trigger('click')
+    await w.find('[data-testid="booth-status"]').setValue('BLOCKED')
+    await flushPromises()
+    // Blocking a booth takes it from the reservation that held it: the list is read again.
+    expect(reservationApi.list).toHaveBeenCalledTimes(calls + 1)
+  })
+
   it('assigns booths to a reservation from the map', async () => {
     vi.mocked(reservationApi.assignBooths).mockResolvedValue(row({ boothCodes: ['B104', 'B105'] }) as any)
     const w = mountView()

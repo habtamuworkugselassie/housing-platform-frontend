@@ -224,6 +224,8 @@ async function load(p = 0) {
   error.value = ''
   try {
     const data = await visitorApi.adminList({ q: q.value, status: statusFilter.value, type: typeFilter.value, page: p, size: 50 })
+    // The last visitor of the last page left the filter: show the page before it.
+    if (!(data?.content || []).length && p > 0) return await load(p - 1)
     rows.value = data?.content || []
     total.value = data?.totalElements || 0
     totalPages.value = data?.totalPages || 0
@@ -270,6 +272,8 @@ async function setStatus(row, status) {
     const updated = await visitorApi.setStatus(row.id, status)
     Object.assign(row, updated)
     loadStats()
+    // Under a status filter the visitor no longer belongs in the list: read the page again.
+    if (statusFilter.value && updated?.status !== statusFilter.value) await load(page.value)
   } catch (e) {
     fail(e)
   } finally {

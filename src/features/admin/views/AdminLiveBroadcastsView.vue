@@ -349,6 +349,8 @@ async function load(toPage = page.value) {
   try {
     const data = await adminApi.listLiveBroadcasts(statusFilter.value, typeof toPage === 'number' ? toPage : 0, 50)
     const paged = !!data && !Array.isArray(data) && 'content' in data
+    // The last broadcast of the last page left the filter: show the page before it.
+    if (paged && !data.content.length && (data.number ?? 0) > 0) return await load(data.number - 1)
     items.value = paged ? data.content : Array.isArray(data) ? data : []
     page.value = paged ? data.number ?? 0 : 0
     totalPages.value = paged ? data.totalPages ?? 0 : 0

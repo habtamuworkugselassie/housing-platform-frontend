@@ -120,6 +120,39 @@ describe('AdminLedgerView', () => {
     expect(w.find('[data-testid="reverse-sent"]').exists()).toBe(true)
   })
 
+  it('shows a reversal asked from the finance entries in the list behind the pop-up', async () => {
+    vi.mocked(ledgerApi.transaction).mockResolvedValue({ ...TX, items: ITEMS } as any)
+    vi.mocked(ledgerApi.prepare).mockResolvedValueOnce({} as any)
+    const w = mountView()
+    await flushPromises()
+    await w.findAll('[role="tab"]').find((b) => b.text().includes('Finance entries'))!.trigger('click')
+    await flushPromises()
+    const loads = vi.mocked(ledgerApi.journal).mock.calls.length
+    // A posted entry opens its transaction over the list.
+    w.findComponent(LedgerFinanceEntries).vm.$emit('open', 't1')
+    await flushPromises()
+    await w.find('[data-testid="reverse-reason"]').setValue('Wrong order')
+    await w.find('[data-testid="reverse-confirm"]').trigger('submit')
+    await flushPromises()
+    expect(ledgerApi.journal).toHaveBeenCalledTimes(loads + 1)
+    expect(ledgerApi.journal).toHaveBeenLastCalledWith('PENDING')
+  })
+
+  it('reads a record\'s money again after a finance entry is approved', async () => {
+    route.query = { linkType: 'PROPERTY', linkId: 'p1' }
+    vi.mocked(ledgerApi.linkSummary).mockResolvedValue({ type: 'PROPERTY', typeTitle: 'Property', refId: 'p1', label: 'Bole 3BR', operations: [], totals: [] } as any)
+    vi.mocked(ledgerApi.journal).mockResolvedValue([{ id: 'j1', kind: 'REVERSAL', kindTitle: 'Reversal', status: 'PENDING', amount: 1150, currency: 'ETB', feeAmount: null, provider: null, partyName: null, externalReference: null, occurredOn: null, note: null, lines: [], targetTransactionId: 't1', operationReference: 'PPO-1', operationTitle: null, preparedByName: 'finance.one@example.test', preparedAt: '2026-12-14T10:00:00', decidedByName: null, decidedAt: null, decisionNote: null, postedTransactionId: null, postedReference: null, mine: false }] as any)
+    vi.mocked(ledgerApi.approve).mockResolvedValueOnce({} as any)
+    const w = mountView()
+    await flushPromises()
+    await w.findAll('[role="tab"]').find((b) => b.text().includes('Finance entries'))!.trigger('click')
+    await flushPromises()
+    const reads = vi.mocked(ledgerApi.linkSummary).mock.calls.length
+    await w.find('[data-testid="journal-approve"]').trigger('click')
+    await flushPromises()
+    expect(ledgerApi.linkSummary).toHaveBeenCalledTimes(reads + 1)
+  })
+
   it('shows whether the trial balance is sound, with commitments listed apart', async () => {
     vi.mocked(ledgerApi.trialBalance).mockResolvedValue([{
       currency: 'ETB',

@@ -134,7 +134,8 @@ import { formatPrice } from '@/shared/utils'
 import { JOURNAL_KINDS, ledgerApi } from './ledger.api'
 import type { JournalInput, JournalKind, JournalLine, JournalRequest, JournalStatus, LedgerAccount } from './ledger.api'
 
-defineEmits<{ open: [transactionId: string] }>()
+/** `decided`: an entry was approved, rejected or withdrawn; approving one posts money. */
+const emit = defineEmits<{ open: [transactionId: string]; decided: [] }>()
 
 const STATUSES: { value: JournalStatus | ''; title: string }[] = [
   { value: 'PENDING', title: 'Waiting for approval' },
@@ -210,6 +211,7 @@ async function decide(entry: JournalRequest, what: 'approve' | 'reject' | 'cance
     if (what === 'approve') await ledgerApi.approve(entry.id, note || undefined)
     else if (what === 'reject') await ledgerApi.reject(entry.id, note)
     else await ledgerApi.cancel(entry.id)
+    emit('decided')
     await show(status.value)
   } catch (e) {
     // Shown on the entry it happened on.

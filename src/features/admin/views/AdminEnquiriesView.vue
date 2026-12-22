@@ -105,6 +105,7 @@ import AdminLayout from '../components/AdminLayout.vue'
 import AdminFilterBar from '../components/AdminFilterBar.vue'
 import AdminDataTable from '@/shared/components/DataTable.vue'
 import { enquiryApi } from '@/features/enquiry/api/enquiry.api'
+import { refreshAdminBadges } from '../composables/useAdmin'
 
 const { t, locale } = useI18n()
 const columns = computed(() => [
@@ -146,6 +147,11 @@ async function load() {
   error.value = ''
   try {
     const data = await enquiryApi.adminList({ status: statusFilter.value, page: page.value, size: 25 })
+    // The last enquiry of the last page left the filter: show the page before it.
+    if (!(data?.content || []).length && page.value > 0) {
+      page.value -= 1
+      return await load()
+    }
     rows.value = data?.content || []
     totalPages.value = data?.totalPages || 0
   } catch (e) {
@@ -171,6 +177,10 @@ async function setStatus(row, status) {
   try {
     const updated = await enquiryApi.adminUpdateStatus(row.id, status)
     row.status = updated?.status || status
+    // The count of new enquiries in the menu follows.
+    refreshAdminBadges()
+    // Under a status filter the enquiry no longer belongs in the list: read the page again.
+    if (statusFilter.value && row.status !== statusFilter.value) await load()
   } catch (e) {
     error.value = e?.response?.data?.message || e?.message || t('admin.enquiries.loadError')
   } finally {

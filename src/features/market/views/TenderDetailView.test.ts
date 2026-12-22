@@ -60,4 +60,25 @@ describe('TenderDetailView', () => {
     expect(bidApi.ask).toHaveBeenCalledWith('t1', 'Site access?')
     expect(w.find('[data-testid="qa"]').text()).toContain('Site access?')
   })
+
+  it('says beside the form that a question was not sent, and keeps the tender and the question', async () => {
+    vi.mocked(tenderApi.detail).mockResolvedValue({ ...base, eligibility: { signedIn: true, hasOrganization: true, typeEligible: true, verificationEligible: true, invited: true, owner: false, canBid: true, reason: null } } as never)
+    vi.mocked(bidApi.ask).mockReset()
+    vi.mocked(bidApi.ask).mockRejectedValueOnce({ response: { data: { message: 'Questions are closed for this tender' } } })
+    const w = await mountAt()
+    await flushPromises()
+    await w.find('[data-testid="question-input"]').setValue('Site access?')
+    await w.find('[data-testid="qa"] form').trigger('submit')
+    await flushPromises()
+    expect(w.find('[data-testid="question-error"]').text()).toBe('Questions are closed for this tender')
+    // The page is still the tender, not an error in its place, and the question can be sent again.
+    expect(w.text()).toContain('Structural works, Bole G+7')
+    expect((w.find('[data-testid="question-input"]').element as HTMLInputElement).value).toBe('Site access?')
+
+    vi.mocked(bidApi.ask).mockResolvedValueOnce({ ...base, questions: [], eligibility: { signedIn: true, hasOrganization: true, typeEligible: true, verificationEligible: true, invited: true, owner: false, canBid: true, reason: null } } as never)
+    await w.find('[data-testid="qa"] form').trigger('submit')
+    await flushPromises()
+    expect(w.find('[data-testid="question-error"]').exists()).toBe(false)
+    expect((w.find('[data-testid="question-input"]').element as HTMLInputElement).value).toBe('')
+  })
 })

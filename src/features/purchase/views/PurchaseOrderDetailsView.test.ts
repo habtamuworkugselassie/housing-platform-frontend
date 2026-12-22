@@ -49,7 +49,7 @@ const order = (o: Record<string, unknown> = {}) => ({
 
 /** Children with their own data loading are replaced; the page's own framing is what is tested. */
 const Layout = { props: ['active'], template: '<div data-testid="layout" :data-active="active"><slot /></div>' }
-function mountView() {
+function mountView(stubs: Record<string, unknown> = {}) {
   return mount(PurchaseOrderDetailsView, {
     global: {
       plugins: [i18n],
@@ -62,7 +62,8 @@ function mountView() {
         PropertyDocumentsList: true,
         SellerOrderActions: { template: '<div data-testid="seller-actions" />' },
         DepositMethodPicker: true,
-        AgreementReviewPanel: true
+        AgreementReviewPanel: true,
+        ...stubs
       }
     }
   })
@@ -195,6 +196,20 @@ describe('PurchaseOrderDetailsView', () => {
     await w.find('[data-testid="reapply-popup"] form').trigger('submit')
     await flushPromises()
     expect(w.find('[data-testid="reapply-popup"]').exists()).toBe(false)
+  })
+
+  it('reads the balance again when the seller accepts: the card was loaded before there was one', async () => {
+    const reload = vi.fn()
+    vi.mocked(purchaseApi.getById).mockResolvedValue(order() as any)
+    const w = mountView({
+      BalanceCard: { template: '<div />', methods: { reload } },
+      SellerOrderActions: { emits: ['updated'], template: '<button data-testid="accepted" @click="$emit(\'updated\', accepted)" />', data: () => ({ accepted: order({ status: 'AWAITING_PAYMENT' }) }) }
+    })
+    await flushPromises()
+    expect(reload).not.toHaveBeenCalled()
+    await w.find('[data-testid="accepted"]').trigger('click')
+    await flushPromises()
+    expect(reload).toHaveBeenCalledTimes(1)
   })
 
   describe('what an admin does on an order', () => {

@@ -236,6 +236,9 @@ async function save() {
     const saved = await translationsApi.saveContent(editing.value.id, draft.value.trim())
     entries.value = entries.value.map((r) => (r.id === saved.id ? saved : r))
     editing.value = null
+    // A text that waited or failed has its Amharic now: the counts above the list, and a list
+    // filtered by status, are read again.
+    await load(true)
   } catch (e: any) {
     saveError.value = e?.response?.data?.message || tr('Could not save the translation.')
   } finally {

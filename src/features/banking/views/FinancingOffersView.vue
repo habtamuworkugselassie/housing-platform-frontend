@@ -582,6 +582,8 @@ const saveOffer = async () => {
     loadOffers()
   } catch (err) {
     offerError.value = err?.response?.data?.message || t('banking.failedToSaveFinancingOffer')
+    // Several offers are created at once: some may have been saved before one failed.
+    if (!editingOffer.value) loadOffers()
   }
 }
 

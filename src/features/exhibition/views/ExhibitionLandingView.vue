@@ -326,12 +326,13 @@
             </div>
           </a>
         </div>
-        <p v-else class="py-8 text-center text-sm text-gray-600">
+        <p v-else-if="propertiesFailed" class="py-8 text-center text-sm text-red-600" role="alert" data-testid="properties-error">Could not load the properties.</p>
+        <p v-else class="py-8 text-center text-sm text-gray-600" data-testid="properties-empty">
           {{ propertiesSearchQuery.trim() ? $t('property.noPropertiesFound') : $t('property.noProperties') }}
         </p>
         <!-- Pagination: shown when not searching (9 per page) -->
         <div
-          v-if="!propertiesSearchQuery.trim() && (propertiesList || []).length > 0"
+          v-if="!propertiesSearchQuery.trim() && ((propertiesList || []).length > 0 || (propertiesFailed && propertiesPage > 0))"
           class="mt-8 flex flex-wrap items-center justify-center gap-0 rounded-xl border border-gray-200 bg-white p-1.5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.06)]"
         >
           <button
@@ -379,7 +380,8 @@ import { localePrefix } from '@/i18n/localeRoutes'
 import { exhibitionApi, getActiveSponsorshipPackages, getExclusiveOrganizations } from '@/features/exhibition/api/exhibition.api'
 import { trackInterestRegistration } from '@/utils/analytics'
 import { setExpoEventJsonLd, removeExpoEventJsonLd, getPublicSiteUrl } from '@/utils/seo'
-import { EXPO_EVENT } from '@/features/exhibition/eventDetails'
+import { expoEvent } from '@/features/exhibition/eventDetails'
+import { expoDates } from '@/shared/expoDates'
 import { formatPrice, getVerificationLevel } from '@/shared/utils'
 import { VerifiedBadge } from '@/shared/components'
 import {
@@ -570,10 +572,13 @@ const propertiesPage = ref(0)
 const propertiesTotalPages = ref(0)
 const propertiesPageSize = 9
 const propertiesSearchQuery = ref('')
+/** The list or the search could not be read: said so, instead of "no properties found". */
+const propertiesFailed = ref(false)
 let propertiesSearchDebounce = null
 
 const loadProperties = async () => {
   propertiesLoading.value = true
+  propertiesFailed.value = false
   try {
     const res = await propertyApi.getProperties(
       { status: 'AVAILABLE' },
@@ -584,6 +589,7 @@ const loadProperties = async () => {
     propertiesTotalPages.value = res?.totalPages ?? (Math.ceil((res?.totalElements ?? 0) / propertiesPageSize) || 1)
   } catch (err) {
     console.error('Failed to load properties:', err)
+    propertiesFailed.value = true
     propertiesList.value = []
     propertiesTotalPages.value = 0
   } finally {
@@ -599,12 +605,14 @@ const runPropertiesSearch = async () => {
     return
   }
   propertiesLoading.value = true
+  propertiesFailed.value = false
   try {
     const list = await propertyApi.searchPropertiesByQuery({ title: q, limit: 50 })
     propertiesList.value = Array.isArray(list) ? list : []
     propertiesTotalPages.value = 0
   } catch (err) {
     console.error('Search failed:', err)
+    propertiesFailed.value = true
     propertiesList.value = []
     propertiesTotalPages.value = 0
   } finally {
@@ -624,7 +632,7 @@ watch(propertiesPage, () => {
 // The expo is a real dated event at a real venue, so it can appear in Google's event
 // results — but only if it says so in markup. Nothing on the site did.
 function syncExpoEventJsonLd() {
-  setExpoEventJsonLd(EXPO_EVENT, {
+  setExpoEventJsonLd(expoEvent(), {
     description: t('exhibition.hero.subtitle'),
     // The canonical origin, not window.location.origin: on the www host the latter
     // would point the markup at a different hostname than every other URL we publish.
@@ -639,6 +647,8 @@ onMounted(() => {
 })
 // The description is translated, so the markup follows a language switch.
 watch(locale, syncExpoEventJsonLd)
+// The dates are a setting: the markup follows the date line when they change.
+watch(() => [expoDates.startDate, expoDates.endDate], syncExpoEventJsonLd)
 onUnmounted(removeExpoEventJsonLd)
 
 // Deep-link scrolling. The target is the hash, or the form when the link only carries

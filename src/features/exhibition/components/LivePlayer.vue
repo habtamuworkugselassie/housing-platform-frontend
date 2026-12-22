@@ -69,8 +69,9 @@
       <!-- Join / leave co-host control -->
       <div class="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center">
         <button
-          v-if="cohostState === 'idle'"
+          v-if="cohostState === 'idle' || cohostState === 'error'"
           type="button"
+          data-testid="cohost-ask"
           class="pointer-events-auto inline-flex items-center gap-1.5 rounded-full bg-primary-600 px-4 py-2 text-sm font-semibold text-white shadow-lg transition hover:bg-primary-500"
           @click="askToCohost"
         >
@@ -115,6 +116,7 @@ import { useLiveRoom } from '@/features/exhibition/composables/useLiveRoom'
 import { exhibitionApi } from '@/features/exhibition/api/exhibition.api'
 import { useAuthStore } from '@/features/auth'
 import LiveChatPanel from './LiveChatPanel.vue'
+import { tr } from '@/i18n/autoText'
 import LiveReactions from './LiveReactions.vue'
 import LiveVideoTile from './LiveVideoTile.vue'
 
@@ -220,7 +222,7 @@ onMounted(async () => {
       },
     })
   } catch (e) {
-    error.value = e?.response?.data?.message || e?.message || 'Could not open the live stream.'
+    error.value = e?.response?.data?.message || e?.message || tr('Could not open the live stream.')
   }
 })
 
@@ -231,6 +233,8 @@ onMounted(async () => {
 async function askToCohost() {
   if (cohostState.value === 'requesting' || cohostState.value === 'pending' || cohostState.value === 'live') return
   cohostState.value = 'requesting'
+  // Asking again after a failure: the message of the last try goes.
+  error.value = ''
   try {
     const req = await exhibitionApi.requestCohost(props.broadcast.id, viewerName())
     cohostRequestId = req.id
@@ -238,7 +242,7 @@ async function askToCohost() {
     pollCohostApproval()
   } catch (e) {
     cohostState.value = 'error'
-    error.value = e?.response?.data?.message || e?.message || 'Could not send your request to join.'
+    error.value = e?.response?.data?.message || e?.message || tr('Could not send your request to join.')
   }
 }
 
@@ -281,7 +285,7 @@ async function goOnAirAsCohost(url, token) {
     cohostState.value = 'live'
   } catch (e) {
     cohostState.value = 'error'
-    error.value = e?.message || 'Could not start your camera to join.'
+    error.value = e?.message || tr('Could not start your camera to join.')
   }
 }
 

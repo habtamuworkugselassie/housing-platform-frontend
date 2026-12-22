@@ -4,9 +4,10 @@ import { createPinia } from 'pinia'
 import { createI18n } from 'vue-i18n'
 import AdminOrganizationsView from './AdminOrganizationsView.vue'
 import { adminApi } from '../api/admin.api'
+import { adminBadgesChanged } from '../composables/useAdmin'
 
 vi.mock('../api/admin.api', () => ({
-  adminApi: { getOrganizations: vi.fn(), approveOrganization: vi.fn(), getOrganizationById: vi.fn(), getSponsorshipApplicationsByOrganization: vi.fn(), getActiveSponsorships: vi.fn(), verifyOrganizationForSponsorshipApplication: vi.fn() }
+  adminApi: { getOrganizations: vi.fn(), approveOrganization: vi.fn(), getOrganizationById: vi.fn(), getSponsorshipApplicationsByOrganization: vi.fn(), getActiveSponsorships: vi.fn(), verifyOrganizationForSponsorshipApplication: vi.fn(), cancelSponsorshipApplication: vi.fn() }
 }))
 vi.mock('@/features/reservation/api/reservation.api', () => ({ reservationApi: { forOrganization: vi.fn().mockResolvedValue({ leads: [], reservations: [] }) } }))
 vi.mock('vue-router', async (original) => ({ ...(await original<typeof import('vue-router')>()), useRoute: () => ({ query: {} }) }))
@@ -107,5 +108,37 @@ describe('AdminOrganizationsView', () => {
     await pending.findAll('button')[0].trigger('click')
     await flushPromises()
     expect(adminApi.verifyOrganizationForSponsorshipApplication).toHaveBeenCalledWith('a1')
+  })
+
+  it('reads the list again after a sponsorship is cancelled in the pop-up, so the row stops saying sponsored', async () => {
+    const bank = org({ id: 'o2', name: 'Abay Bank', type: 'BANK', status: 'APPROVED', isSponsored: true })
+    vi.mocked(adminApi.getOrganizations).mockResolvedValue({ data: [bank] } as any)
+    vi.mocked(adminApi.getOrganizationById).mockResolvedValue(bank as any)
+    vi.mocked(adminApi.getActiveSponsorships).mockResolvedValue([] as any)
+    vi.mocked(adminApi.getSponsorshipApplicationsByOrganization).mockResolvedValue([{ id: 'a2', sponsorshipName: 'Silver', sponsorship: { type: 'SILVER' }, status: 'APPROVED', isActive: true }] as any)
+    vi.mocked(adminApi.cancelSponsorshipApplication).mockResolvedValue({} as any)
+    const wrapper = mountView()
+    await flushPromises()
+    expect(wrapper.find('[data-testid="org-row-o2"]').text()).toContain('admin.orgList.sponsored')
+    await wrapper.find('[data-testid="org-row-o2"] [data-testid="org-view"]').trigger('click')
+    await flushPromises()
+    const loads = vi.mocked(adminApi.getOrganizations).mock.calls.length
+
+    vi.mocked(adminApi.getOrganizations).mockResolvedValue({ data: [{ ...bank, isSponsored: false }] } as any)
+    await wrapper.find('[data-testid="sponsorship-app-a2"] button').trigger('click')
+    await flushPromises()
+    expect(adminApi.cancelSponsorshipApplication).toHaveBeenCalledWith('a2')
+    expect(adminApi.getOrganizations).toHaveBeenCalledTimes(loads + 1)
+    expect(wrapper.find('[data-testid="org-row-o2"]').text()).not.toContain('admin.orgList.sponsored')
+  })
+
+  it('tells the menu its count of organizations to approve changed, after an approval', async () => {
+    vi.mocked(adminApi.approveOrganization).mockResolvedValue({} as any)
+    const before = adminBadgesChanged.value
+    const wrapper = mountView()
+    await flushPromises()
+    await wrapper.find('[data-testid="org-row-o1"] [data-testid="org-approve"]').trigger('click')
+    await flushPromises()
+    expect(adminBadgesChanged.value).toBe(before + 1)
   })
 })

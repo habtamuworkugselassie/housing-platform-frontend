@@ -41,4 +41,17 @@ describe('SellerOrdersView', () => {
     expect(w.find('[data-testid="status-ACCEPTED"]').exists()).toBe(true)
     expect(w.find('[data-testid="accept-o1"]').exists()).toBe(false)
   })
+
+  it('keeps the orders on screen when an action is refused, and says why beside them', async () => {
+    vi.mocked(sellerOrderApi.accept).mockRejectedValueOnce({ response: { data: { message: 'This order was cancelled by the buyer.' } } })
+    const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/workspace/marketplace/orders', component: SellerOrdersView }, { path: '/:pathMatch(.*)*', component: { template: '<div />' } }] })
+    await router.push('/workspace/marketplace/orders')
+    const w = mount(SellerOrdersView, { global: { plugins: [createPinia(), i18n, router] } })
+    await flushPromises()
+    await w.find('[data-testid="accept-o1"]').trigger('click')
+    await flushPromises()
+    // The list used to be replaced by the error until the page was reloaded.
+    expect(w.find('[data-testid="row-o1"]').exists()).toBe(true)
+    expect(w.get('[data-testid="table-error"]').text()).toContain('cancelled by the buyer')
+  })
 })

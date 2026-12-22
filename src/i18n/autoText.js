@@ -1,6 +1,7 @@
 import { reactive } from 'vue'
 import i18n from './index'
 import api from '@/shared/api/client'
+import { fillExpo } from '@/shared/expoDates'
 
 /**
  * The runtime half of automatic translation (the compile-time half is vite/autoTranslate.js).
@@ -21,8 +22,8 @@ const started = new Set()
 
 export function tr(sentence) {
   const locale = i18n.global.locale.value
-  if (!sentence || locale === 'en') return sentence
-  return state.saved[locale]?.[sentence] ?? state.shipped[locale]?.[sentence] ?? sentence
+  if (!sentence || locale === 'en') return fillExpo(sentence)
+  return fillExpo(state.saved[locale]?.[sentence] ?? state.shipped[locale]?.[sentence] ?? sentence)
 }
 
 /** Loads the dictionaries of a language, once. Never fails the page: without them the text is English. */

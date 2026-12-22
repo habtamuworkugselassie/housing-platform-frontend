@@ -611,8 +611,10 @@ const viewingPackage = ref(null)
 const showViewApplicationDialog = ref(false)
 const viewingApplication = ref(null)
 
+/** Every application, whatever the status filter shows: the count on the tab is of all of them. */
+const allApplications = ref([])
 const pendingApplicationsCount = computed(() => {
-  return applications.value.filter(app => app.status === 'PENDING').length
+  return allApplications.value.filter(app => app.status === 'PENDING').length
 })
 
 const loadPackages = async () => {
@@ -641,6 +643,7 @@ const loadApplications = async () => {
   try {
     const response = await api.get('/sponsorships/applications')
     let data = response.data
+    allApplications.value = Array.isArray(data) ? data : []
 
     if (applicationFilters.value.status) {
       data = data.filter(app => app.status === applicationFilters.value.status)

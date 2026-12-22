@@ -27,6 +27,7 @@ const mountView = () =>
         AdminCancellationTermsCard: stub('terms'),
         AdminAgreementTemplatesCard: stub('agreements'),
         AdminBoothPricesCard: stub('booths'),
+        AdminExpoDatesCard: stub('expo-dates'),
         AdminOutreachSettingsCard: stub('outreach'),
         AdminOutreachTemplatesCard: stub('templates')
       }
@@ -48,6 +49,7 @@ describe('AdminSettingsView', () => {
 
     await w.find('[data-testid="settings-tab-expo"]').trigger('click')
     expect(w.find('[data-stub="booths"]').exists()).toBe(true)
+    expect(w.find('[data-stub="expo-dates"]').exists()).toBe(true)
     await w.find('[data-testid="settings-tab-outreach"]').trigger('click')
     expect(w.find('[data-stub="outreach"]').exists()).toBe(true)
     // The email templates of the campaign are a setting too.

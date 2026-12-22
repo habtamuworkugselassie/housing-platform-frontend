@@ -153,6 +153,24 @@ describe('property page: 360° virtual tour', () => {
     expect(w.text()).not.toMatch(/Edit property|Manage|Delete/)
     w.unmount()
   })
+
+  it('keeps the page when the property cannot be read again after a review', async () => {
+    answer(property({ averageRating: 4, reviewCount: 1 }))
+    const { w } = await open('/marketplace/properties/p1')
+    const reviews = w.findComponent({ name: 'ReviewSection' })
+
+    get.mockResolvedValueOnce({ data: property({ averageRating: 3, reviewCount: 2 }) })
+    reviews.vm.$emit('review-added')
+    await flushPromises()
+    expect(reviews.props()).toMatchObject({ averageRating: 3, reviewCount: 2 })
+
+    // The review was saved; a failed read must not turn the page into "not found".
+    get.mockRejectedValueOnce(new Error('network'))
+    reviews.vm.$emit('review-added')
+    await flushPromises()
+    expect(w.find('[data-testid="property-page"]').exists()).toBe(true)
+    w.unmount()
+  })
 })
 
 describe('full-screen tour page /marketplace/properties/:id/tour', () => {

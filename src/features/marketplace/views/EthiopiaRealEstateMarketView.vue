@@ -106,7 +106,7 @@
         :key="i"
         class="mt-4 text-[15px] leading-relaxed text-gray-700"
       >
-        {{ paragraph }}
+        {{ fillExpo(paragraph) }}
       </p>
 
       <dl v-if="section.list" class="mt-5 space-y-4">
@@ -131,6 +131,7 @@
 </template>
 
 <script setup>
+import { fillExpo } from '@/shared/expoDates'
 import { onMounted, onUnmounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { Breadcrumbs } from '@/shared/components'

@@ -81,6 +81,8 @@
 </template>
 
 <script setup>
+import { useAuthStore } from '@/features/auth'
+import { tr } from '@/i18n/autoText'
 import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
@@ -122,7 +124,9 @@ const handleSubmit = async () => {
 
   try {
     await api.post('/real-estate-agents/register', form.value)
-    success.value = 'Successfully registered as a real estate agent!'
+    // The account is an agent now: read it again so the workspace shows what an agent has.
+    await useAuthStore().hydrateUser().catch(() => {})
+    success.value = tr('You are registered as a real estate agent.')
     setTimeout(() => {
       router.push('/workspace')
     }, 2000)

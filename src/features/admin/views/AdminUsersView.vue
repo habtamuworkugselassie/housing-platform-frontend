@@ -824,6 +824,11 @@ const submitCreateUser = async () => {
 
 const loadUsersData = async () => {
   await loadUsers(filters.value, { size: 20 })
+  // The last row of the last page left the list: show the page before it, not an empty one.
+  if (!users.value.length && currentPage.value > 0) {
+    currentPage.value -= 1
+    await loadUsers(filters.value, { size: 20 })
+  }
 }
 
 // A changed filter starts again from the first page.

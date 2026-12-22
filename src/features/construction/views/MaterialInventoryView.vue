@@ -156,106 +156,56 @@
           </h3>
           
           <form @submit.prevent="saveInventory" class="space-y-4">
-            <div class="grid grid-cols-2 gap-4">
-              <div>
-                <label class="block text-sm font-medium text-gray-700">{{ $t('construction.materialName') }} *</label>
-                <input
-                  v-model="inventoryForm.materialName"
-                  type="text"
-                  required
-                  class="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2"
-                />
-              </div>
-
-              <div>
-                <label class="block text-sm font-medium text-gray-700">{{ $t('construction.category') }} *</label>
-                <input
-                  v-model="inventoryForm.category"
-                  type="text"
-                  required
-                  class="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2"
-                />
-              </div>
-            </div>
-
-            <div class="grid grid-cols-3 gap-4">
-              <div>
-                <label class="block text-sm font-medium text-gray-700">{{ $t('construction.quantityOnHand') }} *</label>
-                <input
-                  v-model.number="inventoryForm.quantityOnHand"
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  required
-                  class="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2"
-                />
-              </div>
-
-              <div>
-                <label class="block text-sm font-medium text-gray-700">{{ $t('construction.unit') }} *</label>
-                <input
-                  v-model="inventoryForm.unit"
-                  type="text"
-                  required
-                  class="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2"
-                />
-              </div>
-
-              <div>
-                <label class="block text-sm font-medium text-gray-700">{{ $t('common.currency') }} *</label>
-                <select
-                  v-model="inventoryForm.currency"
-                  required
-                  class="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2"
-                >
-                  <option value="ETB">{{ $t('currency.etb') }}</option>
-                  <option value="USD">{{ $t('currency.usd') }}</option>
+            <!-- The server keeps stock per material of the catalogue, per project or store: the form
+                 names those, where it used to send a typed name the server could not use. -->
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <label class="block text-sm font-medium text-gray-700">
+                <span>{{ $t('construction.materialName') }} *</span>
+                <select v-model="inventoryForm.materialId" required :disabled="!!editingItem" class="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2 disabled:bg-gray-100" data-testid="inventory-material" @change="materialChosen">
+                  <option value="" disabled>Choose a material</option>
+                  <option v-for="m in materials" :key="m.id" :value="m.id">{{ m.name }}<template v-if="m.category"> · {{ m.category }}</template></option>
                 </select>
-              </div>
+                <span v-if="!materials.length" class="mt-1 block text-xs font-normal text-gray-500">No material is in the catalogue yet. A supplier adds materials first.</span>
+              </label>
+              <label class="block text-sm font-medium text-gray-700">
+                <span>Project</span>
+                <select v-model="inventoryForm.projectId" :disabled="!!editingItem" class="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2 disabled:bg-gray-100" data-testid="inventory-project">
+                  <option value="">General store (no project)</option>
+                  <option v-for="pr in projects" :key="pr.id" :value="pr.id">{{ pr.name }}</option>
+                </select>
+              </label>
             </div>
 
-            <div class="grid grid-cols-2 gap-4">
-              <div>
-                <label class="block text-sm font-medium text-gray-700">{{ $t('construction.unitPrice') }} *</label>
-                <input
-                  v-model.number="inventoryForm.unitPrice"
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  required
-                  class="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2"
-                />
-              </div>
-
-              <div>
-                <label class="block text-sm font-medium text-gray-700">{{ $t('construction.reorderLevel') }}</label>
-                <input
-                  v-model.number="inventoryForm.reorderLevel"
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  class="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2"
-                />
-              </div>
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <label class="block text-sm font-medium text-gray-700">
+                <span>{{ $t('construction.quantityOnHand') }} *</span>
+                <input v-model.number="inventoryForm.quantity" type="number" min="0" step="0.01" required class="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2" data-testid="inventory-quantity" />
+              </label>
+              <label class="block text-sm font-medium text-gray-700">
+                <span>{{ $t('construction.unit') }} *</span>
+                <input v-model.trim="inventoryForm.unit" type="text" required class="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2" data-testid="inventory-unit" />
+              </label>
+              <label class="block text-sm font-medium text-gray-700">
+                <span>{{ $t('construction.unitPrice') }} (ETB)</span>
+                <input v-model.number="inventoryForm.unitCost" type="number" min="0" step="0.01" class="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2" />
+              </label>
             </div>
 
-            <div>
-              <label class="block text-sm font-medium text-gray-700">{{ $t('construction.location') }}</label>
-              <input
-                v-model="inventoryForm.location"
-                type="text"
-                class="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2"
-              />
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <label class="block text-sm font-medium text-gray-700">
+                <span>{{ $t('construction.location') }} *</span>
+                <input v-model.trim="inventoryForm.warehouseLocation" type="text" required class="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2" data-testid="inventory-location" />
+              </label>
+              <label class="block text-sm font-medium text-gray-700">
+                <span>{{ $t('construction.reorderLevel') }}</span>
+                <input v-model.number="inventoryForm.minimumStockLevel" type="number" min="0" step="0.01" class="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2" />
+              </label>
             </div>
 
-            <div>
-              <label class="block text-sm font-medium text-gray-700">{{ $t('construction.notes') }}</label>
-              <textarea
-                v-model="inventoryForm.notes"
-                rows="2"
-                class="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2"
-              />
-            </div>
+            <label class="block text-sm font-medium text-gray-700">
+              <span>{{ $t('construction.notes') }}</span>
+              <textarea v-model="inventoryForm.notes" rows="2" class="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2" />
+            </label>
 
             <p v-if="inventoryError" class="text-sm text-red-600" role="alert" data-testid="inventory-save-error">{{ inventoryError }}</p>
             <div class="flex justify-end gap-3 pt-4">
@@ -307,17 +257,16 @@ watch(showCreateModal, (open) => { if (open) inventoryError.value = '' })
 watch(showAdjustModal, (open) => { if (open) adjustError.value = '' })
 const editingItem = ref(null)
 
-const inventoryForm = ref({
-  materialName: '',
-  category: '',
-  quantityOnHand: 0,
-  unit: '',
-  unitPrice: 0,
-  currency: 'ETB',
-  reorderLevel: 0,
-  location: '',
-  notes: ''
-})
+// What the server takes for a line of stock (MaterialInventoryRequest).
+const blankInventory = () => ({ materialId: '', projectId: '', warehouseLocation: '', quantity: 0, unit: '', unitCost: null, minimumStockLevel: null, notes: '' })
+const inventoryForm = ref(blankInventory())
+const materials = ref([])
+const projects = ref([])
+function materialChosen() {
+  const m = materials.value.find((x) => x.id === inventoryForm.value.materialId)
+  if (m && !inventoryForm.value.unit) inventoryForm.value.unit = m.unit || ''
+  if (m && inventoryForm.value.unitCost == null && m.unitPrice != null) inventoryForm.value.unitCost = Number(m.unitPrice)
+}
 
 const adjustmentForm = ref({
   inventoryId: null,
@@ -349,8 +298,10 @@ const loadInventory = async () => {
   error.value = ''
   try {
     // The API lists inventory per project, so gather every project the user can open.
-    const projects = (await api.get('/construction-projects', { params: { size: 100 } })).data?.content || []
-    const lists = await Promise.all(projects.map((pr) => api.get(`/material-inventory/project/${pr.id}`).then((r) => (r.data || []).map((i) => ({ ...i, projectName: i.projectName || pr.name }))).catch(() => [])))
+    projects.value = (await api.get('/construction-projects', { params: { size: 100 } })).data?.content || []
+    // The catalogue the form's material list is read from; a failure leaves the list empty, the stock still shows.
+    api.get('/materials', { params: { size: 200 } }).then((r) => { materials.value = r.data?.content || [] }).catch(() => {})
+    const lists = await Promise.all(projects.value.map((pr) => api.get(`/material-inventory/project/${pr.id}`).then((r) => (r.data || []).map((i) => ({ ...i, projectName: i.projectName || pr.name }))).catch(() => [])))
     inventory.value = lists
       .flat()
       .map((i) => ({ ...i, quantityOnHand: Number(i.quantity), reorderLevel: Number(i.minimumStockLevel || 0), unitPrice: i.unitCost, currency: 'ETB', location: [i.projectName, i.warehouseLocation].filter(Boolean).join(' · ') }))
@@ -362,14 +313,18 @@ const loadInventory = async () => {
   }
 }
 
+const inventoryBody = () => {
+  const f = inventoryForm.value
+  return { materialId: f.materialId, projectId: f.projectId || null, warehouseLocation: f.warehouseLocation, quantity: f.quantity, unit: f.unit, unitCost: f.unitCost === '' ? null : f.unitCost, minimumStockLevel: f.minimumStockLevel === '' ? null : f.minimumStockLevel, notes: f.notes || null }
+}
 const saveInventory = async () => {
   submitting.value = true
   inventoryError.value = ''
   try {
     if (editingItem.value) {
-      await api.put(`/material-inventory/${editingItem.value.id}`, inventoryForm.value)
+      await api.put(`/material-inventory/${editingItem.value.id}`, inventoryBody())
     } else {
-      await api.post('/material-inventory', inventoryForm.value)
+      await api.post('/material-inventory', inventoryBody())
     }
     closeInventoryModal()
     loadInventory()
@@ -411,14 +366,13 @@ const saveAdjustment = async () => {
 const editInventory = (item) => {
   editingItem.value = item
   inventoryForm.value = {
-    materialName: item.materialName,
-    category: item.category,
-    quantityOnHand: item.quantityOnHand,
-    unit: item.unit,
-    unitPrice: item.unitPrice,
-    currency: item.currency || 'ETB',
-    reorderLevel: item.reorderLevel || 0,
-    location: item.location || '',
+    materialId: item.materialId || '',
+    projectId: item.projectId || '',
+    warehouseLocation: item.warehouseLocation || '',
+    quantity: item.quantityOnHand,
+    unit: item.unit || '',
+    unitCost: item.unitPrice ?? null,
+    minimumStockLevel: item.reorderLevel ?? null,
     notes: item.notes || ''
   }
   showCreateModal.value = true
@@ -427,17 +381,7 @@ const editInventory = (item) => {
 const closeInventoryModal = () => {
   showCreateModal.value = false
   editingItem.value = null
-  inventoryForm.value = {
-    materialName: '',
-    category: '',
-    quantityOnHand: 0,
-    unit: '',
-    unitPrice: 0,
-    currency: 'ETB',
-    reorderLevel: 0,
-    location: '',
-    notes: ''
-  }
+  inventoryForm.value = blankInventory()
 }
 
 const formatPrice = (price, currency = 'ETB') => {

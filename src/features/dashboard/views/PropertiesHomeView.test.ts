@@ -96,4 +96,24 @@ describe('PropertiesHomeView', () => {
     expect(dialogs.open.at(-1)?.message).toContain('purchase orders')
     answerDialog(dialogs.open.at(-1)!.id, undefined)
   })
+  it("shows the signed-in agent's new licence on its own card after editing it in the agents list", async () => {
+    const w = await mountView()
+    expect(w.find('[data-testid="agent-card"]').text()).not.toContain('LIC-77')
+    const get = vi.mocked(api.get).getMockImplementation()!
+    vi.mocked(api.put).mockImplementationOnce(async () => {
+      // From now on the server has the licence.
+      vi.mocked(api.get).mockImplementation(async (url: string, ...rest: unknown[]) => {
+        if (url === '/real-estate-agents/organization/o1') return { data: [{ id: 'a1', status: 'ACTIVE', isSuperAgent: true, licenseNumber: 'LIC-77', user: { firstName: 'Habtamu', lastName: 'G', email: 'h@dtt.et' } }] }
+        return (get as (...a: unknown[]) => unknown)(url, ...rest)
+      })
+      return { data: {} } as never
+    })
+    await w.find('[data-testid="edit-agent-a1"]').trigger('click')
+    await w.find('#agent-licence').setValue('LIC-77')
+    await w.find('#agent-licence').element.closest('form')!.dispatchEvent(new Event('submit'))
+    await flushPromises()
+    expect(api.put).toHaveBeenCalledWith('/real-estate-agents/a1', expect.objectContaining({ licenseNumber: 'LIC-77' }))
+    expect(w.find('[data-testid="agent-card"]').text()).toContain('LIC-77')
+    dialogs.open.slice().forEach((d) => answerDialog(d.id, undefined))
+  })
 })

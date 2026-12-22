@@ -172,7 +172,9 @@ async function archive(l) {
   busy.value = true
   try {
     await sellerApi.archive(l.id)
-    rows.value = rows.value.filter((r) => r.id !== l.id)
+    // The server keeps an archived listing in this list, as Archived: show it that way now, not
+    // gone until the next load brings it back.
+    replace({ ...l, status: 'ARCHIVED' })
   } catch (e) {
     fail(e)
   } finally {

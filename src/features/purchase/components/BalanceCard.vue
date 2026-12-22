@@ -136,7 +136,7 @@
     <p v-else-if="isBuyer && !balance.payable && !balance.fullyPaid" class="mt-4 rounded-lg bg-gray-50 p-3 text-xs text-gray-600">{{ $t('purchase.balance.notYetPayable') }}</p>
 
     <!-- Seller (or admin) tools -->
-    <BalanceSellerTools v-if="isSeller" class="mt-5" :order-id="orderId" :balance="balance" @updated="balance = $event" />
+    <BalanceSellerTools v-if="isSeller" class="mt-5" :order-id="orderId" :balance="balance" @updated="set" />
 
     </template>
 

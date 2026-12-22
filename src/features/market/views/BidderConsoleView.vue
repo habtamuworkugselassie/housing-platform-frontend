@@ -36,6 +36,7 @@
             <label v-for="c in tenderable" :key="c.id" class="flex items-center gap-1.5 rounded-full border border-gray-300 px-3 py-1 text-xs"><input v-model="prefs.categoryIds" type="checkbox" :value="c.id" @change="savePrefs" /> {{ (locale === 'am' && c.nameAm) || c.nameEn }}</label>
           </div>
           <p v-if="prefsNotice" class="mt-2 text-xs text-green-700">{{ prefsNotice }}</p>
+          <p v-if="prefsError" class="text-sm text-red-700" role="alert" data-testid="prefs-error">{{ prefsError }}</p>
         </section>
       </template>
     </div>
@@ -61,6 +62,7 @@ const prefs = reactive({ autoInvite: true, categoryIds: [] })
 const loading = ref(true)
 const error = ref('')
 const prefsNotice = ref('')
+const prefsError = ref('')
 // `value` is what a column is searched and sorted by when that is not the field itself.
 const columns = computed(() => [
   { key: 'tenderReference', label: t('tender.reference'), nowrap: true },
@@ -74,13 +76,16 @@ function localized(p) {
   return `${locale.value === 'am' ? '/am' : ''}${p}`
 }
 async function savePrefs() {
+  prefsError.value = ''
+  prefsNotice.value = ''
   try {
     const p = await bidApi.savePrefs({ autoInvite: prefs.autoInvite, categoryIds: prefs.categoryIds })
     prefs.autoInvite = p.autoInvite
     prefs.categoryIds = p.categoryIds
     prefsNotice.value = t('bids.prefsSaved')
   } catch (e) {
-    error.value = e?.response?.data?.message || t('market.loadError')
+    // Shown beside the preferences; the page-level error would replace the whole page.
+    prefsError.value = e?.response?.data?.message || t('market.loadError')
   }
 }
 onMounted(async () => {

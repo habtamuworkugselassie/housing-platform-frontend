@@ -14,6 +14,7 @@ import {
   removeBreadcrumbJsonLd,
   applyHreflangAlternates
 } from '@/utils/seo'
+import { fillExpo } from '@/shared/expoDates'
 import { defaultSeo, seoByRouteName, amSeoByRouteName } from './routeSeo'
 import { CATEGORY_PATTERN, PROPERTIES_PATH, propertyPath, buildingPath } from '@/shared/publicPaths'
 import {
@@ -1081,7 +1082,9 @@ router.afterEach((to) => {
   const translated = locale === 'am' ? amSeoByRouteName[baseName] : undefined
   // Falls back to the English entry for a `/am` page with no translation: those are
   // `noindex`, so this only ever decides what the browser tab says.
-  const seo = translated || seoByRouteName[baseName] || defaultSeo
+  const found = translated || seoByRouteName[baseName] || defaultSeo
+  // A title or description names the Expo's dates by placeholder (shared/expoDates.js).
+  const seo = { ...found, title: fillExpo(found.title), description: fillExpo(found.description) }
   const canonical = canonicalUrlForRoute(to)
 
   // Alternates only where the page is genuinely published and indexable in both

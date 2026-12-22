@@ -35,6 +35,47 @@ describe('enquiries in the workspace', () => {
     expect(w.emitted('changed')).toBeTruthy()
   })
 
+  it('takes an answered enquiry out of the list of new ones', async () => {
+    api.received.mockResolvedValueOnce(page([enquiry()])) // everything
+    api.received.mockResolvedValueOnce(page([enquiry(), enquiry({ id: 'e2' })])) // the new ones
+    api.received.mockResolvedValueOnce(page([enquiry({ id: 'e2' })])) // the new ones, read again
+    api.setReceivedStatus.mockResolvedValue(enquiry({ status: 'CONTACTED' }))
+    const w = mount(EnquiryList, { props: { mode: 'received' } })
+    await flushPromises()
+    await w.find('[data-testid="enquiries-filter-NEW"]').trigger('click')
+    await flushPromises()
+    await w.find('[data-testid="enquiry-contacted-e1"]').trigger('click')
+    await flushPromises()
+    expect(api.received).toHaveBeenCalledTimes(3)
+    expect(api.received).toHaveBeenLastCalledWith({ status: 'NEW', page: 0 })
+    expect(w.find('[data-testid="enquiry-e1"]').exists()).toBe(false)
+    expect(w.find('[data-testid="enquiry-e2"]').exists()).toBe(true)
+  })
+
+  it('steps back a page when the last enquiry of a filtered page is answered', async () => {
+    api.received.mockResolvedValue(page([enquiry()], 2))
+    api.setReceivedStatus.mockResolvedValue(enquiry({ status: 'CONTACTED' }))
+    const w = mount(EnquiryList, { props: { mode: 'received' } })
+    await flushPromises()
+    await w.find('[data-testid="enquiries-filter-NEW"]').trigger('click')
+    await flushPromises()
+    await w.find('[data-testid="table-next"]').trigger('click')
+    await flushPromises()
+    await w.find('[data-testid="enquiry-contacted-e1"]').trigger('click')
+    await flushPromises()
+    expect(api.received).toHaveBeenLastCalledWith({ status: 'NEW', page: 0 })
+  })
+
+  it('does not read the list again when no status filter is on', async () => {
+    api.received.mockResolvedValue(page([enquiry()]))
+    api.setReceivedStatus.mockResolvedValue(enquiry({ status: 'CONTACTED' }))
+    const w = mount(EnquiryList, { props: { mode: 'received' } })
+    await flushPromises()
+    await w.find('[data-testid="enquiry-contacted-e1"]').trigger('click')
+    await flushPromises()
+    expect(api.received).toHaveBeenCalledTimes(1)
+  })
+
   it('filters by status', async () => {
     api.received.mockResolvedValue(page([]))
     const w = mount(EnquiryList, { props: { mode: 'received' } })

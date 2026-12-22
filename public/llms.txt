@@ -1,6 +1,6 @@
 # Ethio Build Connect
 
-> Ethiopia's real estate and construction marketplace and expo (9-13 January 2027, Addis Convention Center, Addis Ababa). Buyers and developers find construction products, contractor and design services and open tenders, browse property listings, and look up approved companies in a directory.
+> Ethiopia's real estate and construction marketplace and expo ({{expo_dates}}, Addis Convention Center, Addis Ababa). Buyers and developers find construction products, contractor and design services and open tenders, browse property listings, and look up approved companies in a directory.
 
 Pages are available in English and, where marked, Amharic (the same path prefixed with /am).
 

@@ -185,6 +185,8 @@ async function loadProjects(toPage = page.value) {
   try {
     const data = await adminApi.getConstructionProjects({}, { page: typeof toPage === 'number' ? toPage : 0, size: 100 })
     const paged = data && 'content' in data
+    // The last project of the last page was deleted: show the page before it.
+    if (paged && !data.content.length && (data.number ?? 0) > 0) return await loadProjects(data.number - 1)
     projects.value = paged ? data.content : data || []
     page.value = paged ? data.number ?? 0 : 0
     totalPages.value = paged ? data.totalPages ?? 0 : 0

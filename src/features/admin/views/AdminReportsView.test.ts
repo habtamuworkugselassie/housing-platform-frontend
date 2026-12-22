@@ -5,6 +5,8 @@ import { createI18n } from 'vue-i18n'
 vi.mock('@/shared/api/client', () => ({ default: { get: vi.fn(), put: vi.fn() } }))
 import api from '@/shared/api/client'
 import AdminReportsView from './AdminReportsView.vue'
+import DataTable from '@/shared/components/DataTable.vue'
+import { adminBadgesChanged } from '../composables/useAdmin'
 
 const i18n = createI18n({ legacy: false, globalInjection: true, locale: 'en', messages: { en: {} }, missingWarn: false, fallbackWarn: false })
 const stubs = {
@@ -48,6 +50,46 @@ describe('admin: reported content', () => {
     await flushPromises()
     expect(api.put).toHaveBeenLastCalledWith('/admin/reports/r1/resolve', { note: 'Listing removed.' })
     expect(form()).toBeNull()
+    w.unmount()
+  })
+
+  it('after a report is resolved, reads the open list again and tells the menu its count changed', async () => {
+    const before = adminBadgesChanged.value
+    // A copy: the view writes the answer into the row it was given.
+    const open = { ...REPORT, status: 'OPEN' }
+    vi.mocked(api.get)
+      .mockResolvedValueOnce({ data: { content: [open], totalPages: 1 } })
+      .mockResolvedValueOnce({ data: { content: [], totalPages: 0 } })
+    vi.mocked(api.put).mockResolvedValueOnce({ data: { ...REPORT, status: 'RESOLVED' } })
+    const w = mount(AdminReportsView, { global: { plugins: [i18n], stubs }, attachTo: document.body })
+    await flushPromises()
+    await w.find('[data-testid="report-resolve-r1"]').trigger('click')
+    ;(document.querySelector('[data-testid="report-resolve-form"]') as HTMLFormElement).dispatchEvent(new Event('submit'))
+    await flushPromises()
+    expect(w.find('[data-testid="report-r1"]').exists()).toBe(false)
+    expect(w.text()).toContain('No open reports.')
+    expect(adminBadgesChanged.value).toBe(before + 1)
+    w.unmount()
+  })
+
+  it('goes back a page when the last open report of the last page is resolved', async () => {
+    const other = { ...REPORT, id: 'r0', targetTitle: 'Cement', status: 'OPEN' }
+    const open = { ...REPORT, status: 'OPEN' }
+    vi.mocked(api.get)
+      .mockResolvedValueOnce({ data: { content: [other], totalPages: 2 } })
+      .mockResolvedValueOnce({ data: { content: [open], totalPages: 2 } })
+      .mockResolvedValueOnce({ data: { content: [], totalPages: 1 } })
+      .mockResolvedValueOnce({ data: { content: [other], totalPages: 1 } })
+    vi.mocked(api.put).mockResolvedValueOnce({ data: { ...REPORT, status: 'RESOLVED' } })
+    const w = mount(AdminReportsView, { global: { plugins: [i18n], stubs }, attachTo: document.body })
+    await flushPromises()
+    w.findComponent(DataTable).vm.$emit('page', 1)
+    await flushPromises()
+    await w.find('[data-testid="report-resolve-r1"]').trigger('click')
+    ;(document.querySelector('[data-testid="report-resolve-form"]') as HTMLFormElement).dispatchEvent(new Event('submit'))
+    await flushPromises()
+    expect(vi.mocked(api.get).mock.calls.map((c: any) => c[1].params.page)).toEqual([0, 1, 1, 0])
+    expect(w.find('[data-testid="report-r0"]').exists()).toBe(true)
     w.unmount()
   })
 

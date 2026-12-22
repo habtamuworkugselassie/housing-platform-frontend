@@ -14,6 +14,16 @@ interface PageRequest {
 }
 import { useApi } from '@/shared/composables/useApi'
 
+/**
+ * The counts beside the menu entries (organizations to approve, new enquiries, open reports) are
+ * read when the admin layout opens. A screen that changes one of them calls `refreshAdminBadges()`
+ * after the action, and the layout reads them again.
+ */
+export const adminBadgesChanged = ref(0)
+export function refreshAdminBadges(): void {
+  adminBadgesChanged.value += 1
+}
+
 export function useAdmin() {
   const { loading, error, execute } = useApi<AdminStats>()
   const stats = ref<AdminStats | null>(null)

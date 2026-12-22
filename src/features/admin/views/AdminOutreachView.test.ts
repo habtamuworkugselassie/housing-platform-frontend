@@ -130,6 +130,32 @@ describe('AdminOutreachView', () => {
   })
 })
 
+describe('AdminOutreachView: a contact that leaves the status filter', () => {
+  it('reads the list again when a contact saved in the drawer no longer matches the filter', async () => {
+    vi.mocked(outreachApi.messages).mockResolvedValue([])
+    vi.mocked(outreachApi.attachments).mockResolvedValue([])
+    vi.mocked(outreachApi.update).mockResolvedValue(contact({ status: 'PAUSED' }) as any)
+    vi.mocked(outreachApi.list).mockResolvedValue({ content: [contact()], totalElements: 1, totalPages: 1, number: 0, size: 50 } as any)
+    const w = mountView()
+    await flushPromises()
+    await w.find('[data-testid="filter-status"]').setValue('NEW')
+    await w.find('[data-testid="filter-apply"]').trigger('click')
+    await flushPromises()
+    expect(outreachApi.list).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'NEW', page: 0 }))
+    const calls = vi.mocked(outreachApi.list).mock.calls.length
+
+    await w.find('[data-testid="contact-c1"] button').trigger('click')
+    await flushPromises()
+    vi.mocked(outreachApi.list).mockResolvedValueOnce({ content: [], totalElements: 0, totalPages: 0, number: 0, size: 50 } as any)
+    await w.find('[data-testid="save-contact"]').trigger('click')
+    await flushPromises()
+    expect(outreachApi.list).toHaveBeenCalledTimes(calls + 1)
+    expect(w.find('[data-testid="contact-c1"]').exists()).toBe(false)
+    // The drawer keeps the contact that was saved.
+    expect(w.find('[data-testid="contact-drawer"]').text()).toContain('Noah Real Estate')
+  })
+})
+
 describe('AdminOutreachView uploads', () => {
   it('lists uploaded files for the contact and attaches them on send', async () => {
     vi.mocked(outreachApi.messages).mockResolvedValue([{ id: 'm1', step: 1, sentAt: '2026-12-01T09:00:00', subject: 'First letter' }] as any)

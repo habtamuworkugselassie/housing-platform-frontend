@@ -254,6 +254,7 @@ async function sampleSeed() {
     loadListings(0)
     loadOrders(0)
     loadTenders(0)
+    loadCategories()
   } catch (e) {
     error.value = e?.response?.data?.message || t('market.loadError')
   } finally {
@@ -272,6 +273,7 @@ async function sampleRemove() {
     loadListings(0)
     loadOrders(0)
     loadTenders(0)
+    loadCategories()
   } catch (e) {
     error.value = e?.response?.data?.message || t('market.loadError')
   } finally {
@@ -298,6 +300,7 @@ async function loadTenders(p = 0) {
   error.value = ''
   try {
     const res = await adminTenderApi.list({ status: tenderStatus.value || undefined, q: tenderQ.value || undefined, page: p, size: 25 })
+    if (!res.content.length && p > 0) return await loadTenders(p - 1)
     tenderRows.value = res.content
     tenderPage.value = res.number
     tenderTotalPages.value = res.totalPages
@@ -314,6 +317,8 @@ async function cancelTender(row) {
     const u = await adminTenderApi.cancel(row.id, reason || undefined)
     const i = tenderRows.value.findIndex((r) => r.id === u.id)
     if (i >= 0) tenderRows.value[i] = u
+    // Under a status filter the tender no longer belongs in the list: read the page again.
+    if (tenderStatus.value && u.status !== tenderStatus.value) await loadTenders(tenderPage.value)
     notice.value = t('tender.updated')
   } catch (e) {
     error.value = e?.response?.data?.message || t('market.loadError')
@@ -332,6 +337,7 @@ async function loadOrders(p = 0) {
   error.value = ''
   try {
     const res = await adminOrderApi.list({ status: orderStatus.value || undefined, q: orderQ.value || undefined, page: p, size: 25 })
+    if (!res.content.length && p > 0) return await loadOrders(p - 1)
     orderRows.value = res.content
     orderPage.value = res.number
     orderTotalPages.value = res.totalPages
@@ -341,15 +347,17 @@ async function loadOrders(p = 0) {
     ordersLoading.value = false
   }
 }
-function replaceOrder(o) {
+/** Shows the changed order; under a status filter it no longer matches, the page is read again. */
+async function replaceOrder(o) {
   const i = orderRows.value.findIndex((r) => r.id === o.id)
   if (i >= 0) orderRows.value[i] = o
+  if (orderStatus.value && o.status !== orderStatus.value) await loadOrders(orderPage.value)
 }
 async function confirmOrderPayment(row) {
   const ref = await promptDialog(t('orders.transferRefHint'))
   if (ref === null) return
   try {
-    replaceOrder(await adminOrderApi.confirmPayment(row.id, ref || undefined))
+    await replaceOrder(await adminOrderApi.confirmPayment(row.id, ref || undefined))
     notice.value = t('orders.updated')
   } catch (e) {
     error.value = e?.response?.data?.message || t('market.loadError')
@@ -359,7 +367,7 @@ async function cancelOrder(row) {
   const reason = await promptDialog(t('orders.confirmCancel'))
   if (reason === null) return
   try {
-    replaceOrder(await adminOrderApi.cancel(row.id, reason || undefined))
+    await replaceOrder(await adminOrderApi.cancel(row.id, reason || undefined))
     notice.value = t('orders.updated')
   } catch (e) {
     error.value = e?.response?.data?.message || t('market.loadError')
@@ -385,12 +393,22 @@ function replace(u) {
   const i = rows.value.findIndex((r) => r.id === u.id)
   if (i >= 0) rows.value[i] = u
 }
+/**
+ * After a listing is approved or rejected: under a status filter it no longer matches (the list
+ * opens on "Pending review") the page is read again, and so is the number of published listings
+ * beside each category.
+ */
+async function moderated(u) {
+  replace(u)
+  await Promise.all([status.value && u.status !== status.value ? loadListings(page.value) : null, loadCategories()])
+}
 
 async function loadListings(p = 0) {
   loading.value = true
   error.value = ''
   try {
     const res = await adminMarketApi.listings({ status: status.value || undefined, q: q.value || undefined, page: p, size: 25 })
+    if (!res.content.length && p > 0) return await loadListings(p - 1)
     rows.value = res.content
     page.value = res.number
     totalPages.value = res.totalPages
@@ -402,7 +420,7 @@ async function loadListings(p = 0) {
 }
 async function approve(row) {
   try {
-    replace(await adminMarketApi.approve(row.id))
+    await moderated(await adminMarketApi.approve(row.id))
     notice.value = t('admin.market.approved', { title: row.title })
   } catch (e) {
     fail(e)
@@ -412,7 +430,7 @@ async function reject(row) {
   const reason = await promptDialog(t('admin.market.rejectReason'))
   if (reason === null) return
   try {
-    replace(await adminMarketApi.reject(row.id, reason))
+    await moderated(await adminMarketApi.reject(row.id, reason))
   } catch (e) {
     fail(e)
   }

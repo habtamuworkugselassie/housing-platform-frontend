@@ -77,6 +77,7 @@
 import { promptDialog } from '@/shared/dialogs'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRoute } from 'vue-router'
 import { sellerOrderApi, money } from '../api/market.api'
 import WorkspaceNav from '@/features/workspace/components/WorkspaceNav.vue'
 import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
@@ -90,6 +91,7 @@ const loading = ref(true)
 const error = ref('')
 const actionError = ref('')
 const busy = ref(false)
+const route = useRoute()
 const selectedId = ref(null)
 const selected = computed(() => rows.value.find((r) => r.id === selectedId.value))
 const quantityOf = (q) => (q.quantity ? `${q.quantity} ${q.unit || ''}`.trim() : '')
@@ -146,6 +148,9 @@ async function decline() {
 onMounted(async () => {
   try {
     rows.value = await sellerOrderApi.quotes()
+    // A link from the workspace's activity list names the request to open.
+    const wanted = route.query.open
+    if (wanted && rows.value.some((r) => r.id === wanted)) selectedId.value = String(wanted)
   } catch (e) {
     error.value = e?.response?.status === 403 ? e.response.data?.message || t('seller.notSeller') : e?.response?.data?.message || t('market.loadError')
   } finally {

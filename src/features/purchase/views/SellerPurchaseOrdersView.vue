@@ -187,11 +187,25 @@ function goTo(index: number) {
   load(Math.max(0, index))
 }
 
-/** After accept / reject / complete, swap the row in place and refresh the review counter. */
-function replace(updated: PurchaseOrderResponse) {
+/**
+ * After accept / reject / complete / withdraw: swap the row at once, then read the page and the
+ * review counter again. The order may have left this tab, so the server's count and paging change.
+ */
+async function replace(updated: PurchaseOrderResponse) {
   if (!page.value) return
   page.value = { ...page.value, content: page.value.content.map((o) => (o.id === updated.id ? updated : o)) }
   loadPendingCount()
+  const { key } = activeFilter.value
+  const index = page.value.number
+  try {
+    let fresh = await purchaseApi.received({ status: activeFilter.value.api, page: index, size: PAGE_SIZE })
+    // The last order of the last page left the tab: show the page before it.
+    if (!fresh.content.length && index > 0) fresh = await purchaseApi.received({ status: activeFilter.value.api, page: index - 1, size: PAGE_SIZE })
+    // Kept only when the reader is still on the same tab and page.
+    if (filter.value === key && page.value?.number === index) page.value = fresh
+  } catch {
+    // The row is already swapped; the next load shows the rest.
+  }
 }
 
 function formatDate(value: string | null | undefined) {

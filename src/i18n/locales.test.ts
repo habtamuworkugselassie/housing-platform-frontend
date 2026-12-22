@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { baseCompile } from '@intlify/message-compiler'
 import en from './locales/en.json'
 import am from './locales/am.json'
+import { keepExpoPlaceholders } from './index'
 
 function flatten(obj: Record<string, unknown>, prefix = ''): Set<string> {
   const keys = new Set<string>()
@@ -60,8 +61,9 @@ describe('i18n locales', () => {
         }
       }
     }
-    walk(en as Record<string, unknown>, 'en')
-    walk(am as Record<string, unknown>, 'am')
+    // As the app loads them: a text names the Expo's dates as {{expo_dates}}, kept as a literal.
+    walk(keepExpoPlaceholders(en) as Record<string, unknown>, 'en')
+    walk(keepExpoPlaceholders(am) as Record<string, unknown>, 'am')
     expect(broken).toEqual([])
   })
 })

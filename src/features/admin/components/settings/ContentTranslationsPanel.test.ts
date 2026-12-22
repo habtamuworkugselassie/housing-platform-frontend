@@ -50,8 +50,9 @@ describe('Settings > Translations: what people typed', () => {
   })
 
   it('saves a correction and shows it in the list', async () => {
-    content.mockResolvedValue({ entries: [row()], pending: 0, failed: 0, machineConfigured: true })
-    saveContent.mockResolvedValue(row({ translation: 'ሁለት ሊፍቶች', origin: 'ADMIN' }))
+    const saved = row({ translation: 'ሁለት ሊፍቶች', origin: 'ADMIN' })
+    content.mockResolvedValueOnce({ entries: [row()], pending: 0, failed: 0, machineConfigured: true }).mockResolvedValue({ entries: [saved], pending: 0, failed: 0, machineConfigured: true })
+    saveContent.mockResolvedValue(saved)
     const w = mountPanel()
     await flushPromises()
     await w.find('[data-testid="content-translation-edit-r1"]').trigger('click')
@@ -61,6 +62,29 @@ describe('Settings > Translations: what people typed', () => {
     expect(saveContent).toHaveBeenCalledWith('r1', 'ሁለት ሊፍቶች')
     expect(w.find('[data-testid="content-translations-list"]').text()).toContain('Typed here')
     expect(w.find('[data-testid="content-translation-popup"]').exists()).toBe(false)
+  })
+
+  it('counts again after an admin types the Amharic of a text the machine could not translate', async () => {
+    const failedRow = row({ translation: null, status: 'FAILED' })
+    const saved = row({ translation: 'ሁለት ሊፍቶች', origin: 'ADMIN', status: 'DONE' })
+    content.mockResolvedValueOnce({ entries: [failedRow], pending: 0, failed: 1, machineConfigured: true })
+    saveContent.mockResolvedValue(saved)
+    const w = mountPanel()
+    await flushPromises()
+    content.mockResolvedValueOnce({ entries: [failedRow], pending: 0, failed: 1, machineConfigured: true })
+    await w.find('[data-testid="content-translations-status"]').setValue('FAILED')
+    await flushPromises()
+    expect(w.find('[data-testid="content-translations-count"]').text()).toContain('1 could not be translated')
+
+    content.mockResolvedValueOnce({ entries: [], pending: 0, failed: 0, machineConfigured: true })
+    await w.find('[data-testid="content-translation-edit-r1"]').trigger('click')
+    await w.find('[data-testid="content-translation-input"]').setValue('ሁለት ሊፍቶች')
+    await w.find('form').trigger('submit')
+    await flushPromises()
+    // The list was read again with the filter that is on: the text left it and nothing has failed.
+    expect(content).toHaveBeenLastCalledWith('am', 'FAILED', '')
+    expect(w.find('[data-testid="content-translations-count"]').text()).toContain('0 could not be translated')
+    expect(w.find('[data-testid="content-translation-row-r1"]').exists()).toBe(false)
   })
 
   it('shows a failed save inside the pop-up', async () => {

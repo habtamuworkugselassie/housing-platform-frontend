@@ -206,6 +206,8 @@ describe('BalanceCard', () => {
     await flushPromises()
     expect(purchaseApi.reviewBalanceTransfer).toHaveBeenCalledWith('o1', 't1', true, undefined, undefined)
     expect(w.find('[data-testid="balance-remaining"]').text()).toContain('2,000,000')
+    // The order page is told too: it holds "left to pay", which unlocks completing the sale.
+    expect((w.emitted('changed') as any[]).at(-1)[0].remaining).toBe(2_000_000)
   })
 
   it('keeps the schedule save disabled until the lines match the balance', async () => {
