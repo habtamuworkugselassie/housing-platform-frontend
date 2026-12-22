@@ -102,6 +102,7 @@
 </template>
 
 <script setup>
+import { toInput, fromInput } from '@/shared/utils/deviceTime'
 import { confirmDialog } from '@/shared/dialogs'
 import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
@@ -135,15 +136,12 @@ const weightSum = computed(() => (form.weightPrice || 0) + (form.weightExperienc
 function localized(p) {
   return `${locale.value === 'am' ? '/am' : ''}${p}`
 }
-function local(iso) {
-  return iso ? iso.slice(0, 16) : ''
-}
 function fill(x) {
   Object.assign(form, {
     status: x.status, title: x.title, categoryId: x.categoryId, siteLocation: x.siteLocation || '', region: x.region || '', visibility: x.visibility, scopeEn: x.scopeEn || '', scopeAm: x.scopeAm || '',
     eligibleOrgTypes: x.eligibleOrgTypes, minVerification: x.minVerification, budgetMin: x.budgetMin, budgetMax: x.budgetMax, budgetVisible: x.budgetVisible,
     evaluationMethod: x.evaluationMethod, weightPrice: x.weightPrice, weightExperience: x.weightExperience, weightDuration: x.weightDuration, weightQuality: x.weightQuality,
-    questionsDeadline: local(x.questionsDeadline), submissionDeadline: local(x.submissionDeadline), openingAt: local(x.openingAt), expectedAwardAt: x.expectedAwardAt || ''
+    questionsDeadline: toInput(x.questionsDeadline), submissionDeadline: toInput(x.submissionDeadline), openingAt: toInput(x.openingAt), expectedAwardAt: x.expectedAwardAt || ''
   })
   requiredDocsText.value = x.requiredDocuments.join(', ')
   documents.value = x.documents
@@ -154,7 +152,7 @@ function body(publish) {
     budgetMin: form.budgetMin || null, budgetMax: form.budgetMax || null, budgetVisible: form.budgetVisible, eligibleOrgTypes: form.eligibleOrgTypes, minVerification: form.minVerification,
     requiredDocuments: requiredDocsText.value ? requiredDocsText.value.split(',').map((s) => s.trim()).filter(Boolean) : [], visibility: form.visibility, evaluationMethod: form.evaluationMethod,
     weightPrice: form.weightPrice, weightExperience: form.weightExperience, weightDuration: form.weightDuration, weightQuality: form.weightQuality,
-    questionsDeadline: form.questionsDeadline || null, submissionDeadline: form.submissionDeadline || null, openingAt: form.openingAt || null, expectedAwardAt: form.expectedAwardAt || null, publish
+    questionsDeadline: fromInput(form.questionsDeadline), submissionDeadline: fromInput(form.submissionDeadline), openingAt: fromInput(form.openingAt), expectedAwardAt: form.expectedAwardAt || null, publish
   }
 }
 async function save(publish) {

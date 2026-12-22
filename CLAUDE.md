@@ -47,6 +47,7 @@ These exist because work was built twice or built the wrong way. They come befor
 | Reviews | `shared/components/ReviewSection.vue` (public), `features/workspace/views/ReceivedReviewsView.vue` (the company's list) |
 | Reporting content | `shared/components/ReportButton.vue`, `/admin/reports` |
 | Fixed values in the reader's language (sponsor tier, property status) | `shared/publicLabels.js` |
+| A date and time typed in a form, today's date | `shared/utils/deviceTime.js`: `toInput` / `fromInput` for a `datetime-local` box, `today()`. The server sends UTC (`...Z`); the page shows the reader's device time. Never cut a time out of the text (`slice(0, 16)`) or take today from `toISOString()` |
 | Calling the server | `shared/api/client.ts`; one `*.api.ts` per feature |
 
 Add a row when you add something another task could rebuild.

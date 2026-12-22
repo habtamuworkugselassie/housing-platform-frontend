@@ -58,6 +58,7 @@
 </template>
 
 <script setup>
+import { today } from '@/shared/utils/deviceTime'
 import { computed, onMounted, reactive, ref } from 'vue'
 import api from '@/shared/api/client'
 import PopUp from '@/shared/components/PopUp.vue'
@@ -90,7 +91,7 @@ const loadError = ref('')
 const error = ref('')
 const busy = ref(false)
 const received = reactive({})
-const deliveredOn = ref(new Date().toISOString().slice(0, 10))
+const deliveredOn = ref(today())
 
 const supplierSide = computed(() => props.admin || (!!props.mySupplierId && order.value?.supplierId === props.mySupplierId))
 const buyerSide = computed(() => props.admin || !supplierSide.value)

@@ -1090,6 +1090,7 @@
 </template>
 
 <script setup>
+import { fromInput } from '@/shared/utils/deviceTime'
 import { companyPath } from '@/shared/publicPaths'
 import { confirmDialog, notify } from '@/shared/dialogs'
 import { ref, computed, onMounted, nextTick, watch } from 'vue'
@@ -1437,8 +1438,8 @@ const submitSponsorshipApplication = async () => {
   try {
     await api.post('/sponsorships/applications', {
       sponsorshipId: sponsorshipForm.value.sponsorshipId,
-      startDate: new Date(sponsorshipForm.value.startDate).toISOString(),
-      endDate: new Date(sponsorshipForm.value.endDate).toISOString(),
+      startDate: fromInput(sponsorshipForm.value.startDate),
+      endDate: fromInput(sponsorshipForm.value.endDate),
       notes: sponsorshipForm.value.notes || null
     })
     showSponsorshipModal.value = false

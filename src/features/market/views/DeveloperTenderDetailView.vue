@@ -177,6 +177,7 @@
 </template>
 
 <script setup>
+import { toInput, fromInput } from '@/shared/utils/deviceTime'
 import { confirmDialog, promptDialog } from '@/shared/dialogs'
 import PopUp from '@/shared/components/PopUp.vue'
 import PopUpForm from '@/shared/components/PopUpForm.vue'
@@ -272,7 +273,7 @@ const canReopen = computed(() => !!tender.value && (tender.value.status === 'CLO
 const reopenAt = ref('')
 const reopenError = ref('')
 const reopening = ref(false)
-const local = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
+const local = (d) => toInput(d)
 const reopenMin = computed(() => local(new Date(Date.now() + 24 * 3600 * 1000)))
 function startReopen() {
   reopenError.value = ''
@@ -282,7 +283,7 @@ async function reopen(close) {
   reopening.value = true
   reopenError.value = ''
   try {
-    tender.value = await developerTenderApi.reopen(tender.value.id, reopenAt.value.length === 16 ? `${reopenAt.value}:00` : reopenAt.value)
+    tender.value = await developerTenderApi.reopen(tender.value.id, fromInput(reopenAt.value))
     // Reopening invites companies: read the invitations and bids again, or the list under
     // "Invitations" stays as it was before (empty) while the count above it says 4.
     await loadAll()
