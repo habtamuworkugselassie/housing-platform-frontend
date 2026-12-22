@@ -7,7 +7,7 @@ import { purchaseApi } from '../api/purchase.api'
 vi.mock('../api/purchase.api', () => ({ purchaseApi: { getById: vi.fn(), cancel: vi.fn(), getAgreement: vi.fn(), signAgreement: vi.fn(), updateFinancing: vi.fn(), waiveDeposit: vi.fn(), countersignAgreement: vi.fn() } }))
 const confirmDialog = vi.fn()
 vi.mock('@/shared/dialogs', () => ({ confirmDialog: (m: string) => confirmDialog(m) }))
-vi.mock('@/i18n/autoText', () => ({ tr: (s: string) => s }))
+vi.mock('@/i18n/autoText', () => ({ tr: (s: string) => s, trf: (s: string, v: Record<string, unknown> = {}) => s.replace(/\{\{(\w+)\}\}/g, (w: string, k: string) => String(v[k] ?? w)) }))
 vi.mock('@/features/property/api/documents.api', () => ({ documentsApi: { forOrder: vi.fn().mockResolvedValue([]) } }))
 const { depositConfirm, depositOutcome } = vi.hoisted(() => ({ depositConfirm: vi.fn(), depositOutcome: { value: null as string | null } }))
 vi.mock('../composables/useDepositCheckout', async () => {
@@ -53,7 +53,7 @@ function mountView(stubs: Record<string, unknown> = {}) {
   return mount(PurchaseOrderDetailsView, {
     global: {
       plugins: [i18n],
-      mocks: { $tr: (s: string) => s },
+      mocks: { $tr: (s: string) => s, trf: (s: string, v: Record<string, unknown> = {}) => s.replace(/\{\{(\w+)\}\}/g, (w: string, k: string) => String(v[k] ?? w)) },
       stubs: {
         WorkspaceLayout: Layout,
         AdminLayout: Layout,

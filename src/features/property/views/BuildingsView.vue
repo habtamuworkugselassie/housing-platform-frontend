@@ -403,7 +403,7 @@ import { useAuthStore } from '@/features/auth'
 import { getVerificationLevel, isVideoUrl } from '@/shared/utils'
 import { VerifiedBadge, OsmMapPicker } from '@/shared/components'
 import DataTable from '@/shared/components/DataTable.vue'
-import { tr } from '@/i18n/autoText'
+import { tr, trf } from '@/i18n/autoText'
 import BuildingMediaEditor from '@/features/property/components/BuildingMediaEditor.vue'
 import PropertyTourEditor from '@/features/property/components/PropertyTourEditor.vue'
 import { isPremierListingTier, isGoldListingTier } from '@/shared/utils/sponsorshipTier'
@@ -622,7 +622,7 @@ const getStatusColor = (status) => {
 
 const deleteBuilding = async (building) => {
   if (!organization.value) return
-  if (await confirmDialog(`Delete the building "${building.name}"? All its properties are deleted with it.`)) {
+  if (await confirmDialog(trf('Delete the building "{{name}}"? All its properties are deleted with it.', { name: building.name }))) {
     error.value = ''
     try {
       await api.delete(`/buildings/${building.id}/companies/${organization.value.id}`)

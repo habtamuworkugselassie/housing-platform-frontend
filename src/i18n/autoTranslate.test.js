@@ -2,7 +2,7 @@ import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { compile } from '@vue/compiler-dom'
 import * as Vue from 'vue'
 import { mount } from '@vue/test-utils'
-import { autoTranslateTransform, sentenceOf } from '../../vite/autoTranslate.js'
+import { autoTranslateTransform, scriptSentences, sentenceOf } from '../../vite/autoTranslate.js'
 
 /** Compiles a template the way the app build does, and says which sentences it found. */
 function build(template) {
@@ -35,7 +35,30 @@ describe('automatic translation of template text', () => {
         '<p :title="tip">{{ $t("common.save") }}</p><img alt="Ethio Build Connect" src="l.png" /><b>ETB</b><span>42</span></div>'
     )
     expect(found).toEqual([])
-    expect(code).not.toContain('$tr')
+    expect(code).not.toContain('_ctx.$tr ||')
+  })
+
+  it('translates a value that comes from the script when it is a sentence the site knows', () => {
+    const { code, found } = build('<div><p :title="tip">{{ tab.label }}</p><b>{{ open ? "Close it" : "Open it" }}</b><i>{{ $t("common.save") }}</i><u data-no-translate>{{ company.name }}</u></div>')
+    expect(code).toContain('(_ctx.$trv || ((v) => v))(_ctx.tab.label)')
+    expect(code).toContain('title: (_ctx.$trv || ((v) => v))(_ctx.tip)')
+    // Both halves of a choice are listed, so they get a translation.
+    expect(found).toEqual(['Close it', 'Open it'])
+    // Already translated, or marked as never translated: left as written.
+    expect(code).toContain('_toDisplayString(_ctx.$t("common.save"))')
+    expect(code).toContain('_toDisplayString(_ctx.company.name)')
+  })
+
+  it('lists the sentences a script holds for the page, and not the names the code uses', () => {
+    const vue = `<template><p>Not from here</p></template>
+<script setup>
+const tabs = [{ key: 'all', label: 'All orders' }, { key: 'x', label: 'done', to: { name: 'PropertyDetails' } }]
+const cls = { title: 'bg-primary-600 text-white' }
+error.value = e.response?.data?.message || 'Could not load the orders.'
+notice.value = tr('Saved. It shows on the site at once.')
+const many = { label: \`\${n} left\` }
+</script>`
+    expect(scriptSentences(vue, 'A.vue')).toEqual(['All orders', 'Could not load the orders.', 'Saved. It shows on the site at once.'])
   })
 
   it('knows a sentence from something that is not one', () => {
@@ -53,7 +76,7 @@ describe('$tr at run time', () => {
   it('returns the typed translation first, then the shipped one, then the English', async () => {
     vi.doMock('@/shared/api/client', () => ({ default: { get: vi.fn().mockResolvedValue({ data: { 'Write a Review': 'ግምገማ ጻፍ (typed)' } }) } }))
     const i18n = (await import('./index')).default
-    const { tr, ensureAutoText, applySavedTranslation } = await import('./autoText')
+    const { tr, trv, ensureAutoText, applySavedTranslation } = await import('./autoText')
 
     i18n.global.locale.value = 'en'
     expect(tr('Write a Review')).toBe('Write a Review')
@@ -64,6 +87,11 @@ describe('$tr at run time', () => {
     await vi.waitFor(() => expect(tr('Write a Review')).toBe('ግምገማ ጻፍ (typed)'))
     await vi.waitFor(() => expect(tr('View all photos')).toBe('ሁሉንም ፎቶዎች ይመልከቱ')) // shipped with the app
     expect(tr('A sentence nobody translated yet')).toBe('A sentence nobody translated yet')
+    // A value from the script: translated when known; a name, a number or nothing is left as it is.
+    expect(trv('View all photos')).toBe('ሁሉንም ፎቶዎች ይመልከቱ')
+    expect(trv('Merit Properties PLC')).toBe('Merit Properties PLC')
+    expect(trv(42)).toBe(42)
+    expect(trv(null)).toBe(null)
 
     // What the admin screen saves shows at once, and removing it falls back.
     applySavedTranslation('am', 'A sentence nobody translated yet', 'አዲስ')

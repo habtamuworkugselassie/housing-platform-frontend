@@ -12,7 +12,7 @@ vi.mock('../api/admin.api', () => ({ adminApi: { getStats: vi.fn() } }))
 vi.mock('@/features/enquiry/api/enquiry.api', () => ({ enquiryApi: { adminCountNew: vi.fn() } }))
 vi.mock('@/features/auth', () => ({ useAuthStore: () => ({ isAdmin: true, hasRole: () => true, user: null }) }))
 vi.mock('vue-router', () => ({ useRoute: () => ({ path: '/admin/reports' }), useRouter: () => ({ push: vi.fn() }) }))
-vi.mock('@/i18n/autoText', () => ({ tr: (s: string) => s }))
+vi.mock('@/i18n/autoText', () => ({ tr: (s: string) => s, trf: (s: string, v: Record<string, unknown> = {}) => s.replace(/\{\{(\w+)\}\}/g, (w: string, k: string) => String(v[k] ?? w)) }))
 
 const i18n = createI18n({ legacy: false, globalInjection: true, locale: 'en', messages: { en: {} }, missingWarn: false, fallbackWarn: false })
 const mountLayout = () =>

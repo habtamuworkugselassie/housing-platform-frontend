@@ -26,6 +26,26 @@ export function tr(sentence) {
   return fillExpo(state.saved[locale]?.[sentence] ?? state.shipped[locale]?.[sentence] ?? sentence)
 }
 
+/**
+ * A sentence with values inside: `trf('Delete the building "{{name}}"?', { name })`. The sentence is
+ * translated whole, so the value can sit wherever the language wants it.
+ */
+export function trf(sentence, values = {}) {
+  return String(tr(sentence)).replace(/\{\{(\w+)\}\}/g, (whole, key) => (key in values ? String(values[key] ?? '') : whole))
+}
+
+/**
+ * For a value that comes from the script (`{{ tab.label }}`, `:title="hint"`): the sentence in the
+ * reader's language when the site knows it, the value itself otherwise. A name, a number or
+ * something a person typed is not in the dictionary and is shown as it is.
+ */
+export function trv(value) {
+  if (typeof value !== 'string' || !value) return value
+  const locale = i18n.global.locale.value
+  if (locale === 'en') return fillExpo(value)
+  return fillExpo(state.saved[locale]?.[value] ?? state.shipped[locale]?.[value] ?? value)
+}
+
 /** Loads the dictionaries of a language, once. Never fails the page: without them the text is English. */
 export async function ensureAutoText(locale) {
   if (!shipped[locale] || started.has(locale)) return
@@ -55,5 +75,7 @@ export function applySavedTranslation(locale, sentence, translation) {
 export default {
   install(app) {
     app.config.globalProperties.$tr = tr
+    app.config.globalProperties.$trv = trv
+    app.config.globalProperties.$trf = trf
   }
 }

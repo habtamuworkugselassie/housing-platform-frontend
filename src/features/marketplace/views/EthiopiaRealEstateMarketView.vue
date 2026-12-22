@@ -1,8 +1,5 @@
 <template>
-  <!-- lang="en": the rest of the app is bilingual, this long-form guide is not (see the
-       note in marketOverviewContent.js), so the document has to say which language it
-       is actually in rather than inheriting the switcher's choice. -->
-  <div lang="en" class="px-4 sm:px-6 lg:px-8 py-12 lg:py-16 max-w-3xl mx-auto">
+  <div class="px-4 sm:px-6 lg:px-8 py-12 lg:py-16 max-w-3xl mx-auto">
     <Breadcrumbs :crumbs="trail" />
 
     <h1 class="mt-6 text-4xl sm:text-5xl font-extrabold leading-[1.06] tracking-tight text-gray-900">
@@ -106,7 +103,7 @@
         :key="i"
         class="mt-4 text-[15px] leading-relaxed text-gray-700"
       >
-        {{ fillExpo(paragraph) }}
+        {{ paragraph }}
       </p>
 
       <dl v-if="section.list" class="mt-5 space-y-4">
@@ -131,8 +128,8 @@
 </template>
 
 <script setup>
-import { fillExpo } from '@/shared/expoDates'
-import { onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { trf } from '@/i18n/autoText'
 import { RouterLink } from 'vue-router'
 import { Breadcrumbs } from '@/shared/components'
 import {
@@ -166,18 +163,23 @@ const content = MARKET_OVERVIEW
  */
 function seededStatistics() {
   if (typeof window === 'undefined') return null
+  return window[MARKET_STATISTICS_SEED_KEY] || null
+}
+
+const figures = ref(seededStatistics())
+// Built again when the language changes: its sentences carry numbers, so they are translated whole.
+const statistics = computed(() => {
   try {
-    return buildMarketStatisticsView(window[MARKET_STATISTICS_SEED_KEY])
+    return figures.value ? buildMarketStatisticsView(figures.value, trf) : null
   } catch {
     return null
   }
-}
-
-const statistics = ref(seededStatistics())
+})
 
 async function loadStatistics() {
   try {
-    statistics.value = buildMarketStatisticsView(await getMarketStatistics()) || statistics.value
+    const fresh = await getMarketStatistics()
+    if (buildMarketStatisticsView(fresh)) figures.value = fresh
   } catch {
     // Keep whatever the prerendered snapshot gave us; the prose does not depend on this.
   }

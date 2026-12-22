@@ -63,7 +63,7 @@
 import { computed, onMounted, ref } from 'vue'
 import DataTable from '@/shared/components/DataTable.vue'
 import { formatPrice } from '@/shared/utils'
-import { tr } from '@/i18n/autoText'
+import { tr, trf } from '@/i18n/autoText'
 import { ledgerApi } from './ledger.api'
 import type { FactGap, IntegrityReport } from './ledger.api'
 
@@ -105,7 +105,7 @@ async function repair() {
   notice.value = null
   try {
     const r = await ledgerApi.repair()
-    notice.value = `${r.recorded} missing fact(s) recorded. ${r.stillOpen} still need a person to look at them.`
+    notice.value = trf('{{recorded}} missing fact(s) recorded. {{open}} still need a person to look at them.', { recorded: r.recorded, open: r.stillOpen })
     report.value = await ledgerApi.integrity()
     emit('repaired')
   } catch (e) {

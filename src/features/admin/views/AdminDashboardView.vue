@@ -189,7 +189,7 @@ import AdminLayout from '../components/AdminLayout.vue'
 import { useAdmin } from '../composables/useAdmin'
 import api from '@/shared/api/client'
 import { salesAdminApi } from '@/features/sales/sales.api'
-import { tr } from '@/i18n/autoText'
+import { tr, trf } from '@/i18n/autoText'
 
 const admin = useAdmin()
 // Access refs directly to preserve reactivity
@@ -211,9 +211,9 @@ const formatTime = (timestamp) => {
   const diffDays = Math.floor(diffMs / 86400000)
 
   if (diffMins < 1) return 'Just now'
-  if (diffMins < 60) return `${diffMins} minute${diffMins > 1 ? 's' : ''} ago`
-  if (diffHours < 24) return `${diffHours} hour${diffHours > 1 ? 's' : ''} ago`
-  if (diffDays < 7) return `${diffDays} day${diffDays > 1 ? 's' : ''} ago`
+  if (diffMins < 60) return diffMins > 1 ? trf('{{n}} minutes ago', { n: diffMins }) : tr('1 minute ago')
+  if (diffHours < 24) return diffHours > 1 ? trf('{{n}} hours ago', { n: diffHours }) : tr('1 hour ago')
+  if (diffDays < 7) return diffDays > 1 ? trf('{{n}} days ago', { n: diffDays }) : tr('1 day ago')
   return date.toLocaleDateString()
 }
 

@@ -632,7 +632,10 @@
     }
   },
   "admin": {
-    "publicForm": {"copy": "የሕዝብ ቅጹን አገናኝ ቅዳ", "copied": "አገናኙ ተቀድቷል"},
+    "publicForm": {
+      "copy": "የሕዝብ ቅጹን አገናኝ ቅዳ",
+      "copied": "አገናኙ ተቀድቷል"
+    },
     "accountsTab": "መለያዎች",
     "accountsHeading": "የድርጅት መግቢያዎች",
     "accountsHint": "የድርጅቱ ሠራተኞች እንዲገቡ የተሰጡ መግቢያዎች።",
@@ -673,7 +676,10 @@
     },
     "administrator": "አስተዳዳሪ",
     "portalSubtitle": "ተጠቃሚዎችን፣ ድርጅቶችን፣ ንብረቶችን እና ሌሎችን ለማስተዳድር የአስተዳዳሪ መግቢያውን ይድረሱ።",
-    "version": {"frontend": "ድረ ገፅ", "backend": "ሰርቨር"},
+    "version": {
+      "frontend": "ድረ ገፅ",
+      "backend": "ሰርቨር"
+    },
     "settings": {
       "title": "ቅንብሮች",
       "subtitle": "የአስተዳደር ፖርታሉ ቅንብሮች ሁሉ በአንድ ቦታ፣ በሚመለከቱት የመድረኩ ክፍል ተመድበው።",
@@ -699,7 +705,10 @@
           "name": "ኤክስፖ",
           "help": "የኤክስፖው ቀናት እና በፍሎር ፕላኑ ላይ ያሉ የዳስ ዋጋዎች።"
         },
-        "translations": {"name": "ትርጉሞች", "help": "በድረ-ገጹ ላይ ያለ የእያንዳንዱ ዓረፍተ ነገር አማርኛ። የጎደሉትን እዚህ ይሙሉ፤ ወዲያውኑ በድረ-ገጹ ላይ ይታያሉ።"},
+        "translations": {
+          "name": "ትርጉሞች",
+          "help": "በድረ-ገጹ ላይ ያለ የእያንዳንዱ ዓረፍተ ነገር አማርኛ። የጎደሉትን እዚህ ይሙሉ፤ ወዲያውኑ በድረ-ገጹ ላይ ይታያሉ።"
+        },
         "outreach": {
           "name": "የኢሜይል ዘመቻ",
           "help": "ስንት የዘመቻ ኢሜይሎች እንደሚላኩ፣ በየትኞቹ ሰዓታት፣ ክትትል መቼ እንደሚላክ፣ እና የሚጠቀሙባቸው የኢሜይል ቅጦች።"
@@ -846,7 +855,10 @@
       "saveError": "መድረሻውን ማስቀመጥ አልተቻለም።"
     },
     "purchaseOrders": {
-      "depositMinimum": {"title": "ዝቅተኛ የማስያዣ ክፍያ", "help": "ገዢ ንብረት ለማስያዝ የሚከፍለው ዝቅተኛ መጠን። ማስያዣው የዋጋው መቶኛ ነው፤ ዝቅተኛ መጠን ማስቀመጥ ዋጋቸው ዝቅተኛ ለሆኑ ንብረቶች ክፍያውን ከፍ ያደርገዋል። መቶኛው ብቻ እንዲተገበር 0 ያድርጉት።"},
+      "depositMinimum": {
+        "title": "ዝቅተኛ የማስያዣ ክፍያ",
+        "help": "ገዢ ንብረት ለማስያዝ የሚከፍለው ዝቅተኛ መጠን። ማስያዣው የዋጋው መቶኛ ነው፤ ዝቅተኛ መጠን ማስቀመጥ ዋጋቸው ዝቅተኛ ለሆኑ ንብረቶች ክፍያውን ከፍ ያደርገዋል። መቶኛው ብቻ እንዲተገበር 0 ያድርጉት።"
+      },
       "onlineLimits": {
         "title": "ከፍተኛ የአንድ ኦንላይን ክፍያ መጠን",
         "help": "ቻፓ በአንድ ክፍያ የሚቀበለው ከፍተኛ መጠን (በሙከራ ሒሳብ 75,000 ብር)። ማስያዣዎች በዚህ ይገደባሉ፤ ገዢዎች ትላልቅ መጠኖችን በክፍል ወይም በዝውውር ይከፍላሉ። ባዶ ወይም 0 ገደቡን ያነሳል።"
@@ -1550,7 +1562,7 @@
         "contact": "የተወካይ ስም",
         "email": "ኢሜይል",
         "phone": "ስልክ",
-        "tin": "TIN",
+        "tin": "የግብር ከፋይ መለያ ቁጥር (TIN)",
         "organization": "ድርጅት",
         "booths": "የተያዙ ቡዞች",
         "included": "በጥቅሉ {n}",
@@ -2469,49 +2481,49 @@
       "contactLabel": "ስለ ግላዊነት ጥያቄዎች፦",
       "sections": [
         {
-          "heading": "Who we are",
-          "body": "The data controller for Ethio Build Connect is Dream Team Trading PLC. Contact details appear at the end of this policy."
+          "heading": "እኛ ማን ነን",
+          "body": "የEthio Build Connect የመረጃ ተቆጣጣሪ ድሪም ቲም ትሬዲንግ ኃ/የተ/የግ/ማህበር (Dream Team Trading PLC) ነው። የመገናኛ አድራሻዎች በዚህ ፖሊሲ መጨረሻ ላይ ይገኛሉ።"
         },
         {
-          "heading": "Information we collect",
-          "body": "We may collect: account and profile details (such as name, email, phone number, and organization information you choose to provide); content you submit (property or project listings, descriptions, images, documents, and messages you send us); video and audio you capture when you go live or send video feedback; usage and device data (such as app version, device type, and diagnostic logs); approximate location when you use map features, subject to your device permissions; and communications with support. We may also collect technical data through cookies or similar technologies on the website."
+          "heading": "የምንሰበስበው መረጃ",
+          "body": "የምንሰበስባቸው መረጃዎች፦ የመለያና የመገለጫ ዝርዝሮች (ለምሳሌ ስም፣ ኢሜይል፣ ስልክ ቁጥር እና ለመስጠት የመረጡት የድርጅት መረጃ)፤ የሚያስገቡት ይዘት (የንብረት ወይም የፕሮጀክት ዝርዝሮች፣ መግለጫዎች፣ ምስሎች፣ ሰነዶች እና ለእኛ የሚልኳቸው መልዕክቶች)፤ በቀጥታ ሲያሰራጩ ወይም የቪዲዮ አስተያየት ሲልኩ የሚቀርጹት ቪዲዮና ድምፅ፤ የአጠቃቀምና የመሣሪያ መረጃ (ለምሳሌ የመተግበሪያው ስሪት፣ የመሣሪያው ዓይነት እና የችግር መመርመሪያ መዝገቦች)፤ የካርታ አገልግሎቶችን ሲጠቀሙ በመሣሪያዎ ፈቃድ መሠረት ግምታዊ መገኛ ቦታ፤ እና ከድጋፍ ቡድናችን ጋር የሚያደርጓቸው ግንኙነቶች። በድረ-ገጹ ላይ በኩኪዎች ወይም ተመሳሳይ ቴክኖሎጂዎች አማካኝነት ቴክኒካዊ መረጃም ልንሰበስብ እንችላለን።"
         },
         {
-          "heading": "Camera, microphone, and live video",
-          "body": "Some features let you capture and share video and audio. When you go live, submit video feedback, or add a listing photo, the app requests camera and/or microphone access and uses them only while you are actively using that feature. Live audio and video are sent to our streaming provider (LiveKit) so viewers can watch. We do not access your camera or microphone in the background."
+          "heading": "ካሜራ፣ ማይክሮፎን እና ቀጥታ ቪዲዮ",
+          "body": "አንዳንድ አገልግሎቶች ቪዲዮና ድምፅ እንዲቀርጹና እንዲያጋሩ ያስችላሉ። በቀጥታ ሲያሰራጩ፣ የቪዲዮ አስተያየት ሲልኩ ወይም የዝርዝር ፎቶ ሲጨምሩ መተግበሪያው የካሜራ እና/ወይም የማይክሮፎን ፈቃድ ይጠይቃል፤ የሚጠቀምባቸውም ያንን አገልግሎት በንቃት እየተጠቀሙ ባሉበት ጊዜ ብቻ ነው። ተመልካቾች እንዲመለከቱ ቀጥታ ድምፅና ቪዲዮ ወደ ስርጭት አገልግሎት አቅራቢያችን (LiveKit) ይላካል። ካሜራዎን ወይም ማይክሮፎንዎን ከበስተጀርባ አንጠቀምም።"
         },
         {
-          "heading": "Signing in with Google or Apple",
-          "body": "If you sign in with Google or with Apple, that company confirms who you are and shares your name and email address with us; with Apple you may choose to hide your email, and we then receive a private relay address. We never receive your Google or Apple password. We use this only to create and open your account. When you delete an account that signed in with Apple, we also ask Apple to remove the link between your Apple ID and Ethio Build Connect."
+          "heading": "በGoogle ወይም በApple መግባት",
+          "body": "በGoogle ወይም በApple ከገቡ ያ ኩባንያ ማንነትዎን አረጋግጦ ስምዎንና የኢሜይል አድራሻዎን ያጋራናል፤ በApple ኢሜይልዎን መደበቅ ይችላሉ፣ በዚያ ጊዜ እኛ የምንቀበለው የግል ማስተላለፊያ አድራሻ ነው። የGoogle ወይም የApple የይለፍ ቃልዎን ፈጽሞ አንቀበልም። ይህን የምንጠቀመው መለያዎን ለመፍጠርና ለመክፈት ብቻ ነው። በApple የገባ መለያ ሲሰርዙ በApple ID እና በEthio Build Connect መካከል ያለውን ትስስር እንዲያስወግድ Appleንም እንጠይቃለን።"
         },
         {
-          "heading": "How we use information",
-          "body": "We use this information to provide and improve the marketplace and related features, authenticate users, show listings and maps, respond to enquiries, secure our services, comply with law, and communicate service-related notices. We do not sell your personal information."
+          "heading": "መረጃን እንዴት እንጠቀማለን",
+          "body": "ይህን መረጃ የምንጠቀመው የገበያ መድረኩንና ተያያዥ አገልግሎቶችን ለማቅረብና ለማሻሻል፣ ተጠቃሚዎችን ለማረጋገጥ፣ ዝርዝሮችንና ካርታዎችን ለማሳየት፣ ለጥያቄዎች መልስ ለመስጠት፣ አገልግሎቶቻችንን ለመጠበቅ፣ ሕግን ለማክበር እና ከአገልግሎቱ ጋር የተያያዙ ማሳወቂያዎችን ለመላክ ነው። የግል መረጃዎን አንሸጥም።"
         },
         {
-          "heading": "Sharing",
-          "body": "Content you choose to publish — a listing, an approved live broadcast, or approved video feedback — is visible to other users. Live broadcasts that you or an organizer choose to simulcast may also be shown on external platforms such as YouTube or Facebook. We may share information with service providers who help us host, operate, or secure the platform, strictly as needed to perform those services. We may disclose information if required by law or to protect the rights, safety, and security of users and the public. Business transfers (for example a merger) may involve transferring information under appropriate safeguards. We do not sell your personal information."
+          "heading": "ማጋራት",
+          "body": "ለማተም የመረጡት ይዘት — ዝርዝር፣ የጸደቀ ቀጥታ ስርጭት ወይም የጸደቀ የቪዲዮ አስተያየት — ለሌሎች ተጠቃሚዎች ይታያል። እርስዎ ወይም አዘጋጁ በሌሎች መድረኮች በአንድ ጊዜ እንዲተላለፉ የመረጧቸው ቀጥታ ስርጭቶች እንደ YouTube ወይም Facebook ባሉ የውጭ መድረኮችም ሊታዩ ይችላሉ። መድረኩን ለማስተናገድ፣ ለማስኬድ ወይም ለመጠበቅ ከሚረዱን አገልግሎት አቅራቢዎች ጋር መረጃ ልናጋራ እንችላለን፤ ይህም እነዚያን አገልግሎቶች ለመስጠት በሚያስፈልገው መጠን ብቻ ነው። ሕግ ሲያስገድድ ወይም የተጠቃሚዎችንና የሕዝብን መብት፣ ደህንነት እና ጥበቃ ለማስከበር መረጃ ልንገልጽ እንችላለን። የንግድ ዝውውሮች (ለምሳሌ ውህደት) ተገቢ ጥበቃ ተደርጎ መረጃ ማስተላለፍን ሊያካትቱ ይችላሉ። የግል መረጃዎን አንሸጥም።"
         },
         {
-          "heading": "Retention and security",
-          "body": "We retain information for as long as your account is active and as needed to provide the service, meet legal obligations, resolve disputes, and enforce our agreements. We use reasonable technical and organizational measures to protect personal data, but no method of transmission over the Internet is completely secure."
+          "heading": "ማቆየት እና ደህንነት",
+          "body": "መረጃን የምናቆየው መለያዎ ንቁ እስከሆነ ድረስ እና አገልግሎቱን ለመስጠት፣ ሕጋዊ ግዴታዎችን ለመወጣት፣ አለመግባባቶችን ለመፍታት እና ስምምነቶቻችንን ለማስፈጸም በሚያስፈልገው መጠን ነው። የግል መረጃን ለመጠበቅ ምክንያታዊ ቴክኒካዊና ድርጅታዊ እርምጃዎችን እንወስዳለን፤ ሆኖም በኢንተርኔት የሚደረግ የትኛውም የመረጃ ማስተላለፊያ ዘዴ ሙሉ በሙሉ አስተማማኝ አይደለም።"
         },
         {
           "id": "delete-account",
-          "heading": "Your choices",
-          "body": "You may update certain profile information in the app or website. You can control camera, microphone, location, and media permissions through your device settings. To delete your account and personal data: open Profile, choose Delete my account, and confirm. This works in the app and on the website, takes effect immediately and cannot be undone: your name, email, phone number and sign-in details are erased. Records we must keep by law, such as completed orders and payments, are kept without your personal details. If you cannot sign in, email us from the address on your account and we will delete it within 30 days. You may also contact us to request access, correction, or deletion of your personal information where applicable law allows."
+          "heading": "የእርስዎ ምርጫዎች",
+          "body": "የተወሰኑ የመገለጫ መረጃዎችን በመተግበሪያው ወይም በድረ-ገጹ ማዘመን ይችላሉ። የካሜራ፣ የማይክሮፎን፣ የመገኛ ቦታ እና የሚዲያ ፈቃዶችን በመሣሪያዎ ቅንብሮች መቆጣጠር ይችላሉ። መለያዎንና የግል መረጃዎን ለመሰረዝ፦ መገለጫን ይክፈቱ፣ መለያዬን ሰርዝ የሚለውን ይምረጡ እና ያረጋግጡ። ይህ በመተግበሪያውም በድረ-ገጹም ይሠራል፣ ወዲያውኑ ተግባራዊ ይሆናል፣ ሊመለስም አይችልም፦ ስምዎ፣ ኢሜይልዎ፣ ስልክ ቁጥርዎ እና የመግቢያ ዝርዝሮችዎ ይሰረዛሉ። እንደ የተጠናቀቁ ትዕዛዞችና ክፍያዎች ያሉ በሕግ እንድናቆያቸው የምንገደድባቸው መዝገቦች ያለ የግል ዝርዝሮችዎ ይቆያሉ። መግባት ካልቻሉ በመለያዎ ላይ ካለው አድራሻ ኢሜይል ይላኩልን፣ በ30 ቀናት ውስጥ እንሰርዘዋለን። ተፈጻሚው ሕግ በሚፈቅደው መሠረት የግል መረጃዎን ለማግኘት፣ ለማረም ወይም ለማሰረዝ እኛን ማነጋገርም ይችላሉ።"
         },
         {
-          "heading": "Children",
-          "body": "Our services are not directed to children under 16. If you believe we have collected information from a child, please contact us and we will take appropriate steps."
+          "heading": "ሕፃናት",
+          "body": "አገልግሎቶቻችን ከ16 ዓመት በታች ለሆኑ ሕፃናት የታሰቡ አይደሉም። ከሕፃን መረጃ ሰብስበናል ብለው ካመኑ እባክዎ ያነጋግሩን፣ ተገቢውን እርምጃ እንወስዳለን።"
         },
         {
-          "heading": "International transfers",
-          "body": "Your information may be processed in Ethiopia and, where we use service providers, in other countries that provide adequate safeguards or as permitted by applicable law."
+          "heading": "ዓለም አቀፍ ዝውውሮች",
+          "body": "መረጃዎ በኢትዮጵያ ውስጥ፣ እንዲሁም አገልግሎት አቅራቢዎችን በምንጠቀምበት ጊዜ በቂ ጥበቃ በሚሰጡ ወይም ተፈጻሚው ሕግ በሚፈቅደው መሠረት በሌሎች አገሮች ሊሠራበት ይችላል።"
         },
         {
-          "heading": "Changes",
-          "body": "We may update this policy from time to time. We will post the updated version on this page and revise the “Last updated” date."
+          "heading": "ለውጦች",
+          "body": "ይህን ፖሊሲ በየጊዜው ልናዘምነው እንችላለን። የዘመነውን ቅጂ በዚህ ገጽ ላይ እናወጣለን፣ “መጨረሻ የዘመነበት” ቀንንም እናስተካክላለን።"
         }
       ]
     },
@@ -2521,48 +2533,48 @@
       "contactLabel": "ህጋዊ ማስታወቂያዎች፦",
       "sections": [
         {
-          "heading": "The service",
-          "body": "Ethio Build Connect provides an online marketplace and related tools to discover property, construction, financing, and partner organizations. Features may change over time. We do not guarantee uninterrupted or error-free operation."
+          "heading": "አገልግሎቱ",
+          "body": "Ethio Build Connect ንብረት፣ ግንባታ፣ ፋይናንስ እና አጋር ድርጅቶችን ለማግኘት የሚያስችል የመስመር ላይ የገበያ መድረክና ተያያዥ መሣሪያዎችን ያቀርባል። አገልግሎቶቹ በጊዜ ሂደት ሊለወጡ ይችላሉ። አገልግሎቱ ያለ መቋረጥ ወይም ያለ ስህተት እንደሚሠራ ዋስትና አንሰጥም።"
         },
         {
-          "heading": "Accounts",
-          "body": "You are responsible for safeguarding your login credentials and for activity under your account. You must provide accurate registration information and notify us of unauthorized use."
+          "heading": "መለያዎች",
+          "body": "የመግቢያ መረጃዎን የመጠበቅና በመለያዎ ስር ለሚከናወኑ ድርጊቶች ኃላፊነቱ የእርስዎ ነው። ትክክለኛ የምዝገባ መረጃ መስጠትና ያልተፈቀደ አጠቃቀም ሲኖር እኛን ማሳወቅ አለብዎት።"
         },
         {
-          "heading": "Listings and user content",
-          "body": "You are responsible for the accuracy and legality of content you post, including listings and media. You grant us a non-exclusive license to host, display, and distribute your content as needed to operate the service. We may remove content that violates law or these terms."
+          "heading": "ዝርዝሮች እና የተጠቃሚ ይዘት",
+          "body": "ዝርዝሮችንና ሚዲያን ጨምሮ ለሚለጥፉት ይዘት ትክክለኛነትና ሕጋዊነት ኃላፊነቱ የእርስዎ ነው። አገልግሎቱን ለማስኬድ በሚያስፈልገው መጠን ይዘትዎን እንድናስተናግድ፣ እንድናሳይና እንድናሰራጭ ብቸኛ ያልሆነ ፈቃድ ይሰጡናል። ሕግን ወይም እነዚህን ውሎች የሚጥስ ይዘት ልናስወግድ እንችላለን።"
         },
         {
-          "heading": "Prohibited conduct",
-          "body": "You may not misuse the service, attempt unauthorized access, scrape or overload our systems, harass others, post fraudulent listings, or use the service in violation of applicable law."
+          "heading": "የተከለከሉ ድርጊቶች",
+          "body": "አገልግሎቱን አላግባብ መጠቀም፣ ያልተፈቀደ መዳረሻ መሞከር፣ ሥርዓቶቻችንን በራስ-ሰር መቅዳት ወይም ማጨናነቅ፣ ሌሎችን ማዋከብ፣ የማጭበርበሪያ ዝርዝሮችን መለጠፍ ወይም አገልግሎቱን ተፈጻሚ ሕግን በሚጥስ መንገድ መጠቀም አይችሉም።"
         },
         {
-          "heading": "Objectionable content and reporting",
-          "body": "We do not tolerate objectionable content or abusive behaviour. Reviews, questions, listings, live broadcasts and video feedback must not be hateful, harassing, threatening, sexually explicit, fraudulent or unlawful. Live broadcasts and video feedback are approved by our team before they are shown, and companies are approved before they are listed. Anyone can report a review, a broadcast, a listing or a company with the Report (flag) button in the app, or by email; what you report is hidden from you at once. We review every report within 24 hours, remove content that breaks these terms, and suspend or close the accounts of people who post it."
+          "heading": "ተቀባይነት የሌለው ይዘት እና ሪፖርት ማድረግ",
+          "body": "ተቀባይነት የሌለው ይዘትን ወይም የማዋከብ ባህሪን አንታገስም። ግምገማዎች፣ ጥያቄዎች፣ ዝርዝሮች፣ ቀጥታ ስርጭቶች እና የቪዲዮ አስተያየቶች ጥላቻ የሚያንጸባርቁ፣ የሚያዋክቡ፣ የሚያስፈራሩ፣ ግልጽ ወሲባዊ ይዘት ያላቸው፣ የማጭበርበሪያ ወይም ሕገ-ወጥ መሆን የለባቸውም። ቀጥታ ስርጭቶችና የቪዲዮ አስተያየቶች ከመታየታቸው በፊት በቡድናችን ይጸድቃሉ፤ ኩባንያዎችም ከመዘርዘራቸው በፊት ይጸድቃሉ። ማንኛውም ሰው ግምገማን፣ ስርጭትን፣ ዝርዝርን ወይም ኩባንያን በመተግበሪያው ውስጥ ባለው የሪፖርት (ባንዲራ) ቁልፍ ወይም በኢሜይል ሪፖርት ማድረግ ይችላል፤ ሪፖርት ያደረጉት ነገር ወዲያውኑ ከእርስዎ ይደበቃል። እያንዳንዱን ሪፖርት በ24 ሰዓት ውስጥ እንመረምራለን፣ እነዚህን ውሎች የሚጥስ ይዘትን እናስወግዳለን፣ የለጠፉትን ሰዎች መለያም እናግዳለን ወይም እንዘጋለን።"
         },
         {
-          "heading": "Third parties",
-          "body": "The platform may link to or integrate third-party services. Those services have their own terms and privacy practices. Transactions with banks, contractors, or other organizations are between you and them; Ethio Build Connect is not a party to those agreements unless expressly stated."
+          "heading": "ሦስተኛ ወገኖች",
+          "body": "መድረኩ ከሦስተኛ ወገን አገልግሎቶች ጋር ሊያገናኝ ወይም ሊቀናጅ ይችላል። እነዚያ አገልግሎቶች የራሳቸው ውሎችና የግላዊነት አሠራሮች አሏቸው። ከባንኮች፣ ከኮንትራክተሮች ወይም ከሌሎች ድርጅቶች ጋር የሚደረጉ ግብይቶች በእርስዎና በእነሱ መካከል ናቸው፤ በግልጽ ካልተገለጸ በስተቀር Ethio Build Connect የእነዚያ ስምምነቶች ተዋዋይ ወገን አይደለም።"
         },
         {
-          "heading": "Disclaimers",
-          "body": "Listings and profiles are provided by users and partners. We do not warrant the accuracy, completeness, or availability of any listing or offer. Use of map and location features is at your own risk."
+          "heading": "የኃላፊነት ማስተባበያዎች",
+          "body": "ዝርዝሮችና መገለጫዎች የሚቀርቡት በተጠቃሚዎችና በአጋሮች ነው። ለየትኛውም ዝርዝር ወይም አቅርቦት ትክክለኛነት፣ ሙሉነት ወይም መገኘት ዋስትና አንሰጥም። የካርታና የመገኛ ቦታ አገልግሎቶችን የሚጠቀሙት በራስዎ ኃላፊነት ነው።"
         },
         {
-          "heading": "Limitation of liability",
-          "body": "To the fullest extent permitted by applicable law, Dream Team Trading PLC and its affiliates are not liable for indirect, incidental, special, consequential, or punitive damages, or for loss of profits, data, or goodwill, arising from your use of the service. Our aggregate liability for any claim relating to the service is limited to the greater of amounts you paid us for the service in the twelve months before the claim or fifty United States dollars, except where law does not permit such limitations."
+          "heading": "የኃላፊነት ገደብ",
+          "body": "ተፈጻሚው ሕግ በሚፈቅደው ሙሉ መጠን ድሪም ቲም ትሬዲንግ ኃ/የተ/የግ/ማህበር እና ተባባሪዎቹ አገልግሎቱን በመጠቀምዎ ለሚደርሱ ቀጥተኛ ያልሆኑ፣ ድንገተኛ፣ ልዩ፣ ተከታይ ወይም የቅጣት ጉዳቶች፣ ወይም ለትርፍ፣ ለመረጃ ወይም ለመልካም ስም መጥፋት ተጠያቂ አይሆኑም። ከአገልግሎቱ ጋር በተያያዘ ለሚነሳ ማንኛውም የይገባኛል ጥያቄ አጠቃላይ ኃላፊነታችን ከጥያቄው በፊት ባሉት አሥራ ሁለት ወራት ለአገልግሎቱ ከከፈሉን መጠን ወይም ከሃምሳ የአሜሪካ ዶላር ከሚበልጠው አይበልጥም፤ ሕግ እንዲህ ያለውን ገደብ በማይፈቅድበት ሁኔታ ካልሆነ በስተቀር።"
         },
         {
-          "heading": "Indemnity",
-          "body": "You agree to indemnify and hold harmless Dream Team Trading PLC and its team from claims arising out of your content, your use of the service, or your violation of these terms, to the extent permitted by law."
+          "heading": "ካሳ",
+          "body": "በሕግ በሚፈቀደው መጠን፣ ከይዘትዎ፣ አገልግሎቱን ከመጠቀምዎ ወይም እነዚህን ውሎች ከመጣስዎ ለሚነሱ የይገባኛል ጥያቄዎች ድሪም ቲም ትሬዲንግ ኃ/የተ/የግ/ማህበርን እና ቡድኑን ለመካስና ከጉዳት ነፃ ለማድረግ ይስማማሉ።"
         },
         {
-          "heading": "Termination",
-          "body": "We may suspend or terminate access to the service for conduct that violates these terms or creates risk. You may stop using the service at any time."
+          "heading": "ማቋረጥ",
+          "body": "እነዚህን ውሎች ለሚጥስ ወይም አደጋ ለሚፈጥር ድርጊት የአገልግሎቱን መዳረሻ ልናግድ ወይም ልናቋርጥ እንችላለን። እርስዎም በማንኛውም ጊዜ አገልግሎቱን መጠቀም ማቆም ይችላሉ።"
         },
         {
-          "heading": "Governing law",
-          "body": "These terms are governed by the laws of the Federal Democratic Republic of Ethiopia, without regard to conflict-of-law rules. Courts in Addis Ababa shall have exclusive jurisdiction, subject to mandatory consumer protections where applicable."
+          "heading": "ገዢ ሕግ",
+          "body": "እነዚህ ውሎች የሕግ ግጭት ደንቦችን ከግምት ሳያስገቡ በኢትዮጵያ ፌዴራላዊ ዲሞክራሲያዊ ሪፐብሊክ ሕጎች ይገዛሉ። አስገዳጅ የሸማቾች ጥበቃ ድንጋጌዎች እንደተጠበቁ ሆነው፣ ብቸኛ የዳኝነት ሥልጣን ያላቸው በአዲስ አበባ የሚገኙ ፍርድ ቤቶች ናቸው።"
         }
       ]
     },
@@ -2572,108 +2584,108 @@
       "intro": "ይህ ፖሊሲ በEthio Build Connect ድረ-ገጽ ላይ የሚጠቀሙባቸውን ኩኪዎች እና ተመሳሳይ ቴክኖሎጂዎች፣ እያንዳንዱ ለምን እንደሆነ እና እንዴት ማጥፋት እንደሚቻል ያብራራል። የግል መረጃን በሰፊው ከሚሸፍነው የግላዊነት ፖሊሲያችን ጋር አብሮ ይሠራል።",
       "sections": [
         {
-          "heading": "Cookies we set ourselves: none",
-          "body": "Ethio Build Connect's own code does not set any cookies, and nothing is set before you choose. Signing in does not use a session cookie — our servers hold no session for you, and every request is authenticated with a token your browser sends. What the site does use is browser storage: small values saved by your own browser, on your own device, which are not attached to requests and are not transmitted to us. They are listed below. Cookies are set on this site, but by Google Analytics rather than by us, and only if you accept them when asked; those are listed further down."
+          "heading": "እኛ ራሳችን የምናስቀምጣቸው ኩኪዎች፦ የሉም",
+          "body": "የEthio Build Connect የራሱ ኮድ ምንም ኩኪ አያስቀምጥም፤ እርስዎ ከመምረጥዎ በፊትም ምንም አይቀመጥም። መግባት የክፍለ-ጊዜ ኩኪ አይጠቀምም — ሰርቨሮቻችን ለእርስዎ ምንም ክፍለ-ጊዜ አይዙም፣ እያንዳንዱ ጥያቄም አሳሽዎ በሚልከው ቶክን ይረጋገጣል። ድረ-ገጹ የሚጠቀመው የአሳሽ ማከማቻን ነው፦ በራስዎ አሳሽ፣ በራስዎ መሣሪያ ላይ የሚቀመጡ፣ ከጥያቄዎች ጋር የማይያያዙና ወደ እኛ የማይላኩ ትናንሽ እሴቶች። ከታች ተዘርዝረዋል። በዚህ ድረ-ገጽ ላይ ኩኪዎች ይቀመጣሉ፤ ነገር ግን የሚያስቀምጣቸው እኛ ሳንሆን Google Analytics ነው፣ እሱም ሲጠየቁ ከተቀበሉ ብቻ፤ እነዚያም ከታች ተዘርዝረዋል።"
         },
         {
-          "heading": "Browser storage this site uses",
-          "body": "Local storage stays until you clear it or sign out. Session storage is discarded as soon as you close the tab. None of it is sent to our servers.",
+          "heading": "ይህ ድረ-ገጽ የሚጠቀመው የአሳሽ ማከማቻ",
+          "body": "የአካባቢ ማከማቻ እስኪያጸዱት ወይም እስኪወጡ ድረስ ይቆያል። የክፍለ-ጊዜ ማከማቻ ትሩን እንደዘጉ ይጠፋል። አንዱም ወደ ሰርቨሮቻችን አይላክም።",
           "columns": [
-            "Name",
-            "What it is for",
-            "Type",
-            "Cleared"
+            "ስም",
+            "ለምን እንደሚያገለግል",
+            "ዓይነት",
+            "የሚጸዳው"
           ],
           "rows": [
             [
               "cookieConsent",
-              "Whether you accepted or declined analytics, and the date you chose. This is what stops the site asking again on every page, and it is kept whichever way you answered.",
-              "Local storage",
-              "When you clear site data"
+              "ትንታኔን (analytics) መቀበልዎን ወይም አለመቀበልዎን እና የመረጡበትን ቀን። ድረ-ገጹ በእያንዳንዱ ገጽ ላይ ደጋግሞ እንዳይጠይቅ የሚያደርገው ይህ ነው፤ የትኛውንም መልስ ቢሰጡ ይቀመጣል።",
+              "የአካባቢ ማከማቻ (Local storage)",
+              "የድረ-ገጹን መረጃ ሲያጸዱ"
             ],
             [
               "accessToken, refreshToken",
-              "Keeps you signed in between page loads so you are not asked for your password on every visit.",
-              "Local storage",
-              "When you sign out, or when you clear site data"
+              "በእያንዳንዱ ጉብኝት የይለፍ ቃል እንዳይጠየቁ ገጾች ሲጫኑ እንደገቡ ያቆይዎታል።",
+              "የአካባቢ ማከማቻ (Local storage)",
+              "ሲወጡ ወይም የድረ-ገጹን መረጃ ሲያጸዱ"
             ],
             [
               "user",
-              "Your own name, role and profile details, so the interface can show them without fetching them again.",
-              "Local storage",
-              "When you sign out, or when you clear site data"
+              "የእርስዎ ስም፣ ሚና እና የመገለጫ ዝርዝሮች፤ ድረ-ገጹ ደጋግሞ ሳያመጣቸው እንዲያሳያቸው።",
+              "የአካባቢ ማከማቻ (Local storage)",
+              "ሲወጡ ወይም የድረ-ገጹን መረጃ ሲያጸዱ"
             ],
             [
               "locale",
-              "Remembers whether you chose English or Amharic.",
-              "Local storage",
-              "When you clear site data"
+              "እንግሊዝኛ ወይም አማርኛ መምረጥዎን ያስታውሳል።",
+              "የአካባቢ ማከማቻ (Local storage)",
+              "የድረ-ገጹን መረጃ ሲያጸዱ"
             ],
             [
               "housing_platform_favorites",
-              "Properties you saved before signing in, so they are still there when you come back.",
-              "Local storage",
-              "When you clear site data"
+              "ከመግባትዎ በፊት ያስቀመጧቸው ንብረቶች፤ ሲመለሱ እዚያው እንዲያገኟቸው።",
+              "የአካባቢ ማከማቻ (Local storage)",
+              "የድረ-ገጹን መረጃ ሲያጸዱ"
             ],
             [
               "live_guest_name",
-              "The display name you entered to join a live broadcast, so you do not retype it.",
-              "Local storage",
-              "When you clear site data"
+              "ቀጥታ ስርጭትን ለመቀላቀል ያስገቡት መጠሪያ ስም፤ ደግመው እንዳይጽፉት።",
+              "የአካባቢ ማከማቻ (Local storage)",
+              "የድረ-ገጹን መረጃ ሲያጸዱ"
             ],
             [
               "housing.supportChat.hintSeen",
-              "Records that you have already seen the support-chat prompt, so it appears once rather than every visit.",
-              "Local storage",
-              "When you clear site data"
+              "የድጋፍ ውይይቱን ጥቆማ አስቀድመው ማየትዎን ይመዘግባል፤ በእያንዳንዱ ጉብኝት ሳይሆን አንድ ጊዜ ብቻ እንዲታይ።",
+              "የአካባቢ ማከማቻ (Local storage)",
+              "የድረ-ገጹን መረጃ ሲያጸዱ"
             ],
             [
               "housing.supportChat.panelSize",
-              "The size you dragged the support-chat panel to.",
-              "Local storage",
-              "When you clear site data"
+              "የድጋፍ ውይይቱን መስኮት ጎትተው ያደረጉት መጠን።",
+              "የአካባቢ ማከማቻ (Local storage)",
+              "የድረ-ገጹን መረጃ ሲያጸዱ"
             ],
             [
               "admin-theme",
-              "Light or dark appearance of the administration screens. Only set for staff accounts that use them.",
-              "Local storage",
-              "When you clear site data"
+              "የአስተዳደር ገጾቹ ብሩህ ወይም ጨለማ ገጽታ። የሚቀመጠው ለሚጠቀሙባቸው የሠራተኛ መለያዎች ብቻ ነው።",
+              "የአካባቢ ማከማቻ (Local storage)",
+              "የድረ-ገጹን መረጃ ሲያጸዱ"
             ],
             [
               "splashShown",
-              "Records that the opening screen has played, so it does not replay on every page you open.",
-              "Session storage",
-              "When you close the tab"
+              "የመክፈቻው ገጽ መታየቱን ይመዘግባል፤ በሚከፍቱት እያንዳንዱ ገጽ ላይ እንዳይደገም።",
+              "የክፍለ-ጊዜ ማከማቻ (Session storage)",
+              "ትሩን ሲዘጉ"
             ],
             [
               "chunk-reload:<page>",
-              "A one-time marker used to refresh the page once after we publish a new version of the site, so you are not left on a broken half-updated page.",
-              "Session storage",
-              "When you close the tab"
+              "የድረ-ገጹን አዲስ ስሪት ካወጣን በኋላ ገጹን አንድ ጊዜ ለማደስ የሚያገለግል የአንድ ጊዜ ምልክት፤ በግማሽ የዘመነ የተበላሸ ገጽ ላይ እንዳይቀሩ።",
+              "የክፍለ-ጊዜ ማከማቻ (Session storage)",
+              "ትሩን ሲዘጉ"
             ]
           ]
         },
         {
-          "heading": "Cookies set by others",
-          "body": "These are set by third parties whose code runs on our pages. We do not control their contents, and their own policies apply to them.",
+          "heading": "በሌሎች የሚቀመጡ ኩኪዎች",
+          "body": "እነዚህ ኮዳቸው በገጾቻችን ላይ በሚሠራ ሦስተኛ ወገኖች የሚቀመጡ ናቸው። ይዘታቸውን እኛ አንቆጣጠርም፤ የሚገዙትም በራሳቸው ፖሊሲዎች ነው።",
           "columns": [
-            "Who",
-            "What it does",
-            "Cookies",
-            "Where it appears"
+            "ማን",
+            "ምን እንደሚያደርግ",
+            "ኩኪዎች",
+            "የሚታይበት ቦታ"
           ],
           "rows": [
             [
               "Google Analytics 4 (Google)",
-              "Counts visits and which pages are read, so we can see what is useful. It loads only after you accept; decline and the script is never fetched at all. It reports on visits in aggregate; we do not use it to identify you individually, and we do not use it for advertising.",
-              "_ga and _ga_<property id>, stored under ethiobuildconnect.et, typically for up to two years",
-              "Every page of the website, once accepted"
+              "ጠቃሚ የሆነውን ለማየት እንድንችል ጉብኝቶችንና የሚነበቡ ገጾችን ይቆጥራል። የሚጫነው ከተቀበሉ በኋላ ብቻ ነው፤ ካልተቀበሉ ስክሪፕቱ ጭራሽ አይመጣም። ስለ ጉብኝቶች በጥቅሉ ሪፖርት ያደርጋል፤ እርስዎን በግል ለመለየት አንጠቀምበትም፣ ለማስታወቂያም አንጠቀምበትም።",
+              "_ga እና _ga_<property id>፤ በethiobuildconnect.et ስር የሚቀመጡ፣ በተለምዶ እስከ ሁለት ዓመት",
+              "ከተቀበሉ በኋላ በድረ-ገጹ እያንዳንዱ ገጽ"
             ],
             [
-              "YouTube (Google) and Facebook (Meta)",
-              "Plays an embedded live broadcast when one is running. Loading the player lets the provider set its own cookies, whether or not you press play.",
-              "Set by youtube.com and facebook.com under their own domains; see their policies",
-              "Only pages showing an embedded live stream"
+              "YouTube (Google) እና Facebook (Meta)",
+              "ቀጥታ ስርጭት በሚካሄድበት ጊዜ የተካተተውን ስርጭት ያጫውታል። ማጫወቻው ሲጫን፣ ማጫወቻውን ቢጫኑም ባይጫኑም አቅራቢው የራሱን ኩኪዎች ማስቀመጥ ይችላል።",
+              "በyoutube.com እና በfacebook.com በራሳቸው ዶሜይን ስር የሚቀመጡ፤ ፖሊሲዎቻቸውን ይመልከቱ",
+              "የተካተተ ቀጥታ ስርጭት የሚያሳዩ ገጾች ብቻ"
             ],
             [
               "TikTok (ባይትዳንስ)",
@@ -2684,20 +2696,20 @@
           ]
         },
         {
-          "heading": "Services we call that do not set cookies",
-          "body": "Some parts of the site load files from other services. These do not store anything on your device, but the request itself tells that service your IP address and which page asked for it: Google Fonts (fonts.googleapis.com and fonts.gstatic.com) for typefaces; OpenStreetMap for map tiles and for turning an address into map coordinates; unpkg.com for map marker images; api.qrserver.com for the QR code shown in the footer; and images.unsplash.com for some illustrative photographs."
+          "heading": "ኩኪ የማያስቀምጡ የምንጠራቸው አገልግሎቶች",
+          "body": "አንዳንድ የድረ-ገጹ ክፍሎች ፋይሎችን ከሌሎች አገልግሎቶች ይጭናሉ። እነዚህ በመሣሪያዎ ላይ ምንም አያስቀምጡም፤ ነገር ግን ጥያቄው ራሱ ለዚያ አገልግሎት የIP አድራሻዎንና የትኛው ገጽ እንደጠየቀ ያሳውቃል፦ ለፊደል ቅርጾች Google Fonts (fonts.googleapis.com እና fonts.gstatic.com)፤ ለካርታ ምስሎችና አድራሻን ወደ ካርታ መጋጠሚያ ለመቀየር OpenStreetMap፤ ለካርታ ምልክት ምስሎች unpkg.com፤ በግርጌው ላይ ለሚታየው የQR ኮድ api.qrserver.com፤ እና ለአንዳንድ ገላጭ ፎቶግራፎች images.unsplash.com።"
         },
         {
-          "heading": "How to refuse or remove any of this",
-          "body": "The quickest route is this page: the Your choice section below records your answer and switches analytics on or off immediately, and declining also deletes any analytics cookies already on your device. The same choice is offered by the banner on your first visit. Beyond that, every browser lets you block or delete cookies and site data, usually under Settings, then Privacy. Clearing site data for ethiobuildconnect.et removes everything in the table above: you will be signed out, your language choice will reset to English, and any properties you saved without an account will be lost. Signing out clears the sign-in values on its own. Browsing in a private or incognito window keeps nothing after you close it. To opt out of Google Analytics across all sites, Google publishes a browser add-on at tools.google.com/dlpage/gaoptout. Blocking third-party cookies in your browser stops the embedded video players from setting theirs. Note that if you block storage entirely you can still read the site, but you will not be able to stay signed in."
+          "heading": "ከእነዚህ ማንኛውንም እንዴት መከልከል ወይም ማስወገድ እንደሚቻል",
+          "body": "ፈጣኑ መንገድ ይህ ገጽ ነው፦ ከታች ያለው የእርስዎ ምርጫ ክፍል መልስዎን ይመዘግባል፣ ትንታኔንም ወዲያውኑ ያበራል ወይም ያጠፋል፤ አለመቀበል በመሣሪያዎ ላይ ያሉ የትንታኔ ኩኪዎችንም ይሰርዛል። ይኸው ምርጫ በመጀመሪያ ጉብኝትዎ ላይ በሚታየው ማሳወቂያም ይቀርባል። ከዚህ በተጨማሪ እያንዳንዱ አሳሽ ኩኪዎችንና የድረ-ገጽ መረጃን ለማገድ ወይም ለመሰረዝ ያስችላል፤ ብዙውን ጊዜ በቅንብሮች፣ ከዚያም በግላዊነት ስር። የethiobuildconnect.et የድረ-ገጽ መረጃን ማጽዳት ከላይ ባለው ሠንጠረዥ ያለውን ሁሉ ያስወግዳል፦ ከመለያዎ ይወጣሉ፣ የቋንቋ ምርጫዎ ወደ እንግሊዝኛ ይመለሳል፣ ያለ መለያ ያስቀመጧቸው ንብረቶችም ይጠፋሉ። መውጣት ብቻውን የመግቢያ እሴቶችን ያጸዳል። በግል (incognito) መስኮት መጠቀም መስኮቱን ከዘጉ በኋላ ምንም አያስቀርም። በሁሉም ድረ-ገጾች ላይ ከGoogle Analytics ለመውጣት Google በtools.google.com/dlpage/gaoptout የአሳሽ ተጨማሪ መሣሪያ ያቀርባል። በአሳሽዎ የሦስተኛ ወገን ኩኪዎችን ማገድ የተካተቱት የቪዲዮ ማጫወቻዎች የራሳቸውን እንዳያስቀምጡ ያደርጋል። ማከማቻን ሙሉ በሙሉ ካገዱ ድረ-ገጹን ማንበብ ይችላሉ፤ ነገር ግን እንደገቡ መቆየት እንደማይችሉ ልብ ይበሉ።"
         },
         {
-          "heading": "Do Not Track and Global Privacy Control",
-          "body": "Analytics is off until you accept, so nothing is measured before you answer. Beyond that, the website does not currently change its behaviour in response to Do Not Track or Global Privacy Control browser signals; the controls described above remain available to you, and we will update this section if that changes."
+          "heading": "Do Not Track እና Global Privacy Control",
+          "body": "ትንታኔ እስኪቀበሉ ድረስ የጠፋ ነው፤ ስለዚህ ከመመለስዎ በፊት ምንም አይለካም። ከዚህ ውጭ ድረ-ገጹ በአሁኑ ጊዜ ለDo Not Track ወይም ለGlobal Privacy Control የአሳሽ ምልክቶች ምላሽ ባህሪውን አይለውጥም፤ ከላይ የተገለጹት መቆጣጠሪያዎች ለእርስዎ ክፍት ናቸው፣ ይህ ከተለወጠም ይህን ክፍል እናዘምናለን።"
         },
         {
-          "heading": "Changes to this policy",
-          "body": "We will post any updated version on this page and revise the date at the top. Where the change is significant, we will say what changed."
+          "heading": "በዚህ ፖሊሲ ላይ የሚደረጉ ለውጦች",
+          "body": "ማንኛውንም የዘመነ ቅጂ በዚህ ገጽ ላይ እናወጣለን፣ ከላይ ያለውን ቀንም እናስተካክላለን። ለውጡ ጉልህ በሚሆንበት ጊዜ ምን እንደተለወጠ እንገልጻለን።"
         }
       ],
       "contactLabel": "ስለ ኩኪ ጥያቄዎች፦"
@@ -3220,8 +3232,23 @@
       "actionFailed": "እርምጃው መጠናቀቅ አልቻለም።",
       "view": "የትዕዛዙን ዝርዝር ይመልከቱ",
       "backToAll": "ሁሉም የግዢ ትዕዛዞች",
-      "tabs": {"label": "የደረሱ ትዕዛዞች", "property": "የንብረት ግዢ ትዕዛዞች", "market": "የምርት እና አገልግሎት ትዕዛዞች"},
-      "statusHelp": {"PENDING_SELLER_REVIEW": "ይህ ትዕዛዝ የእርስዎን ውሳኔ እየጠበቀ ነው። ንብረቱን ለዚህ ገዢ ለማስያዝ ይቀበሉት፣ ወይም ምክንያት ሰጥተው ውድቅ ያድርጉት።", "AWAITING_FINANCING": "ይህን ትዕዛዝ ተቀብለዋል። ባንኩ የገዢውን የብድር ማመልከቻ እየገመገመ ነው።", "FINANCING_APPROVED": "ባንኩ የገዢውን ፋይናንስ አጽድቋል። ክፍያውን ከገዢው ጋር ያመቻቹ።", "FINANCING_PARTIALLY_APPROVED": "ባንኩ ገዢው ከጠየቀው ያነሰ ብድር አጽድቋል። ገዢው እንዴት እንደሚቀጥል እየወሰነ ነው።", "FINANCING_REJECTED": "ባንኩ የገዢውን ብድር ውድቅ አድርጓል። ገዢው ባነሰ መጠን እንደገና ማመልከት፣ ያለ ብድር መቀጠል ወይም መሰረዝ ይችላል።", "AWAITING_PAYMENT": "የገዢው ክፍያ እየተጠበቀ ነው። ሽያጩን ለማጠናቀቅ ክፍያውን እዚህ ያረጋግጡ።", "COMPLETED": "ሽያጩ ተጠናቋል፤ ንብረቱም እንደተሸጠ ተመዝግቧል።", "CANCELLED": "ገዢው ይህን ትዕዛዝ ሰርዟል።", "REJECTED": "ይህን ትዕዛዝ ውድቅ አድርገዋል።", "EXPIRED": "ይህ ትዕዛዝ በጊዜው መልስ ስላላገኘ ጊዜው አልፏል።"},
+      "tabs": {
+        "label": "የደረሱ ትዕዛዞች",
+        "property": "የንብረት ግዢ ትዕዛዞች",
+        "market": "የምርት እና አገልግሎት ትዕዛዞች"
+      },
+      "statusHelp": {
+        "PENDING_SELLER_REVIEW": "ይህ ትዕዛዝ የእርስዎን ውሳኔ እየጠበቀ ነው። ንብረቱን ለዚህ ገዢ ለማስያዝ ይቀበሉት፣ ወይም ምክንያት ሰጥተው ውድቅ ያድርጉት።",
+        "AWAITING_FINANCING": "ይህን ትዕዛዝ ተቀብለዋል። ባንኩ የገዢውን የብድር ማመልከቻ እየገመገመ ነው።",
+        "FINANCING_APPROVED": "ባንኩ የገዢውን ፋይናንስ አጽድቋል። ክፍያውን ከገዢው ጋር ያመቻቹ።",
+        "FINANCING_PARTIALLY_APPROVED": "ባንኩ ገዢው ከጠየቀው ያነሰ ብድር አጽድቋል። ገዢው እንዴት እንደሚቀጥል እየወሰነ ነው።",
+        "FINANCING_REJECTED": "ባንኩ የገዢውን ብድር ውድቅ አድርጓል። ገዢው ባነሰ መጠን እንደገና ማመልከት፣ ያለ ብድር መቀጠል ወይም መሰረዝ ይችላል።",
+        "AWAITING_PAYMENT": "የገዢው ክፍያ እየተጠበቀ ነው። ሽያጩን ለማጠናቀቅ ክፍያውን እዚህ ያረጋግጡ።",
+        "COMPLETED": "ሽያጩ ተጠናቋል፤ ንብረቱም እንደተሸጠ ተመዝግቧል።",
+        "CANCELLED": "ገዢው ይህን ትዕዛዝ ሰርዟል።",
+        "REJECTED": "ይህን ትዕዛዝ ውድቅ አድርገዋል።",
+        "EXPIRED": "ይህ ትዕዛዝ በጊዜው መልስ ስላላገኘ ጊዜው አልፏል።"
+      },
       "empty": "በዝርዝሮችዎ ላይ እስካሁን የግዢ ትዕዛዝ የለም።",
       "loadError": "የግዢ ትዕዛዞችዎን መጫን አልተቻለም።",
       "dashboardLink": "የተቀበሉ የግዢ ትዕዛዞች"
@@ -3488,7 +3515,10 @@
     "sponsorshipTitle": "የእርስዎ ስፖንሰርሺፕ",
     "complimentary": "በነፃ የተሰጠ፦ በኢትዮ ቢልድ ኮኔክት ቡድን የተፈቀደ፣ የሚከፈል ነገር የለም።",
     "sponsorshipPeriod": "ከ{from} እስከ {to}",
-    "sponsorshipStatus": {"APPROVED": "ንቁ", "PENDING": "ማጽደቅ በመጠበቅ ላይ"},
+    "sponsorshipStatus": {
+      "APPROVED": "ንቁ",
+      "PENDING": "ማጽደቅ በመጠበቅ ላይ"
+    },
     "boothsPending": "ዳሶች ገና ይመደባሉ",
     "paidOf": "ከ{total} ውስጥ {paid} ተከፍሏል",
     "viewReservation": "ቦታ ማስያዣ ይመልከቱ",
@@ -4268,7 +4298,22 @@
     },
     "emptyTitle": "እስካሁን ምንም የለም",
     "emptyText": "ለመሸጥ፣ በጨረታ ለመሳተፍ ወይም ጨረታ ለማውጣት ኩባንያ ያስመዝግቡ። መግዛትና ማዘዝ በማንኛውም መለያ ይሠራል።",
-    "buyer": {"purchases": "የንብረት ግዢ ትዕዛዞች", "purchasesSub": "የእርስዎ ትዕዛዞች እና ማስያዣዎች", "orders": "የገበያ ትዕዛዞች", "ordersSub": "ያዘዟቸው ምርቶች እና አገልግሎቶች", "quotes": "የዋጋ ጥያቄዎች", "quotesSub": "ከሻጮች የጠየቋቸው ዋጋዎች", "inProgress": "{n} በሂደት ላይ", "quotesAnswered": "{n} የዋጋ ጥያቄዎች የሚታይ ዋጋ ደርሷቸዋል", "payDeposit": "ለ{title} የማስያዣ ክፍያውን ይክፈሉ", "sign": "ለ{title} ስምምነቱን ይፈርሙ", "browseProperties": "ንብረቶችን ይመልከቱ", "browseMarketplace": "ገበያውን ይመልከቱ", "actPurchase": "ለ{title} የግዢ ትዕዛዝ", "actOrder": "ትዕዛዝ {code}"},
+    "buyer": {
+      "purchases": "የንብረት ግዢ ትዕዛዞች",
+      "purchasesSub": "የእርስዎ ትዕዛዞች እና ማስያዣዎች",
+      "orders": "የገበያ ትዕዛዞች",
+      "ordersSub": "ያዘዟቸው ምርቶች እና አገልግሎቶች",
+      "quotes": "የዋጋ ጥያቄዎች",
+      "quotesSub": "ከሻጮች የጠየቋቸው ዋጋዎች",
+      "inProgress": "{n} በሂደት ላይ",
+      "quotesAnswered": "{n} የዋጋ ጥያቄዎች የሚታይ ዋጋ ደርሷቸዋል",
+      "payDeposit": "ለ{title} የማስያዣ ክፍያውን ይክፈሉ",
+      "sign": "ለ{title} ስምምነቱን ይፈርሙ",
+      "browseProperties": "ንብረቶችን ይመልከቱ",
+      "browseMarketplace": "ገበያውን ይመልከቱ",
+      "actPurchase": "ለ{title} የግዢ ትዕዛዝ",
+      "actOrder": "ትዕዛዝ {code}"
+    },
     "accountTitle": "መለያ",
     "overview": "አጠቃላይ እይታ",
     "companyProfile": "የድርጅት መገለጫ",
@@ -4583,7 +4628,13 @@
     "units": "ክፍሎች ({n})",
     "noUnits": "እስካሁን የተዘረዘረ ክፍል የለም።",
     "days": "{n} ቀናት",
-    "browse": {"properties": "ንብረቶች", "products": "ምርቶች", "services": "አገልግሎቶች", "tenders": "ክፍት ጨረታዎች", "empty": "ምንም አልተገኘም።"},
+    "browse": {
+      "properties": "ንብረቶች",
+      "products": "ምርቶች",
+      "services": "አገልግሎቶች",
+      "tenders": "ክፍት ጨረታዎች",
+      "empty": "ምንም አልተገኘም።"
+    },
     "loadFailed": "ይህን መዝገብ መጫን አልተቻለም።",
     "fields": {
       "priceEtb": "ዋጋ (ብር)",

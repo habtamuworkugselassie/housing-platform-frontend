@@ -524,6 +524,7 @@
 </template>
 
 <script setup>
+import { trf } from '@/i18n/autoText'
 import { confirmDialog, notify } from '@/shared/dialogs'
 import { ref, computed, onMounted } from 'vue'
 import AdminLayout from '../components/AdminLayout.vue'
@@ -744,7 +745,7 @@ const viewApplication = (app) => {
 }
 
 const approveApplication = async (app) => {
-  if (!await confirmDialog(`Approve sponsorship application for ${app.organizationName}?`)) {
+  if (!await confirmDialog(trf('Approve sponsorship application for {{name}}?', { name: app.organizationName }))) {
     return
   }
 

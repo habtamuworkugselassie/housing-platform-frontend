@@ -8,7 +8,7 @@ import { adminApi } from '../api/admin.api'
 vi.mock('../api/admin.api', () => ({
   adminApi: { listLiveBroadcasts: vi.fn(), takeDownLiveBroadcast: vi.fn(), listSimulcastTargets: vi.fn() }
 }))
-vi.mock('@/i18n/autoText', () => ({ tr: (s: string) => s }))
+vi.mock('@/i18n/autoText', () => ({ tr: (s: string) => s, trf: (s: string, v: Record<string, unknown> = {}) => s.replace(/\{\{(\w+)\}\}/g, (w: string, k: string) => String(v[k] ?? w)) }))
 const confirmDialog = vi.fn()
 vi.mock('@/shared/dialogs', () => ({ confirmDialog: (m: string) => confirmDialog(m) }))
 
@@ -20,7 +20,7 @@ const NO_RECORDING = { id: 'b2', title: 'Short test', room: 'r2', broadcasterNam
 
 async function mountView() {
   const wrapper = mount(AdminLiveBroadcastsView, {
-    global: { plugins: [i18n], mocks: { $tr: (s: string) => s }, stubs: { AdminLayout: { template: '<div><slot /></div>' } } }
+    global: { plugins: [i18n], mocks: { $tr: (s: string) => s, trf: (s: string, v: Record<string, unknown> = {}) => s.replace(/\{\{(\w+)\}\}/g, (w: string, k: string) => String(v[k] ?? w)) }, stubs: { AdminLayout: { template: '<div><slot /></div>' } } }
   })
   await flushPromises()
   return wrapper

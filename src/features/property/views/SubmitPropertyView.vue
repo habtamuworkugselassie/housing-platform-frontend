@@ -449,6 +449,7 @@
 </template>
 
 <script setup>
+import { trf } from '@/i18n/autoText'
 import { notify } from '@/shared/dialogs'
 import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
 import { ref, onMounted, onUnmounted } from 'vue'
@@ -587,13 +588,13 @@ const validateCreditOffers = () => {
   for (let i = 0; i < offers.length; i += 1) {
     const offer = offers[i]
     if (!offer.bankId) {
-      return { validOffers: [], validationError: `Credit offer ${i + 1}: bank is required` }
+      return { validOffers: [], validationError: trf('Credit offer {{n}}: bank is required', { n: i + 1 }) }
     }
     if (!offer.coveragePercentage || offer.coveragePercentage <= 0 || offer.coveragePercentage > 100) {
-      return { validOffers: [], validationError: `Credit offer ${i + 1}: coverage must be between 0 and 100` }
+      return { validOffers: [], validationError: trf('Credit offer {{n}}: coverage must be between 0 and 100', { n: i + 1 }) }
     }
     if (seenBanks.has(offer.bankId)) {
-      return { validOffers: [], validationError: `Credit offer ${i + 1}: duplicate bank selected` }
+      return { validOffers: [], validationError: trf('Credit offer {{n}}: duplicate bank selected', { n: i + 1 }) }
     }
     seenBanks.add(offer.bankId)
   }
@@ -700,7 +701,7 @@ const handleSubmit = async () => {
     }
     
     success.value = failedOffersCount > 0
-      ? `${t('submitProperty.propertySubmitted')} (${failedOffersCount} credit offer(s) failed to save.)`
+      ? `${t('submitProperty.propertySubmitted')} (${trf('{{n}} credit offer(s) failed to save.', { n: failedOffersCount })})`
       : t('submitProperty.propertySubmitted')
     // Stay here for the optional 360° tour; "Done" goes back to the workspace's properties.
     createdId.value = createdProperty.id

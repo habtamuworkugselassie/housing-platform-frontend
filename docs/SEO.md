@@ -133,11 +133,13 @@ Oromo and Arabic have no URL prefix on purpose: `src/i18n/index.js` serves them 
 catalogue, so giving them addresses would publish English pages claiming to be Oromo and
 Arabic. They stay a display preference until someone translates them.
 
-## The market guide is English-only
+## The market guide and the legal pages are in Amharic too
 
-`marketOverviewContent.js` is prose, not interface strings, and it is not translated. The
-query it answers is English, and machine-guessed Amharic at that length would be worse
-than none. An Amharic edition wants a native writer and its own URL — see below.
+Since 2026-12-22 nothing on the site stays in English for an Amharic reader. The market guide
+(`marketOverviewContent.js`) and the privacy, terms and cookie pages have Amharic, written by a
+non-native writer and listed in `docs/amharic-review.csv` for a native reader to correct. Their
+Amharic addresses are in `amSeoByRouteName`, so they are offered to search engines. The prerendered
+market page is the English one.
 
 ## What the code cannot do
 
@@ -155,10 +157,9 @@ Everything above makes the site *eligible*. Ranking for a competitive term also 
    competitor, and a possible venue clash in the same week).
 3. **A Google Business Profile** for the Addis Ababa office, which is what puts the
    organisation in the map pack for local queries.
-4. **Amharic translation.** The URLs exist now (see above), so the remaining work is
-   content, not plumbing: the market guide and the three legal documents are English-only
-   and are excluded from the Amharic index until a native writer translates them. Adding a
-   page to `amSeoByRouteName` is what makes it eligible, so translate first, list second.
+4. **A native reader for the Amharic.** Every page now has Amharic, but much of it was not written
+   by a native reader: `docs/amharic-review.csv` lists it, the legal pages and the market guide
+   first.
 5. **Something to link to.** Exhibitor lists, floor plans, speaker sessions and post-event
    coverage are the pages other sites cite. The expo page invites registration; it does not
    yet publish an exhibitor list.

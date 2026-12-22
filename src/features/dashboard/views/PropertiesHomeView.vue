@@ -1109,7 +1109,7 @@ import { formatPrice as formatCurrencyPrice, isVideoUrl } from '@/shared/utils'
 import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
 import WorkspaceNav from '@/features/workspace/components/WorkspaceNav.vue'
 import DataTable from '@/shared/components/DataTable.vue'
-import { tr } from '@/i18n/autoText'
+import { tr, trf } from '@/i18n/autoText'
 
 /**
  * Properties and agents: the realtor's home inside the company portal. The company card,
@@ -1395,16 +1395,16 @@ const validateEditCreditOffers = () => {
   for (let i = 0; i < offers.length; i += 1) {
     const offer = offers[i]
     if (!offer.bankId) {
-      return { validOffers: [], validationError: `Credit offer ${i + 1}: bank is required` }
+      return { validOffers: [], validationError: trf('Credit offer {{n}}: bank is required', { n: i + 1 }) }
     }
     if (!offer.coveragePercentage || offer.coveragePercentage <= 0 || offer.coveragePercentage > 100) {
-      return { validOffers: [], validationError: `Credit offer ${i + 1}: coverage must be between 0 and 100` }
+      return { validOffers: [], validationError: trf('Credit offer {{n}}: coverage must be between 0 and 100', { n: i + 1 }) }
     }
     if (existingBankIds.has(offer.bankId)) {
-      return { validOffers: [], validationError: `Credit offer ${i + 1}: selected bank already has an offer` }
+      return { validOffers: [], validationError: trf('Credit offer {{n}}: selected bank already has an offer', { n: i + 1 }) }
     }
     if (seenBanks.has(offer.bankId)) {
-      return { validOffers: [], validationError: `Credit offer ${i + 1}: duplicate bank selected` }
+      return { validOffers: [], validationError: trf('Credit offer {{n}}: duplicate bank selected', { n: i + 1 }) }
     }
     seenBanks.add(offer.bankId)
   }
@@ -1671,7 +1671,7 @@ const removeSelectedFile = (index) => {
 }
 
 const deleteProperty = async (property) => {
-  if (!(await confirmDialog(`Delete the property "${property.title}"? Its pictures, documents, 360° tour and reviews are deleted with it.`))) return
+  if (!(await confirmDialog(trf('Delete the property "{{title}}"? Its pictures, documents, 360° tour and reviews are deleted with it.', { title: property.title })))) return
   try {
     await api.delete(`/properties/${property.id}`)
     await loadProperties()
@@ -1785,7 +1785,7 @@ const updateProperty = async () => {
       }
       editNewCreditOffers.value = failedOfferRows
       await loadPropertyFinancingOffers(editingProperty.value.id)
-      propertyError.value = `Property updated, but ${failedOffersCount} credit offer(s) failed to save.`
+      propertyError.value = trf('Property updated, but {{n}} credit offer(s) failed to save.', { n: failedOffersCount })
       return
     }
     showEditPropertyModal.value = false
