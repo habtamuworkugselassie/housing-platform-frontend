@@ -147,6 +147,8 @@
               <div class="flex items-center gap-2"><span class="material-icons text-primary-600" aria-hidden="true">home_work</span><h2 class="text-lg font-bold">{{ $t('dashboard.companyProperties') }}</h2></div>
             </div>
             <p v-if="propertiesLoading" class="mt-3 text-sm text-gray-500">{{ $t('dashboard.loadingProperties') }}</p>
+            <!-- A failed request is not "no properties": say what the server answered. -->
+            <p v-else-if="propertiesError" class="mt-3 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700" role="alert" data-testid="properties-error">{{ propertiesError }}</p>
             <div v-else-if="properties.length === 0" class="mt-4 rounded-xl border border-dashed border-gray-300 p-8 text-center">
               <p class="font-semibold">{{ $t('dashboard.noPropertiesYet') }}</p>
               <p class="mt-1 text-sm text-gray-500">{{ $t('dashboard.clickSubmitProperty') }}</p>
@@ -1129,6 +1131,7 @@ const agents = ref([])
 const properties = ref([])
 const agentsLoading = ref(false)
 const agentsError = ref('')
+const propertiesError = ref('')
 const propertiesLoading = ref(false)
 const isSuperAgent = ref(false)
 const availableSponsorships = ref([])
@@ -1316,11 +1319,12 @@ const loadAgents = async () => {
 // who has no organization object of their own to pass.
 const loadProperties = async () => {
   propertiesLoading.value = true
+  propertiesError.value = ''
   try {
     const response = await api.get('/properties/my-organization')
     properties.value = Array.isArray(response.data) ? response.data : []
   } catch (err) {
-    console.error('Failed to load properties:', err)
+    propertiesError.value = err?.response?.data?.message || tr('Could not load the properties.')
     properties.value = []
   } finally {
     propertiesLoading.value = false

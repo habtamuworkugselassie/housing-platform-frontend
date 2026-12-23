@@ -25,7 +25,7 @@ const properties = [
   { id: 'p3', title: 'Ayat Condo', type: 'CONDOMINIUM', priceUSD: 90000, city: 'Addis Ababa', status: 'SOLD', images: [] }
 ]
 
-async function mountView() {
+async function mountView(options: { propertiesFail?: string } = {}) {
   const pinia = createPinia()
   setActivePinia(pinia)
   useAuthStore().setAuth({ accessToken: 't', refreshToken: 'r', email: 'h@dtt.et', firstName: 'Habtamu', lastName: 'G', roles: ['REALTOR'], organizationId: 'o1' } as never)
@@ -33,7 +33,10 @@ async function mountView() {
     if (url === '/real-estate-agents/me') return { data: { id: 'a1', status: 'ACTIVE', isSuperAgent: true, organizationId: 'o1' } }
     if (url === '/organizations/o1') return { data: org }
     if (url === '/real-estate-agents/organization/o1') return { data: [{ id: 'a1', status: 'ACTIVE', isSuperAgent: true, user: { firstName: 'Habtamu', lastName: 'G', email: 'h@dtt.et' } }, { id: 'a2', status: 'ACTIVE', isSuperAgent: false, user: { firstName: 'Sara', lastName: 'T', email: 's@dtt.et' } }] }
-    if (url === '/properties/my-organization') return { data: properties }
+    if (url === '/properties/my-organization') {
+      if (options.propertiesFail) throw { response: { data: { message: options.propertiesFail } } }
+      return { data: properties }
+    }
     if (url === '/organizations') return { data: [] }
     if (url === '/sponsorships/active') return { data: [] }
     if (url === '/sponsorships/applications/my-organization') return { data: [{ id: 's1', sponsorshipName: 'Gold', status: 'PENDING', startDate: '2027-01-01', endDate: '2027-01-13' }] }
@@ -76,6 +79,12 @@ describe('PropertiesHomeView', () => {
     await w.find('[data-testid="edit-company"]').trigger('click')
     await flushPromises()
     expect((w.find('#dash-org-name').element as HTMLInputElement).value).toBe('Dream Team Trading PLC')
+  })
+
+  it('says why when the property list cannot be loaded, instead of saying there are none', async () => {
+    const w = await mountView({ propertiesFail: 'This agent is not linked to an organization' })
+    expect(w.find('[data-testid="properties-error"]').text()).toContain('not linked to an organization')
+    expect(w.find('[data-testid="properties-card"]').text()).not.toContain('No properties listed yet')
   })
 
   it('deletes a property after asking, and shows why when it is refused', async () => {
