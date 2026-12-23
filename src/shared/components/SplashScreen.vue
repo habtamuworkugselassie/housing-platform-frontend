@@ -12,46 +12,42 @@
         <div
           class="splash-screen__brand max-w-[min(100%,360px)] w-full"
         >
-          <!-- Transparent wordmark (not the boxed banner PNG) so the logo sits
-               on the splash panel instead of showing a clashing gradient box. -->
-          <img
-            src="/images/branding/ethio-build-connect-wordmark.png"
-            alt="Ethio Build Connect"
-            width="352"
-            height="217"
-            class="mx-auto w-full max-w-[280px] h-auto object-contain select-none sm:max-w-[340px]"
-            draggable="false"
-          />
+          <BrandLogoDraw class="mx-auto h-[min(34dvh,300px)] w-auto select-none" />
         </div>
         <p class="sr-only">{{ appTitle }}</p>
 
-        <!-- Exclusive sponsors: all orgs displayed horizontally -->
+        <!-- The top sponsors (the server chooses the levels). Each logo is drawn in after ours:
+             its frame is traced, then the logo is uncovered. -->
         <div
           v-if="exclusiveOrgs.length > 0"
           class="mt-6 grid w-full max-w-2xl grid-cols-1 gap-3 sm:mt-8 sm:grid-cols-2 sm:gap-4"
         >
           <div
-            v-for="org in exclusiveOrgs"
+            v-for="(org, index) in exclusiveOrgs"
             :key="org.id || org.name"
             class="splash-screen__sponsor flex min-w-0 items-center gap-3 text-left"
+            :style="{ '--draw-delay': `${SPONSORS_AFTER_MS + index * SPONSOR_STEP_MS}ms` }"
           >
             <div
-              class="flex h-12 w-12 flex-shrink-0 items-center justify-center overflow-hidden rounded-xl border border-white/20 bg-white/10 sm:h-14 sm:w-14"
+              class="splash-screen__logo relative flex h-12 w-12 flex-shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white/10 sm:h-14 sm:w-14"
             >
+              <svg class="splash-screen__frame" viewBox="0 0 56 56" aria-hidden="true">
+                <rect x="1" y="1" width="54" height="54" rx="11" pathLength="1" />
+              </svg>
               <img
                 v-if="org.logoUrl"
                 :src="mediaUrl(org.logoUrl)"
                 :alt="org.name"
-                class="h-full w-full object-contain"
+                class="splash-screen__mark h-full w-full object-contain"
               />
               <span
                 v-else
-                class="text-lg font-bold text-white sm:text-xl"
+                class="splash-screen__mark text-lg font-bold text-white sm:text-xl"
               >
                 {{ (org.name || '').charAt(0).toUpperCase() }}
               </span>
             </div>
-            <p class="min-w-0 text-sm font-medium leading-snug text-white/90 sm:text-base">
+            <p class="splash-screen__name min-w-0 text-sm font-medium leading-snug text-white/90 sm:text-base">
               {{ org.name }}
               <SampleBadge v-if="org.sample" size="sm" class="ml-1 align-middle" />
             </p>
@@ -78,7 +74,8 @@
 import SampleBadge from '@/shared/components/SampleBadge.vue'
 import { ref, onMounted, onUnmounted } from 'vue'
 import { mediaUrl } from '@/shared/api/client'
-import { getExclusiveOrganizations } from '@/features/exhibition/api/exhibition.api'
+import BrandLogoDraw from '@/shared/components/BrandLogoDraw.vue'
+import { getSplashOrganizations } from '@/features/exhibition/api/exhibition.api'
 
 const props = defineProps({
   /** App title shown on splash */
@@ -94,7 +91,10 @@ const dismissing = ref(false)
 const exclusiveOrgs = ref([])
 let autoTimer = null
 
-// All exclusive orgs are displayed directly via exclusiveOrgs ref
+// A sponsor's logo starts to be drawn once ours is (BrandLogoDraw takes about a second), one
+// after the other.
+const SPONSORS_AFTER_MS = 1100
+const SPONSOR_STEP_MS = 140
 
 function dismiss() {
   if (dismissing.value) return
@@ -109,10 +109,10 @@ function dismiss() {
 
 onMounted(async () => {
   try {
-    const list = await getExclusiveOrganizations()
+    const list = await getSplashOrganizations()
     exclusiveOrgs.value = list || []
   } catch (err) {
-    console.error('Failed to load exclusive organizations for splash:', err)
+    console.error('Failed to load the sponsors for splash:', err)
   }
   if (props.autoDismissMs > 0) {
     autoTimer = setTimeout(dismiss, props.autoDismissMs)
@@ -174,6 +174,42 @@ onUnmounted(() => {
   border: 1px solid rgba(255, 255, 255, .12);
   border-radius: .85rem;
   background: rgba(255, 255, 255, .07);
+}
+
+/* A sponsor's logo is drawn in: the frame is traced, then the logo is uncovered from the left. */
+.splash-screen__sponsor {
+  opacity: 0;
+  animation: splash-appear .25s ease-out var(--draw-delay, 0ms) forwards;
+}
+.splash-screen__frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: #e8b95d;
+  stroke-width: 1.5;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: splash-trace .55s ease-out var(--draw-delay, 0ms) forwards;
+}
+.splash-screen__mark {
+  clip-path: inset(0 100% 0 0);
+  animation: splash-uncover .45s ease-out calc(var(--draw-delay, 0ms) + .35s) forwards;
+}
+.splash-screen__name {
+  opacity: 0;
+  animation: splash-appear .4s ease-out calc(var(--draw-delay, 0ms) + .45s) forwards;
+}
+@keyframes splash-trace { to { stroke-dashoffset: 0; } }
+@keyframes splash-uncover { to { clip-path: inset(0 0 0 0); } }
+@keyframes splash-appear { to { opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .splash-screen__sponsor { animation: none; opacity: 1; }
+  .splash-screen__frame { animation: none; stroke-dashoffset: 0; }
+  .splash-screen__mark { animation: none; clip-path: none; }
+  .splash-screen__name { animation: none; opacity: 1; }
 }
 
 @media (max-width: 639px) {
