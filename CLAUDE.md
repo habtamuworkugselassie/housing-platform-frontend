@@ -45,6 +45,7 @@ These exist because work was built twice or built the wrong way. They come befor
 | A private question to a company | `features/enquiry`: the public form, `EnquiryList` (a company's inbox and a sender's own list) |
 | A company's Messages | `features/property/views/AgentMessagesView.vue`: enquiries tab, and conversations for real-estate accounts |
 | Reviews | `shared/components/ReviewSection.vue` (public), `features/workspace/views/ReceivedReviewsView.vue` (the company's list) |
+| What fails in the app on a phone | Settings > App: `features/admin/components/settings/AppDebugPanel.vue` (the switch, and the list of failures testing builds of the app sent while it was on). `adminApi.appDebug` / `setAppDebug` / `appFailures` |
 | Reporting content | `shared/components/ReportButton.vue`, `/admin/reports` |
 | Fixed values in the reader's language (sponsor tier, property status) | `shared/publicLabels.js` |
 | The browser tab's title | Nothing to write for a new page: it follows the page's `<h1>` in the reader's language (`router/pageTitle.js`). A page for search engines gets a written title in both languages in `router/routeSeo.js`; a record's page composes one with `useDynamicSeo`. Never `document.title =` in a screen |

@@ -43,6 +43,31 @@ interface PaginatedResponse<T> {
 
 export type ExhibitionInterestsPage = PaginatedResponse<AdminExhibitionInterest>
 
+export interface AppDebugState {
+  on: boolean
+  failures: number
+}
+
+/** One thing that failed on a phone, as the app reported it. */
+export interface AppFailure {
+  id: string
+  occurredAt: string
+  receivedAt?: string | null
+  kind: string
+  method?: string | null
+  path?: string | null
+  status?: number | null
+  durationMs?: number | null
+  message?: string | null
+  detail?: string | null
+  appVersion?: string | null
+  appBuild?: string | null
+  platform?: string | null
+  osVersion?: string | null
+  language?: string | null
+  installId?: string | null
+}
+
 export const adminApi = {
   /**
    * Get admin dashboard statistics
@@ -510,6 +535,17 @@ export const adminApi = {
     const response = await api.put<DisplaySettings>('/admin/display-settings/expo-dates', body)
     return response.data
   },
+
+  // --- The app's debugging --------------------------------------------------
+  /** Whether testing builds of the app are asked to report what fails, and how many reports are kept. */
+  appDebug: async (): Promise<AppDebugState> => (await api.get<AppDebugState>('/admin/app-debug')).data,
+
+  setAppDebug: async (on: boolean): Promise<AppDebugState> => (await api.put<AppDebugState>('/admin/app-debug', { on })).data,
+
+  /** What phones reported: a page, as the shared table asks for it. */
+  appFailures: async (params: Record<string, unknown>) => (await api.get('/admin/app-debug/failures', { params })).data,
+
+  clearAppFailures: async (): Promise<AppDebugState> => (await api.delete<AppDebugState>('/admin/app-debug/failures')).data,
 
   // --- Exhibition visitor video feedback moderation -------------------------
   listVideoFeedback: async (status = '', page = 0, size = 20) => {

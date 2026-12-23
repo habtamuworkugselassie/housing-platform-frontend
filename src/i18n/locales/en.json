@@ -699,6 +699,7 @@
           "name": "Expo",
           "help": "The dates of the Expo, and booth prices on the floor plan."
         },
+        "app": {"name": "App", "help": "The app's debugging: switch it on to have testing builds of the app report what fails on a phone, and read the reports."},
         "translations": {"name": "Translations", "help": "The Amharic of every sentence on the site. Fill in the missing ones here; they show on the site at once."},
         "outreach": {
           "name": "Outreach",

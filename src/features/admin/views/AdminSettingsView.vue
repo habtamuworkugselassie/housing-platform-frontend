@@ -53,6 +53,10 @@
         <ContentTranslationsPanel class="mt-4" />
       </div>
 
+      <div v-else-if="tab === 'app'" role="tabpanel" data-testid="settings-panel-app">
+        <AppDebugPanel />
+      </div>
+
       <div v-else class="space-y-4" role="tabpanel" data-testid="settings-panel-outreach">
         <AdminOutreachSettingsCard />
         <AdminOutreachTemplatesCard />
@@ -79,11 +83,12 @@ import AdminAgreementTemplatesCard from '../components/AdminAgreementTemplatesCa
 import { tr } from '@/i18n/autoText'
 import AdminBoothPricesCard from '../components/AdminBoothPricesCard.vue'
 import AdminExpoDatesCard from '../components/AdminExpoDatesCard.vue'
+import AppDebugPanel from '../components/settings/AppDebugPanel.vue'
 import AdminOutreachTemplatesCard from '../components/AdminOutreachTemplatesCard.vue'
 import AdminOutreachSettingsCard from '../components/AdminOutreachSettingsCard.vue'
 
 /** The groups, in the order of the tabs; the address carries the open one (?tab=sales) so pages can link to it. */
-const GROUPS = ['display', 'sales', 'expo', 'outreach', 'translations'] as const
+const GROUPS = ['display', 'sales', 'expo', 'outreach', 'translations', 'app'] as const
 type Group = (typeof GROUPS)[number]
 
 const route = useRoute()
