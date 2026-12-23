@@ -32,7 +32,8 @@
           rows="3"
           maxlength="2000"
           class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900"
-          :placeholder="tr('What is wrong? (optional)')"
+          :placeholder="reason === 'OTHER' ? tr('What is wrong?') : tr('What is wrong? (optional)')"
+          :required="reason === 'OTHER'"
           data-testid="report-details"
         />
         <p v-if="error" class="text-sm text-red-600" role="alert" data-testid="report-error">{{ error }}</p>
@@ -90,6 +91,11 @@ function open() {
 async function send() {
   if (!reason.value) {
     error.value = tr('Choose a reason.')
+    return
+  }
+  // "Something else" with nothing written leaves the admin with a name and no fault.
+  if (reason.value === 'OTHER' && !details.value.trim()) {
+    error.value = tr('Write what is wrong, so our team knows what to look at.')
     return
   }
   sending.value = true

@@ -142,7 +142,7 @@ describe('DeveloperTenderDetailView', () => {
     await flushPromises()
     expect(w.get('[data-testid="invitations-panel"]').text()).toContain('Alpha Builders')
     expect(w.get('[data-testid="invitations-panel"]').text()).toContain('Beta Civil Works')
-    expect(developerTenderApi.reopen).toHaveBeenLastCalledWith('t1', '2027-01-15T17:00:00')
+    expect(developerTenderApi.reopen).toHaveBeenLastCalledWith('t1', new Date('2027-01-15T17:00').toISOString())
     expect(w.find('[data-testid="reopen-popup"]').exists()).toBe(false)
     expect(w.find('[data-testid="tender-status-OPEN"]').exists()).toBe(true)
     expect(w.find('[data-testid="reopen-open"]').exists()).toBe(false)

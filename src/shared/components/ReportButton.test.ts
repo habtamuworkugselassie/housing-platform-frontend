@@ -35,6 +35,16 @@ describe('ReportButton', () => {
     w.unmount()
   })
 
+  it('asks what is wrong before sending "Something else", which says nothing by itself', async () => {
+    const w = await open({ targetType: 'ORGANIZATION', targetId: 'o1', title: 'Abay' })
+    el('report-reason-OTHER').click()
+    el('report-send').click()
+    await flushPromises()
+    expect(post).not.toHaveBeenCalled()
+    expect(el('report-error')?.textContent).toContain('Write what is wrong')
+    w.unmount()
+  })
+
   it('sends what is reported, why, and its name, then thanks the visitor', async () => {
     post.mockResolvedValue({})
     const w = await open({ targetType: 'LIVE_BROADCAST', targetId: 'b1', title: 'Site tour' })

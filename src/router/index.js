@@ -15,7 +15,8 @@ import {
   applyHreflangAlternates
 } from '@/utils/seo'
 import { fillExpo } from '@/shared/expoDates'
-import { defaultSeo, seoByRouteName, amSeoByRouteName } from './routeSeo'
+import { defaultSeo, amDefaultSeo, seoByRouteName, amSeoByRouteName } from './routeSeo'
+import { followHeading, stopFollowingHeading } from './pageTitle'
 import { CATEGORY_PATTERN, PROPERTIES_PATH, propertyPath, buildingPath } from '@/shared/publicPaths'
 import {
   DEFAULT_URL_LOCALE,
@@ -1100,7 +1101,8 @@ router.afterEach((to) => {
   const translated = locale === 'am' ? amSeoByRouteName[baseName] : undefined
   // Falls back to the English entry for a `/am` page with no translation: those are
   // `noindex`, so this only ever decides what the browser tab says.
-  const found = translated || seoByRouteName[baseName] || defaultSeo
+  const written = translated || seoByRouteName[baseName]
+  const found = written || (locale === 'am' ? amDefaultSeo : defaultSeo)
   // A title or description names the Expo's dates by placeholder (shared/expoDates.js).
   const seo = { ...found, title: fillExpo(found.title), description: fillExpo(found.description) }
   const canonical = canonicalUrlForRoute(to)
@@ -1129,6 +1131,9 @@ router.afterEach((to) => {
   }
 
   document.title = seo.title
+  // A page with no written title takes it from its own heading, in the reader's language.
+  if (written) stopFollowingHeading()
+  else followHeading(to.path, seo.title)
   ensureMetaTag('description').setAttribute('content', seo.description)
   ensureMetaTag('og:title', 'property').setAttribute('content', seo.title)
   ensureMetaTag('og:description', 'property').setAttribute('content', seo.description)
