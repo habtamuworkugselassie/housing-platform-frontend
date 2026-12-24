@@ -93,6 +93,20 @@ export async function getExclusiveOrganizations(): Promise<SponsoredOrganization
   return Array.isArray(data) ? data : []
 }
 
+/**
+ * The sponsors whose logo is on the opening screen: the server chooses the levels (Exclusive and
+ * Platinum/Premium), the highest first. A server that does not have the address yet answers with
+ * the Exclusive sponsors, as the screen showed before.
+ */
+export async function getSplashOrganizations(): Promise<SponsoredOrganizationResponse[]> {
+  try {
+    const { data } = await api.get<SponsoredOrganizationResponse[]>('/sponsorships/splash-organizations')
+    return Array.isArray(data) ? data : []
+  } catch {
+    return getExclusiveOrganizations()
+  }
+}
+
 /** An approved visitor video-feedback clip (public feed). */
 export interface VideoFeedbackItem {
   id: string
