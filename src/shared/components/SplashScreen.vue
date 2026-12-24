@@ -12,7 +12,7 @@
         <div
           class="splash-screen__brand max-w-[min(100%,360px)] w-full"
         >
-          <BrandLogoDraw class="mx-auto h-[min(34dvh,300px)] w-auto select-none" />
+          <BrandLogoDraw class="mx-auto h-[min(24dvh,190px)] w-auto select-none" />
         </div>
         <p class="sr-only">{{ appTitle }}</p>
 
@@ -32,7 +32,7 @@
               class="splash-screen__logo relative flex h-12 w-12 flex-shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white/10 sm:h-14 sm:w-14"
             >
               <svg class="splash-screen__frame" viewBox="0 0 56 56" aria-hidden="true">
-                <rect x="1" y="1" width="54" height="54" rx="11" pathLength="1" />
+                <rect x="1" y="1" width="54" height="54" rx="11" />
               </svg>
               <img
                 v-if="org.logoUrl"
@@ -91,10 +91,10 @@ const dismissing = ref(false)
 const exclusiveOrgs = ref([])
 let autoTimer = null
 
-// A sponsor's logo starts to be drawn once ours is (BrandLogoDraw takes about a second), one
+// A sponsor's logo starts to be drawn once ours is (BrandLogoDraw takes about two seconds), one
 // after the other.
-const SPONSORS_AFTER_MS = 1100
-const SPONSOR_STEP_MS = 140
+const SPONSORS_AFTER_MS = 2000
+const SPONSOR_STEP_MS = 180
 
 function dismiss() {
   if (dismissing.value) return
@@ -189,17 +189,18 @@ onUnmounted(() => {
   fill: none;
   stroke: #e8b95d;
   stroke-width: 1.5;
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  animation: splash-trace .55s ease-out var(--draw-delay, 0ms) forwards;
+  /* The frame's own length (a little more), not pathLength: see BrandLogoDraw. */
+  stroke-dasharray: 200;
+  stroke-dashoffset: 200;
+  animation: splash-trace .7s ease-in-out var(--draw-delay, 0ms) forwards;
 }
 .splash-screen__mark {
   clip-path: inset(0 100% 0 0);
-  animation: splash-uncover .45s ease-out calc(var(--draw-delay, 0ms) + .35s) forwards;
+  animation: splash-uncover .5s ease-out calc(var(--draw-delay, 0ms) + .45s) forwards;
 }
 .splash-screen__name {
   opacity: 0;
-  animation: splash-appear .4s ease-out calc(var(--draw-delay, 0ms) + .45s) forwards;
+  animation: splash-appear .4s ease-out calc(var(--draw-delay, 0ms) + .55s) forwards;
 }
 @keyframes splash-trace { to { stroke-dashoffset: 0; } }
 @keyframes splash-uncover { to { clip-path: inset(0 0 0 0); } }
