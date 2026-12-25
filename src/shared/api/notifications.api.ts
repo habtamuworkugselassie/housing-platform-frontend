@@ -9,6 +9,10 @@ export interface AppNotification {
   isRead: boolean
   /** Where in the portal it is dealt with, e.g. /workspace/purchases/<id>. */
   actionUrl: string | null
+  /** Who caused it and the record it is about, when the server knows. */
+  actorUserId?: string | null
+  targetType?: string | null
+  targetId?: string | null
   createdAt: string
 }
 
