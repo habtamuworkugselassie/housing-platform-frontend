@@ -115,7 +115,8 @@ describe('SellerPurchaseOrdersView', () => {
     await flushPromises()
     expect(purchaseApi.received).toHaveBeenLastCalledWith({ status: 'PENDING_SELLER_REVIEW', page: 0, size: 50 })
     expect(wrapper.findAll('[data-testid="order-card"]')).toHaveLength(1)
-    expect(wrapper.find('[data-testid="table-footer"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="table-count"]').text()).toBe('Showing 1 to 1 of 1 entries')
+    expect(wrapper.find('[data-testid="table-pager"]').exists()).toBe(false)
   })
 
   it('reaches every page the server has', async () => {

@@ -32,9 +32,31 @@
           @input="setFilter(c.key, $event.target.value.trim())"
         />
       </label>
+      <button
+        v-if="moreFilters.length"
+        type="button"
+        :class="['rounded-lg border px-2.5 py-1.5 text-xs font-semibold', activeCount ? t.pageOn : t.button]"
+        :aria-expanded="filtersOpen ? 'true' : 'false'"
+        data-testid="table-filters"
+        @click="filtersOpen = !filtersOpen"
+      >
+        {{ tr('Filters') }}<span v-if="activeCount" data-testid="table-filters-count"> ({{ activeCount }})</span>
+      </button>
       <button v-if="filtering" type="button" :class="['rounded-lg px-2 py-1.5 text-xs font-semibold', t.link]" data-testid="table-clear" @click="clear">{{ tr('Clear') }}</button>
       <div class="flex min-w-0 flex-wrap items-center gap-2 sm:ml-auto">
         <slot name="toolbar" />
+        <!-- Copy, CSV, Excel and Print: what the reader sees, taken out of the page. -->
+        <button
+          v-if="exportable"
+          type="button"
+          :class="['rounded-lg border px-2.5 py-1.5 text-xs font-semibold disabled:opacity-40', t.button]"
+          :aria-expanded="exporting ? 'true' : 'false'"
+          :disabled="!worked.length"
+          data-testid="table-export"
+          @click="exporting = !exporting"
+        >
+          <span v-if="copied">{{ tr('Copied') }}</span><span v-else>{{ tr('Export') }}</span>
+        </button>
         <button
           v-if="choosable"
           type="button"
@@ -45,6 +67,67 @@
         >
           {{ tr('Columns') }}
         </button>
+      </div>
+    </div>
+    <!-- The ways out, in a strip like the other two panels: nothing floats, so nothing is cut off on a phone. -->
+    <div v-if="exporting" :class="['flex flex-wrap items-center gap-2 border-b px-3 py-2.5 text-xs', t.line, t.expanded]" role="group" :aria-label="tr('Export')" data-testid="table-export-menu">
+      <button v-for="way in exportWays" :key="way.key" type="button" :class="['rounded-lg border px-3 py-1.5 font-semibold', t.button]" :data-testid="`table-export-${way.key}`" @click="exportAs(way.key)">{{ way.label }}</button>
+      <span :class="t.subtle">{{ exportNote }}</span>
+    </div>
+    <!-- A filter for every column, of the kind its values call for: a choice, words, a range of
+         numbers, a range of dates. They narrow together, with the search. -->
+    <div v-if="filtersOpen && moreFilters.length" :class="['border-b px-3 py-3', t.line, t.expanded]" data-testid="table-filters-panel">
+      <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div v-for="c in moreFilters" :key="c.key" class="min-w-0 text-xs" :class="t.subtle">
+          <label :for="`${uid}-f-${c.key}`" class="mb-1 block font-semibold">{{ c.label }}</label>
+          <select
+            v-if="kindOf(c) === 'select'"
+            :id="`${uid}-f-${c.key}`"
+            :value="filters[c.key] ?? ''"
+            :class="['w-full rounded-lg border px-2 py-1.5 text-sm', t.input]"
+            :data-testid="`table-filter-${c.key}`"
+            @change="setFilter(c.key, $event.target.value)"
+          >
+            <option value="">{{ tr('All') }}</option>
+            <option v-for="o in optionsOf(c)" :key="o.value" :value="o.value">{{ o.label }}</option>
+          </select>
+          <div v-else-if="kindOf(c) === 'number' || kindOf(c) === 'date'" class="flex items-center gap-1.5">
+            <input
+              :id="`${uid}-f-${c.key}`"
+              :type="kindOf(c)"
+              :value="filters[c.key]?.from ?? ''"
+              :placeholder="tr('From')"
+              :aria-label="tr('From')"
+              :class="['w-full min-w-0 rounded-lg border px-2 py-1.5 text-sm', t.input]"
+              :data-testid="`table-filter-${c.key}-from`"
+              @input="setRange(c.key, 'from', $event.target.value)"
+            />
+            <span aria-hidden="true">–</span>
+            <input
+              :type="kindOf(c)"
+              :value="filters[c.key]?.to ?? ''"
+              :placeholder="tr('To')"
+              :aria-label="tr('To')"
+              :class="['w-full min-w-0 rounded-lg border px-2 py-1.5 text-sm', t.input]"
+              :data-testid="`table-filter-${c.key}-to`"
+              @input="setRange(c.key, 'to', $event.target.value)"
+            />
+          </div>
+          <input
+            v-else
+            :id="`${uid}-f-${c.key}`"
+            :value="filters[c.key] ?? ''"
+            type="search"
+            :placeholder="tr('Contains')"
+            :class="['w-full rounded-lg border px-2 py-1.5 text-sm', t.input]"
+            :data-testid="`table-filter-${c.key}`"
+            @input="setFilter(c.key, $event.target.value.trim())"
+          />
+        </div>
+      </div>
+      <div class="mt-3 flex items-center gap-3 text-xs">
+        <button v-if="activeCount" type="button" :class="['font-semibold', t.link]" data-testid="table-filters-clear" @click="clearFilters">{{ tr('Clear filters') }}</button>
+        <button type="button" :class="['font-semibold', t.link]" @click="filtersOpen = false">{{ tr('Done') }}</button>
       </div>
     </div>
     <!-- Which columns show, and in what order. Kept on this device for this table. -->
@@ -78,6 +161,7 @@
             <th v-if="selectable" scope="col" class="w-8 px-3 py-3">
               <input type="checkbox" :checked="allSelected" :aria-label="tr('Select all')" data-testid="select-all" @change="toggleAll" />
             </th>
+            <th v-if="numbered" scope="col" :class="['w-10 px-3 py-3 text-right text-xs font-semibold', t.subtle]" data-testid="table-number-head">#</th>
             <th
               v-for="c in shownColumns"
               :key="c.key"
@@ -102,7 +186,7 @@
           </tr>
         </thead>
         <tbody :class="['divide-y', t.divide]">
-          <template v-for="row in shown" :key="rowKey(row)">
+          <template v-for="(row, index) in shown" :key="rowKey(row)">
             <tr
               :class="['align-top transition-colors', t.rowHover, isOpen(row) ? t.rowOpen : '', clickable ? 'cursor-pointer' : '', rowClass ? rowClass(row) : '']"
               :data-testid="rowTestId ? rowTestId(row) : undefined"
@@ -111,6 +195,7 @@
               <td v-if="selectable" class="px-3 py-3">
                 <input type="checkbox" :checked="selected.has(rowKey(row))" :aria-label="tr('Select row')" @change="toggleSelect(row)" />
               </td>
+              <td v-if="numbered" :class="['rtable-number px-3 py-3 text-right text-xs tabular-nums', t.subtle]" data-testid="table-number">{{ numberOf(index) }}</td>
               <td
                 v-for="c in shownColumns"
                 :key="c.key"
@@ -132,27 +217,45 @@
               </td>
             </tr>
             <tr v-if="$slots.expanded && isOpen(row)" :class="t.expanded" :data-testid="`expanded-${rowKey(row)}`">
-              <td :colspan="shownColumns.length + 1 + (selectable ? 1 : 0)" class="px-4 py-4"><slot name="expanded" :row="row" /></td>
+              <td :colspan="shownColumns.length + 1 + (selectable ? 1 : 0) + (numbered ? 1 : 0)" class="px-4 py-4"><slot name="expanded" :row="row" /></td>
             </tr>
           </template>
         </tbody>
       </table>
     </div>
 
+    <!-- Always there under rows: how many, and the way to the other pages. -->
     <div v-if="showFooter" :class="['flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3 text-xs', t.line, t.subtle]" data-testid="table-footer">
       <span data-testid="table-count">
-        <span v-if="countTotal > 0">{{ rangeFrom }}–{{ rangeTo }} {{ tr('of') }}</span> <span>{{ countTotal }}</span>
+        {{ countText }}
       </span>
-      <div class="ml-auto flex flex-wrap items-center gap-3">
+      <div v-if="showPager" class="ml-auto flex flex-wrap items-center gap-3" data-testid="table-pager">
         <label v-if="!legacyPaging" class="flex items-center gap-1.5">
           <span>{{ tr('Rows per page') }}</span>
           <select :value="size" :class="['rounded-md border px-1.5 py-1 text-xs', t.input]" data-testid="table-page-size" @change="setSize(Number($event.target.value))">
             <option v-for="n in pageSizes" :key="n" :value="n">{{ n }}</option>
           </select>
         </label>
-        <button type="button" :disabled="currentPage === 0" :class="['font-semibold disabled:opacity-40', t.link]" data-testid="table-prev" @click="goTo(currentPage - 1)">‹ {{ tr('Previous') }}</button>
-        <span data-testid="table-page">{{ currentPage + 1 }} / {{ Math.max(1, pages) }}</span>
-        <button type="button" :disabled="currentPage >= pages - 1" :class="['font-semibold disabled:opacity-40', t.link]" data-testid="table-next" @click="goTo(currentPage + 1)">{{ tr('Next') }} ›</button>
+        <nav class="flex items-center gap-1" :aria-label="tr('Pages')">
+          <button type="button" :disabled="currentPage === 0" :class="['hidden rounded-md px-1.5 py-1 font-semibold disabled:opacity-40 sm:inline', t.link]" data-testid="table-first" @click="goTo(0)">« {{ tr('First') }}</button>
+          <button type="button" :disabled="currentPage === 0" :class="['rounded-md px-1.5 py-1 font-semibold disabled:opacity-40', t.link]" data-testid="table-prev" @click="goTo(currentPage - 1)">‹ {{ tr('Previous') }}</button>
+          <template v-for="(n, i) in pageNumbers" :key="`${n}-${i}`">
+            <span v-if="n === null" class="hidden px-1 sm:inline" aria-hidden="true">…</span>
+            <button
+              v-else
+              type="button"
+              :aria-current="n === currentPage ? 'page' : undefined"
+              :class="['hidden min-w-[1.75rem] rounded-md border px-1.5 py-1 font-semibold tabular-nums sm:inline', n === currentPage ? t.pageOn : t.button]"
+              :data-testid="`table-page-${n + 1}`"
+              @click="goTo(n)"
+            >
+              {{ n + 1 }}
+            </button>
+          </template>
+          <span class="px-1 tabular-nums sm:hidden" data-testid="table-page">{{ currentPage + 1 }} / {{ Math.max(1, pages) }}</span>
+          <button type="button" :disabled="currentPage >= pages - 1" :class="['rounded-md px-1.5 py-1 font-semibold disabled:opacity-40', t.link]" data-testid="table-next" @click="goTo(currentPage + 1)">{{ tr('Next') }} ›</button>
+          <button type="button" :disabled="currentPage >= pages - 1" :class="['hidden rounded-md px-1.5 py-1 font-semibold disabled:opacity-40 sm:inline', t.link]" data-testid="table-last" @click="goTo(pages - 1)">{{ tr('Last') }} »</button>
+        </nav>
       </div>
     </div>
   </div>
@@ -160,18 +263,30 @@
 
 <script setup>
 import { computed, ref, useSlots, watch } from 'vue'
-import { tr } from '@/i18n/autoText'
+import { tr, trf } from '@/i18n/autoText'
+import { copyText, download, exportName, printSheet, sheetOf, toCsv, toText, toXlsx } from '@/shared/utils/tableExport'
 
 /**
  * The one table of the admin portal and the workspace. Every list of records uses it, so they all
  * search, filter, sort and page the same way, and stack into cards on a phone (`.rtable`).
  *
+ * What every table has, as a reader expects of a data table (the owner's reference is the jQuery
+ * DataTables of am-central, `dom: 'Bfrtip'`): a row number, search, sort on every column, Export
+ * (Copy, CSV, Excel, Print), "Showing 1 to 25 of 60 entries", rows per page, and numbered pages
+ * with First and Last.
+ *
  * Columns: { key, label, align, width, nowrap,
  *            sortable (default true; false for a column of buttons),
  *            value(row)  what the column holds when it is not row[key]: used to show, search, sort and filter,
- *            filter: 'select' | 'text', options: [{ value, label }] (a select without options offers the values the rows hold),
+ *            filter: 'select' | 'text' | 'number' | 'date' puts the column's filter in the toolbar, always at hand;
+ *              options: [{ value, label }] (a select without options offers the values the rows hold).
+ *              Every other column has a filter under the Filters button without the screen asking:
+ *              the table reads the rows and gives a choice, a range of numbers, a range of dates
+ *              or words. `filter: false` leaves a column out,
  *            searchable (default true),
- *            choosable (default true; false keeps the column always shown, where it is) }.
+ *            choosable (default true; false keeps the column always shown, where it is),
+ *            exportValue(row)  what the column gives a file when that is not its value (a printed amount, a status in words),
+ *            export: false     leaves the column out of a file (a picture, a row of buttons) }.
  * Under Columns the reader also finds every other field the server sent with the rows (one level
  * into a record inside the record), switched off until ticked: no screen lists them.
  * The reader can hide columns and reorder them with the Columns button; the column of buttons
@@ -218,7 +333,13 @@ const props = defineProps({
   /** Names the table for that choice when one page has several tables with the same columns. */
   storageKey: { type: String, default: '' },
   /** A click on a row (outside its buttons and links) emits `row-click`: it opens the record. */
-  clickable: Boolean
+  clickable: Boolean,
+  /** The first column counts the rows (1, 2, 3...), across pages. */
+  numbered: { type: Boolean, default: true },
+  /** The Export button: copy, CSV, Excel and print. */
+  exportable: { type: Boolean, default: true },
+  /** What a file taken from the table is called; the page's heading when not given. */
+  title: { type: String, default: '' }
 })
 const emit = defineEmits(['page', 'query', 'row-click', 'update:selected'])
 const slots = useSlots()
@@ -234,6 +355,7 @@ const TONES = {
     cell: 'text-admin-muted',
     input: 'border-admin-line/20 bg-admin-sunken/40 text-admin-fg',
     button: 'border-admin-line/20 text-admin-muted hover:bg-admin-sunken/60',
+    pageOn: 'border-admin-fg bg-admin-fg text-admin-bg',
     // The text colour of the theme, not the nav colour: that one is dark violet and cannot be read
     // on the dark theme.
     link: 'text-admin-fg hover:underline',
@@ -252,6 +374,7 @@ const TONES = {
     cell: 'text-gray-700',
     input: 'border-gray-300 bg-white text-gray-900',
     button: 'border-gray-300 text-gray-700 hover:bg-gray-50',
+    pageOn: 'border-primary-600 bg-primary-600 text-white',
     link: 'text-primary-700',
     rowHover: 'hover:bg-primary-50/40',
     rowOpen: 'bg-primary-50/40',
@@ -427,17 +550,81 @@ function resetColumns() {
   remember()
 }
 
+// ---- a filter on every column ----
+// A column the screen gave a filter keeps it in the toolbar, always at hand. Every other column
+// gets one under Filters, of the kind its values call for, with nothing written in the screen:
+// a choice when the rows hold a few values, a range for numbers and for dates, words otherwise.
+// When the server does the work only the filters the screen names exist: the server knows them.
+const uid = `dt${Math.random().toString(36).slice(2, 8)}`
+const filtersOpen = ref(false)
+const isBlank = (v) => v === null || v === undefined || v === ''
+const isSet = (v) => (v && typeof v === 'object' ? !isBlank(v.from) || !isBlank(v.to) : !isBlank(v))
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}(T[\d:.]+(Z|[+-]\d{2}:?\d{2})?)?$/
+const kinds = computed(() => {
+  const out = {}
+  for (const c of allColumns.value) {
+    if (c.filter === false || fixed(c)) continue
+    if (c.filter) {
+      out[c.key] = c.filter
+      continue
+    }
+    if (props.server || (c.sortable === false && c.searchable === false)) continue
+    const values = []
+    for (const row of props.rows) {
+      const v = c.field ? at(row, c.key) : valueOf(c, row)
+      if (!isBlank(v)) values.push(v)
+      if (values.length >= 500) break
+    }
+    if (!values.length) out[c.key] = 'text'
+    else if (values.every((v) => typeof v === 'number')) out[c.key] = 'number'
+    else if (values.every((v) => typeof v === 'string' && ISO_DATE.test(v))) out[c.key] = 'date'
+    else if (values.every((v) => typeof v === 'boolean')) out[c.key] = 'select'
+    else if (values.every((v) => typeof v === 'object')) continue
+    else {
+      const distinct = new Set(values.map(String))
+      // A few values that repeat are a choice (a status, a type); names and titles are words.
+      out[c.key] = distinct.size <= 12 && distinct.size < values.length && [...distinct].every((v) => v.length <= 40) ? 'select' : 'text'
+    }
+  }
+  return out
+})
+const kindOf = (c) => kinds.value[c.key]
 const filterColumns = computed(() => shownColumns.value.filter((c) => c.filter))
-const filtering = computed(() => !!search.value || Object.values(filters.value).some((v) => v !== '' && v != null))
-const showToolbar = computed(() => props.searchable || filterColumns.value.length > 0 || !!slots.toolbar || choosable.value)
+const moreFilters = computed(() => shownColumns.value.filter((c) => !c.filter && kindOf(c)))
+const activeCount = computed(() => Object.values(filters.value).filter(isSet).length)
+const filtering = computed(() => !!search.value || activeCount.value > 0)
+/** A day as the reader's device has it, to compare with the day typed in a date box. */
+function dayOf(v) {
+  if (typeof v !== 'string') return ''
+  if (v.length === 10) return v
+  const d = new Date(v)
+  if (Number.isNaN(d.getTime())) return ''
+  const pad = (n) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+}
+function passes(c, row, wanted) {
+  const v = c.field ? at(row, c.key) : valueOf(c, row)
+  const kind = kindOf(c)
+  if (kind === 'select') return String(v ?? '') === String(wanted)
+  if (kind === 'number') {
+    if (typeof v !== 'number') return false
+    return (isBlank(wanted.from) || v >= Number(wanted.from)) && (isBlank(wanted.to) || v <= Number(wanted.to))
+  }
+  if (kind === 'date') {
+    const day = dayOf(v)
+    return !!day && (isBlank(wanted.from) || day >= wanted.from) && (isBlank(wanted.to) || day <= wanted.to)
+  }
+  return text(v).includes(String(wanted).toLowerCase())
+}
+const showToolbar = computed(() => props.searchable || filterColumns.value.length > 0 || !!slots.toolbar || choosable.value || props.exportable)
 
 function valueOf(c, row) {
   return typeof c.value === 'function' ? c.value(row) : row?.[c.key]
 }
 function shownValue(c, row) {
   if (c.field) return fieldText(at(row, c.key))
-  const v = valueOf(c, row)
-  return v === null || v === undefined || v === '' ? '—' : v
+  // Yes and No, and a date and time as the reader's device has it: never `true` or `2026-12-25T09:30:00Z`.
+  return fieldText(valueOf(c, row))
 }
 function text(v) {
   if (v === null || v === undefined) return ''
@@ -448,14 +635,20 @@ function sortable(c) {
   return c.sortable === true || (c.key !== 'actions' && !!c.label)
 }
 
+/** A value as a choice reads: Yes and No, and a code of the server (`PENDING_REVIEW`) in words. */
+function choiceLabel(v) {
+  if (typeof v === 'boolean') return v ? tr('Yes') : tr('No')
+  const s = String(v)
+  return /^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$/.test(s) && s.length > 2 ? fieldLabel(s.toLowerCase()) : s
+}
 /** A select's choices: the column's own, or the values the rows hold. */
 function optionsOf(c) {
   if (Array.isArray(c.options)) return c.options
   const seen = new Map()
   for (const row of props.rows) {
-    const v = valueOf(c, row)
+    const v = c.field ? at(row, c.key) : valueOf(c, row)
     if (v === null || v === undefined || v === '') continue
-    if (!seen.has(String(v))) seen.set(String(v), { value: String(v), label: String(v) })
+    if (!seen.has(String(v))) seen.set(String(v), { value: String(v), label: choiceLabel(v) })
   }
   return [...seen.values()].sort((a, b) => a.label.localeCompare(b.label))
 }
@@ -479,12 +672,11 @@ const worked = computed(() => {
     const cols = shownColumns.value.filter((c) => c.searchable !== false)
     out = out.filter((row) => cols.some((c) => text(valueOf(c, row)).includes(needle)))
   }
-  for (const c of filterColumns.value) {
+  for (const c of [...filterColumns.value, ...moreFilters.value]) {
     const wanted = filters.value[c.key]
-    if (wanted === '' || wanted === null || wanted === undefined) continue
-    out = c.filter === 'select' ? out.filter((row) => String(valueOf(c, row) ?? '') === String(wanted)) : out.filter((row) => text(valueOf(c, row)).includes(String(wanted).toLowerCase()))
+    if (isSet(wanted)) out = out.filter((row) => passes(c, row, wanted))
   }
-  const c = props.columns.find((x) => x.key === sortKey.value)
+  const c = allColumns.value.find((x) => x.key === sortKey.value)
   if (c) {
     const sign = sortDir.value === 'asc' ? 1 : -1
     // Blank values stay last whichever way the column is sorted.
@@ -508,11 +700,93 @@ const pages = computed(() => {
 })
 const currentPage = computed(() => (ownPaging.value ? Math.min(localPage.value, pages.value - 1) : props.page))
 const shown = computed(() => (ownPaging.value ? worked.value.slice(currentPage.value * size.value, (currentPage.value + 1) * size.value) : worked.value))
-const countTotal = computed(() => (ownPaging.value ? worked.value.length : props.total ?? worked.value.length))
-const rangeFrom = computed(() => (ownPaging.value || props.server ? currentPage.value * size.value + 1 : 1))
-const rangeTo = computed(() => (ownPaging.value || props.server ? Math.min(countTotal.value, currentPage.value * size.value + shown.value.length) : shown.value.length))
-// One short page needs no footer; a list that can be paged, or was narrowed, shows its count.
-const showFooter = computed(() => !props.loading && (pages.value > 1 || (ownPaging.value && props.rows.length > Math.min(...props.pageSizes)) || (props.server && props.total != null)))
+const countTotal = computed(() => {
+  if (ownPaging.value) return worked.value.length
+  // An older screen that pages on the server may not say how many rows there are in all: then the last row's number is the least it can be.
+  return props.total ?? Math.max(worked.value.length, legacyPaging.value ? props.page * fullPage.value + worked.value.length : 0)
+})
+const rangeFrom = computed(() => (shown.value.length ? numberOf(0) : 0))
+const rangeTo = computed(() => Math.max(rangeFrom.value + shown.value.length - 1, 0))
+// The count is always under the rows. The way to other pages is there when there can be any: a
+// list shorter than the smallest page has nowhere to go.
+const showFooter = computed(() => !props.loading && shown.value.length > 0)
+const showPager = computed(() => pages.value > 1 || (!legacyPaging.value && countTotal.value > Math.min(...props.pageSizes)))
+/** How many rows there were before the reader narrowed them, when that is known here. */
+const narrowedFrom = computed(() => (ownPaging.value && filtering.value && props.rows.length !== worked.value.length ? props.rows.length : 0))
+// A sentence with values is written here, not in the page: `{{` closes the page's own brackets.
+const countText = computed(() => {
+  const count = trf('Showing {{from}} to {{to}} of {{total}} entries', { from: rangeFrom.value, to: rangeTo.value, total: countTotal.value })
+  return narrowedFrom.value ? `${count} ${trf('(filtered from {{all}} entries)', { all: narrowedFrom.value })}` : count
+})
+/** The page numbers offered: the first, the last, and those around the current one (null is a gap). */
+const pageNumbers = computed(() => {
+  const last = pages.value - 1
+  const wanted = new Set([0, last, currentPage.value - 1, currentPage.value, currentPage.value + 1])
+  if (currentPage.value <= 2) [1, 2, 3].forEach((n) => wanted.add(n))
+  if (currentPage.value >= last - 2) [last - 1, last - 2, last - 3].forEach((n) => wanted.add(n))
+  const list = [...wanted].filter((n) => n >= 0 && n <= last).sort((a, b) => a - b)
+  const out = []
+  list.forEach((n, i) => {
+    if (i && n - list[i - 1] > 1) out.push(null)
+    out.push(n)
+  })
+  return out
+})
+// A screen that pages on the server the older way does not say how long its pages are: the longest
+// one seen is a full page, so the count of rows goes on from page to page.
+const fullPage = ref(0)
+watch(() => props.rows.length, (n) => { if (n > fullPage.value) fullPage.value = n }, { immediate: true })
+function numberOf(index) {
+  if (ownPaging.value || props.server) return currentPage.value * size.value + index + 1
+  return props.page * fullPage.value + index + 1
+}
+
+// ---- taking the table out of the page ----
+const exporting = ref(false)
+const copied = ref(false)
+const exportWays = computed(() => [
+  { key: 'copy', label: tr('Copy') },
+  { key: 'csv', label: 'CSV' },
+  { key: 'excel', label: 'Excel' },
+  { key: 'print', label: tr('Print') }
+])
+/** Says how much goes into the file: everything the reader narrowed to, or the page the server sent. */
+const exportNote = computed(() =>
+  ownPaging.value ? trf('All {{n}} rows that match, with the columns shown.', { n: worked.value.length }) : trf('The {{n}} rows on this page, with the columns shown.', { n: worked.value.length })
+)
+/** What a column gives a file: its words, not its buttons. */
+function exportCell(c, row) {
+  const v = typeof c.exportValue === 'function' ? c.exportValue(row) : c.field ? at(row, c.key) : valueOf(c, row)
+  if (v === null || v === undefined || v === '') return ''
+  if (typeof v === 'number') return v
+  if (typeof v === 'object' && !Array.isArray(v)) return ''
+  return fieldText(v)
+}
+/** The rows the reader narrowed to, all of them when the table holds them; the loaded page when the server pages. */
+function sheet() {
+  const cols = shownColumns.value.filter((c) => c.export !== false && c.key !== 'actions' && !!c.label)
+  const headers = [...(props.numbered ? ['#'] : []), ...cols.map((c) => c.label)]
+  const first = ownPaging.value ? 1 : numberOf(0)
+  const lines = worked.value.map((row, i) => [...(props.numbered ? [first + i] : []), ...cols.map((c) => exportCell(c, row))])
+  return sheetOf(headers, lines)
+}
+function exportTitle() {
+  if (props.title) return props.title
+  if (typeof document === 'undefined') return ''
+  return document.querySelector('h1')?.textContent?.trim() || document.title || ''
+}
+async function exportAs(way) {
+  exporting.value = false
+  const data = sheet()
+  const name = exportName(exportTitle())
+  if (way === 'csv') download(toCsv(data), `${name}.csv`, 'text/csv;charset=utf-8')
+  else if (way === 'excel') download(toXlsx(data), `${name}.xlsx`, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+  else if (way === 'print') printSheet(data, exportTitle())
+  else if (await copyText(toText(data))) {
+    copied.value = true
+    setTimeout(() => (copied.value = false), 2000)
+  }
+}
 
 function ask(page = 0) {
   if (!props.server) return
@@ -540,6 +814,15 @@ function sortBy(c) {
 }
 function setFilter(key, value) {
   filters.value = { ...filters.value, [key]: value }
+  localPage.value = 0
+  ask(0)
+}
+function setRange(key, end, value) {
+  filters.value = { ...filters.value, [key]: { ...(filters.value[key] || {}), [end]: value } }
+  localPage.value = 0
+}
+function clearFilters() {
+  filters.value = {}
   localPage.value = 0
   ask(0)
 }

@@ -306,6 +306,16 @@ describe('public site / portal boundary', () => {
     'features/market/views/DeveloperTenderDetailView.vue': 'the picker for companies to invite'
   }
 
+  // The owner, 2026-12-25: every table is a full data table. What the shared table gives (the row
+  // number, Export, a filter for every column) is not switched off or written again in a screen.
+  it('keeps every table a full data table: no screen switches the numbers or Export off, or exports by itself', () => {
+    const screens = allVue().filter((f) => f.endsWith('.vue') && !f.endsWith('DataTable.vue'))
+    const off = screens.filter((f) => /<DataTable\b[^>]*:(numbered|exportable)="false"/s.test(read(f)))
+    expect(off, 'the row number and Export belong to every table').toEqual([])
+    const own = screens.filter((f) => /<DataTable[\s>]/.test(read(f)) && /from '@\/shared\/utils\/tableExport'/.test(read(f)))
+    expect(own, 'the table exports; a screen does not').toEqual([])
+  })
+
   it('shows one search box for a list, inside the shared table', () => {
     const doubled = []
     for (const f of allVue().filter((x) => x.endsWith('.vue'))) {

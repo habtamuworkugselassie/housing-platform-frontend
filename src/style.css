@@ -103,6 +103,9 @@ option {
     margin-top: 0.35rem;
   }
   table.rtable td[data-label]:first-child::before { margin-top: 0; }
+  /* the row's number: a small figure above the card, not a line of its own */
+  table.rtable td.rtable-number { padding: 0 0 0.15rem !important; font-size: 0.7rem; opacity: 0.7; }
+  table.rtable td.rtable-number::before { content: '#'; }
   /* the workspace's light surface */
   table.rtable.rtable-plain tr { border-bottom-color: #e5e7eb; }
   /* right-aligned action cells: lay actions out in a wrapping row on mobile */
