@@ -7,7 +7,7 @@
         <h4 class="text-sm font-medium text-gray-700">{{ tr('Verification') }}</h4>
         <p class="text-xs text-gray-500">{{ tr('Our team checks the papers of the property against what you write here. A verified property shows a badge and can be bought on the site. The badge is our own check, not a legal guarantee of title.') }}</p>
       </div>
-      <span v-if="v" class="rounded-full px-2 py-0.5 text-[11px] font-semibold" :class="VERIFICATION_STATUS_CLASS[v.status]" data-testid="verification-status">{{ $trv(statusWords(v.status)) }}</span>
+      <span v-if="v" class="rounded-full px-2 py-0.5 text-[11px] font-semibold" :class="VERIFICATION_STATUS_CLASS[v.status]" data-testid="verification-status">{{ trv(statusWords(v.status)) }}</span>
     </div>
 
     <p v-if="error" class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert" data-testid="verification-error">{{ error }}</p>
@@ -42,7 +42,7 @@
       </div>
 
       <ul v-if="v.editable && v.missing?.length" class="list-disc space-y-0.5 ps-5 text-xs text-amber-800" data-testid="verification-missing">
-        <li v-for="m in v.missing" :key="m">{{ $trv(m) }}</li>
+        <li v-for="m in v.missing" :key="m">{{ trv(m) }}</li>
       </ul>
 
       <div v-if="!locked" class="flex flex-wrap items-center justify-end gap-2">
@@ -56,7 +56,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { tr, trf } from '@/i18n/autoText'
+import { tr, trf, trv } from '@/i18n/autoText'
 import { statusWords, VERIFICATION_STATUS_CLASS, verificationApi, type PropertyVerification, type VerificationDetails } from '../api/verification.api'
 
 const props = defineProps<{ propertyId: string }>()

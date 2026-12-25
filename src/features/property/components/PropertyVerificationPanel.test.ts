@@ -7,10 +7,10 @@ vi.mock('../api/verification.api', async (orig) => {
   const actual: any = await orig()
   return { ...actual, verificationApi: { current: vi.fn(), save: vi.fn(), submit: vi.fn() } }
 })
-vi.mock('@/i18n/autoText', () => ({ tr: (s: string) => s, trf: (s: string, v: Record<string, unknown> = {}) => s.replace(/\{\{(\w+)\}\}/g, (w: string, k: string) => String(v[k] ?? w)) }))
+vi.mock('@/i18n/autoText', () => ({ tr: (s: string) => s, trv: (s: string) => s, trf: (s: string, v: Record<string, unknown> = {}) => s.replace(/\{\{(\w+)\}\}/g, (w: string, k: string) => String(v[k] ?? w)) }))
 
 const draft = { id: null, propertyId: 'p1', status: 'DRAFT', editable: true, sellerKind: 'INDIVIDUAL', missing: ['Write the parcel number from the title deed.'] }
-const mountPanel = () => mount(PropertyVerificationPanel, { props: { propertyId: 'p1' }, global: { mocks: { $trv: (s: string) => s } } })
+const mountPanel = () => mount(PropertyVerificationPanel, { props: { propertyId: 'p1' } })
 
 /** The seller's side of a listing's verification. */
 describe('PropertyVerificationPanel', () => {
