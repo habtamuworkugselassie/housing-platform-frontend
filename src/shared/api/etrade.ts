@@ -1,6 +1,6 @@
 /**
  * eTrade (Ministry of Trade, https://etrade.gov.et) business lookup by TIN, proxied by the backend
- * (GET /api/v1/etrade/...). The backend handles the portal's TLS quirks, Referer requirement and
+ * (GET /api/v1/admin/etrade/... for an admin's check of one of our organizations, GET /api/v1/etrade/businesses/{tin} for a company's own form). The backend handles the portal's TLS quirks, Referer requirement and
  * caching; the frontend only renders.
  */
 import api from './client'
@@ -91,9 +91,9 @@ export const etradeApi = {
     return data
   },
 
-  /** Admin or the organization's own members. */
+  /** An admin checks one of our organizations (the admin address). */
   async verifyOrganization(organizationId: string): Promise<EtradeOrganizationVerification> {
-    const { data } = await api.get(`/etrade/organizations/${organizationId}/verification`)
+    const { data } = await api.get(`/admin/etrade/organizations/${organizationId}/verification`)
     return data
   }
 }
