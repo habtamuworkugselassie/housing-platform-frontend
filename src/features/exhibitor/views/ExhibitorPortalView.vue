@@ -116,9 +116,30 @@
             <label class="block text-sm"><span class="font-semibold">{{ $t('exhibitor.fields.website') }}</span><input v-model="form.website" type="url" class="input" placeholder="https://" /></label>
             <label class="block text-sm"><span class="font-semibold">{{ $t('exhibitor.fields.address') }}</span><input v-model="form.address" type="text" class="input" /></label>
             <label class="block text-sm"><span class="font-semibold">{{ $t('exhibitor.fields.city') }}</span><input v-model="form.city" type="text" class="input" /></label>
+            <label class="block text-sm"><span class="font-semibold">{{ tr('Country') }}</span><input v-model="form.country" type="text" class="input" data-testid="country" /></label>
+            <div class="text-sm sm:col-span-2">
+              <span class="font-semibold">{{ tr('Location on the map') }}</span>
+              <OsmMapPicker
+                :model-value="form.latitude != null && form.longitude != null ? { lat: form.latitude, lng: form.longitude } : null"
+                height="220px"
+                @update:latitude="(v) => (form.latitude = v)"
+                @update:longitude="(v) => (form.longitude = v)"
+              />
+            </div>
+            <!-- What our team vouches for: a change here goes back to them for review. -->
+            <fieldset class="grid gap-4 rounded-xl border border-gray-200 p-4 sm:col-span-2 sm:grid-cols-2" data-testid="registration-fields">
+              <legend class="px-1 text-sm font-bold">{{ tr('Registration details') }}</legend>
+              <p class="text-xs text-gray-600 sm:col-span-2">{{ tr('When you change the company name, its kind or one of these numbers, our team is asked to review and approve it again.') }}</p>
+              <label class="block text-sm"><span class="font-semibold">{{ tr('Registration number') }}</span><input v-model="form.registrationNumber" type="text" class="input" data-testid="registration-number" /></label>
+              <label class="block text-sm"><span class="font-semibold">{{ tr('Business registration number') }}</span><input v-model="form.businessRegistrationNumber" type="text" class="input" data-testid="business-registration-number" /></label>
+              <label class="block text-sm"><span class="font-semibold">{{ tr('Business licence number') }}</span><input v-model="form.licenseNumber" type="text" class="input" data-testid="license-number" /></label>
+              <label class="block text-sm"><span class="font-semibold">{{ tr('VAT number') }}</span><input v-model="form.vatNumber" type="text" class="input" data-testid="vat-number" /></label>
+              <p class="text-xs text-gray-600 sm:col-span-2">{{ tr('The TIN and the documents are changed in their own sections of this page.') }}</p>
+            </fieldset>
             <label class="block text-sm"><span class="font-semibold">Facebook</span><input v-model="form.facebookUrl" type="url" class="input" placeholder="https://facebook.com/…" /></label>
             <label class="block text-sm"><span class="font-semibold">Instagram</span><input v-model="form.instagramUrl" type="url" class="input" placeholder="https://instagram.com/…" /></label>
             <label class="block text-sm"><span class="font-semibold">LinkedIn</span><input v-model="form.linkedinUrl" type="url" class="input" placeholder="https://linkedin.com/company/…" /></label>
+            <label class="block text-sm"><span class="font-semibold">X (Twitter)</span><input v-model="form.twitterUrl" type="url" class="input" placeholder="https://x.com/…" /></label>
             <label class="block text-sm"><span class="font-semibold">YouTube</span><input v-model="form.youtubeUrl" type="url" class="input" placeholder="https://youtube.com/@…" /></label>
             <!-- A failure stays in the pop-up it happened in (rule 5). -->
             <p v-if="profileError" class="rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700 sm:col-span-2" role="alert" data-testid="profile-error">{{ profileError }}</p>
@@ -139,7 +160,12 @@
 
         <!-- The company's TIN: check it on eTrade, change it, take documents from eTrade. -->
         <section class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6" data-testid="tin-section">
-          <CompanyTinPanel :organization-id="org.id" />
+          <CompanyTinPanel :organization-id="org.id" @changed="refreshOrg" />
+        </section>
+
+        <!-- The company's registration documents and how their review stands. -->
+        <section class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6" data-testid="documents-section">
+          <CompanyDocumentsPanel :organization="org" @updated="(o) => (org = o)" />
         </section>
 
         <!-- Gallery -->
@@ -180,6 +206,8 @@ import { computed, defineComponent, h, onMounted, ref } from 'vue'
 import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
 import PopUpForm from '@/shared/components/PopUpForm.vue'
 import CompanyTinPanel from '@/features/workspace/components/CompanyTinPanel.vue'
+import CompanyDocumentsPanel from '@/features/workspace/components/CompanyDocumentsPanel.vue'
+import { OsmMapPicker } from '@/shared/components'
 import DataTable from '@/shared/components/DataTable.vue'
 import { tr } from '@/i18n/autoText'
 import { useI18n } from 'vue-i18n'
@@ -216,7 +244,7 @@ const reservationColumns = computed(() => [
 ])
 
 function emptyForm() {
-  return { name: '', type: 'SUPPLIER', description: '', email: '', website: '', address: '', city: '', phone: '', facebookUrl: '', instagramUrl: '', linkedinUrl: '', youtubeUrl: '' }
+  return { name: '', type: 'SUPPLIER', description: '', email: '', website: '', address: '', city: '', phone: '', facebookUrl: '', instagramUrl: '', linkedinUrl: '', youtubeUrl: '', twitterUrl: '', country: '', latitude: null, longitude: null, registrationNumber: '', businessRegistrationNumber: '', licenseNumber: '', vatNumber: '' }
 }
 
 const media = computed(() => org.value?.media || [])
@@ -260,7 +288,25 @@ function fill(o) {
     facebookUrl: o.facebookUrl || '',
     instagramUrl: o.instagramUrl || '',
     linkedinUrl: o.linkedinUrl || '',
-    youtubeUrl: o.youtubeUrl || ''
+    twitterUrl: o.twitterUrl || '',
+    youtubeUrl: o.youtubeUrl || '',
+    country: o.country || '',
+    latitude: o.latitude ?? null,
+    longitude: o.longitude ?? null,
+    registrationNumber: o.registrationNumber || '',
+    businessRegistrationNumber: o.businessRegistrationNumber || '',
+    licenseNumber: o.licenseNumber || '',
+    vatNumber: o.vatNumber || ''
+  }
+}
+
+/** The company again, quietly: a panel changed it (its TIN, a document from eTrade). */
+async function refreshOrg() {
+  try {
+    const fresh = await exhibitorApi.myOrganization()
+    if (fresh) org.value = fresh
+  } catch {
+    // The page keeps what it shows; the panel already said what happened.
   }
 }
 
@@ -308,7 +354,20 @@ const profileSummary = computed(() => {
     { key: 'type', label: t('exhibitor.fields.type'), value: o.type ? t(`exhibitor.types.${o.type}`) : '' },
     { key: 'phone', label: t('exhibitor.fields.phone'), value: phone },
     { key: 'email', label: t('exhibitor.fields.email'), value: o.email },
-    { key: 'city', label: t('exhibitor.fields.city'), value: o.city }
+    { key: 'website', label: t('exhibitor.fields.website'), value: o.website },
+    { key: 'address', label: t('exhibitor.fields.address'), value: o.address },
+    { key: 'city', label: t('exhibitor.fields.city'), value: o.city },
+    { key: 'country', label: tr('Country'), value: o.country },
+    { key: 'registrationNumber', label: tr('Registration number'), value: o.registrationNumber },
+    { key: 'businessRegistrationNumber', label: tr('Business registration number'), value: o.businessRegistrationNumber },
+    { key: 'licenseNumber', label: tr('Business licence number'), value: o.licenseNumber },
+    { key: 'vatNumber', label: tr('VAT number'), value: o.vatNumber },
+    { key: 'facebookUrl', label: 'Facebook', value: o.facebookUrl },
+    { key: 'instagramUrl', label: 'Instagram', value: o.instagramUrl },
+    { key: 'linkedinUrl', label: 'LinkedIn', value: o.linkedinUrl },
+    { key: 'twitterUrl', label: 'X (Twitter)', value: o.twitterUrl },
+    { key: 'youtubeUrl', label: 'YouTube', value: o.youtubeUrl },
+    { key: 'description', label: t('exhibitor.fields.description'), value: o.description }
   ].filter((r) => r.value)
 })
 
@@ -335,6 +394,15 @@ async function saveProfile(close) {
       instagramUrl: f.instagramUrl.trim(),
       linkedinUrl: f.linkedinUrl.trim(),
       youtubeUrl: f.youtubeUrl.trim(),
+      twitterUrl: f.twitterUrl.trim(),
+      country: f.country.trim(),
+      latitude: f.latitude ?? undefined,
+      longitude: f.longitude ?? undefined,
+      // Never an empty one: the server keeps registration numbers unique.
+      registrationNumber: f.registrationNumber.trim() || undefined,
+      businessRegistrationNumber: f.businessRegistrationNumber.trim(),
+      licenseNumber: f.licenseNumber.trim(),
+      vatNumber: f.vatNumber.trim(),
       phoneNumbers: f.phone.trim() ? [{ countryCode: '+251', number: f.phone.trim() }] : []
     }
     org.value = await exhibitorApi.updateProfile(org.value.id, body)
