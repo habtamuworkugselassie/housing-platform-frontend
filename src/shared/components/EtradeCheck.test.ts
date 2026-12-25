@@ -15,7 +15,10 @@ const details = {
   registrationNumber: 'AA/LK/1',
   hasActiveLicense: true,
   associates: [{ name: 'Abel T.' }],
-  businesses: [{ tradeName: 'Noah', licenseNumber: 'YK/1', licenseStatus: 'ACTIVE', renewedTo: '2027-07-07', sectors: [{ description: 'Real estate' }] }]
+  registrationDate: '2018-07-30',
+  registrationDateEthiopian: '23/11/2010',
+  address: { region: 'Addis Ababa', zone: 'Addis Ababa', woreda: 'Bole', kebele: '04', houseNumber: '281' },
+  businesses: [{ tradeName: 'Noah', licenseNumber: 'YK/1', licenseStatus: 'ACTIVE', statusDescription: 'Is active, needs to be renewed', renewedTo: '2027-07-07', renewedToEthiopian: '30/10/2019', sectors: [{ description: 'Real estate' }] }]
 }
 const mountCheck = (props = {}) => mount(EtradeCheck, { props, global: { mocks: { $trv: (s: string) => s } } })
 const press = async (w: ReturnType<typeof mountCheck>) => {
@@ -37,6 +40,16 @@ describe('EtradeCheck', () => {
     expect(w.find('[data-testid="etrade-check-license"]').text()).toContain('does not match')
     expect(w.find('[data-testid="etrade-check-registration"]').text()).toContain('not compared')
     expect(w.find('[data-testid="etrade-license-summary"]').text()).toBe('Licence valid today')
+  })
+
+  it('shows what eTrade itself says of a licence, its address, and each day in the Ethiopian calendar too', async () => {
+    const w = mountCheck({ record: details })
+    await flushPromises()
+    // eTrade keeps a licence active through its renewal period: its own sentence is shown, not ours.
+    expect(w.find('[data-testid="etrade-license-YK/1"]').text()).toContain('Is active, needs to be renewed')
+    expect(w.find('[data-testid="etrade-license-YK/1"]').text()).toContain('30/10/2019')
+    expect(w.find('[data-testid="etrade-reg-date"]').text()).toContain('23/11/2010')
+    expect(w.find('[data-testid="etrade-address"]').text()).toBe('Addis Ababa, Bole, 04, 281')
   })
 
   it('is off without a TIN and says a TIN eTrade does not know', async () => {

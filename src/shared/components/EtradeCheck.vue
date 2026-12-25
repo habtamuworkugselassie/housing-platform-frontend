@@ -33,7 +33,8 @@
         <div class="flex gap-2"><dt :class="look.soft">{{ tr('TIN') }}</dt><dd class="font-mono">{{ details.tin }}</dd></div>
         <div class="flex gap-2"><dt :class="look.soft">{{ tr('Legal form') }}</dt><dd>{{ details.legalCondition?.name || details.legalCondition?.nameAmharic || '—' }}</dd></div>
         <div class="flex gap-2"><dt :class="look.soft">{{ tr('Registration number') }}</dt><dd class="break-all font-mono" data-testid="etrade-reg-no">{{ details.registrationNumber || '—' }}</dd></div>
-        <div class="flex gap-2"><dt :class="look.soft">{{ tr('Registered on') }}</dt><dd>{{ day(details.registrationDate, details.registrationDateRaw) }}</dd></div>
+        <div class="flex gap-2"><dt :class="look.soft">{{ tr('Registered on') }}</dt><dd data-testid="etrade-reg-date">{{ day(details.registrationDate, details.registrationDateRaw, details.registrationDateEthiopian) }}</dd></div>
+        <div v-if="addressLine(details.address)" class="flex gap-2 sm:col-span-2"><dt :class="look.soft">{{ tr('Address') }}</dt><dd data-testid="etrade-address">{{ addressLine(details.address) }}</dd></div>
         <div v-if="details.associates?.length" class="flex gap-2 sm:col-span-2">
           <dt :class="look.soft">{{ tr('Managers') }}</dt>
           <dd>{{ details.associates.map((a) => a.name || a.nameAmharic).filter(Boolean).join(', ') || '—' }}</dd>
@@ -56,7 +57,7 @@
 import { computed, ref, watch } from 'vue'
 import DataTable from './DataTable.vue'
 import { tr } from '@/i18n/autoText'
-import { etradeApi, etradeErrorMessage, normalizeTin, type EtradeBusinessDetails, type EtradeLicensedBusiness, type EtradeVerificationChecks } from '@/shared/api/etrade'
+import { etradeApi, etradeErrorMessage, normalizeTin, type EtradeAddress, type EtradeBusinessDetails, type EtradeLicensedBusiness, type EtradeVerificationChecks } from '@/shared/api/etrade'
 
 const props = withDefaults(
   defineProps<{
@@ -101,10 +102,15 @@ const checkRows = computed(() => {
 const licenceColumns = computed(() => [
   { key: 'tradeName', label: tr('Trade name'), value: (b: EtradeLicensedBusiness) => b.tradeName || b.tradeNameAmharic || '' },
   { key: 'licenseNumber', label: tr('Licence number') },
-  { key: 'licenseStatus', label: tr('Status'), value: (b: EtradeLicensedBusiness) => statusLabel(b.licenseStatus) },
-  { key: 'renewedTo', label: tr('Valid until'), value: (b: EtradeLicensedBusiness) => day(b.renewedTo, b.renewedToRaw) },
+  { key: 'licenseStatus', label: tr('Status'), value: (b: EtradeLicensedBusiness) => b.statusDescription || statusLabel(b.licenseStatus) },
+  { key: 'renewedTo', label: tr('Valid until'), value: (b: EtradeLicensedBusiness) => day(b.renewedTo, b.renewedToRaw, b.renewedToEthiopian) },
   { key: 'sectors', label: tr('Sectors'), value: (b: EtradeLicensedBusiness) => (b.sectors || []).map((s) => s.description).filter(Boolean).join('; ') }
 ])
+
+function addressLine(a?: EtradeAddress | null) {
+  if (!a) return ''
+  return [a.region, a.zone !== a.region ? a.zone : null, a.woreda, a.kebele, a.houseNumber].filter(Boolean).join(', ')
+}
 
 function statusLabel(status?: string | null) {
   if (status === 'ACTIVE') return tr('Valid')
@@ -113,10 +119,14 @@ function statusLabel(status?: string | null) {
   return tr('Unknown')
 }
 
-function day(iso?: string | null, raw?: string | null) {
+// eTrade's Amharic page shows the Ethiopian date; a reader comparing the two finds it here beside ours.
+function day(iso?: string | null, raw?: string | null, ethiopian?: string | null) {
   if (iso) {
     const d = new Date(iso)
-    if (!Number.isNaN(d.getTime())) return d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
+    if (!Number.isNaN(d.getTime())) {
+      const ours = d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
+      return ethiopian ? `${ours} · ${ethiopian}` : ours
+    }
   }
   return raw || '—'
 }

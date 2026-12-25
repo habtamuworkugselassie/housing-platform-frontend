@@ -28,6 +28,14 @@ export interface EtradeSector {
   description?: string | null
 }
 
+export interface EtradeAddress {
+  region?: string | null
+  zone?: string | null
+  woreda?: string | null
+  kebele?: string | null
+  houseNumber?: string | null
+}
+
 export interface EtradeLicensedBusiness {
   id?: string | null
   tradeName?: string | null
@@ -41,7 +49,16 @@ export interface EtradeLicensedBusiness {
   renewedFromRaw?: string | null
   renewedTo?: string | null
   renewedToRaw?: string | null
+  /** The same days in the Ethiopian calendar (day/month/year), as eTrade's Amharic page shows them. */
+  dateRegisteredEthiopian?: string | null
+  renewedFromEthiopian?: string | null
+  renewedToEthiopian?: string | null
   licenseStatus: EtradeLicenseStatus
+  /** eTrade's own word and sentence for the licence; absent when it did not answer for this licence. */
+  etradeStatus?: string | null
+  statusDescription?: string | null
+  capital?: number | null
+  address?: EtradeAddress | null
   sectors: EtradeSector[]
 }
 
@@ -53,6 +70,8 @@ export interface EtradeBusinessDetails {
   registrationNumber?: string | null
   registrationDate?: string | null
   registrationDateRaw?: string | null
+  registrationDateEthiopian?: string | null
+  address?: EtradeAddress | null
   paidUpCapital?: number | null
   associates: EtradeAssociate[]
   businesses: EtradeLicensedBusiness[]
