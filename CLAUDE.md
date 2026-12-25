@@ -47,6 +47,8 @@ These exist because work was built twice or built the wrong way. They come befor
 | A company's Messages | `features/property/views/AgentMessagesView.vue`: enquiries tab, and conversations for real-estate accounts |
 | Reviews | `shared/components/ReviewSection.vue` (public), `features/workspace/views/ReceivedReviewsView.vue` (the company's list) |
 | What fails in the app on a phone | Settings > App: `features/admin/components/settings/AppDebugPanel.vue` (the switch, and the list of failures testing builds of the app sent while it was on). `adminApi.appDebug` / `setAppDebug` / `appFailures` |
+| Verifying a property | Seller: `features/property/components/PropertyVerificationPanel.vue` (under the listing's documents); reviewers: `/admin/property-verifications` (`AdminPropertyVerificationsView`); `features/property/api/verification.api.ts`. The kinds of document come from the server with the case, never a list here |
+| A company's registration by its TIN (eTrade) | `shared/components/EtradeCheck.vue` (`organization-id` for one of ours, `tin` + `applicable` for a form), `shared/api/etrade.ts`. Never another eTrade panel |
 | The bell of a portal (notifications) | `shared/components/NotificationBell.vue`, in both portals: `waiting` lists what the portal counts as waiting (a label, a count, the page), then the account's notifications from the server (`shared/api/notifications.api.ts`); `within="/admin"` keeps an admin in the admin portal |
 | Reporting content | `shared/components/ReportButton.vue`, `/admin/reports` |
 | Fixed values in the reader's language (sponsor tier, property status) | `shared/publicLabels.js` |

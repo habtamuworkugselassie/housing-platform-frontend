@@ -72,6 +72,12 @@
               <span>{{ property.title }}</span>
               <VerifiedBadge :level="getVerificationLevel(property)" size="md" />
             </h1>
+            <!-- The platform checked this property's papers. It says so plainly, with the dates. -->
+            <p v-if="property.verificationStatus === 'VERIFIED' && property.verifiedAt" class="mt-2 inline-flex flex-wrap items-center gap-x-2 rounded-lg bg-white/10 px-3 py-1.5 text-xs text-white/90" data-testid="property-verified-note">
+              <span class="material-icons !text-[16px] leading-none text-gold-400" aria-hidden="true">verified</span>
+              <span class="font-semibold">{{ verifiedNote }}</span>
+              <span class="text-white/70">{{ $tr('Our own check of the papers, not a legal guarantee of title.') }}</span>
+            </p>
             <div class="mt-2"><ReportButton target-type="PROPERTY" :target-id="property.id" :title="property.title" dark /></div>
             <p class="mt-3 flex flex-wrap items-center gap-x-2 text-sm text-white/85 sm:text-base">
               <span v-if="typeLabel">{{ typeLabel }}</span>
@@ -772,6 +778,7 @@ import {
   buildAggregateRating
 } from '@/utils/seo'
 import { useDynamicSeo } from '@/shared/composables/useDynamicSeo'
+import { trf } from '@/i18n/autoText'
 import { formatPrice as formatCurrencyPrice, formatOrganizationPhones, getVerificationLevel } from '@/shared/utils'
 import { VerifiedBadge, OsmMap, Breadcrumbs, ListingCard } from '@/shared/components'
 import OrganizationSocialLinks from '@/shared/components/OrganizationSocialLinks.vue'
@@ -948,6 +955,14 @@ const fullAddress = computed(() => [property.value?.address, property.value?.cit
 const heroEyebrow = computed(() => [companyName.value, property.value?.address || property.value?.city].filter(Boolean).join(' · '))
 /** A shop or land: no bedrooms, bathrooms or furnishing to show. */
 const withRooms = computed(() => hasRooms(property.value?.type))
+// "Documents verified on 3 Dec 2026, valid until 3 Dec 2027."
+const verifiedNote = computed(() => {
+  const day = (iso) => (iso ? new Date(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : '')
+  const p = property.value
+  return p?.verificationExpiresAt
+    ? trf('Documents verified on {{from}}, valid until {{until}}.', { from: day(p.verifiedAt), until: day(p.verificationExpiresAt) })
+    : trf('Documents verified on {{from}}.', { from: day(p?.verifiedAt) })
+})
 const typeLabel = computed(() => {
   const raw = String(property.value?.type || '').replace(/_/g, ' ').toLowerCase()
   return raw ? raw.charAt(0).toUpperCase() + raw.slice(1) : ''

@@ -605,6 +605,12 @@ const routes = [
     meta: { requiresAuth: true, requiresAdmin: true, noindex: true, hideLayout: true }
   },
   {
+    path: '/admin/property-verifications',
+    name: 'AdminPropertyVerifications',
+    component: () => import('@/features/admin/views/AdminPropertyVerificationsView.vue'),
+    meta: { requiresAuth: true, requiresAdmin: true, noindex: true, hideLayout: true }
+  },
+  {
     path: '/admin/refunds',
     name: 'AdminRefunds',
     component: () => import('@/features/admin/views/AdminRefundsView.vue'),

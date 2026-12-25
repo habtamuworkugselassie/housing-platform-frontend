@@ -2749,6 +2749,12 @@
       "LEASE_AGREEMENT": "Land lease contract",
       "BUILDING_PERMIT": "Building permit",
       "OCCUPANCY_PERMIT": "Occupancy permit",
+      "OWNER_ID": "Owner's ID, passport or Fayda card",
+      "POWER_OF_ATTORNEY": "Power of attorney",
+      "GRANTOR_ID": "ID of the person who gave the power of attorney",
+      "MASTER_TITLE": "Developer's master title",
+      "UNIT_AGREEMENT": "Allocation or unit agreement",
+      "TAX_CLEARANCE": "Tax or lease clearance, transfer receipt",
       "OTHER": "Other document"
     },
     "status": {

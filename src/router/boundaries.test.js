@@ -167,7 +167,7 @@ describe('public site / portal boundary', () => {
         if (!/target="_blank"|window\.open\(/.test(line)) return
         const tag = lines.slice(Math.max(0, i - 4), i + 2).join(' ')
         // Files (a licence, a slip, an agreement) and other websites do open in a new tab.
-        const fileOrExternal = /mediaUrl\(|\.website|googleMaps|portfolioUrl|checkoutUrl|slipHref|agreementUrl|openstreetmap|item\.href|l\.href|img\.src|d\.url|downloadHref|https?:\/\//.test(tag)
+        const fileOrExternal = /mediaUrl\(|\.website|googleMaps|portfolioUrl|checkoutUrl|slipHref|agreementUrl|openstreetmap|item\.href|l\.href|img\.src|d\.url|downloadHref|sourceUrl|https?:\/\//.test(tag)
         // The one deliberate way out: "View site" in the portal header.
         const viewSite = /href="\/"/.test(tag)
         if (!fileOrExternal && !viewSite) found.push(`${f}:${i + 1}  ${line.trim().slice(0, 100)}`)

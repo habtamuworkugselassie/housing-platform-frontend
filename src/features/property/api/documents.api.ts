@@ -1,16 +1,19 @@
 import api from '@/shared/api/client'
 import type { PaginatedResponse } from '@/shared/types'
 
-export type PropertyDocumentType = 'TITLE_DEED' | 'LEASE_AGREEMENT' | 'BUILDING_PERMIT' | 'OCCUPANCY_PERMIT' | 'OTHER'
+export type PropertyDocumentType =
+  | 'TITLE_DEED'
+  | 'LEASE_AGREEMENT'
+  | 'BUILDING_PERMIT'
+  | 'OCCUPANCY_PERMIT'
+  | 'OWNER_ID'
+  | 'POWER_OF_ATTORNEY'
+  | 'GRANTOR_ID'
+  | 'MASTER_TITLE'
+  | 'UNIT_AGREEMENT'
+  | 'TAX_CLEARANCE'
+  | 'OTHER'
 export type PropertyDocumentStatus = 'PENDING' | 'VERIFIED' | 'REJECTED'
-
-export const PROPERTY_DOCUMENT_TYPES: PropertyDocumentType[] = [
-  'TITLE_DEED',
-  'LEASE_AGREEMENT',
-  'BUILDING_PERMIT',
-  'OCCUPANCY_PERMIT',
-  'OTHER'
-]
 
 export interface PropertyDocument {
   id: string

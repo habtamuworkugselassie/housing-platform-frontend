@@ -34,7 +34,7 @@
         <label class="text-xs text-gray-600">
           {{ $t('documents.panel.type') }}
           <select v-model="form.documentType" class="mt-1 block w-full rounded-md border border-white/20 bg-white/5 px-2 py-1.5 text-sm" data-testid="doc-type">
-            <option v-for="t in PROPERTY_DOCUMENT_TYPES" :key="t" :value="t">{{ $t(`documents.types.${t}`) }}</option>
+            <option v-for="k in kinds" :key="k.value" :value="k.value">{{ $te(`documents.types.${k.value}`) ? $t(`documents.types.${k.value}`) : k.label }}</option>
           </select>
         </label>
         <label class="text-xs text-gray-600">
@@ -68,10 +68,13 @@ import { useI18n } from 'vue-i18n'
 import { openProtectedFile } from '@/shared/api/protectedFile'
 import DataTable from '@/shared/components/DataTable.vue'
 import { tr } from '@/i18n/autoText'
-import { documentsApi, PROPERTY_DOCUMENT_TYPES, type PropertyDocument, type PropertyDocumentType } from '../api/documents.api'
+import { verificationApi } from '../api/verification.api'
+import { documentsApi, type PropertyDocument, type PropertyDocumentType } from '../api/documents.api'
 
 /** The seller's official documents for one listing: upload for admin review, see the outcome. */
 const props = defineProps<{ propertyId: string }>()
+/** A document was added or removed: what a verification still needs has changed. */
+const emit = defineEmits<{ changed: [] }>()
 const { t } = useI18n()
 
 const STATUS_CLASS: Record<string, string> = {
@@ -89,6 +92,15 @@ const columns = computed(() => [
 ])
 
 const documents = ref<PropertyDocument[]>([])
+// The kinds of document a listing can hold are the server's (sent with the listing's verification).
+const kinds = ref<{ value: string; label: string }[]>([{ value: 'TITLE_DEED', label: '' }])
+const loadKinds = () =>
+  verificationApi
+    .current(props.propertyId)
+    .then((v) => {
+      if (v.documentTypes?.length) kinds.value = v.documentTypes
+    })
+    .catch(() => {})
 const loading = ref(false)
 const loadError = ref<string | null>(null)
 const busy = ref(false)
@@ -127,6 +139,7 @@ async function upload() {
   try {
     const doc = await documentsApi.upload(props.propertyId, file.value, { ...form })
     documents.value = [...documents.value, doc]
+    emit('changed')
     file.value = null
     if (fileInput.value) fileInput.value.value = ''
     Object.assign(form, { documentNumber: '', issuingAuthority: '', issuedOn: '' })
@@ -143,6 +156,7 @@ async function remove(d: PropertyDocument) {
   try {
     await documentsApi.remove(props.propertyId, d.id)
     documents.value = documents.value.filter((x) => x.id !== d.id)
+    emit('changed')
   } catch (err: any) {
     error.value = err?.response?.data?.message || t('documents.errors.deleteFailed')
   } finally {
@@ -158,6 +172,9 @@ async function open(d: PropertyDocument) {
   }
 }
 
-onMounted(load)
+onMounted(() => {
+  load()
+  loadKinds()
+})
 watch(() => props.propertyId, load)
 </script>

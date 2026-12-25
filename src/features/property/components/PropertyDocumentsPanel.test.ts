@@ -5,6 +5,9 @@ import en from '@/i18n/locales/en.json'
 import PropertyDocumentsPanel from './PropertyDocumentsPanel.vue'
 import { documentsApi } from '../api/documents.api'
 
+vi.mock('../api/verification.api', () => ({
+  verificationApi: { current: vi.fn().mockResolvedValue({ documentTypes: [{ value: 'TITLE_DEED', label: 'Title deed' }, { value: 'LEASE_AGREEMENT', label: 'Lease' }, { value: 'POWER_OF_ATTORNEY', label: 'Power of attorney' }] }) }
+}))
 vi.mock('../api/documents.api', async (orig) => {
   const actual: any = await orig()
   return { ...actual, documentsApi: { ...actual.documentsApi, list: vi.fn(), upload: vi.fn(), remove: vi.fn() } }
