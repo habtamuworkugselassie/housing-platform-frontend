@@ -37,39 +37,26 @@
 
       <p v-if="actionError" class="rounded-lg border border-admin-line/10 bg-admin-danger/10 px-4 py-3 text-sm text-admin-danger" role="alert" data-testid="org-action-error">{{ actionError }}</p>
 
-      <!-- The shared table (shared/components/DataTable.vue): sort, paging and rows per page are its
-           own. The search is done by the server and the type also drives the counts of the tabs
-           above, so both controls sit in its toolbar. -->
+      <!-- The shared table (shared/components/DataTable.vue): the whole list is loaded, so search,
+           Filters, sort and paging are its own. The type is one of its Filters (`extraFilters`); the
+           screen hears of it for the counts of the tabs above. -->
       <DataTable
         :columns="columns"
         :rows="filteredOrganizations"
         :loading="loading"
         :error="error || ''"
         :empty-text="$t('admin.orgList.empty')"
-        :searchable="false"
+        :extra-filters="typeFilter"
         :initial-sort="{ key: 'createdAt', dir: 'desc' }"
         :page-size="10"
         :page-sizes="[10, 20, 50]"
         :row-test-id="(org) => `org-row-${org.id}`"
         min-width="72rem"
         data-testid="org-list"
+        @filters="(now) => (filters.type = now.orgType || '')"
       >
         <template #toolbar>
-          <input
-            v-model="filters.search"
-            type="search"
-            :placeholder="$t('admin.searchOrganizations')"
-            :aria-label="$t('admin.searchOrganizations')"
-            class="min-w-0 rounded-lg border border-admin-line/20 bg-admin-sunken/40 px-3 py-1.5 text-sm text-admin-fg placeholder-admin-subtle"
-            data-testid="org-search"
-            @input="loadOrgs"
-          />
-          <select v-model="filters.type" :aria-label="$tr('Type')" class="min-w-0 rounded-lg border border-admin-line/20 bg-admin-sunken/40 px-2 py-1.5 text-sm text-admin-fg" data-testid="org-type-filter">
-            <option value="">{{ $t('admin.orgList.allTypes') }}</option>
-            <option v-for="type in organizationTypeFilterOptions" :key="`filter-type-${type}`" :value="type">{{ getOrganizationTypeLabel(type) }} ({{ typeCounts[type] || 0 }})</option>
-          </select>
           <button v-if="filters.type === 'SUPPLIER'" type="button" class="rounded-lg border border-admin-line/20 px-3 py-1.5 text-sm font-medium text-admin-fg transition-colors hover:border-primary-400 hover:bg-admin-accent-hover/20" @click="openSubcategoryCatalog">{{ $t('admin.manageMaterialSubcategories') }}</button>
-          <button type="button" class="rounded-lg border border-admin-line/20 px-3 py-1.5 text-sm font-medium text-admin-fg transition-colors hover:border-primary-400 hover:bg-admin-accent-hover/20" @click="clearFilters">{{ $t('admin.orgList.clearFilters') }}</button>
           <button v-if="error" type="button" class="rounded-lg bg-admin-accent px-3 py-1.5 text-sm font-medium text-admin-accent-fg transition-colors hover:bg-admin-accent-hover" @click="loadOrgs">{{ $t('admin.orgList.retry') }}</button>
         </template>
         <template #cell-name="{ row }">
@@ -1508,7 +1495,6 @@ const {
 
 
 const filters = ref({
-  search: '',
   type: '',
   status: ''
 })
@@ -1586,23 +1572,25 @@ function setStatusTab(tab) {
   filters.value.status = tab
 }
 
-/** The rows of the table: the loaded organizations of the chosen type and status tab. */
+/** The rows of the table: the loaded organizations of the chosen status tab; the table narrows them by type. */
 const filteredOrganizations = computed(() => {
   const list = Array.isArray(organizations.value) ? organizations.value : []
-  const selectedType = (filters.value.type || '').trim()
   const selectedStatus = (filters.value.status || '').trim().toUpperCase()
-  return list.filter((org) => (!selectedType || org.type === selectedType) && matchesStatus(org, selectedStatus))
+  return list.filter((org) => matchesStatus(org, selectedStatus))
 })
 
-const loadOrgs = async () => {
-  const search = (filters.value.search || '').trim()
-  await loadOrganizations(search ? { search } : {})
-}
+/** The type, among the table's own Filters, with how many organizations each has. */
+const typeFilter = computed(() => [
+  {
+    key: 'orgType',
+    label: tr('Type'),
+    filter: 'select',
+    options: organizationTypeFilterOptions.map((type) => ({ value: type, label: `${getOrganizationTypeLabel(type)} (${typeCounts.value[type] || 0})` })),
+    test: (org, wanted) => org.type === wanted
+  }
+])
 
-const clearFilters = () => {
-  filters.value = { search: '', type: '', status: '' }
-  loadOrgs()
-}
+const loadOrgs = () => loadOrganizations({})
 
 // ---- what the cells of the table show ----
 const ROW_BTN = 'inline-flex items-center rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors'
@@ -1632,12 +1620,13 @@ const joinedTitle = (org) => (org.createdAt ? new Date(org.createdAt).toLocaleSt
 // newest organization first).
 const columns = computed(() => [
   { key: 'name', label: tr('Organization'), value: (o) => displayName(o).name },
-  { key: 'type', label: tr('Type'), value: (o) => getTypeLabel(o.type) },
+  { key: 'type', label: tr('Type'), filter: false, value: (o) => getTypeLabel(o.type) },
   { key: 'location', label: tr('Location'), value: (o) => locationOf(o) },
   { key: 'contact', label: tr('Contact'), value: (o) => [o.email, ...phonesOf(o)].filter(Boolean).join(' ') },
   { key: 'documents', label: tr('Documents'), value: (o) => docsLabel(o) },
   { key: 'status', label: tr('Status'), value: (o) => t(statusMeta(o.status).key) },
-  { key: 'createdAt', label: tr('Joined'), nowrap: true, searchable: false, value: (o) => (o.createdAt ? new Date(o.createdAt).getTime() : null) },
+  // The date as the server sent it: it sorts as it stands, and its filter is a range of dates.
+  { key: 'createdAt', label: tr('Joined'), nowrap: true, searchable: false },
   { key: 'actions', label: tr('Actions'), align: 'right', sortable: false, searchable: false }
 ])
 
