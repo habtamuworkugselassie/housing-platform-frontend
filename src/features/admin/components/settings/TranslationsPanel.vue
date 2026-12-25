@@ -15,10 +15,7 @@
 
     <!-- The shared table (shared/components/DataTable.vue): the whole list is loaded, so the search,
          the sort and the paging are the table's own. -->
-    <DataTable :columns="columns" :rows="shown" :loading="loading" :error="loadError" :empty-text="tr('Nothing to show.')" :row-id="(r) => r.index" :row-test-id="(r) => `translation-row-${r.index}`" data-testid="translations-list">
-      <template #toolbar>
-        <label class="flex items-center gap-2 text-xs font-medium text-admin-muted"><input v-model="onlyMissing" type="checkbox" data-testid="translations-only-missing" /> Missing only</label>
-      </template>
+    <DataTable :columns="columns" :rows="rows" :extra-filters="stateFilter" :loading="loading" :error="loadError" :empty-text="tr('Nothing to show.')" :row-id="(r) => r.index" :row-test-id="(r) => `translation-row-${r.index}`" data-testid="translations-list">
       <template #cell-text="{ row }"><p class="break-words text-sm text-admin-fg" data-no-translate>{{ row.text }}</p></template>
       <template #cell-translation="{ row }">
         <p v-if="row.translation" class="break-words text-sm text-admin-muted" data-no-translate>{{ row.translation }}</p>
@@ -77,13 +74,22 @@ const byAi = ref<Set<string>>(new Set())
 const loading = ref(true)
 const loadError = ref('')
 const listNote = ref('')
-const onlyMissing = ref(true)
 
 const rows = computed(() =>
   sentences.value.map((s, index) => ({ index, text: s.text, files: s.files, translation: typed.value[s.text] ?? shipped.value[s.text] ?? '', by: byAi.value.has(s.text) ? 'ai' : s.text in typed.value ? 'admin' : 'built' }))
 )
 const missing = computed(() => rows.value.filter((r) => !r.translation))
-const shown = computed(() => (onlyMissing.value ? missing.value : rows.value))
+// One of the table's own Filters; the list opens on what still needs Amharic.
+const stateFilter = computed(() => [
+  {
+    key: 'state',
+    label: tr('Status'),
+    filter: 'select',
+    value: 'missing',
+    options: [{ value: 'missing', label: tr('Not translated') }, { value: 'done', label: tr('Translated') }],
+    test: (r: { translation: string }, wanted: string) => (wanted === 'missing') === !r.translation
+  }
+])
 
 // Where the Amharic comes from: typed here by an admin, translated by AI, or shipped with the site.
 const WRITERS: Record<string, string> = { admin: 'An admin', ai: 'AI', built: 'Built in' }

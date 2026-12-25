@@ -14,11 +14,11 @@
       </button>
     </div>
 
-    <!-- The shared table: search, sort and paging are its own. The project decides what is loaded. -->
+    <!-- The shared table: search, sort, paging and Filters (the project, the dates, every column) are its own. -->
     <DataTable
       tone="plain"
       :columns="columns"
-      :rows="usageRecords"
+      :rows="loaded"
       :loading="loading"
       :error="error"
       :empty-text="$t('construction.noUsageRecords')"
@@ -28,20 +28,6 @@
       clickable
       @row-click="(u) => (viewing = u)"
     >
-      <template #toolbar>
-        <label class="flex items-center gap-1.5 text-xs text-gray-500">
-          <span>{{ $t('construction.project') }}</span>
-          <select v-model="filters.projectId" class="max-w-[12rem] rounded-lg border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900" data-testid="usage-project-filter" @change="loadUsage">
-            <option value="">{{ $t('filters.all') }}</option>
-            <option v-for="proj in projects" :key="proj.id" :value="proj.id">{{ proj.name }}</option>
-          </select>
-        </label>
-        <label class="flex items-center gap-1.5 text-xs text-gray-500">
-          <span>{{ $t('construction.dateFrom') }}</span>
-          <input v-model="filters.dateFrom" type="date" class="rounded-lg border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900" data-testid="usage-date-from" />
-        </label>
-        <button v-if="filters.projectId || filters.dateFrom" type="button" class="rounded-lg border border-gray-300 px-2.5 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50" @click="clearFilters">{{ $t('filters.clearFilters') }}</button>
-      </template>
       <template #cell-materialName="{ row: u }"><span class="font-semibold text-gray-900">{{ u.materialName }}</span></template>
       <template #cell-projectName="{ row: u }">
         <span v-if="u.projectName" class="rounded bg-gray-100 px-2 py-1 text-xs font-medium text-gray-600">{{ u.projectName }}</span>
@@ -236,11 +222,6 @@ watch(showCreateModal, (open) => { if (open) usageError.value = '' })
 /** The record open in the pop-up. */
 const viewing = ref(null)
 
-const filters = ref({
-  projectId: '',
-  dateFrom: ''
-})
-const usageRecords = computed(() => loaded.value.filter((u) => !filters.value.dateFrom || (u.usageDate || '') >= filters.value.dateFrom))
 
 const typeLabel = (type) => t(`construction.usageTypes.${type}`)
 // `value` is what a column is searched, sorted and filtered by when that is not the field itself.
@@ -284,15 +265,14 @@ const usageForm = ref(blankForm())
 const projectStock = ref([])
 const selectedStock = computed(() => projectStock.value.find((i) => i.id === usageForm.value.inventoryId) || null)
 
-// The API lists usage per project, so gather every project the user can open (or the one chosen).
+// The API lists usage per project, so gather every project the user can open.
 const loadUsage = async () => {
   loading.value = true
   error.value = ''
   try {
     if (!projects.value.length) await loadProjects()
-    const wanted = filters.value.projectId ? projects.value.filter((p) => p.id === filters.value.projectId) : projects.value
     const lists = await Promise.all(
-      wanted.map((p) => api.get(`/material-usage/project/${p.id}/all`).then((r) => (r.data || []).map((u) => ({ ...u, projectName: u.projectName || p.name }))).catch(() => []))
+      projects.value.map((p) => api.get(`/material-usage/project/${p.id}/all`).then((r) => (r.data || []).map((u) => ({ ...u, projectName: u.projectName || p.name }))).catch(() => []))
     )
     loaded.value = lists.flat()
   } catch (err) {
@@ -380,12 +360,6 @@ const closeUsageModal = () => {
   usageForm.value = blankForm()
   projectPhases.value = []
   projectStock.value = []
-}
-
-const clearFilters = () => {
-  const reload = !!filters.value.projectId
-  filters.value = { projectId: '', dateFrom: '' }
-  if (reload) loadUsage()
 }
 
 const formatPrice = (price, currency = 'ETB') => {

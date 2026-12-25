@@ -26,10 +26,8 @@
         <template #cell-quantity="{ row: item }"><span class="text-gray-900">{{ item.quantity }} {{ item.unit }}</span></template>
         <template #cell-receivedQuantity="{ row: item }"><span :class="Number(item.receivedQuantity || 0) >= Number(item.quantity) ? 'text-emerald-700' : 'text-gray-900'">{{ item.receivedQuantity ?? 0 }} {{ item.unit }}</span></template>
         <template #cell-actions="{ row: item }">
-          <form class="flex items-center justify-end gap-2" novalidate @submit.prevent="receive(item)">
-            <input v-model.number="received[item.id]" type="number" min="0" :max="item.quantity" step="any" class="w-24 rounded-lg border border-gray-300 px-2 py-1 text-sm text-gray-900" :aria-label="tr('Quantity received')" :data-testid="`receive-qty-${item.id}`" />
-            <button type="submit" class="rounded-lg border border-gray-300 px-3 py-1 text-xs font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50" :disabled="busy" :data-testid="`receive-${item.id}`">{{ tr('Record') }}</button>
-          </form>
+          <!-- What arrived is typed in a pop-up, never in the row. -->
+          <RowActionForm :label="tr('Record')" :title="`${tr('Quantity received')} · ${item.materialName}`" tone="plain" :testid="`receive-${item.id}`" :fields="[{ key: 'quantity', label: tr('Quantity received'), type: 'number', value: item.receivedQuantity ?? item.quantity, required: true, min: 0, max: item.quantity }]" :disabled="busy" :failed="tr('The order could not be updated.')" :action="(v) => receive(item, v.quantity)" />
         </template>
       </DataTable>
 
@@ -59,7 +57,8 @@
 
 <script setup>
 import { today } from '@/shared/utils/deviceTime'
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
+import RowActionForm from '@/shared/components/RowActionForm.vue'
 import api from '@/shared/api/client'
 import PopUp from '@/shared/components/PopUp.vue'
 import DataTable from '@/shared/components/DataTable.vue'
@@ -90,7 +89,6 @@ const order = ref(null)
 const loadError = ref('')
 const error = ref('')
 const busy = ref(false)
-const received = reactive({})
 const deliveredOn = ref(today())
 
 const supplierSide = computed(() => props.admin || (!!props.mySupplierId && order.value?.supplierId === props.mySupplierId))
@@ -127,7 +125,6 @@ const columns = computed(() => [
 
 function take(data) {
   order.value = data
-  for (const item of data.items || []) received[item.id] = item.receivedQuantity ?? item.quantity
 }
 
 async function run(call) {
@@ -150,13 +147,12 @@ async function setStatus(step) {
 
 const deliver = () => run(() => api.put(`/material-orders/${props.orderId}/delivery`, null, { params: { deliveryDate: deliveredOn.value } }))
 
-async function receive(item) {
-  const qty = Number(received[item.id])
-  if (!(qty >= 0) || qty > Number(item.quantity)) {
-    error.value = tr('Enter how many arrived: no more than were ordered.')
-    return
-  }
-  await run(() => api.put(`/material-orders/${props.orderId}/items/${item.id}/receive`, null, { params: { receivedQuantity: qty } }))
+/** Recorded from the row's pop-up, which shows a refusal and stays open on one. */
+async function receive(item, quantity) {
+  const qty = Number(quantity)
+  if (!(qty >= 0) || qty > Number(item.quantity)) throw new Error(tr('Enter how many arrived: no more than were ordered.'))
+  take((await api.put(`/material-orders/${props.orderId}/items/${item.id}/receive`, null, { params: { receivedQuantity: qty } })).data)
+  emit('changed', order.value)
 }
 
 onMounted(async () => {

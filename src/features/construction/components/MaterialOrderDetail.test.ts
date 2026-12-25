@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import MaterialOrderDetail from './MaterialOrderDetail.vue'
+import { createI18n } from 'vue-i18n'
 import api from '@/shared/api/client'
 
 vi.mock('@/shared/api/client', () => ({ default: { get: vi.fn(), put: vi.fn() } }))
@@ -21,7 +22,8 @@ const order = (o: Record<string, unknown> = {}) => ({
   ...o
 })
 
-const mountDetail = (props: Record<string, unknown> = {}) => mount(MaterialOrderDetail, { props: { orderId: 'o1', ...props } })
+const i18n = createI18n({ legacy: false, globalInjection: true, locale: 'en', missingWarn: false, fallbackWarn: false, messages: { en: {} } })
+const mountDetail = (props: Record<string, unknown> = {}) => mount(MaterialOrderDetail, { props: { orderId: 'o1', ...props }, global: { plugins: [i18n] } })
 
 /** A material order can be opened, moved on by the supplier, and received by the ordering side. */
 describe('MaterialOrderDetail', () => {
@@ -73,14 +75,17 @@ describe('MaterialOrderDetail', () => {
     await flushPromises()
     expect(api.put).toHaveBeenCalledWith('/material-orders/o1/delivery', null, { params: { deliveryDate: '2026-12-20' } })
 
-    // More than was ordered is refused before it is sent.
-    await w.find('[data-testid="receive-qty-i1"]').setValue(150)
-    await w.find('[data-testid="order-item-i1"] form').trigger('submit')
+    // What arrived is typed in a pop-up: the row holds no input.
+    expect(w.find('[data-testid="order-item-i1"] input').exists()).toBe(false)
+    await w.find('[data-testid="receive-i1-open"]').trigger('click')
+    // More than was ordered is refused before it is sent, and said in the pop-up.
+    await w.find('[data-testid="receive-i1-quantity"]').setValue(150)
+    await w.find('[data-testid="receive-i1-form"]').trigger('submit')
     await flushPromises()
-    expect(w.find('[data-testid="order-error"]').text()).toContain('no more than were ordered')
+    expect(w.find('[data-testid="receive-i1-error"]').text()).toContain('no more than were ordered')
 
-    await w.find('[data-testid="receive-qty-i1"]').setValue(80)
-    await w.find('[data-testid="order-item-i1"] form').trigger('submit')
+    await w.find('[data-testid="receive-i1-quantity"]').setValue(80)
+    await w.find('[data-testid="receive-i1-form"]').trigger('submit')
     await flushPromises()
     expect(api.put).toHaveBeenLastCalledWith('/material-orders/o1/items/i1/receive', null, { params: { receivedQuantity: 80 } })
   })
@@ -89,7 +94,7 @@ describe('MaterialOrderDetail', () => {
     vi.mocked(api.get).mockResolvedValue({ data: order({ status: 'DELIVERED' }) })
     const supplier = mountDetail({ mySupplierId: 's1' })
     await flushPromises()
-    expect(supplier.find('[data-testid="receive-i1"]').exists()).toBe(false)
+    expect(supplier.find('[data-testid="receive-i1-open"]').exists()).toBe(false)
 
     vi.mocked(api.get).mockRejectedValue({ response: { data: { message: 'Material order not found' } } })
     const missing = mountDetail()

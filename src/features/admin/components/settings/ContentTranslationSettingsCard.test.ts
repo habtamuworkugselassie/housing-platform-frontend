@@ -63,7 +63,7 @@ describe('Settings > Translations: how content is translated', () => {
     // One switch per record type: the title of a property and of a tender are separate.
     expect(w.find('[data-testid="content-record-Property"]').text()).toContain('1 / 2')
     expect(w.find('[data-testid="content-record-Tender"]').text()).toContain('0 / 1')
-    await w.find('[data-testid="content-field-Tender.title"]').setValue(true)
+    await w.find('[data-testid="content-field-Tender.title"]').trigger('click')
     await flushPromises()
     expect(api.setContentField).toHaveBeenCalledWith('Tender.title', true)
     expect(w.find('[data-testid="content-record-Tender"]').text()).toContain('1 / 1')
@@ -72,10 +72,11 @@ describe('Settings > Translations: how content is translated', () => {
   it('narrows the list by a search and to what is switched on', async () => {
     const w = mount(ContentTranslationSettingsCard)
     await flushPromises()
-    await w.find('[data-testid="content-fields-only-on"]').setValue(true)
+    await w.find('[data-testid="table-filters"]').trigger('click')
+    await w.find('[data-testid="table-filter-state"]').setValue('on')
     expect(w.find('[data-testid="content-record-Tender"]').exists()).toBe(false)
     expect(w.find('[data-testid="content-field-Property.zipCode"]').exists()).toBe(false)
-    await w.find('[data-testid="content-fields-only-on"]').setValue(false)
+    await w.find('[data-testid="table-filter-state"]').setValue('')
     // The table's own search, and its filter by record.
     await w.find('[data-testid="table-search"]').setValue('tender')
     expect(w.find('[data-testid="content-record-Property"]').exists()).toBe(false)

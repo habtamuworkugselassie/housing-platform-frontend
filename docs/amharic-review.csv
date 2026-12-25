@@ -1290,3 +1290,4 @@ First,የመጀመሪያ,Written by AI: needs a native reader,shared/components/
 Last,የመጨረሻ,Written by AI: needs a native reader,shared/components/DataTable.vue,,
 "All {{n}} rows that match, with the columns shown.",የሚዛመዱ ሁሉም {{n}} ረድፎች፣ ከሚታዩት ዓምዶች ጋር።,Written by AI: needs a native reader,shared/components/DataTable.vue,,
 "The {{n}} rows on this page, with the columns shown.",በዚህ ገጽ ላይ ያሉት {{n}} ረድፎች፣ ከሚታዩት ዓምዶች ጋር።,Written by AI: needs a native reader,shared/components/DataTable.vue,,
+"Stop translating","መተርጎም አቁም","Written by AI: needs a native reader","Admin: Settings > Translations, a kind of text","",""

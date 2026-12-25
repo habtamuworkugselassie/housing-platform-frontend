@@ -1393,33 +1393,21 @@
         <div class="max-h-[min(70vh,32rem)] overflow-y-auto px-5 py-4">
           <p class="mb-4 text-xs text-admin-faint">{{ $t('admin.subcategoryCatalogHelp') }}</p>
           <div v-if="subcategoryCatalogError" class="mb-3 text-sm text-admin-danger">{{ subcategoryCatalogError }}</div>
-          <!-- The rows are edited in place, so the table neither sorts nor searches them: a row
-               must not move or vanish while its name is typed. -->
+          <!-- A row is read here and edited in a pop-up (Edit), so the table sorts, searches and
+               filters like any other. -->
           <DataTable
             :columns="catalogColumns"
             :rows="subcategoryCatalogRows"
             :loading="subcategoryCatalogLoading"
             :empty-text="$tr('No subcategories yet.')"
-            :searchable="false"
+            :row-test-id="(row) => `subcategory-${row.id}`"
             :page-size="50"
             :page-sizes="[25, 50, 100]"
             min-width="40rem"
           >
-            <template #cell-name="{ row }">
-              <input v-model="row.name" type="text" :aria-label="$t('admin.subcategoryName')" class="w-full rounded border border-admin-line/20 bg-admin-field/5 px-2 py-1 text-admin-fg focus:border-primary-400 focus:ring-1 focus:ring-primary-400" />
-            </template>
-            <template #cell-slug="{ row }">
-              <input v-model="row.slug" type="text" :aria-label="$t('admin.subcategorySlug')" class="w-full rounded border border-admin-line/20 bg-admin-field/5 px-2 py-1 text-xs text-admin-fg focus:border-primary-400 focus:ring-1 focus:ring-primary-400" />
-            </template>
-            <template #cell-sortOrder="{ row }">
-              <input v-model.number="row.sortOrder" type="number" :aria-label="$t('admin.subcategorySort')" class="w-20 rounded border border-admin-line/20 bg-admin-field/5 px-2 py-1 text-admin-fg focus:border-primary-400 focus:ring-1 focus:ring-primary-400" />
-            </template>
-            <template #cell-active="{ row }">
-              <input v-model="row.active" type="checkbox" :aria-label="$t('admin.subcategoryActive')" class="rounded border-admin-line/20 bg-admin-field/5 text-admin-accent-fg" />
-            </template>
             <template #cell-actions="{ row }">
-              <button type="button" class="mr-2 text-xs text-admin-fg hover:text-primary-400" @click="saveCatalogRow(row)">{{ $t('common.save') }}</button>
-              <button type="button" class="text-xs text-admin-danger hover:text-admin-danger" @click="deleteCatalogRow(row)">{{ $t('common.delete') }}</button>
+              <RowActionForm :label="$t('common.edit')" :title="`${$t('common.edit')} · ${row.name}`" :submit-label="$t('common.save')" :testid="`subcategory-edit-${row.id}`" :fields="catalogFields(row)" :action="(v) => saveCatalogRow(row, v)" />
+              <button type="button" class="btn-danger" :data-testid="`subcategory-delete-${row.id}`" @click="deleteCatalogRow(row)">{{ $t('common.delete') }}</button>
             </template>
           </DataTable>
           <div class="mt-4 rounded-lg border border-admin-line/10 bg-admin-sunken/50 p-4">
@@ -1480,6 +1468,7 @@ import OrganizationSocialLinks from '@/shared/components/OrganizationSocialLinks
 import AdminLayout from '../components/AdminLayout.vue'
 import OrgDocumentReviewPanel from '../components/OrgDocumentReviewPanel.vue'
 import DataTable from '@/shared/components/DataTable.vue'
+import RowActionForm from '@/shared/components/RowActionForm.vue'
 import SampleBadge from '@/shared/components/SampleBadge.vue'
 import { tr } from '@/i18n/autoText'
 import { STATUS_TABS, displayName, documentSummary, initials, isPending, locationOf, matchesStatus, statusMeta } from '../utils/organizationList'
@@ -1663,10 +1652,10 @@ const sponsorshipAppColumns = computed(() => [
 ])
 
 const catalogColumns = computed(() => [
-  { key: 'name', label: t('admin.subcategoryName'), sortable: false },
-  { key: 'slug', label: t('admin.subcategorySlug'), sortable: false },
-  { key: 'sortOrder', label: t('admin.subcategorySort'), sortable: false },
-  { key: 'active', label: t('admin.subcategoryActive'), sortable: false },
+  { key: 'name', label: t('admin.subcategoryName') },
+  { key: 'slug', label: t('admin.subcategorySlug') },
+  { key: 'sortOrder', label: t('admin.subcategorySort'), align: 'right' },
+  { key: 'active', label: t('admin.subcategoryActive') },
   { key: 'actions', label: tr('Actions'), nowrap: true, sortable: false, searchable: false }
 ])
 
@@ -2009,20 +1998,24 @@ async function openSubcategoryCatalog() {
   await fetchSubcategoryCatalogRows()
 }
 
-async function saveCatalogRow(row) {
-  try {
-    subcategoryCatalogError.value = ''
-    await adminApi.updateSupplierSubcategory(row.id, {
-      name: row.name,
-      slug: row.slug || undefined,
-      sortOrder: row.sortOrder,
-      active: row.active
-    })
-    await fetchSubcategoryCatalogRows()
-    await loadActiveSupplierSubcategories()
-  } catch (e) {
-    subcategoryCatalogError.value = e?.response?.data?.message || e?.message || 'Save failed'
-  }
+/** The fields of a subcategory, as its Edit pop-up shows them. */
+const catalogFields = (row) => [
+  { key: 'name', label: t('admin.subcategoryName'), value: row.name, required: true },
+  { key: 'slug', label: t('admin.subcategorySlug'), value: row.slug },
+  { key: 'sortOrder', label: t('admin.subcategorySort'), type: 'number', value: row.sortOrder, step: 1 },
+  { key: 'active', label: t('admin.subcategoryActive'), type: 'checkbox', value: !!row.active }
+]
+
+/** Saved from the row's pop-up, which shows a failure and stays open on one. */
+async function saveCatalogRow(row, typed) {
+  await adminApi.updateSupplierSubcategory(row.id, {
+    name: typed.name,
+    slug: typed.slug || undefined,
+    sortOrder: typed.sortOrder,
+    active: typed.active
+  })
+  await fetchSubcategoryCatalogRows()
+  await loadActiveSupplierSubcategories()
 }
 
 async function deleteCatalogRow(row) {

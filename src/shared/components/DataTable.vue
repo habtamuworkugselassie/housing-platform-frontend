@@ -331,6 +331,14 @@ const props = defineProps({
    * names the field when the column's key is not it.
    */
   serverFields: { type: Object, default: null },
+  /**
+   * Filters that are not a column of the table (a role, a project, a date the list is read by):
+   * `[{ key, label, filter: 'select' | 'text' | 'number' | 'date', options, test }]`. They sit under
+   * Filters with the others, so a screen writes no filter box of its own. With `server` the value
+   * is asked under `key`; otherwise `test(row, wanted)` decides, or the row's own `key`. `value`
+   * is what it starts at; `@filters` tells the screen every change, for a list it reads by one.
+   */
+  extraFilters: { type: Array, default: () => [] },
   page: { type: Number, default: 0 },
   totalPages: { type: Number, default: 0 },
   total: { type: Number, default: null },
@@ -358,7 +366,7 @@ const props = defineProps({
   /** What a file taken from the table is called; the page's heading when not given. */
   title: { type: String, default: '' }
 })
-const emit = defineEmits(['page', 'query', 'row-click', 'update:selected'])
+const emit = defineEmits(['page', 'query', 'row-click', 'update:selected', 'filters'])
 const slots = useSlots()
 
 const TONES = {
@@ -406,7 +414,11 @@ const legacyPaging = computed(() => !props.server && props.totalPages > 0)
 
 // ---- what the reader asked for ----
 const search = ref('')
-const filters = ref({})
+// A screen's own filter may start set (`value` on an entry of `extraFilters`).
+const startFilters = () => Object.fromEntries(props.extraFilters.filter((f) => f.value !== undefined && f.value !== '').map((f) => [f.key, f.value]))
+const filters = ref(startFilters())
+// A screen that reads its rows by a filter (the project of a list) hears of every change.
+watch(filters, (now) => emit('filters', { ...now }))
 const sortKey = ref(props.initialSort?.key || '')
 const sortDir = ref(props.initialSort?.dir === 'desc' ? 'desc' : 'asc')
 const localPage = ref(0)
@@ -577,10 +589,16 @@ const filtersOpen = ref(false)
 const isBlank = (v) => v === null || v === undefined || v === ''
 const isSet = (v) => (v && typeof v === 'object' ? !isBlank(v.from) || !isBlank(v.to) : !isBlank(v))
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}(T[\d:.]+(Z|[+-]\d{2}:?\d{2})?)?$/
+/** The screen's filters that are not a column. */
+const extras = computed(() => props.extraFilters.map((f) => ({ ...f, extra: true })))
 const kinds = computed(() => {
   const out = {}
-  for (const c of allColumns.value) {
+  for (const c of [...allColumns.value, ...extras.value]) {
     if (c.filter === false || fixed(c)) continue
+    if (c.extra) {
+      out[c.key] = c.filter || 'text'
+      continue
+    }
     if (c.filter) {
       out[c.key] = c.filter
       continue
@@ -617,7 +635,7 @@ function serverKey(c) {
   return c.serverKey || c.key
 }
 const filterColumns = computed(() => shownColumns.value.filter((c) => c.filter))
-const moreFilters = computed(() => shownColumns.value.filter((c) => !c.filter && kindOf(c)))
+const moreFilters = computed(() => [...extras.value, ...shownColumns.value.filter((c) => !c.filter && kindOf(c))])
 const activeCount = computed(() => Object.values(filters.value).filter(isSet).length)
 const filtering = computed(() => !!search.value || activeCount.value > 0)
 /** A day as the reader's device has it, to compare with the day typed in a date box. */
@@ -630,6 +648,7 @@ function dayOf(v) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 }
 function passes(c, row, wanted) {
+  if (c.extra && typeof c.test === 'function') return !!c.test(row, wanted)
   const v = c.field ? at(row, c.key) : valueOf(c, row)
   const kind = kindOf(c)
   if (kind === 'select') return String(v ?? '') === String(wanted)
@@ -865,8 +884,7 @@ function sortBy(c) {
 function setFilter(key, value) {
   filters.value = { ...filters.value, [key]: value }
   localPage.value = 0
-  const c = allColumns.value.find((x) => x.key === key)
-  if (c && kindOf(c) === 'select') ask(0)
+  if (kinds.value[key] === 'select') ask(0)
   else askSoon()
 }
 function setRange(key, end, value) {

@@ -319,6 +319,26 @@ describe('public site / portal boundary', () => {
   // The owner, 2026-12-25: a list the server pages is searched, filtered and sorted by the server
   // too, over the whole list. A table that only pages on the server (`:total-pages`) searched the
   // one page it had loaded.
+  // The owner, 2026-12-25: a table only shows records. Nothing is typed, ticked or chosen in a
+  // cell (a note, a reference, a quantity, a record's own fields): the row keeps a button and the
+  // fields open in a pop-up (`shared/components/RowActionForm.vue`, or a `PopUpForm`).
+  it('keeps every table read-only: no input, tick box or select in a cell', () => {
+    // A pop-up written in the cell holds its own `<template>`, which ends the cell as this reads it:
+    // everything from where the pop-up opens is inside it.
+    const inPopUp = /<(PopUpForm|PopUp)\b[\s\S]*$|<RowActionForm\b[^>]*\/>/g
+    const typed = []
+    for (const f of allVue()) {
+      if (!f.endsWith('.vue') || f.endsWith('DataTable.vue')) continue
+      const text = read(f)
+      for (const table of text.matchAll(/<(DataTable|AdminDataTable)\b[\s\S]*?<\/\1>/g)) {
+        for (const cell of table[0].matchAll(/<template #(cell-[\w-]+|expanded)[^>]*>([\s\S]*?)<\/template>/g)) {
+          if (/<(input|textarea|select)\b/.test(cell[2].replace(inPopUp, ''))) typed.push(`${f.split(path.sep).join('/')} #${cell[1]}`)
+        }
+      }
+    }
+    expect(typed, 'open the fields in a pop-up: RowActionForm').toEqual([])
+  })
+
   // These still page the older way and are to be moved over, each with its server list. Nothing
   // is added here: a new list uses `useServerTable`.
   const STILL_PAGED_THE_OLDER_WAY = [

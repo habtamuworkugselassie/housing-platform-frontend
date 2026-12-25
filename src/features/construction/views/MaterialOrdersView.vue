@@ -25,12 +25,13 @@
       @changed="loadOrders"
     />
 
-    <!-- The shared table. The server searches, filters, sorts and pages the whole list; the status is
-         the table's own filter, and the project (another record) is chosen in the toolbar. -->
+    <!-- The shared table. The server searches, filters, sorts and pages the whole list; the status and
+         the project (another record: `extraFilters`) are among the table's own Filters. -->
     <DataTable
       tone="plain"
       v-bind="table"
       :columns="columns"
+      :extra-filters="projectFilter"
       :empty-text="$t('construction.noOrders')"
       :row-test-id="(o) => `order-${o.id}`"
       min-width="1000px"
@@ -38,16 +39,6 @@
       @row-click="open"
       @query="loadTable"
     >
-      <template #toolbar>
-        <label v-if="authStore.hasRole('REALTOR')" class="flex items-center gap-1.5 text-xs text-gray-500">
-          <span>{{ $t('construction.project') }}</span>
-          <select v-model="filters.projectId" class="max-w-[12rem] rounded-lg border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900" data-testid="order-project-filter" @change="applyFilters">
-            <option value="">{{ $t('filters.all') }}</option>
-            <option v-for="proj in projects" :key="proj.id" :value="proj.id">{{ proj.name }}</option>
-          </select>
-        </label>
-        <button v-if="filters.projectId" type="button" class="rounded-lg border border-gray-300 px-2.5 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50" @click="clearFilters">{{ $t('filters.clearFilters') }}</button>
-      </template>
       <template #cell-orderNumber="{ row: o }"><span class="font-semibold text-gray-900">{{ o.orderNumber }}</span></template>
       <template #cell-status="{ row: o }">
         <span :class="getOrderStatusColor(o.status)" class="rounded px-2 py-1 text-xs font-medium">{{ getOrderStatusLabel(o.status) }}</span>
@@ -313,11 +304,10 @@ const showCreateModal = ref(false)
 const orderError = ref('')
 watch(showCreateModal, (open) => { if (open) orderError.value = '' })
 
-/** Both are filtered by the server. */
-const filters = ref({
-  status: '',
-  projectId: ''
-})
+// The project is another record, not a field the table shows: one of the table's own Filters.
+const projectFilter = computed(() =>
+  authStore.hasRole('REALTOR') ? [{ key: 'projectId', label: t('construction.project'), filter: 'select', options: projects.value.map((p) => ({ value: p.id, label: p.name })) }] : []
+)
 
 // `value` is what a column is searched and sorted by when that is not the field itself.
 const columns = computed(() => [
@@ -361,7 +351,7 @@ const { table, load: loadTable } = useServerTable(
     if (mySupplierId.value) params.supplierId = mySupplierId.value
     return (await api.get('/material-orders', { params })).data
   },
-  { sort: { key: 'createdAt', dir: 'desc' }, extra: () => ({ projectId: filters.value.projectId }), failed: t('construction.failedToLoadOrders') }
+  { sort: { key: 'createdAt', dir: 'desc' }, failed: t('construction.failedToLoadOrders') }
 )
 const loadOrders = () => loadTable()
 
@@ -431,13 +421,6 @@ const resetOrderForm = () => {
     notes: '',
     items: []
   }
-}
-
-const applyFilters = () => loadTable({ page: 0 })
-
-const clearFilters = () => {
-  filters.value = { status: '', projectId: '' }
-  applyFilters()
 }
 
 const formatPrice = (price, currency = 'ETB') => {
