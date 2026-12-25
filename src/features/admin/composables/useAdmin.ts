@@ -186,14 +186,16 @@ export function useAdminOrganizations() {
     }
   }
 
+  // The actions below call the server directly and throw when it refuses, so the screen that
+  // asked shows the server's reason. They must not go through useApi().execute: it swallows a
+  // failure (the screen then behaves as if the action worked) and takes `.data` from what is
+  // already the data.
   const approveOrganization = async (id) => {
-    const { execute: executeApprove } = useApi()
-    return await executeApprove(() => adminApi.approveOrganization(id))
+    return await adminApi.approveOrganization(id)
   }
 
   const rejectOrganization = async (id, reason) => {
-    const { execute: executeReject } = useApi()
-    return await executeReject(() => adminApi.rejectOrganization(id, reason))
+    return await adminApi.rejectOrganization(id, reason)
   }
 
   const createOrganization = async (payload) => {
@@ -202,8 +204,7 @@ export function useAdminOrganizations() {
   }
 
   const updateOrganization = async (id, payload) => {
-    const { execute: executeUpdate } = useApi()
-    return await executeUpdate(() => adminApi.updateOrganization(id, payload))
+    return await adminApi.updateOrganization(id, payload)
   }
 
   const getOrganizationById = async (id) => {
@@ -211,33 +212,27 @@ export function useAdminOrganizations() {
   }
 
   const uploadOrganizationMedia = async (id, files, mediaKind = 'IMAGE') => {
-    const { execute: executeUpload } = useApi()
-    return await executeUpload(() => adminApi.uploadOrganizationMedia(id, files, mediaKind))
+    return (await adminApi.uploadOrganizationMedia(id, files, mediaKind)).data
   }
 
   const deleteOrganizationMedia = async (id, attachmentId) => {
-    const { execute: executeDelete } = useApi()
-    return await executeDelete(() => adminApi.deleteOrganizationMedia(id, attachmentId))
+    return (await adminApi.deleteOrganizationMedia(id, attachmentId)).data
   }
 
   const uploadOrganizationDocument = async (id, documentType, file) => {
-    const { execute: executeUpload } = useApi()
-    return await executeUpload(() => adminApi.uploadOrganizationDocument(id, documentType, file))
+    return (await adminApi.uploadOrganizationDocument(id, documentType, file)).data
   }
 
   const patchOrganizationDocumentReviews = async (id, body) => {
-    const { execute: executePatch } = useApi()
-    return await executePatch(() => adminApi.patchOrganizationDocumentReviews(id, body))
+    return await adminApi.patchOrganizationDocumentReviews(id, body)
   }
 
   const suspendOrganization = async (id, reason) => {
-    const { execute: executeSuspend } = useApi()
-    return await executeSuspend(() => adminApi.suspendOrganization(id, reason))
+    return await adminApi.suspendOrganization(id, reason)
   }
 
   const reactivateOrganization = async (id) => {
-    const { execute: executeReactivate } = useApi()
-    return await executeReactivate(() => adminApi.reactivateOrganization(id))
+    return await adminApi.reactivateOrganization(id)
   }
 
   const getActiveSponsorships = async () => {
@@ -249,41 +244,27 @@ export function useAdminOrganizations() {
   }
 
   const assignOrganizationToSponsorship = async (body) => {
-    const { execute: executeAssign } = useApi()
-    return await executeAssign(() => adminApi.assignOrganizationToSponsorship(body))
+    return await adminApi.assignOrganizationToSponsorship(body)
   }
 
   const approveSponsorshipApplication = async (applicationId, notes) => {
-    const { execute: executeApprove } = useApi()
-    return await executeApprove(() =>
-      adminApi.approveSponsorshipApplication(applicationId, notes)
-    )
+    return await adminApi.approveSponsorshipApplication(applicationId, notes)
   }
 
   const verifyOrganizationForSponsorshipApplication = async (applicationId) => {
-    const { execute: executeVerify } = useApi()
-    return await executeVerify(() =>
-      adminApi.verifyOrganizationForSponsorshipApplication(applicationId)
-    )
+    return await adminApi.verifyOrganizationForSponsorshipApplication(applicationId)
   }
 
   const verifyUserForSponsorshipApplication = async (applicationId, body) => {
-    const { execute: executeVerify } = useApi()
-    return await executeVerify(() =>
-      adminApi.verifyUserForSponsorshipApplication(applicationId, body ?? null)
-    )
+    return await adminApi.verifyUserForSponsorshipApplication(applicationId, body ?? null)
   }
 
   const rejectSponsorshipApplication = async (applicationId, reason) => {
-    const { execute: executeReject } = useApi()
-    return await executeReject(() =>
-      adminApi.rejectSponsorshipApplication(applicationId, reason)
-    )
+    return await adminApi.rejectSponsorshipApplication(applicationId, reason)
   }
 
   const cancelSponsorshipApplication = async (applicationId) => {
-    const { execute: executeCancel } = useApi()
-    return await executeCancel(() => adminApi.cancelSponsorshipApplication(applicationId))
+    return await adminApi.cancelSponsorshipApplication(applicationId)
   }
 
   return {
