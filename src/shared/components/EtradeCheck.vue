@@ -2,13 +2,13 @@
   <!-- A company's registration read from the Ministry of Trade's eTrade by its TIN. One block for
        every screen: the button, what came back, and how it compares with what the company wrote. -->
   <section class="space-y-3 rounded-lg border p-3 text-sm" :class="look.box" data-testid="etrade-check">
-    <div class="flex flex-wrap items-center justify-between gap-2">
+    <div v-if="!record" class="flex flex-wrap items-center justify-between gap-2">
       <p class="text-xs" :class="look.soft">{{ tr('Checks the TIN against the eTrade record of the Ministry of Trade.') }}</p>
       <button type="button" class="btn btn-outline btn-sm" :disabled="loading || !canCheck" data-testid="etrade-check-button" @click="check">
         {{ loading ? tr('Checking…') : tr('Check on eTrade') }}
       </button>
     </div>
-    <p v-if="!canCheck" class="text-xs" :class="look.soft" data-testid="etrade-no-tin">{{ tr('No TIN is written for this organization.') }}</p>
+    <p v-if="!record && !canCheck" class="text-xs" :class="look.soft" data-testid="etrade-no-tin">{{ tr('No TIN is written for this organization.') }}</p>
     <p v-if="error" class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert" data-testid="etrade-error">{{ error }}</p>
     <p v-if="notFound" class="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900" data-testid="etrade-not-found">{{ tr('eTrade has no business registered under this TIN.') }}</p>
 
@@ -67,17 +67,20 @@ const props = withDefaults(
     /** Or a TIN typed in a form: looked up as it is. */
     tin?: string | null
     tone?: 'admin' | 'plain'
+    /** A record read earlier and kept (a snapshot): it is shown as it is and eTrade is not asked. */
+    record?: EtradeBusinessDetails | null
     /** Offers "Use these details", for a form that can take them. */
     applicable?: boolean
   }>(),
-  { organizationId: null, hasTin: true, tin: null, tone: 'plain', applicable: false }
+  { organizationId: null, hasTin: true, tin: null, record: null, tone: 'plain', applicable: false }
 )
 defineEmits<{ apply: [details: EtradeBusinessDetails] }>()
 
 const loading = ref(false)
 const error = ref('')
 const notFound = ref(false)
-const details = ref<EtradeBusinessDetails | null>(null)
+const fetched = ref<EtradeBusinessDetails | null>(null)
+const details = computed({ get: () => props.record || fetched.value, set: (v) => (fetched.value = v) })
 const checks = ref<EtradeVerificationChecks | null>(null)
 
 const look = computed(() =>

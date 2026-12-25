@@ -401,9 +401,16 @@
                   <input
                     v-model="organizationForm.tinNumber"
                     type="text"
+                    :readonly="tinLocked"
+                    data-testid="org-tin-input"
                     :placeholder="$t('dashboard.orgDocs.tinNumber')"
                     class="mb-1 block w-full rounded-md border border-gray-300 bg-white py-2 px-3 text-sm text-gray-900 placeholder-gray-400 focus:border-primary-400 focus:ring-2 focus:ring-primary-400"
                   />
+                  <!-- A verified company's TIN is not typed over: it changes with a request our team reviews. -->
+                  <p v-if="tinLocked" class="mb-2 text-xs text-gray-500" data-testid="org-tin-locked">
+                    {{ $tr('Your company is verified, so its TIN changes with a request our team reviews.') }}
+                    <router-link to="/workspace/company" class="font-semibold text-primary-500 hover:underline">{{ $tr('Ask to change the TIN') }}</router-link>
+                  </p>
                   <!-- The company's own record at the Ministry of Trade, read by the TIN typed above. -->
                   <EtradeCheck class="mb-2" :tin="organizationForm.tinNumber" applicable @apply="applyEtradeDetails" />
                   <input
@@ -1102,6 +1109,7 @@ import { confirmDialog, notify } from '@/shared/dialogs'
 import { ref, computed, onMounted, nextTick, watch } from 'vue'
 import PropertyDocumentsPanel from '@/features/property/components/PropertyDocumentsPanel.vue'
 import EtradeCheck from '@/shared/components/EtradeCheck.vue'
+import { companyTinApi } from '@/features/workspace/api/companyTin.api'
 import PropertyVerificationPanel from '@/features/property/components/PropertyVerificationPanel.vue'
 import PropertyTourEditor from '@/features/property/components/PropertyTourEditor.vue'
 import { hasRooms, dropRoomFields } from '@/features/property/propertyTypes'
@@ -1143,6 +1151,15 @@ const router = useRouter()
 const loading = ref(false)
 const error = ref('')
 const organization = ref(null)
+// Whether the company's TIN is relied on (the server decides): then the box is read-only.
+const tinLocked = ref(false)
+watch(
+  () => organization.value?.id,
+  (id) => {
+    tinLocked.value = false
+    if (id) companyTinApi.status(id).then((t) => (tinLocked.value = !!t.locked)).catch(() => {})
+  }
+)
 const agent = ref(null)
 const agents = ref([])
 const properties = ref([])

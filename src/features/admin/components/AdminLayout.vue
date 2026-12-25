@@ -144,6 +144,7 @@ import api from '@/shared/api/client'
 import NotificationBell from '@/shared/components/NotificationBell.vue'
 import { documentsApi } from '@/features/property/api/documents.api'
 import { verificationApi } from '@/features/property/api/verification.api'
+import { companyTinApi } from '@/features/workspace/api/companyTin.api'
 import { canSeeFinance } from '@/features/workspace/accountHome'
 import { tr } from '@/i18n/autoText'
 
@@ -161,16 +162,22 @@ const newEnquiries = ref(0)
 const openReports = ref(0)
 const pendingDocuments = ref(0)
 const waitingVerifications = ref(0)
+const waitingTinChanges = ref(0)
 // What the bell lists: each thing that waits for an admin, with the page it is dealt with on.
 const waiting = computed(() => [
   { key: 'organizations', label: tr('Organizations to approve'), count: pendingApprovals.value, to: '/admin/organizations' },
   { key: 'enquiries', label: tr('New enquiries'), count: newEnquiries.value, to: '/admin/enquiries' },
+  { key: 'tinChanges', label: tr('TIN changes to review'), count: waitingTinChanges.value, to: '/admin/organization-tin-changes' },
   { key: 'verifications', label: tr('Properties to verify'), count: waitingVerifications.value, to: '/admin/property-verifications' },
   { key: 'documents', label: tr('Property documents to review'), count: pendingDocuments.value, to: '/admin/property-documents' },
   { key: 'reports', label: tr('Reported content to review'), count: openReports.value, to: '/admin/reports' }
 ])
 async function loadBadges() {
   if (!authStore.isAdmin) return
+  companyTinApi
+    .adminCount()
+    .then((n) => (waitingTinChanges.value = n))
+    .catch(() => (waitingTinChanges.value = 0))
   verificationApi
     .adminCount()
     .then((n) => (waitingVerifications.value = n))
@@ -240,6 +247,7 @@ const allNavGroups = computed(() => [
       { name: t('admin.nav.buildings'), path: '/admin/buildings', badge: null, iconPath: 'M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4' },
       { name: t('admin.nav.propertyDocuments'), path: '/admin/property-documents', badge: null, iconPath: 'M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z' },
       { name: tr('Property verification'), path: '/admin/property-verifications', badge: waitingVerifications.value > 0 ? waitingVerifications.value : null, iconPath: 'M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z' },
+      { name: tr('TIN changes'), path: '/admin/organization-tin-changes', badge: waitingTinChanges.value > 0 ? waitingTinChanges.value : null, iconPath: 'M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z' },
       { name: t('admin.nav.construction'), path: '/admin/construction', badge: null, iconPath: 'M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10' },
       { name: t('admin.nav.market'), path: '/admin/marketplace', badge: null, iconPath: 'M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z' },
       { name: t('admin.nav.purchaseOrders'), path: '/admin/purchase-orders', badge: null, iconPath: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h4m-4 4h4m-6-4h.01M9 16h.01' }

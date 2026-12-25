@@ -34,6 +34,26 @@ export interface MyOrganization {
   twitterUrl: string | null
   youtubeUrl: string | null
   phoneNumbers: { countryCode: string; number: string }[] | null
+  latitude?: number | null
+  longitude?: number | null
+  /** Registration details: the admins review them, and a change sends them back to review. */
+  registrationNumber?: string | null
+  businessRegistrationNumber?: string | null
+  licenseNumber?: string | null
+  vatNumber?: string | null
+  tinNumber?: string | null
+  businessRegistration?: string | null
+  license?: string | null
+  vatRegistration?: string | null
+  tinRegistration?: string | null
+  businessRegistrationReviewStatus?: string | null
+  businessRegistrationReviewComment?: string | null
+  licenseReviewStatus?: string | null
+  licenseReviewComment?: string | null
+  vatRegistrationReviewStatus?: string | null
+  vatRegistrationReviewComment?: string | null
+  tinRegistrationReviewStatus?: string | null
+  tinRegistrationReviewComment?: string | null
   logoUrl: string | null
   media: OrganizationMedia[] | null
   isSponsored?: boolean | null
@@ -54,6 +74,12 @@ export interface OrganizationProfileUpdate {
   linkedinUrl?: string | null
   twitterUrl?: string | null
   youtubeUrl?: string | null
+  latitude?: number | null
+  longitude?: number | null
+  registrationNumber?: string | null
+  businessRegistrationNumber?: string | null
+  licenseNumber?: string | null
+  vatNumber?: string | null
   phoneNumbers?: { countryCode: string; number: string }[]
 }
 
@@ -95,6 +121,13 @@ export const exhibitorApi = {
   },
   async updateProfile(id: string, body: OrganizationProfileUpdate): Promise<MyOrganization> {
     return (await api.put<MyOrganization>(`/organizations/${id}`, body)).data
+  },
+  /** A registration document of the company; it waits for the admins' review. */
+  async uploadDocument(id: string, documentType: string, file: File): Promise<MyOrganization> {
+    const form = new FormData()
+    form.append('documentType', documentType)
+    form.append('file', file)
+    return (await api.post<MyOrganization>(`/organizations/${id}/documents`, form)).data
   },
   async upload(id: string, files: File[], mediaKind: 'LOGO' | 'IMAGE' | 'VIDEO'): Promise<MyOrganization> {
     const form = new FormData()

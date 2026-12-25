@@ -8,7 +8,7 @@ import { reservationApi } from '@/features/reservation/api/reservation.api'
 
 vi.mock('../api/exhibitor.api', async (orig) => {
   const actual = await orig<typeof import('../api/exhibitor.api')>()
-  return { ...actual, exhibitorApi: { myOrganization: vi.fn(), mySponsorships: vi.fn(), updateProfile: vi.fn(), upload: vi.fn(), remove: vi.fn(), pendingMedia: vi.fn(), review: vi.fn() } }
+  return { ...actual, exhibitorApi: { myOrganization: vi.fn(), mySponsorships: vi.fn(), updateProfile: vi.fn(), uploadDocument: vi.fn(), upload: vi.fn(), remove: vi.fn(), pendingMedia: vi.fn(), review: vi.fn() } }
 })
 vi.mock('@/features/reservation/api/reservation.api', async (orig) => {
   const actual = await orig<typeof import('@/features/reservation/api/reservation.api')>()
@@ -26,7 +26,7 @@ const org = (o: Record<string, unknown> = {}) => ({
   ],
   ...o
 })
-const mountView = () => mount(ExhibitorPortalView, { global: { plugins: [createPinia(), i18n], stubs: { RouterLink: { template: '<a><slot /></a>' } } } })
+const mountView = () => mount(ExhibitorPortalView, { global: { plugins: [createPinia(), i18n], stubs: { RouterLink: { template: '<a><slot /></a>' }, CompanyTinPanel: true, OsmMapPicker: true } } })
 
 describe('ExhibitorPortalView', () => {
   beforeEach(() => {
@@ -107,6 +107,47 @@ describe('ExhibitorPortalView', () => {
     expect(exhibitorApi.updateProfile).toHaveBeenCalledWith('o1', expect.objectContaining({ name: 'Abay Steel PLC', type: 'SUPPLIER', description: 'Updated', phoneNumbers: [{ countryCode: '+251', number: '0911000000' }] }))
     expect(w.find('[data-testid="notice"]').text()).toBe('exhibitor.profileSaved')
     expect(w.find('[data-testid="profile-edit-popup"]').exists()).toBe(false)
+  })
+
+  it('lets the company change every detail it has, its registration numbers included', async () => {
+    vi.mocked(exhibitorApi.myOrganization).mockResolvedValue(org({ registrationNumber: 'REG-1', vatNumber: 'VAT-1' }) as any)
+    vi.mocked(exhibitorApi.updateProfile).mockResolvedValue(org({ registrationNumber: 'REG-2', vatNumber: 'VAT-1', country: 'Ethiopia' }) as any)
+    const w = mountView()
+    await flushPromises()
+    // The page shows what is saved, not only a few of the fields.
+    expect(w.find('[data-testid="profile-summary"]').text()).toContain('REG-1')
+    await w.find('[data-testid="profile-edit-open"]').trigger('click')
+    expect((w.find('[data-testid="vat-number"]').element as HTMLInputElement).value).toBe('VAT-1')
+    await w.find('[data-testid="registration-number"]').setValue('REG-2')
+    await w.find('[data-testid="country"]').setValue('Ethiopia')
+    await w.find('[data-testid="business-registration-number"]').setValue('')
+    await w.find('form').trigger('submit.prevent')
+    await flushPromises()
+    expect(exhibitorApi.updateProfile).toHaveBeenCalledWith('o1', expect.objectContaining({ registrationNumber: 'REG-2', vatNumber: 'VAT-1', country: 'Ethiopia', businessRegistrationNumber: '' }))
+    expect(w.find('[data-testid="profile-summary"]').text()).toContain('REG-2')
+  })
+
+  it('lists the registration documents with their review, and uploads a new one', async () => {
+    vi.mocked(exhibitorApi.myOrganization).mockResolvedValue(
+      org({ license: '/api/v1/uploads/organizations/o1/documents/l.pdf', licenseNumber: 'LIC-1', licenseReviewStatus: 'NEEDS_REVISION', licenseReviewComment: 'The stamp is missing' }) as any
+    )
+    vi.mocked(exhibitorApi.uploadDocument).mockResolvedValue(org({ vatRegistration: '/api/v1/uploads/organizations/o1/documents/v.pdf', vatRegistrationReviewStatus: 'PENDING' }) as any)
+    const w = mountView()
+    await flushPromises()
+    const licence = w.find('[data-testid="document-LICENSE"]')
+    expect(licence.text()).toContain('LIC-1')
+    expect(licence.text()).toContain('Needs revision')
+    expect(licence.text()).toContain('The stamp is missing')
+    expect(w.find('[data-testid="document-VAT_REGISTRATION"]').text()).toContain('Not uploaded')
+
+    await w.find('[data-testid="document-upload-VAT_REGISTRATION"]').trigger('click')
+    const input = w.find('[data-testid="documents-file"]')
+    const file = new File(['x'], 'vat.pdf', { type: 'application/pdf' })
+    Object.defineProperty(input.element, 'files', { value: [file], configurable: true })
+    await input.trigger('change')
+    await flushPromises()
+    expect(exhibitorApi.uploadDocument).toHaveBeenCalledWith('o1', 'VAT_REGISTRATION', file)
+    expect(w.find('[data-testid="document-VAT_REGISTRATION"]').text()).toContain('Pending')
   })
 
   it('shows a failed save inside the pop-up, which stays open', async () => {

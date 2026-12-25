@@ -611,6 +611,12 @@ const routes = [
     meta: { requiresAuth: true, requiresAdmin: true, noindex: true, hideLayout: true }
   },
   {
+    path: '/admin/organization-tin-changes',
+    name: 'AdminTinChanges',
+    component: () => import('@/features/admin/views/AdminTinChangesView.vue'),
+    meta: { requiresAuth: true, requiresAdmin: true, noindex: true, hideLayout: true }
+  },
+  {
     path: '/admin/refunds',
     name: 'AdminRefunds',
     component: () => import('@/features/admin/views/AdminRefundsView.vue'),
