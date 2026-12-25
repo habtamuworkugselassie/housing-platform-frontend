@@ -87,4 +87,33 @@ describe('NotificationBell', () => {
     await flushPromises()
     expect(failing.find('[data-testid="notifications-error"]').text()).toContain('Not signed in')
   })
+
+  it('lists what waits in the portal, each line leading to its page, and leaves out what has none', async () => {
+    api.unreadCount.mockResolvedValue(0)
+    api.list.mockResolvedValue([])
+    const w = mountBell({ waiting: [{ key: 'organizations', label: 'Organizations to approve', count: 3, to: '/admin/organizations' }, { key: 'reports', label: 'Reported content to review', count: 0, to: '/admin/reports' }] })
+    await flushPromises()
+    expect(w.find('[data-testid="bell-dot"]').exists()).toBe(true)
+    await w.find('[data-testid="portal-bell"]').trigger('click')
+    await flushPromises()
+    const line = w.find('[data-testid="bell-waiting-organizations"]')
+    expect(line.attributes('href')).toBe('/admin/organizations')
+    expect(line.text()).toContain('3')
+    expect(w.find('[data-testid="bell-waiting-reports"]').exists()).toBe(false)
+  })
+
+  it('in the admin portal a notification leads only to a page of the admin portal', async () => {
+    api.unreadCount.mockResolvedValue(2)
+    api.list.mockResolvedValue([{ ...N1, id: 'a1', actionUrl: '/admin/refunds' }, { ...N1, id: 'a2' }])
+    const w = mountBell({ within: '/admin', tone: 'admin' })
+    await flushPromises()
+    await w.find('[data-testid="portal-bell"]').trigger('click')
+    await flushPromises()
+    // One that points into the workspace is marked read and the admin stays where they are.
+    await w.find('[data-testid="notification-a2"]').trigger('click')
+    expect(api.markRead).toHaveBeenCalledWith('a2')
+    expect(push).not.toHaveBeenCalled()
+    await w.find('[data-testid="notification-a1"]').trigger('click')
+    expect(push).toHaveBeenCalledWith('/admin/refunds')
+  })
 })

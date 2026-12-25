@@ -84,16 +84,9 @@
           </a>
           <LocaleSwitcher />
 
-          <!-- Notifications: pending organization approvals -->
-          <router-link to="/admin/organizations" class="relative p-2 text-admin-subtle hover:text-primary-400" :title="$t('admin.nav.organizations')">
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-            </svg>
-            <span
-              v-if="pendingApprovals > 0"
-              class="absolute top-0 right-0 w-2 h-2 bg-red-500 rounded-full"
-            ></span>
-          </router-link>
+          <!-- Notifications, as in the workspace: what waits in the portal, then what the platform
+               told this account; choosing one goes to the page where it is dealt with. -->
+          <NotificationBell tone="admin" within="/admin" :waiting="waiting" :empty-text="tr('Nothing new. What needs an admin appears here.')" />
 
           <!-- Theme Toggle -->
           <button
@@ -148,6 +141,8 @@ import { useAdminTheme } from '../composables/useAdminTheme'
 import UserDropdown from '@/shared/components/UserDropdown.vue'
 import { enquiryApi } from '@/features/enquiry/api/enquiry.api'
 import api from '@/shared/api/client'
+import NotificationBell from '@/shared/components/NotificationBell.vue'
+import { documentsApi } from '@/features/property/api/documents.api'
 import { canSeeFinance } from '@/features/workspace/accountHome'
 import { tr } from '@/i18n/autoText'
 
@@ -163,8 +158,20 @@ const { stats, loadStats } = useAdmin()
 const pendingApprovals = computed(() => stats.value?.pendingApprovals ?? 0)
 const newEnquiries = ref(0)
 const openReports = ref(0)
+const pendingDocuments = ref(0)
+// What the bell lists: each thing that waits for an admin, with the page it is dealt with on.
+const waiting = computed(() => [
+  { key: 'organizations', label: tr('Organizations to approve'), count: pendingApprovals.value, to: '/admin/organizations' },
+  { key: 'enquiries', label: tr('New enquiries'), count: newEnquiries.value, to: '/admin/enquiries' },
+  { key: 'documents', label: tr('Property documents to review'), count: pendingDocuments.value, to: '/admin/property-documents' },
+  { key: 'reports', label: tr('Reported content to review'), count: openReports.value, to: '/admin/reports' }
+])
 async function loadBadges() {
   if (!authStore.isAdmin) return
+  documentsApi
+    .adminList({ status: 'PENDING', page: 0, size: 1 })
+    .then((r) => (pendingDocuments.value = r?.totalElements || 0))
+    .catch(() => (pendingDocuments.value = 0))
   api.get('/admin/reports/count').then((r) => (openReports.value = r.data?.openCount || 0)).catch(() => (openReports.value = 0))
   try {
     newEnquiries.value = await enquiryApi.adminCountNew()
