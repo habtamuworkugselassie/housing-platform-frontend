@@ -29,7 +29,7 @@ describe('AdminUsersView', () => {
     vi.mocked(adminApi.getOrganizations).mockReset()
     vi.mocked(adminApi.updateUser).mockReset()
     vi.mocked(adminApi.getOrganizations).mockResolvedValue({ data: [{ id: 'o1', name: 'Noah Real Estate', type: 'REAL_ESTATE_COMPANY' }] } as any)
-    vi.mocked(adminApi.getUsers).mockResolvedValue({ data: { content: [user(), user({ id: 'u2', firstName: 'Sara', roles: ['BUYER'], organizationId: null, status: 'INACTIVE' })], number: 0, totalPages: 4 } } as any)
+    vi.mocked(adminApi.getUsers).mockResolvedValue({ data: { content: [user(), user({ id: 'u2', firstName: 'Sara', roles: ['BUYER'], organizationId: null, status: 'INACTIVE' })], number: 0, totalPages: 4, totalElements: 80 } } as any)
   })
 
   it('lists the users in the shared table with their actions and the add button', async () => {
@@ -45,10 +45,10 @@ describe('AdminUsersView', () => {
     await flushPromises()
     await wrapper.find('[data-testid="table-next"]').trigger('click')
     await flushPromises()
-    expect(adminApi.getUsers).toHaveBeenLastCalledWith({}, { size: 20, page: 1 })
+    expect(adminApi.getUsers).toHaveBeenLastCalledWith({ page: 1, size: 25, sort: 'createdAt,desc' }, {})
     await wrapper.find('[data-testid="users-role"]').setValue('BUYER')
     await flushPromises()
-    expect(adminApi.getUsers).toHaveBeenLastCalledWith({ role: 'BUYER' }, { size: 20, page: 0 })
+    expect(adminApi.getUsers).toHaveBeenLastCalledWith({ page: 0, size: 25, sort: 'createdAt,desc', role: 'BUYER' }, {})
   })
 
   it('disables a user from the actions column', async () => {

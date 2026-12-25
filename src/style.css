@@ -112,3 +112,112 @@ option {
   table.rtable td:last-child { padding-top: 0.5rem !important; }
   table.rtable td:last-child > div { justify-content: flex-start !important; }
 }
+
+/* ---- The buttons of a table's row (the Actions column of shared/components/DataTable.vue) ----
+ * One format in every table of the portals, whatever classes the screen wrote on them (the owner,
+ * 2026-12-25; the audit found 83 different looks in 62 tables):
+ *  - the same height, shape and letters, in one right-aligned row that wraps;
+ *  - words, not pictures: an icon is not drawn, and a button that had only an icon shows its name;
+ *  - three looks only: the usual outline, filled for the main action, red for one that removes or
+ *    refuses, and the red one always comes last;
+ *  - a box to type in or choose from beside the buttons has their height.
+ * The colours are the theme's own. A pop-up opened from the cell keeps its own buttons. */
+.dt-actions,
+.dt-actions > :is(div, span):not(:is([role='dialog'], .fixed)) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.375rem;
+}
+.dt-actions :is(button, a):not(:is([role='dialog'], .fixed) *) {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  width: auto !important;
+  min-height: 1.875rem !important;
+  padding: 0.25rem 0.625rem !important;
+  border: 1px solid #d1d5db !important;
+  border-radius: 0.5rem !important;
+  background: #fff !important;
+  color: #374151 !important;
+  font-size: 0.75rem !important;
+  font-weight: 600 !important;
+  line-height: 1rem !important;
+  text-decoration: none !important;
+  text-transform: none !important;
+  letter-spacing: normal !important;
+  white-space: nowrap;
+  box-shadow: none !important;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+}
+.dt-actions :is(button, a):not(:is([role='dialog'], .fixed) *):hover {
+  background: #f9fafb !important;
+  border-color: #9ca3af !important;
+}
+.dt-actions :is(button, a):not(:is([role='dialog'], .fixed) *):is(:disabled, [aria-disabled='true']) {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+/* words, not pictures */
+.dt-actions :is(button, a):not(:is([role='dialog'], .fixed) *) .material-icons {
+  display: none !important;
+}
+.dt-actions :is(button, a):not(:is([role='dialog'], .fixed) *)[aria-label]:has(> .material-icons:only-child)::after {
+  content: attr(aria-label);
+}
+/* the main action: filled */
+.dt-actions :is(button, a):not(:is([role='dialog'], .fixed) *):is(.btn-primary, [class*='bg-primary-6'], [class*='bg-primary-7'], [class*='bg-admin-nav '], [class*='bg-admin-accent'], [class*='bg-emerald-6'], [class*='bg-green-6']) {
+  background: #7c3aed !important;
+  border-color: #7c3aed !important;
+  color: #fff !important;
+}
+.dt-actions :is(button, a):not(:is([role='dialog'], .fixed) *):is(.btn-primary, [class*='bg-primary-6'], [class*='bg-primary-7'], [class*='bg-admin-nav '], [class*='bg-admin-accent'], [class*='bg-emerald-6'], [class*='bg-green-6']):hover {
+  background: #6d28d9 !important;
+  border-color: #6d28d9 !important;
+}
+/* one that removes or refuses: red, and last */
+.dt-actions :is(button, a):not(:is([role='dialog'], .fixed) *):is(.btn-danger, [class*='red-'], [class*='rose-'], [class*='danger']) {
+  order: 10;
+  background: #fff !important;
+  border-color: #fca5a5 !important;
+  color: #b91c1c !important;
+}
+.dt-actions :is(button, a):not(:is([role='dialog'], .fixed) *):is(.btn-danger, [class*='red-'], [class*='rose-'], [class*='danger']):hover {
+  background: #fef2f2 !important;
+}
+/* a box beside the buttons */
+.dt-actions :is(input:not([type='checkbox']):not([type='radio']), select):not(:is([role='dialog'], .fixed) *) {
+  min-height: 1.875rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.5rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+/* the admin portal's surface: the same three looks in its own colours */
+.dt-actions[data-tone='admin'] :is(button, a):not(:is([role='dialog'], .fixed) *) {
+  background: transparent !important;
+  border-color: rgb(var(--admin-line) / 0.25) !important;
+  color: rgb(var(--admin-fg)) !important;
+}
+.dt-actions[data-tone='admin'] :is(button, a):not(:is([role='dialog'], .fixed) *):hover {
+  background: rgb(var(--admin-sunken) / 0.6) !important;
+  border-color: rgb(var(--admin-line) / 0.45) !important;
+}
+.dt-actions[data-tone='admin'] :is(button, a):not(:is([role='dialog'], .fixed) *):is(.btn-primary, [class*='bg-primary-6'], [class*='bg-primary-7'], [class*='bg-admin-nav '], [class*='bg-admin-accent'], [class*='bg-emerald-6'], [class*='bg-green-6']) {
+  background: #7c3aed !important;
+  border-color: #7c3aed !important;
+  color: #fff !important;
+}
+.dt-actions[data-tone='admin'] :is(button, a):not(:is([role='dialog'], .fixed) *):is(.btn-danger, [class*='red-'], [class*='rose-'], [class*='danger']) {
+  background: transparent !important;
+  border-color: rgb(239 68 68 / 0.5) !important;
+  color: rgb(var(--admin-danger)) !important;
+}
+@media (max-width: 1023.98px) {
+  .dt-actions,
+  .dt-actions > :is(div, span):not(:is([role='dialog'], .fixed)) {
+    justify-content: flex-start;
+  }
+}

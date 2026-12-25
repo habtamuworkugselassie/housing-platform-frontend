@@ -67,7 +67,7 @@ export const purchaseApi = {
   /** Admin: every order on the platform, newest first. Empty filter values are not sent. */
   adminSearch: async (
     filter: AdminPurchaseOrderFilter = {},
-    params: { page?: number; size?: number } = {}
+    params: { page?: number; size?: number; [key: string]: unknown } = {}
   ): Promise<PaginatedResponse<PurchaseOrderResponse>> => {
     const query: Record<string, string | number> = {}
     for (const [key, value] of Object.entries({ ...filter, ...params })) {

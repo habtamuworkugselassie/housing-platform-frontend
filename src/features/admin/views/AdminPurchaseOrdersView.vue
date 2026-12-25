@@ -29,9 +29,9 @@
         </button>
       </div>
 
-      <!-- The shared table (shared/components/DataTable.vue). The server searches, filters and pages
-           this list, so those controls sit in the table's toolbar and reload on change; sorting
-           works on the page that is loaded. -->
+      <!-- The shared table (shared/components/DataTable.vue). The server searches, filters, sorts and
+           pages the whole list. The search and the filters it reads in its own way sit in the
+           toolbar; the table's Filters add one for every other field the server names. -->
       <DataTable
         :columns="columns"
         :rows="orders"
@@ -39,12 +39,14 @@
         :error="error || ''"
         :empty-text="$t('admin.purchaseOrders.empty')"
         :searchable="false"
+        server
         :page="page?.number ?? 0"
-        :total-pages="page?.totalPages ?? 0"
-        :total="page?.totalElements ?? null"
+        :total="page?.totalElements ?? orders.length"
+        :page-size="PAGE_SIZE"
+        :server-fields="tableFields"
         :row-test-id="() => 'order-row'"
         min-width="64rem"
-        @page="goTo"
+        @query="onQuery"
       >
         <template #toolbar>
           <input
@@ -139,6 +141,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AdminLayout from '../components/AdminLayout.vue'
 import DataTable from '@/shared/components/DataTable.vue'
+import { pageParams } from '@/shared/api/pageQuery'
 import { formatPrice } from '@/shared/utils'
 import type { PaginatedResponse } from '@/shared/types'
 import { purchaseApi } from '@/features/purchase/api/purchase.api'
@@ -172,6 +175,16 @@ const { t } = useI18n()
 const emptyFilters = (): AdminPurchaseOrderFilter => ({ q: '', status: '', purchaseType: '', createdFrom: '', createdTo: '' })
 const filters = reactive<AdminPurchaseOrderFilter>(emptyFilters())
 const pageIndex = ref(0)
+// What the table itself asks for: rows per page, a sort, and a filter on any other field the
+// server names (`tableFields`). The screen's own filters above are sent with it.
+const tableFields = ref<Record<string, unknown> | null>(null)
+let asked: Record<string, unknown> = { size: PAGE_SIZE }
+function onQuery(query: { page: number; size: number; sort: string | null; dir: string; filters: Record<string, unknown> }) {
+  const { page: toPage, ...rest } = pageParams({ ...query, search: '' })
+  asked = rest
+  pageIndex.value = toPage
+  load()
+}
 const page = ref<PaginatedResponse<PurchaseOrderResponse> | null>(null)
 const stats = ref<PurchaseOrderStatsResponse | null>(null)
 const loading = ref(false)
@@ -192,19 +205,21 @@ const columns = computed(() => [
   { key: 'orderNumber', label: t('admin.purchaseOrders.columns.order') },
   {
     key: 'property',
+    sortable: false,
     label: t('admin.purchaseOrders.columns.property'),
     value: (o: PurchaseOrderResponse) => [o.property?.title, o.property?.city, o.property?.realEstateCompanyName].filter(Boolean).join(' ')
   },
   {
     key: 'buyer',
+    sortable: false,
     label: t('admin.purchaseOrders.columns.buyer'),
     value: (o: PurchaseOrderResponse) => [o.buyer?.fullName, o.buyer?.contactPhone, o.buyer?.contactEmail].filter(Boolean).join(' ')
   },
-  { key: 'purchaseType', label: t('admin.purchaseOrders.columns.type') },
-  { key: 'price', label: t('admin.purchaseOrders.columns.price'), nowrap: true, value: (o: PurchaseOrderResponse) => Number(o.pricing?.listedPrice ?? 0) },
-  { key: 'deposit', label: t('admin.purchaseOrders.columns.deposit'), value: (o: PurchaseOrderResponse) => o.deposit?.status ?? '' },
-  { key: 'status', label: t('admin.purchaseOrders.columns.status') },
-  { key: 'createdAt', label: t('admin.purchaseOrders.columns.created'), nowrap: true },
+  { key: 'purchaseType', label: t('admin.purchaseOrders.columns.type'), filter: false },
+  { key: 'price', label: t('admin.purchaseOrders.columns.price'), nowrap: true, sortable: false, value: (o: PurchaseOrderResponse) => Number(o.pricing?.listedPrice ?? 0) },
+  { key: 'deposit', label: t('admin.purchaseOrders.columns.deposit'), sortable: false, value: (o: PurchaseOrderResponse) => o.deposit?.status ?? '' },
+  { key: 'status', label: t('admin.purchaseOrders.columns.status'), filter: false },
+  { key: 'createdAt', label: t('admin.purchaseOrders.columns.created'), nowrap: true, filter: false },
   { key: 'actions', label: t('admin.purchaseOrders.columns.actions'), align: 'right', nowrap: true, sortable: false, searchable: false }
 ])
 
@@ -212,7 +227,8 @@ async function load() {
   loading.value = true
   error.value = null
   try {
-    const result = await purchaseApi.adminSearch({ ...filters }, { page: pageIndex.value, size: PAGE_SIZE })
+    const result = await purchaseApi.adminSearch({ ...filters }, { ...asked, page: pageIndex.value })
+    tableFields.value = (result as any).tableFields ?? tableFields.value
     // The last order of the last page left the filter: show the page before it.
     if (!result.content.length && pageIndex.value > 0) {
       pageIndex.value -= 1

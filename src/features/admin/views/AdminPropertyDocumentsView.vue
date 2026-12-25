@@ -6,20 +6,15 @@
         <p class="mt-2 text-sm text-admin-subtle">{{ $t('documents.admin.subtitle') }}</p>
       </div>
 
-      <!-- The shared table (shared/components/DataTable.vue). The status is filtered by the server and
-           the list is paged by it, so the status tabs sit in the table's toolbar. -->
+      <!-- The shared table (shared/components/DataTable.vue). The server searches, filters, sorts and
+           pages the whole list; the status tabs sit in the table's toolbar. -->
       <DataTable
+        v-bind="table"
         :columns="columns"
-        :rows="docs"
-        :loading="loading"
-        :error="error || ''"
         :empty-text="$t('documents.admin.empty')"
-        :page="page"
-        :total-pages="totalPages"
-        :total="total"
         :row-test-id="(d) => `admin-doc-${d.id}`"
         min-width="64rem"
-        @page="go"
+        @query="loadTable"
       >
         <template #toolbar>
           <div class="flex flex-wrap gap-2" role="tablist">
@@ -69,6 +64,7 @@ import { useI18n } from 'vue-i18n'
 import AdminLayout from '../components/AdminLayout.vue'
 import DataTable from '@/shared/components/DataTable.vue'
 import { tr } from '@/i18n/autoText'
+import { useServerTable } from '@/shared/api/serverTable'
 import { openProtectedFile } from '@/shared/api/protectedFile'
 import { documentsApi, type PropertyDocument, type PropertyDocumentStatus } from '@/features/property/api/documents.api'
 
@@ -82,12 +78,13 @@ const STATUS_CLASS: Record<string, string> = {
 }
 
 const status = ref<PropertyDocumentStatus | null>('PENDING')
-const docs = ref<PropertyDocument[]>([])
-const page = ref(0)
-const totalPages = ref(0)
-const total = ref(0)
-const loading = ref(false)
-const error = ref<string | null>(null)
+// The server searches, filters, sorts and pages the list; oldest first, the next to review on top.
+const { table, load: loadTable, error, rows: docs } = useServerTable((params: Record<string, unknown>) => documentsApi.adminList(params), {
+  sort: { key: 'createdAt', dir: 'asc' },
+  extra: () => ({ status: status.value }),
+  failed: t('documents.errors.loadFailed')
+})
+const load = () => loadTable()
 const busy = ref<string | null>(null)
 const notes = reactive<Record<string, string>>({})
 
@@ -98,38 +95,14 @@ const columns = computed(() => [
   { key: 'issuingAuthority', label: tr('Issued by') },
   { key: 'issuedOn', label: tr('Issued on'), nowrap: true },
   { key: 'fileName', label: tr('File') },
-  { key: 'status', label: tr('Status'), value: (d: PropertyDocument) => t(`documents.status.${d.status}`) },
+  // The status is chosen with the tabs above the table.
+  { key: 'status', label: tr('Status'), filter: false, value: (d: PropertyDocument) => t(`documents.status.${d.status}`) },
   { key: 'actions', label: tr('Actions'), align: 'right', sortable: false, searchable: false }
 ])
 
-async function load() {
-  loading.value = true
-  error.value = null
-  try {
-    const res = await documentsApi.adminList(status.value, page.value)
-    // The last row of the last page was dealt with: show the page before it.
-    if (!res.content.length && page.value > 0) {
-      page.value -= 1
-      return await load()
-    }
-    docs.value = res.content
-    totalPages.value = res.totalPages
-    total.value = res.totalElements ?? res.content.length
-  } catch (err: any) {
-    error.value = err?.response?.data?.message || t('documents.errors.loadFailed')
-  } finally {
-    loading.value = false
-  }
-}
-
 function setStatus(s: PropertyDocumentStatus | null) {
   status.value = s
-  page.value = 0
-  load()
-}
-function go(p: number) {
-  page.value = p
-  load()
+  loadTable({ page: 0 })
 }
 
 async function review(d: PropertyDocument, action: 'verify' | 'reject') {

@@ -316,6 +316,32 @@ describe('public site / portal boundary', () => {
     expect(own, 'the table exports; a screen does not').toEqual([])
   })
 
+  // The owner, 2026-12-25: a list the server pages is searched, filtered and sorted by the server
+  // too, over the whole list. A table that only pages on the server (`:total-pages`) searched the
+  // one page it had loaded.
+  // These still page the older way and are to be moved over, each with its server list. Nothing
+  // is added here: a new list uses `useServerTable`.
+  const STILL_PAGED_THE_OLDER_WAY = [
+    'features/admin/views/AdminEnquiriesView.vue',
+    'features/admin/views/AdminExhibitionInterestsView.vue',
+    'features/admin/views/AdminMarketView.vue',
+    'features/admin/views/AdminOutreachView.vue',
+    'features/admin/views/AdminReportsView.vue',
+    'features/admin/views/AdminReservationsView.vue',
+    'features/admin/views/AdminVisitorsView.vue',
+    'features/enquiry/components/EnquiryList.vue',
+    'features/portal/records/BrowseRecords.vue',
+    'features/purchase/views/PurchaseOrdersView.vue',
+    'features/purchase/views/SellerPurchaseOrdersView.vue'
+  ]
+  it('lets the server search and sort a list it pages: no new table pages the older way', () => {
+    const older = allVue()
+      .filter((f) => f.endsWith('.vue') && !f.endsWith('DataTable.vue') && /:total-pages=/.test(read(f)))
+      .map((f) => f.split(path.sep).join('/'))
+      .sort()
+    expect(older, 'use `server` + `@query` (shared/api/serverTable.js)').toEqual(STILL_PAGED_THE_OLDER_WAY)
+  })
+
   it('shows one search box for a list, inside the shared table', () => {
     const doubled = []
     for (const f of allVue().filter((x) => x.endsWith('.vue'))) {

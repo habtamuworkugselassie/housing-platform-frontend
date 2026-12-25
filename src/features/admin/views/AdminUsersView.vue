@@ -15,31 +15,11 @@
         </button>
       </div>
 
-      <!-- The shared table (shared/components/DataTable.vue): sort and paging are its own. Search,
-           role and status are applied by the server, so their controls sit in its toolbar. -->
-      <DataTable
-        :columns="columns"
-        :rows="users || []"
-        :loading="loading"
-        :error="loadError"
-        :empty-text="$tr('No users found')"
-        :searchable="false"
-        :page="currentPage"
-        :total-pages="totalPages"
-        :total="totalUsers"
-        min-width="56rem"
-        @page="changePage"
-      >
+      <!-- The shared table (shared/components/DataTable.vue). The server searches, filters, sorts and
+           pages the whole list: the search box and Filters are the table's own. Role and status are
+           read by the server in its own way, so those two controls sit in the toolbar. -->
+      <DataTable v-bind="table" :columns="columns" :error="loadError" :empty-text="$tr('No users found')" min-width="56rem" @query="loadTable">
         <template #toolbar>
-          <input
-            v-model="filters.search"
-            type="search"
-            :placeholder="$t('admin.searchUsers')"
-            :aria-label="$t('admin.searchUsers')"
-            class="min-w-0 rounded-lg border border-admin-line/20 bg-admin-sunken/40 px-3 py-1.5 text-sm text-admin-fg placeholder-admin-subtle"
-            data-testid="users-search"
-            @input="applyFilters"
-          />
           <select v-model="filters.role" class="rounded-lg border border-admin-line/20 bg-admin-sunken/40 px-2 py-1.5 text-sm text-admin-fg" data-testid="users-role" @change="applyFilters">
             <option value="">All Roles</option>
             <option value="BUYER">Buyer</option>
@@ -518,11 +498,18 @@ import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import AdminLayout from '../components/AdminLayout.vue'
 import DataTable from '@/shared/components/DataTable.vue'
+import { useServerTable } from '@/shared/api/serverTable'
+import { adminApi } from '../api/admin.api'
 import { tr } from '@/i18n/autoText'
 import { useAdminUsers, useAdminOrganizations } from '../composables/useAdmin'
 
 const { t } = useI18n()
-const { users, loading, error, currentPage, totalPages, totalUsers, loadUsers, updateUser, createUser } = useAdminUsers()
+const { updateUser, createUser } = useAdminUsers()
+// The server searches, filters, sorts and pages the list (its search reads name, email and phone).
+const { table, load: loadTable, rows: users, error } = useServerTable(async (params) => (await adminApi.getUsers(params, {})).data, {
+  sort: { key: 'createdAt', dir: 'desc' },
+  extra: () => ({ role: filters.value.role, status: filters.value.status })
+})
 const { organizations, loadOrganizations } = useAdminOrganizations()
 
 /** Roles that are tied to a marketplace organization (real estate, bank, supplier). */
@@ -589,9 +576,9 @@ const filters = ref({
 // What each column holds. `value` is what the column is searched and sorted by when that is not
 // the field itself.
 const columns = computed(() => [
-  { key: 'name', label: tr('User'), nowrap: true, value: (u) => `${u.firstName || ''} ${u.lastName || ''} ${u.phoneNumber || ''}`.trim() },
+  { key: 'name', serverKey: 'firstName', label: tr('User'), nowrap: true, value: (u) => `${u.firstName || ''} ${u.lastName || ''} ${u.phoneNumber || ''}`.trim() },
   { key: 'email', label: tr('Email'), nowrap: true },
-  { key: 'roles', label: tr('Roles'), value: (u) => normalizeUserRoles(u.roles).join(', ') },
+  { key: 'roles', label: tr('Roles'), filter: false, value: (u) => normalizeUserRoles(u.roles).join(', ') },
   {
     key: 'organization',
     label: tr('Organization'),
@@ -600,7 +587,7 @@ const columns = computed(() => [
       return cell.kind === 'linked' ? cell.org.name || '' : ''
     }
   },
-  { key: 'status', label: tr('Status'), nowrap: true, value: (u) => getUserStatusText(u) },
+  { key: 'status', label: tr('Status'), nowrap: true, filter: false, sortable: false, value: (u) => getUserStatusText(u) },
   { key: 'createdAt', label: tr('Joined'), nowrap: true, searchable: false },
   { key: 'actions', label: tr('Actions'), align: 'right', nowrap: true, sortable: false, searchable: false }
 ])
@@ -822,30 +809,15 @@ const submitCreateUser = async () => {
   }
 }
 
-const loadUsersData = async () => {
-  await loadUsers(filters.value, { size: 20 })
-  // The last row of the last page left the list: show the page before it, not an empty one.
-  if (!users.value.length && currentPage.value > 0) {
-    currentPage.value -= 1
-    await loadUsers(filters.value, { size: 20 })
-  }
-}
+// Without a page it reads the one that is shown again (after a change).
+const loadUsersData = () => loadTable()
 
 // A changed filter starts again from the first page.
-const applyFilters = () => {
-  currentPage.value = 0
-  loadUsersData()
-}
+const applyFilters = () => loadTable({ page: 0 })
 
 const clearFilters = () => {
   filters.value = { search: '', role: '', status: '' }
-  currentPage.value = 0
-  loadUsersData()
-}
-
-const changePage = (page) => {
-  currentPage.value = page
-  loadUsersData()
+  loadTable({ page: 0 })
 }
 
 const getUserInitials = (user) => {

@@ -6,19 +6,14 @@
         <p class="mt-2 text-sm text-admin-subtle">{{ $t('admin.videoFeedback.subtitle') }}</p>
       </div>
 
-      <!-- The shared table (shared/components/DataTable.vue). The status is filtered by the server and
-           the list is paged by it, so the status buttons sit in the table's toolbar. -->
+      <!-- The shared table (shared/components/DataTable.vue). The server searches, filters, sorts and
+           pages the whole list; the status buttons sit in the table's toolbar. -->
       <DataTable
+        v-bind="table"
         :columns="columns"
-        :rows="items"
-        :loading="loading"
-        :error="error"
         :empty-text="$t('admin.videoFeedback.empty')"
-        :page="page"
-        :total-pages="totalPages"
-        :total="total"
         min-width="72rem"
-        @page="load"
+        @query="loadTable"
       >
         <template #toolbar>
           <button
@@ -100,19 +95,18 @@ import AdminLayout from '../components/AdminLayout.vue'
 import { adminApi } from '../api/admin.api'
 import { mediaUrl } from '@/shared/api/client'
 import DataTable from '@/shared/components/DataTable.vue'
-import { pageOf } from '@/shared/api/pageQuery'
+import { useServerTable } from '@/shared/api/serverTable'
 import { tr } from '@/i18n/autoText'
 
 const { t } = useI18n()
-const items = ref([])
-const loading = ref(true)
-const error = ref('')
 const statusFilter = ref('PENDING')
 const busyId = ref('')
-const page = ref(0)
-const totalPages = ref(0)
-const total = ref(0)
-const PAGE_SIZE = 25
+const { table, load: loadTable } = useServerTable((params) => adminApi.listVideoFeedback(params), {
+  sort: { key: 'createdAt', dir: 'desc' },
+  extra: () => ({ status: statusFilter.value }),
+  failed: t('admin.videoFeedback.loadError')
+})
+const load = (toPage) => loadTable(typeof toPage === 'number' ? { page: toPage } : undefined)
 
 const roleLabel = (item) => (item.submitterRole === 'EXHIBITOR' ? t('admin.videoFeedback.roleExhibitor') : t('admin.videoFeedback.roleVisitor'))
 
@@ -123,7 +117,8 @@ const columns = computed(() => [
   { key: 'submitterRole', label: tr('Role'), value: (i) => roleLabel(i) },
   { key: 'companyName', label: tr('Company') },
   { key: 'caption', label: tr('Caption') },
-  { key: 'status', label: tr('Status') },
+  // The status is chosen with the buttons above the table.
+  { key: 'status', label: tr('Status'), filter: false },
   { key: 'createdAt', label: tr('Submitted'), nowrap: true, searchable: false },
   { key: 'actions', label: tr('Actions'), align: 'right', sortable: false, searchable: false }
 ])
@@ -147,25 +142,6 @@ function formatDate(iso) {
     return new Date(iso).toLocaleString()
   } catch {
     return iso
-  }
-}
-
-async function load(toPage = page.value) {
-  loading.value = true
-  error.value = ''
-  try {
-    const data = pageOf(await adminApi.listVideoFeedback(statusFilter.value, toPage, PAGE_SIZE))
-    // The last row of the last page was dealt with: show the page before it.
-    if (!data.rows.length && toPage > 0) return load(toPage - 1)
-    items.value = data.rows
-    page.value = toPage
-    totalPages.value = data.totalPages
-    total.value = data.total
-  } catch (e) {
-    error.value = e?.response?.data?.message || e?.message || t('admin.videoFeedback.loadError')
-    items.value = []
-  } finally {
-    loading.value = false
   }
 }
 

@@ -104,29 +104,29 @@ describe('DataTable: the one table of the portals', () => {
     window.localStorage.clear()
     const heads = (w: ReturnType<typeof mount>) => w.findAll('thead th:not([data-testid="table-number-head"])').map((h) => h.text().replace(/[▲▼↕]/g, '').trim())
     const w = mount(DataTable, { props: { columns, rows, storageKey: 'orgs' } })
-    expect(heads(w)).toEqual(['Name', 'City', 'Price', ''])
+    expect(heads(w)).toEqual(['Name', 'City', 'Price', 'Actions'])
 
     await w.get('[data-testid="table-columns"]').trigger('click')
     // The column of buttons is not offered: it always stays.
     expect(w.find('[data-testid="table-column-show-actions"]').exists()).toBe(false)
     await w.get('[data-testid="table-column-show-city"]').setValue(false)
-    expect(heads(w)).toEqual(['Name', 'Price', ''])
+    expect(heads(w)).toEqual(['Name', 'Price', 'Actions'])
     // Its filter goes with it.
     expect(w.find('[data-testid="table-filter-city"]').exists()).toBe(false)
     await w.get('[data-testid="table-column-up-price"]').trigger('click')
     await w.get('[data-testid="table-column-up-price"]').trigger('click')
-    expect(heads(w)).toEqual(['Price', 'Name', ''])
-    expect(w.findAll('tbody tr')[0].findAll('td:not(.rtable-number)').map((c) => c.text())).toEqual(['900', 'Merit Shops', '—'])
+    expect(heads(w)).toEqual(['Price', 'Name', 'Actions'])
+    expect(w.findAll('tbody tr')[0].findAll('td:not(.rtable-number)').map((c) => c.text())).toEqual(['900', 'Merit Shops', ''])
 
     // The same table opened again shows the same choice; another table is not touched.
-    expect(heads(mount(DataTable, { props: { columns, rows, storageKey: 'orgs' } }))).toEqual(['Price', 'Name', ''])
-    expect(heads(mount(DataTable, { props: { columns, rows, storageKey: 'users' } }))).toEqual(['Name', 'City', 'Price', ''])
+    expect(heads(mount(DataTable, { props: { columns, rows, storageKey: 'orgs' } }))).toEqual(['Price', 'Name', 'Actions'])
+    expect(heads(mount(DataTable, { props: { columns, rows, storageKey: 'users' } }))).toEqual(['Name', 'City', 'Price', 'Actions'])
 
     // The last column cannot be removed, and everything can be put back.
     await w.get('[data-testid="table-column-show-name"]').setValue(false)
     expect((w.get('[data-testid="table-column-show-price"]').element as HTMLInputElement).disabled).toBe(true)
     await w.get('[data-testid="table-columns-reset"]').trigger('click')
-    expect(heads(w)).toEqual(['Name', 'City', 'Price', ''])
+    expect(heads(w)).toEqual(['Name', 'City', 'Price', 'Actions'])
     expect(window.localStorage.getItem('table-columns:orgs')).toBeNull()
   })
 
@@ -307,5 +307,51 @@ describe('DataTable: the one table of the portals', () => {
     const w = mount(DataTable, { props: { columns: cols, rows: [{ id: 1, name: 'x', status: 'A' }], server: true, total: 1 } })
     expect(w.find('[data-testid="table-filters"]').exists()).toBe(false)
     expect(w.find('[data-testid="table-filter-status"]').exists()).toBe(true)
+  })
+
+  it('takes its filters and sorts from what the server says it can do', async () => {
+    vi.useFakeTimers()
+    try {
+      const cols = [
+        { key: 'name', label: 'Name' },
+        { key: 'status', label: 'Status' },
+        { key: 'amount', label: 'Amount', serverKey: 'loanAmountEtb' },
+        { key: 'createdAt', label: 'Created' },
+        { key: 'company', label: 'Company' },
+        { key: 'actions', label: 'Actions' }
+      ]
+      const serverFields = { name: 'text', status: ['PENDING', 'APPROVED'], loanAmountEtb: 'number', createdAt: 'date', verified: 'boolean' }
+      const w = mount(DataTable, { props: { columns: cols, rows: [{ id: 1, name: 'x', status: 'PENDING', amount: 5, company: 'Merit', verified: true }], server: true, total: 1, serverFields, storageKey: 'srv' } })
+      // A column the screen composed has no sort and no filter: the server has no such field.
+      expect(w.find('[data-testid="table-sort-company"]').exists()).toBe(false)
+      expect(w.find('[data-testid="table-sort-amount"]').exists()).toBe(true)
+      await w.get('[data-testid="table-filters"]').trigger('click')
+      expect(w.find('[data-testid="table-filter-company"]').exists()).toBe(false)
+      // Every choice the server has, not only those on this page.
+      expect(w.get('[data-testid="table-filter-status"]').findAll('option').map((o) => o.text())).toEqual(['All', 'Pending', 'Approved'])
+      await w.get('[data-testid="table-filter-status"]').setValue('APPROVED')
+      expect(w.emitted('query')!.at(-1)![0]).toMatchObject({ page: 0, filters: { status: 'APPROVED' } })
+      // Asked by the server's own name for the field, once the reader pauses.
+      await w.get('[data-testid="table-filter-amount-from"]').setValue('100')
+      await w.get('[data-testid="table-filter-amount-to"]').setValue('500')
+      const before = w.emitted('query')!.length
+      vi.advanceTimersByTime(300)
+      expect(w.emitted('query')!.length).toBe(before + 1)
+      expect(w.emitted('query')!.at(-1)![0].filters).toEqual({ status: 'APPROVED', loanAmountEtb: { from: '100', to: '500' } })
+      await w.get('[data-testid="table-sort-amount"]').trigger('click')
+      expect(w.emitted('query')!.at(-1)![0]).toMatchObject({ sort: 'loanAmountEtb', dir: 'asc' })
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('names the column of buttons Actions and wraps the buttons for their one format', () => {
+    const w = mount(DataTable, { props: { columns, rows }, slots: { 'cell-actions': '<button class="whatever">View</button>' } })
+    expect(w.findAll('thead th').at(-1)!.text()).toBe('Actions')
+    expect(w.findAll('thead th').at(-1)!.classes()).toContain('text-right')
+    expect(w.find('[data-testid="table-sort-actions"]').exists()).toBe(false)
+    const cell = w.findAll('tbody tr')[0].find('[data-testid="table-actions"]')
+    expect(cell.classes()).toContain('dt-actions')
+    expect(cell.find('button').text()).toBe('View')
   })
 })

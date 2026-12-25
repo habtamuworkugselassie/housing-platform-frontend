@@ -381,7 +381,8 @@ export const adminApi = {
   /**
    * Get all properties with filters
    */
-  getProperties: async (filters, pageRequest) => {
+  /** `filters` may be the shared table's whole request (`pageParams`). */
+  getProperties: async (filters, pageRequest = {}) => {
     const params = { ...filters, ...pageRequest }
     const response = await api.get('/properties', { params })
     return response.data
@@ -496,7 +497,8 @@ export const adminApi = {
   /**
    * Get all construction projects
    */
-  getConstructionProjects: async (filters, pageRequest) => {
+  /** `filters` may be the shared table's whole request (`pageParams`). */
+  getConstructionProjects: async (filters, pageRequest = {}) => {
     const params = { ...filters, ...pageRequest }
     const response = await api.get('/construction-projects', { params })
     return response.data
@@ -505,7 +507,8 @@ export const adminApi = {
   /**
    * Get all loan applications
    */
-  getLoanApplications: async (filters, pageRequest) => {
+  /** `filters` may be the shared table's whole request (`pageParams`). */
+  getLoanApplications: async (filters, pageRequest = {}) => {
     const params = { ...filters, ...pageRequest }
     const response = await api.get('/loan-applications', { params })
     return response.data
@@ -548,9 +551,10 @@ export const adminApi = {
   clearAppFailures: async (): Promise<AppDebugState> => (await api.delete<AppDebugState>('/admin/app-debug/failures')).data,
 
   // --- Exhibition visitor video feedback moderation -------------------------
-  listVideoFeedback: async (status = '', page = 0, size = 20) => {
-    const params: Record<string, unknown> = { page, size }
-    if (status) params.status = status
+  /** The whole request of the shared table (`pageParams`), or the older status, page and size. */
+  listVideoFeedback: async (status: string | Record<string, unknown> = '', page = 0, size = 25) => {
+    const params: Record<string, unknown> = typeof status === 'object' ? { ...status } : { page, size }
+    if (typeof status === 'string' && status) params.status = status
     const response = await api.get('/admin/exhibition/video-feedback', { params })
     return response.data
   },
@@ -562,9 +566,10 @@ export const adminApi = {
     (await api.delete(`/admin/exhibition/video-feedback/${id}`)).data,
 
   // --- Live broadcast moderation --------------------------------------------
-  listLiveBroadcasts: async (status = '', page = 0, size = 30) => {
-    const params: Record<string, unknown> = { page, size }
-    if (status) params.status = status
+  /** The whole request of the shared table (`pageParams`), or the older status, page and size. */
+  listLiveBroadcasts: async (status: string | Record<string, unknown> = '', page = 0, size = 25) => {
+    const params: Record<string, unknown> = typeof status === 'object' ? { ...status } : { page, size }
+    if (typeof status === 'string' && status) params.status = status
     const response = await api.get('/admin/exhibition/live', { params })
     return response.data
   },

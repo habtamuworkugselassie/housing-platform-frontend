@@ -15,45 +15,10 @@
         </button>
       </div>
 
-      <!-- The shared table (shared/components/DataTable.vue): sort and paging are its own. Search,
-           status and category are applied by the server, so their controls sit in its toolbar. -->
-      <DataTable
-        :columns="columns"
-        :rows="properties"
-        :loading="loading"
-        :error="loadError"
-        :empty-text="$tr('No properties.')"
-        :searchable="false"
-        :page="page"
-        :total-pages="totalPages"
-        :total="total"
-        min-width="56rem"
-        @page="loadProperties"
-      >
-        <template #toolbar>
-          <input
-            v-model="filters.search"
-            type="search"
-            :placeholder="$t('admin.searchProperties')"
-            :aria-label="$t('admin.searchProperties')"
-            class="min-w-0 rounded-lg border border-admin-line/20 bg-admin-sunken/40 px-3 py-1.5 text-sm text-admin-fg placeholder-admin-subtle"
-            data-testid="properties-search"
-            @keyup.enter="loadProperties(0)"
-          />
-          <select v-model="filters.status" class="rounded-lg border border-admin-line/20 bg-admin-sunken/40 px-2 py-1.5 text-sm text-admin-fg" data-testid="properties-status" @change="loadProperties(0)">
-            <option value="">All Status</option>
-            <option value="AVAILABLE">Available</option>
-            <option value="RESERVED">Reserved</option>
-            <option value="SOLD">Sold</option>
-            <option value="WITHDRAWN">Withdrawn</option>
-          </select>
-          <select v-model="filters.category" class="rounded-lg border border-admin-line/20 bg-admin-sunken/40 px-2 py-1.5 text-sm text-admin-fg" data-testid="properties-category" @change="loadProperties(0)">
-            <option value="">All Categories</option>
-            <option value="FOR_SALE">For Sale</option>
-            <option value="FOR_RENTAL">For Rental</option>
-          </select>
-          <button type="button" class="rounded-lg bg-admin-accent px-3 py-1.5 text-sm font-medium text-admin-accent-fg transition-colors hover:bg-admin-accent-hover" @click="loadProperties(0)">Apply Filters</button>
-        </template>
+      <!-- The shared table (shared/components/DataTable.vue). The server searches, filters, sorts and
+           pages the whole list: the table's own search box and Filters (status, category, type,
+           city, price... every field the server names) are the only ones. -->
+      <DataTable v-bind="table" :columns="columns" :empty-text="$tr('No properties.')" min-width="56rem" @query="loadTable">
         <template #cell-title="{ row }">
           <div class="text-sm font-medium text-admin-fg">{{ row.title }}</div>
           <div class="text-sm text-admin-subtle">{{ row.category }}</div>
@@ -749,6 +714,7 @@ import { Combobox, ComboboxButton, ComboboxInput, ComboboxOption, ComboboxOption
 import { mediaUrl } from '@/shared/api/client'
 import AdminLayout from '../components/AdminLayout.vue'
 import DataTable from '@/shared/components/DataTable.vue'
+import { useServerTable } from '@/shared/api/serverTable'
 import { tr, trf } from '@/i18n/autoText'
 import { OsmMapPicker } from '@/shared/components'
 import PropertyLoanLinkModal from '@/features/banking/components/PropertyLoanLinkModal.vue'
@@ -757,13 +723,6 @@ import { hasRooms } from '@/features/property/propertyTypes'
 import { adminApi } from '../api/admin.api'
 import { formatPrice, isVideoUrl } from '@/shared/utils'
 
-const loading = ref(false)
-const properties = ref([])
-const filters = ref({
-  search: '',
-  status: '',
-  category: ''
-})
 
 const showViewDialog = ref(false)
 const viewingProperty = ref(null)
@@ -862,38 +821,21 @@ const createForm = ref({
 // the field itself (a price is sorted as a number, not as its printed text).
 const columns = computed(() => [
   { key: 'title', label: tr('Property'), value: (r) => `${r.title || ''} ${r.category || ''}`.trim() },
-  { key: 'location', label: tr('Location'), value: (r) => [r.city, r.country].filter(Boolean).join(', ') },
-  { key: 'price', label: tr('Price'), value: (r) => Number(r.priceETB ?? r.priceUSD ?? 0), searchable: false },
-  { key: 'status', label: tr('Status') },
-  { key: 'featured', label: tr('Featured'), value: (r) => !!r.featured, searchable: false },
+  { key: 'location', serverKey: 'city', label: tr('Location'), value: (r) => [r.city, r.country].filter(Boolean).join(', ') },
+  { key: 'price', serverKey: 'priceETB', label: tr('Price'), align: 'right', value: (r) => Number(r.priceETB ?? r.priceUSD ?? 0) },
+  { key: 'status', label: tr('Status'), filter: 'select' },
+  { key: 'category', label: tr('Category'), filter: 'select' },
+  { key: 'featured', label: tr('Featured'), value: (r) => !!r.featured },
   { key: 'actions', label: tr('Actions'), align: 'right', sortable: false, searchable: false }
 ])
 
-const page = ref(0)
-const totalPages = ref(0)
-const total = ref(null)
-const loadError = ref('')
-
-// The server pages this list; the table asks for a page and this loads it. Without a page it
-// loads the one that is shown again (after an edit or a delete).
-const loadProperties = async (toPage = page.value) => {
-  loading.value = true
-  loadError.value = ''
-  try {
-    const data = await adminApi.getProperties(filters.value, { page: typeof toPage === 'number' ? toPage : 0, size: 50 })
-    const paged = data && 'content' in data
-    properties.value = paged ? data.content : data
-    page.value = paged ? data.number ?? 0 : 0
-    totalPages.value = paged ? data.totalPages ?? 0 : 0
-    total.value = paged ? data.totalElements ?? null : null
-    // The last row of the last page was deleted: show the page before it.
-    if (paged && !properties.value.length && page.value > 0) await loadProperties(page.value - 1)
-  } catch (err) {
-    loadError.value = err?.response?.data?.message || tr('Could not load the properties.')
-  } finally {
-    loading.value = false
-  }
-}
+// The server searches, filters, sorts and pages this list. Without a page it reads the one that
+// is shown again (after an edit or a delete).
+const { table, load: loadTable, rows: properties } = useServerTable((params) => adminApi.getProperties(params), {
+  sort: { key: 'createdAt', dir: 'desc' },
+  failed: tr('Could not load the properties.')
+})
+const loadProperties = (toPage) => loadTable(typeof toPage === 'number' ? { page: toPage } : undefined)
 
 const getStatusClass = (status) => {
   const classes = {

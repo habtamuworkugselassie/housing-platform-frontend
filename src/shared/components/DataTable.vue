@@ -167,7 +167,7 @@
               :key="c.key"
               scope="col"
               :aria-sort="sortKey === c.key ? (sortDir === 'asc' ? 'ascending' : 'descending') : undefined"
-              :class="['px-4 py-3 text-xs font-semibold uppercase tracking-wider', t.subtle, c.align === 'right' ? 'text-right' : 'text-left']"
+              :class="['px-4 py-3 text-xs font-semibold uppercase tracking-wider', t.subtle, c.align === 'right' || c.key === 'actions' ? 'text-right' : 'text-left']"
               :style="c.width ? { width: c.width } : undefined"
             >
               <button
@@ -180,7 +180,8 @@
                 <span>{{ c.label }}</span>
                 <span aria-hidden="true" class="text-[10px] leading-none">{{ sortKey === c.key ? (sortDir === 'asc' ? '▲' : '▼') : '↕' }}</span>
               </button>
-              <span v-else>{{ c.label }}</span>
+              <!-- The column of buttons is called Actions in every table. -->
+              <span v-else>{{ c.key === 'actions' ? tr('Actions') : c.label }}</span>
             </th>
             <th v-if="$slots.expanded" scope="col" class="w-10 px-2 py-3"><span class="sr-only">{{ tr('Details') }}</span></th>
           </tr>
@@ -199,10 +200,15 @@
               <td
                 v-for="c in shownColumns"
                 :key="c.key"
-                :data-label="c.label"
-                :class="['px-4 py-3 text-sm', t.cell, c.align === 'right' ? 'text-right' : '', c.nowrap ? 'whitespace-nowrap' : '']"
+                :data-label="c.key === 'actions' ? tr('Actions') : c.label"
+                :class="['px-4 py-3 text-sm', t.cell, c.align === 'right' || c.key === 'actions' ? 'text-right' : '', c.nowrap ? 'whitespace-nowrap' : '']"
               >
-                <slot :name="`cell-${c.key}`" :row="row" :value="valueOf(c, row)">{{ shownValue(c, row) }}</slot>
+                <!-- The buttons of a row have one format in every table (`.dt-actions` in style.css):
+                     the screen says what they do, the table says how they look. -->
+                <div v-if="c.key === 'actions'" class="dt-actions" :data-tone="tone === 'admin' ? 'admin' : 'plain'" data-testid="table-actions">
+                  <slot :name="`cell-${c.key}`" :row="row" :value="valueOf(c, row)" />
+                </div>
+                <slot v-else :name="`cell-${c.key}`" :row="row" :value="valueOf(c, row)">{{ shownValue(c, row) }}</slot>
               </td>
               <td v-if="$slots.expanded" class="px-2 py-3 text-right">
                 <button
@@ -292,6 +298,10 @@ import { copyText, download, exportName, printSheet, sheetOf, toCsv, toText, toX
  * The reader can hide columns and reorder them with the Columns button; the column of buttons
  * (`actions`) always stays. Turn that off for a tiny fixed table with `:column-chooser="false"`.
  * A cell is drawn by the slot `cell-<key>` when the screen gives one, else as text.
+ * The last column is `actions`: the screen puts its buttons and links in `cell-actions` and the
+ * table gives them all one format (size, shape, order in a row, right-aligned). A button that
+ * removes or refuses is red when its class names red or danger (`btn-danger`, `text-red-600`); the
+ * main one is filled when its class names a filled colour (`btn-primary`, `bg-...`).
  *
  * Where the work is done:
  *  - by default in the browser, on the rows it was given: right for a list that is loaded whole;
@@ -314,6 +324,13 @@ const props = defineProps({
   tone: { type: String, default: 'admin' },
   searchable: { type: Boolean, default: true },
   server: Boolean,
+  /**
+   * With `server`: what the server can filter and sort the list by, as it said itself
+   * (`pageOf(...).fields`: a field's kind, or its choices). Every column that is such a field gets
+   * its filter and its sort; a column the screen composed has neither. `serverKey` on a column
+   * names the field when the column's key is not it.
+   */
+  serverFields: { type: Object, default: null },
   page: { type: Number, default: 0 },
   totalPages: { type: Number, default: 0 },
   total: { type: Number, default: null },
@@ -568,7 +585,13 @@ const kinds = computed(() => {
       out[c.key] = c.filter
       continue
     }
-    if (props.server || (c.sortable === false && c.searchable === false)) continue
+    if (props.server) {
+      // The server said what it can filter by: nothing is guessed from one page of rows.
+      const known = props.serverFields?.[serverKey(c)]
+      if (known) out[c.key] = Array.isArray(known) || known === 'boolean' ? 'select' : known
+      continue
+    }
+    if (c.sortable === false && c.searchable === false) continue
     const values = []
     for (const row of props.rows) {
       const v = c.field ? at(row, c.key) : valueOf(c, row)
@@ -589,6 +612,10 @@ const kinds = computed(() => {
   return out
 })
 const kindOf = (c) => kinds.value[c.key]
+/** The server's name for a column's field. */
+function serverKey(c) {
+  return c.serverKey || c.key
+}
 const filterColumns = computed(() => shownColumns.value.filter((c) => c.filter))
 const moreFilters = computed(() => shownColumns.value.filter((c) => !c.filter && kindOf(c)))
 const activeCount = computed(() => Object.values(filters.value).filter(isSet).length)
@@ -632,7 +659,10 @@ function text(v) {
 }
 function sortable(c) {
   if (c.sortable === false) return false
-  return c.sortable === true || (c.key !== 'actions' && !!c.label)
+  // The server sorts by its own fields only; it said which they are.
+  if (props.server && props.serverFields) return serverKey(c) in props.serverFields
+  if (c.key === 'actions') return false
+  return c.sortable === true || !!c.label
 }
 
 /** A value as a choice reads: Yes and No, and a code of the server (`PENDING_REVIEW`) in words. */
@@ -644,6 +674,11 @@ function choiceLabel(v) {
 /** A select's choices: the column's own, or the values the rows hold. */
 function optionsOf(c) {
   if (Array.isArray(c.options)) return c.options
+  if (props.server) {
+    const known = props.serverFields?.[serverKey(c)]
+    if (known === 'boolean') return [{ value: 'true', label: tr('Yes') }, { value: 'false', label: tr('No') }]
+    if (Array.isArray(known)) return known.map((v) => ({ value: String(v), label: choiceLabel(v) }))
+  }
   const seen = new Map()
   for (const row of props.rows) {
     const v = c.field ? at(row, c.key) : valueOf(c, row)
@@ -790,7 +825,22 @@ async function exportAs(way) {
 
 function ask(page = 0) {
   if (!props.server) return
-  emit('query', { page, size: size.value, sort: sortKey.value || null, dir: sortDir.value, search: search.value, filters: { ...filters.value } })
+  if (askTimer) clearTimeout(askTimer)
+  // The server is asked by its own names for the fields.
+  const named = (key) => {
+    const c = allColumns.value.find((x) => x.key === key)
+    return c ? serverKey(c) : key
+  }
+  const asked = {}
+  for (const [key, value] of Object.entries(filters.value)) if (isSet(value)) asked[named(key)] = value
+  emit('query', { page, size: size.value, sort: sortKey.value ? named(sortKey.value) : null, dir: sortDir.value, search: search.value, filters: asked })
+}
+/** Typing in a filter asks the server once the reader pauses. */
+let askTimer = null
+function askSoon() {
+  if (!props.server) return
+  if (askTimer) clearTimeout(askTimer)
+  askTimer = setTimeout(() => ask(0), 300)
 }
 function goTo(page) {
   if (page < 0 || page > pages.value - 1) return
@@ -815,11 +865,14 @@ function sortBy(c) {
 function setFilter(key, value) {
   filters.value = { ...filters.value, [key]: value }
   localPage.value = 0
-  ask(0)
+  const c = allColumns.value.find((x) => x.key === key)
+  if (c && kindOf(c) === 'select') ask(0)
+  else askSoon()
 }
 function setRange(key, end, value) {
   filters.value = { ...filters.value, [key]: { ...(filters.value[key] || {}), [end]: value } }
   localPage.value = 0
+  askSoon()
 }
 function clearFilters() {
   filters.value = {}
@@ -833,12 +886,10 @@ function clear() {
   ask(0)
 }
 // Typing in the search box asks the server once the reader pauses.
-let searchTimer = null
 watch(search, () => {
   localPage.value = 0
   if (!props.server) return
-  if (searchTimer) clearTimeout(searchTimer)
-  searchTimer = setTimeout(() => ask(0), 300)
+  askSoon()
 })
 
 // ---- selecting and opening rows ----

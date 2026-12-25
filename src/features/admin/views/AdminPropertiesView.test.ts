@@ -28,13 +28,13 @@ describe('AdminPropertiesView', () => {
     vi.mocked(adminApi.getProperties).mockReset()
     vi.mocked(adminApi.getOrganizations).mockReset()
     vi.mocked(adminApi.getOrganizations).mockResolvedValue({ data: [] } as any)
-    vi.mocked(adminApi.getProperties).mockResolvedValue({ content: [property(), property({ id: 'p2', title: 'Kazanchis shop', featured: false })], number: 0, totalPages: 3, totalElements: 120 })
+    vi.mocked(adminApi.getProperties).mockResolvedValue({ content: [property(), property({ id: 'p2', title: 'Kazanchis shop', featured: false })], number: 0, totalPages: 3, totalElements: 120, tableFields: { title: 'text', city: 'text', priceETB: 'number', status: ['AVAILABLE', 'RESERVED', 'SOLD', 'WITHDRAWN'], category: ['FOR_SALE', 'FOR_RENTAL'] } })
   })
 
   it('lists the properties in the shared table with their actions and the create button', async () => {
     const wrapper = mountView()
     await flushPromises()
-    expect(adminApi.getProperties).toHaveBeenCalledWith({ search: '', status: '', category: '' }, { page: 0, size: 50 })
+    expect(adminApi.getProperties).toHaveBeenCalledWith({ page: 0, size: 25, sort: 'createdAt,desc' })
     expect(wrapper.find('[data-testid="data-table"]').exists()).toBe(true)
     const text = wrapper.text()
     for (const label of ['Bole 3BR', 'Addis Ababa, Ethiopia', 'Create Property Credit', 'View', 'Edit', 'Delete', 'Create property']) expect(text).toContain(label)
@@ -46,10 +46,11 @@ describe('AdminPropertiesView', () => {
     await flushPromises()
     await wrapper.find('[data-testid="table-next"]').trigger('click')
     await flushPromises()
-    expect(adminApi.getProperties).toHaveBeenLastCalledWith(expect.anything(), { page: 1, size: 50 })
-    await wrapper.find('[data-testid="properties-status"]').setValue('SOLD')
+    expect(adminApi.getProperties).toHaveBeenLastCalledWith({ page: 1, size: 25, sort: 'createdAt,desc' })
+    // The status is the table's own filter now, asked of the server for the whole list.
+    await wrapper.find('[data-testid="table-filter-status"]').setValue('SOLD')
     await flushPromises()
-    expect(adminApi.getProperties).toHaveBeenLastCalledWith({ search: '', status: 'SOLD', category: '' }, { page: 0, size: 50 })
+    expect(adminApi.getProperties).toHaveBeenLastCalledWith({ page: 0, size: 25, sort: 'createdAt,desc', status: 'SOLD' })
   })
 
   it('shows a failed load in the table', async () => {

@@ -25,31 +25,20 @@
       @changed="loadOrders"
     />
 
-    <!-- The shared table: search, sort, columns and paging are its own. The status and the project are asked of the server. -->
+    <!-- The shared table. The server searches, filters, sorts and pages the whole list; the status is
+         the table's own filter, and the project (another record) is chosen in the toolbar. -->
     <DataTable
       tone="plain"
+      v-bind="table"
       :columns="columns"
-      :rows="orders"
-      :loading="loading"
-      :error="error"
       :empty-text="$t('construction.noOrders')"
-      :page="currentPage"
-      :total-pages="totalPages"
-      :total="total"
       :row-test-id="(o) => `order-${o.id}`"
       min-width="1000px"
       clickable
       @row-click="open"
-      @page="changePage"
+      @query="loadTable"
     >
       <template #toolbar>
-        <label class="flex items-center gap-1.5 text-xs text-gray-500">
-          <span>{{ $t('construction.status') }}</span>
-          <select v-model="filters.status" class="rounded-lg border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900" data-testid="order-status-filter" @change="applyFilters">
-            <option value="">{{ $t('filters.all') }}</option>
-            <option v-for="s in STATUSES" :key="s" :value="s">{{ getOrderStatusLabel(s) }}</option>
-          </select>
-        </label>
         <label v-if="authStore.hasRole('REALTOR')" class="flex items-center gap-1.5 text-xs text-gray-500">
           <span>{{ $t('construction.project') }}</span>
           <select v-model="filters.projectId" class="max-w-[12rem] rounded-lg border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900" data-testid="order-project-filter" @change="applyFilters">
@@ -57,7 +46,7 @@
             <option v-for="proj in projects" :key="proj.id" :value="proj.id">{{ proj.name }}</option>
           </select>
         </label>
-        <button v-if="filters.status || filters.projectId" type="button" class="rounded-lg border border-gray-300 px-2.5 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50" @click="clearFilters">{{ $t('filters.clearFilters') }}</button>
+        <button v-if="filters.projectId" type="button" class="rounded-lg border border-gray-300 px-2.5 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50" @click="clearFilters">{{ $t('filters.clearFilters') }}</button>
       </template>
       <template #cell-orderNumber="{ row: o }"><span class="font-semibold text-gray-900">{{ o.orderNumber }}</span></template>
       <template #cell-status="{ row: o }">
@@ -307,6 +296,7 @@ import { useAuthStore } from '@/features/auth'
 import MaterialOrderDetail from '../components/MaterialOrderDetail.vue'
 import { formatPrice as formatCurrencyPrice } from '@/shared/utils'
 import DataTable from '@/shared/components/DataTable.vue'
+import { useServerTable } from '@/shared/api/serverTable'
 import { tr } from '@/i18n/autoText'
 
 const router = useRouter()
@@ -314,18 +304,11 @@ const route = useRoute()
 const { t } = useI18n()
 const authStore = useAuthStore()
 
-const loading = ref(false)
 const submitting = ref(false)
-const error = ref('')
-const orders = ref([])
 /** The supplier this account works for, when it is one: which side of an order it is on. */
 const mySupplierId = ref('')
 const suppliers = ref([])
 const projects = ref([])
-const currentPage = ref(0)
-const pageSize = ref(20)
-const totalPages = ref(1)
-const total = ref(null)
 const showCreateModal = ref(false)
 const orderError = ref('')
 watch(showCreateModal, (open) => { if (open) orderError.value = '' })
@@ -335,12 +318,11 @@ const filters = ref({
   status: '',
   projectId: ''
 })
-const STATUSES = ['DRAFT', 'PENDING', 'CONFIRMED', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED']
 
 // `value` is what a column is searched and sorted by when that is not the field itself.
 const columns = computed(() => [
   { key: 'orderNumber', label: t('construction.orderNumber'), nowrap: true },
-  { key: 'status', label: t('construction.status'), value: (o) => getOrderStatusLabel(o.status) },
+  { key: 'status', label: t('construction.status'), filter: 'select', value: (o) => getOrderStatusLabel(o.status) },
   { key: 'supplierName', label: t('construction.supplier') },
   { key: 'projectName', label: t('construction.project'), value: (o) => o.projectName || t('construction.generalOrder') },
   { key: 'totalAmount', label: t('construction.totalAmount'), align: 'right', nowrap: true, value: (o) => Number(o.totalAmount ?? 0), searchable: false },
@@ -364,46 +346,24 @@ const orderForm = ref({
   items: []
 })
 
-const loadOrders = async () => {
-  loading.value = true
-  error.value = ''
-  try {
-    const params = {
-      page: currentPage.value,
-      size: pageSize.value
-    }
-    
-    if (filters.value.status) {
-      params.status = filters.value.status
-    }
-    
-    if (filters.value.projectId) {
-      params.projectId = filters.value.projectId
-    }
-
-    // If supplier, filter by supplier
-    if (authStore.hasRole('SUPPLIER')) {
-      // Get supplier ID from user's organization
+// The server searches, filters, sorts and pages this list. A supplier sees its own order book.
+let supplierAsked = false
+const { table, load: loadTable } = useServerTable(
+  async (params) => {
+    if (authStore.hasRole('SUPPLIER') && !supplierAsked) {
+      supplierAsked = true
       try {
-        const supplierResponse = await api.get('/suppliers/my-supplier')
-        params.supplierId = supplierResponse.data.id
-        mySupplierId.value = String(supplierResponse.data.id)
+        mySupplierId.value = String((await api.get('/suppliers/my-supplier')).data.id)
       } catch (err) {
         console.error('Failed to get supplier:', err)
       }
     }
-
-    const response = await api.get('/material-orders', { params })
-    orders.value = response.data.content || response.data || []
-    totalPages.value = response.data.totalPages || 1
-    total.value = response.data.totalElements ?? null
-  } catch (err) {
-    console.error('Failed to load orders:', err)
-    error.value = err.response?.data?.message || t('construction.failedToLoadOrders')
-  } finally {
-    loading.value = false
-  }
-}
+    if (mySupplierId.value) params.supplierId = mySupplierId.value
+    return (await api.get('/material-orders', { params })).data
+  },
+  { sort: { key: 'createdAt', dir: 'desc' }, extra: () => ({ projectId: filters.value.projectId }), failed: t('construction.failedToLoadOrders') }
+)
+const loadOrders = () => loadTable()
 
 const loadSuppliers = async () => {
   try {
@@ -473,19 +433,11 @@ const resetOrderForm = () => {
   }
 }
 
-const applyFilters = () => {
-  currentPage.value = 0
-  loadOrders()
-}
+const applyFilters = () => loadTable({ page: 0 })
 
 const clearFilters = () => {
   filters.value = { status: '', projectId: '' }
   applyFilters()
-}
-
-const changePage = (page) => {
-  currentPage.value = page
-  loadOrders()
 }
 
 const formatPrice = (price, currency = 'ETB') => {

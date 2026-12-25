@@ -32,7 +32,7 @@ describe('SellerListingsView', () => {
     const w = mount(SellerListingsView, { global: { plugins: [createPinia(), i18n, router], stubs: { NotificationBell: true } } })
     await flushPromises()
     expect(w.find('[data-testid="row-l1"]').text()).toContain('seller.status.PUBLISHED')
-    await w.find('[data-testid="row-l1"] button[aria-label="seller.archive"]').trigger('click')
+    await w.find('[data-testid="archive-l1"]').trigger('click')
     await flushPromises()
     expect(sellerApi.archive).toHaveBeenCalledWith('l1')
     // Still in the list, as the server has it, with nothing left to do to it.

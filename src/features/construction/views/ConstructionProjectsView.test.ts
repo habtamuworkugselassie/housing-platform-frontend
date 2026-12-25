@@ -36,7 +36,8 @@ describe('ConstructionProjectsView', () => {
       data: {
         content: [{ id: 'p1', name: 'Ayat Phase 3', status: 'IN_PROGRESS', type: 'RENOVATION', budget: 1000, totalCost: 400, currency: 'ETB', completedPhases: 2, totalPhases: 5, overallCompletionPercentage: 40, locationCity: 'Addis Ababa', locationCountry: 'Ethiopia', startDate: '2026-01-05', description: 'Forty apartments' }],
         totalPages: 3,
-        totalElements: 41
+        totalElements: 41,
+        tableFields: { name: 'text', status: ['PLANNING', 'IN_PROGRESS', 'COMPLETED'], type: ['NEW_CONSTRUCTION', 'RENOVATION'], budget: 'number', startDate: 'date' }
       }
     } as never)
     const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:p(.*)*', component: { template: '<div />' } }] })
@@ -55,12 +56,13 @@ describe('ConstructionProjectsView', () => {
     expect(row.findAll('td').at(-2)!.find('[data-testid="view-project-p1"]').exists()).toBe(true)
     await w.find('[data-testid="view-project-p1"]').trigger('click')
     expect(push).toHaveBeenCalledWith('/workspace/construction/projects/p1')
-    // The status is asked of the server, and so is the next page.
-    await w.find('[data-testid="project-status-filter"]').setValue('IN_PROGRESS')
+    // The whole list is asked of the server: its sort, a status the server named, the next page.
+    expect(api.get).toHaveBeenLastCalledWith('/construction-projects', { params: { page: 0, size: 25, sort: 'createdAt,desc' } })
+    await w.find('[data-testid="table-filter-status"]').setValue('IN_PROGRESS')
     await flushPromises()
-    expect(api.get).toHaveBeenLastCalledWith('/construction-projects', { params: { page: 0, size: 20, status: 'IN_PROGRESS' } })
+    expect(api.get).toHaveBeenLastCalledWith('/construction-projects', { params: { page: 0, size: 25, sort: 'createdAt,desc', status: 'IN_PROGRESS' } })
     await w.find('[data-testid="table-next"]').trigger('click')
     await flushPromises()
-    expect(api.get).toHaveBeenLastCalledWith('/construction-projects', { params: { page: 1, size: 20, status: 'IN_PROGRESS' } })
+    expect(api.get).toHaveBeenLastCalledWith('/construction-projects', { params: { page: 1, size: 25, sort: 'createdAt,desc', status: 'IN_PROGRESS' } })
   })
 })

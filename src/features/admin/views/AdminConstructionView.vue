@@ -6,20 +6,15 @@
         <p class="mt-2 text-sm text-admin-subtle">{{ $t('admin.manageConstruction') }}</p>
       </div>
 
-      <!-- The shared table (shared/components/DataTable.vue): search, sort and the status filter
-           are its own, on the page that is loaded; the server pages the list. -->
+      <!-- The shared table (shared/components/DataTable.vue). The server searches, filters, sorts and
+           pages the whole list. -->
       <DataTable
+        v-bind="table"
         :columns="columns"
-        :rows="projects"
-        :loading="loading"
-        :error="loadError"
         :empty-text="tr('No construction projects yet. Companies add theirs in their workspace.')"
-        :page="page"
-        :total-pages="totalPages"
-        :total="total"
         :row-test-id="(row) => `construction-row-${row.id}`"
         min-width="56rem"
-        @page="loadProjects"
+        @query="loadTable"
       >
         <template #cell-name="{ row }">
           <div class="text-sm font-medium text-admin-fg">{{ row.name }}</div>
@@ -134,6 +129,7 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import DataTable from '@/shared/components/DataTable.vue'
+import { useServerTable } from '@/shared/api/serverTable'
 import { tr, trf } from '@/i18n/autoText'
 import AdminLayout from '../components/AdminLayout.vue'
 import PopUp from '@/shared/components/PopUp.vue'
@@ -150,9 +146,6 @@ import { confirmDialog, notify } from '@/shared/dialogs'
 const STATUS = { PLANNING: 'Planning', IN_PROGRESS: 'In progress', ON_HOLD: 'On hold', COMPLETED: 'Completed', CANCELLED: 'Cancelled' }
 const TYPE = { NEW_CONSTRUCTION: 'New construction', RENOVATION: 'Renovation', EXPANSION: 'Expansion', REPAIR: 'Repair', MAINTENANCE: 'Maintenance' }
 
-const loading = ref(false)
-const loadError = ref('')
-const projects = ref([])
 const viewing = ref(null)
 const editing = ref(null)
 const form = ref({})
@@ -165,39 +158,22 @@ const progressOf = (p) => Number(p?.overallCompletionPercentage) || 0
 const budgetOf = (p) => (p?.budget != null ? formatPrice(p.budget, p.currency || 'ETB') : '—')
 
 // `value` is what a column is searched, sorted and filtered by when that is not the field itself.
+// The company is named by the server from another record: it cannot sort or filter by it.
 const columns = computed(() => [
   { key: 'name', label: tr('Project'), value: (r) => `${r.name || ''} ${r.description || ''}`.trim() },
   { key: 'realEstateCompanyName', label: tr('Company') },
-  { key: 'status', label: tr('Status'), value: (r) => statusLabel(r.status), filter: 'select' },
-  { key: 'progress', label: tr('Progress'), value: progressOf, searchable: false },
-  { key: 'budget', label: tr('Budget'), value: (r) => (r.budget != null ? Number(r.budget) : null), searchable: false },
+  { key: 'status', label: tr('Status'), filter: 'select', value: (r) => statusLabel(r.status) },
+  { key: 'progress', serverKey: 'overallCompletionPercentage', label: tr('Progress'), value: progressOf },
+  { key: 'budget', label: tr('Budget'), value: (r) => (r.budget != null ? Number(r.budget) : null) },
   { key: 'actions', label: tr('Actions'), align: 'right', sortable: false, searchable: false }
 ])
 
-const page = ref(0)
-const totalPages = ref(0)
-const total = ref(null)
-
-// The server pages this list; the table asks for a page and this loads it.
-async function loadProjects(toPage = page.value) {
-  loading.value = true
-  loadError.value = ''
-  try {
-    const data = await adminApi.getConstructionProjects({}, { page: typeof toPage === 'number' ? toPage : 0, size: 100 })
-    const paged = data && 'content' in data
-    // The last project of the last page was deleted: show the page before it.
-    if (paged && !data.content.length && (data.number ?? 0) > 0) return await loadProjects(data.number - 1)
-    projects.value = paged ? data.content : data || []
-    page.value = paged ? data.number ?? 0 : 0
-    totalPages.value = paged ? data.totalPages ?? 0 : 0
-    total.value = paged ? data.totalElements ?? null : null
-  } catch (err) {
-    projects.value = []
-    loadError.value = err?.response?.data?.message || 'Could not load the construction projects. Try again.'
-  } finally {
-    loading.value = false
-  }
-}
+// The server searches, filters, sorts and pages this list; a reload after a change stays on the page.
+const { table, load: loadTable, rows: projects, error: loadError } = useServerTable((params) => adminApi.getConstructionProjects(params), {
+  sort: { key: 'createdAt', dir: 'desc' },
+  failed: tr('Could not load the construction projects. Try again.')
+})
+const loadProjects = (toPage) => loadTable(typeof toPage === 'number' ? { page: toPage } : undefined)
 
 function openEdit(p) {
   saveError.value = ''

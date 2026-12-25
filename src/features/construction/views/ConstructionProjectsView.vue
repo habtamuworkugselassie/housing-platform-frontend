@@ -14,33 +14,19 @@
       </button>
     </div>
 
-    <!-- The shared table: search, sort, columns and paging are its own. The status is asked of the server. -->
+    <!-- The shared table. The server searches, filters, sorts and pages the whole list; status and
+         type are the table's own filters, with the choices the server names. -->
     <DataTable
       tone="plain"
+      v-bind="table"
       :columns="columns"
-      :rows="projects"
-      :loading="loading"
-      :error="error"
       :empty-text="$t('construction.noProjects')"
-      :page="currentPage"
-      :total-pages="totalPages"
-      :total="total"
       :row-test-id="(p) => `project-${p.id}`"
       min-width="1100px"
       clickable
       @row-click="open"
-      @page="changePage"
+      @query="loadTable"
     >
-      <template #toolbar>
-        <label class="flex items-center gap-1.5 text-xs text-gray-500">
-          <span>{{ $t('construction.status') }}</span>
-          <select v-model="filters.status" class="rounded-lg border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900" data-testid="project-status-filter" @change="applyFilters">
-            <option value="">{{ $t('filters.all') }}</option>
-            <option v-for="s in STATUSES" :key="s" :value="s">{{ getStatusLabel(s) }}</option>
-          </select>
-        </label>
-        <button v-if="filters.status" type="button" class="rounded-lg border border-gray-300 px-2.5 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50" @click="clearFilters">{{ $t('filters.clearFilters') }}</button>
-      </template>
       <template #cell-name="{ row: p }"><span class="font-semibold text-gray-900">{{ p.name }}</span></template>
       <template #cell-status="{ row: p }">
         <span :class="getStatusColor(p.status)" class="rounded px-2 py-1 text-xs font-medium">{{ getStatusLabel(p.status) }}</span>
@@ -211,43 +197,40 @@ import api from '@/shared/api/client'
 import { useAuthStore } from '@/features/auth'
 import { formatPrice as formatCurrencyPrice } from '@/shared/utils'
 import DataTable from '@/shared/components/DataTable.vue'
+import { useServerTable } from '@/shared/api/serverTable'
 import { tr } from '@/i18n/autoText'
 
 const router = useRouter()
 const { t } = useI18n()
 const authStore = useAuthStore()
 
-const loading = ref(false)
 const submitting = ref(false)
-const error = ref('')
-const projects = ref([])
-const currentPage = ref(0)
-const pageSize = ref(20)
-const totalPages = ref(1)
-const total = ref(null)
 const showCreateModal = ref(false)
 const createError = ref('')
 watch(showCreateModal, (open) => { if (open) createError.value = '' })
 
-/** The status is filtered by the server; the type, which it does not filter, by the table. */
-const filters = ref({ status: '' })
-const STATUSES = ['PLANNING', 'IN_PROGRESS', 'ON_HOLD', 'COMPLETED', 'CANCELLED']
 const TYPES = ['NEW_CONSTRUCTION', 'RENOVATION', 'EXPANSION', 'REPAIR', 'MAINTENANCE']
 
-// `value` is what a column is searched, sorted and filtered by when that is not the field itself.
 const columns = computed(() => [
   { key: 'name', label: t('construction.projectName') },
-  { key: 'status', label: t('construction.status'), value: (p) => getStatusLabel(p.status) },
-  { key: 'type', label: t('construction.type'), value: (p) => p.type, filter: 'select', options: TYPES.map((v) => ({ value: v, label: getTypeLabel(v) })) },
-  { key: 'budget', label: t('construction.budget'), align: 'right', nowrap: true, value: (p) => Number(p.budget ?? 0), searchable: false },
-  { key: 'totalCost', label: t('construction.totalCost'), align: 'right', nowrap: true, value: (p) => Number(p.totalCost ?? 0), searchable: false },
-  { key: 'phases', label: t('construction.phases'), align: 'right', value: (p) => Number(p.completedPhases || 0), searchable: false },
-  { key: 'completion', label: t('construction.completion'), align: 'right', value: (p) => Number(p.overallCompletionPercentage || 0), searchable: false },
-  { key: 'location', label: t('construction.location'), value: (p) => [p.locationCity, p.locationCountry].filter(Boolean).join(', ') },
-  { key: 'startDate', label: t('construction.startDate'), nowrap: true, value: (p) => p.startDate || '', searchable: false },
-  { key: 'plannedEndDate', label: t('construction.plannedEnd'), nowrap: true, value: (p) => p.plannedEndDate || '', searchable: false },
+  { key: 'status', label: t('construction.status'), filter: 'select', value: (p) => getStatusLabel(p.status) },
+  { key: 'type', label: t('construction.type'), filter: 'select', value: (p) => getTypeLabel(p.type) },
+  { key: 'budget', label: t('construction.budget'), align: 'right', nowrap: true, value: (p) => Number(p.budget ?? 0) },
+  { key: 'totalCost', label: t('construction.totalCost'), align: 'right', nowrap: true, value: (p) => Number(p.totalCost ?? 0) },
+  { key: 'phases', label: t('construction.phases'), align: 'right', value: (p) => Number(p.completedPhases || 0) },
+  { key: 'completion', label: t('construction.completion'), align: 'right', value: (p) => Number(p.overallCompletionPercentage || 0) },
+  { key: 'location', serverKey: 'locationCity', label: t('construction.location'), value: (p) => [p.locationCity, p.locationCountry].filter(Boolean).join(', ') },
+  { key: 'startDate', label: t('construction.startDate'), nowrap: true },
+  { key: 'plannedEndDate', label: t('construction.plannedEnd'), nowrap: true },
   { key: 'actions', label: tr('Actions'), align: 'right', sortable: false, searchable: false }
 ])
+
+// The server searches, filters, sorts and pages this list.
+const { table, load: loadTable } = useServerTable(async (params) => (await api.get('/construction-projects', { params })).data, {
+  sort: { key: 'createdAt', dir: 'desc' },
+  failed: t('construction.failedToLoadProjects')
+})
+const loadProjects = () => loadTable()
 
 const open = (project) => router.push(`/workspace/construction/projects/${project.id}`)
 
@@ -263,31 +246,6 @@ const projectForm = ref({
   locationCity: '',
   locationCountry: ''
 })
-
-const loadProjects = async () => {
-  loading.value = true
-  error.value = ''
-  try {
-    const params = {
-      page: currentPage.value,
-      size: pageSize.value
-    }
-    
-    if (filters.value.status) {
-      params.status = filters.value.status
-    }
-
-    const response = await api.get('/construction-projects', { params })
-    projects.value = response.data.content || response.data || []
-    totalPages.value = response.data.totalPages || 1
-    total.value = response.data.totalElements ?? null
-  } catch (err) {
-    console.error('Failed to load projects:', err)
-    error.value = err.response?.data?.message || t('construction.failedToLoadProjects')
-  } finally {
-    loading.value = false
-  }
-}
 
 const createProject = async () => {
   submitting.value = true
@@ -320,20 +278,6 @@ const resetForm = () => {
   }
 }
 
-const applyFilters = () => {
-  currentPage.value = 0
-  loadProjects()
-}
-
-const clearFilters = () => {
-  filters.value = { status: '' }
-  applyFilters()
-}
-
-const changePage = (page) => {
-  currentPage.value = page
-  loadProjects()
-}
 
 const formatPrice = (price, currency = 'ETB') => {
   return formatCurrencyPrice(price, currency || 'ETB')

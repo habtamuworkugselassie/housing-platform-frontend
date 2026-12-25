@@ -6,35 +6,14 @@
         <p class="mt-2 text-sm text-admin-subtle">{{ $t('admin.manageLoanApplications') }}</p>
       </div>
 
-      <!-- The shared table (shared/components/DataTable.vue): search, sort and filter are its own.
-           The status is filtered by the server, so its control sits in the table's toolbar. -->
-      <DataTable
-        :columns="columns"
-        :rows="loans"
-        :loading="loading"
-        :error="loadError"
-        :empty-text="$tr('No loan applications.')"
-        :page="page"
-        :total-pages="totalPages"
-        :total="total"
-        min-width="56rem"
-        clickable
-        @page="loadLoans"
-        @row-click="viewLoan"
-      >
-        <template #toolbar>
-          <select v-model="filters.status" class="rounded-lg border border-admin-line/20 bg-admin-sunken/40 px-2 py-1.5 text-sm text-admin-fg" data-testid="loans-status" @change="loadLoans(0)">
-            <option value="">All Status</option>
-            <option value="PENDING">Pending</option>
-            <option value="APPROVED">Approved</option>
-            <option value="REJECTED">Rejected</option>
-          </select>
-        </template>
+      <!-- The shared table (shared/components/DataTable.vue). The server searches, filters, sorts and
+           pages the whole list, and names the statuses there are. -->
+      <DataTable v-bind="table" :columns="columns" :empty-text="$tr('No loan applications.')" min-width="56rem" clickable @query="loadLoans" @row-click="viewLoan">
         <template #cell-applicantName="{ row }">
           <div class="text-sm font-medium text-admin-fg">{{ row.applicantName || 'N/A' }}</div>
           <div class="text-sm text-admin-subtle">{{ row.applicantEmail || 'N/A' }}</div>
         </template>
-        <template #cell-amount="{ row }">{{ formatPrice(row.loanAmountEtb, row.loanAmountUsd) }}</template>
+        <template #cell-requestedAmount="{ row }">{{ money(row) }}</template>
         <template #cell-status="{ row }">
           <span :class="['px-2 py-1 text-xs font-medium rounded', getStatusClass(row.status)]">{{ row.status }}</span>
         </template>
@@ -89,12 +68,12 @@
                   </span>
                 </div>
                 <div>
-                  <label class="block text-sm font-medium text-admin-subtle">Loan Amount (ETB)</label>
-                  <p class="mt-1 text-sm text-admin-fg">{{ viewingLoan.loanAmountEtb ? formatPrice(viewingLoan.loanAmountEtb, 'ETB') : 'N/A' }}</p>
+                  <label class="block text-sm font-medium text-admin-subtle">Amount</label>
+                  <p class="mt-1 text-sm text-admin-fg">{{ money(viewingLoan) }}</p>
                 </div>
                 <div>
-                  <label class="block text-sm font-medium text-admin-subtle">Loan Amount (USD)</label>
-                  <p class="mt-1 text-sm text-admin-fg">{{ viewingLoan.loanAmountUsd ? formatPrice(viewingLoan.loanAmountUsd, 'USD') : 'N/A' }}</p>
+                  <label class="block text-sm font-medium text-admin-subtle">Bank</label>
+                  <p class="mt-1 text-sm text-admin-fg">{{ viewingLoan.bankName || 'N/A' }}</p>
                 </div>
                 <div>
                   <label class="block text-sm font-medium text-admin-subtle">Applied Date</label>
@@ -125,50 +104,34 @@
 import { computed, ref, onMounted } from 'vue'
 import DataTable from '@/shared/components/DataTable.vue'
 import { tr } from '@/i18n/autoText'
+import { useServerTable } from '@/shared/api/serverTable'
 import AdminLayout from '../components/AdminLayout.vue'
 import { adminApi } from '../api/admin.api'
-import { formatPrice } from '@/shared/utils'
 
-const loading = ref(false)
-const loans = ref([])
-const filters = ref({ status: '' })
 
 const showViewDialog = ref(false)
 const viewingLoan = ref(null)
 
 // What each column holds. `value` is what the column is searched and sorted by when that is not
 // the field itself (an amount is sorted as a number, not as its printed text).
+const money = (r) => (r.requestedAmount == null ? '—' : `${r.currency || 'ETB'} ${Number(r.requestedAmount).toLocaleString()}`)
+// The applicant and the property are named by the server from other records: it cannot sort or
+// filter by them, and the table offers neither there. The search reads the application's own text.
 const columns = computed(() => [
   { key: 'applicantName', label: tr('Applicant'), value: (r) => `${r.applicantName || ''} ${r.applicantEmail || ''}`.trim() },
   { key: 'propertyTitle', label: tr('Property') },
-  { key: 'amount', label: tr('Amount'), value: (r) => Number(r.loanAmountEtb ?? r.loanAmountUsd ?? 0), searchable: false },
-  { key: 'status', label: tr('Status') },
+  { key: 'bankName', label: tr('Bank') },
+  { key: 'requestedAmount', label: tr('Amount'), align: 'right', value: (r) => Number(r.requestedAmount ?? 0) },
+  { key: 'status', label: tr('Status'), filter: 'select' },
   { key: 'createdAt', label: tr('Applied'), nowrap: true },
   { key: 'actions', label: tr('Actions'), align: 'right', sortable: false, searchable: false }
 ])
 
-const page = ref(0)
-const totalPages = ref(0)
-const total = ref(null)
-const loadError = ref('')
-
-// The server pages this list; the table asks for a page and this loads it.
-const loadLoans = async (toPage = 0) => {
-  loading.value = true
-  loadError.value = ''
-  try {
-    const data = await adminApi.getLoanApplications(filters.value, { page: typeof toPage === 'number' ? toPage : 0, size: 50 })
-    const paged = data && 'content' in data
-    loans.value = paged ? data.content : data
-    page.value = paged ? data.number ?? 0 : 0
-    totalPages.value = paged ? data.totalPages ?? 0 : 0
-    total.value = paged ? data.totalElements ?? null : null
-  } catch (err) {
-    loadError.value = err?.response?.data?.message || tr('Could not load the loan applications.')
-  } finally {
-    loading.value = false
-  }
-}
+// The server searches, filters, sorts and pages this list.
+const { table, load: loadLoans } = useServerTable((params) => adminApi.getLoanApplications(params), {
+  sort: { key: 'createdAt', dir: 'desc' },
+  failed: tr('Could not load the loan applications.')
+})
 
 const getStatusClass = (status) => {
   const classes = {

@@ -44,12 +44,13 @@
           :empty-text="$tr('No transactions match.')"
           :row-test-id="(t) => `ledger-row-${t.referenceNumber}`"
           :searchable="false"
+          server
           :page="page"
-          :total-pages="totalPages"
           :total="total"
+          :server-fields="NEWEST_FIRST"
           min-width="860px"
           clickable
-          @page="go"
+          @query="(q) => go(q.page, q.size)"
           @row-click="(t) => show(t.id)"
         >
           <template #toolbar>
@@ -221,7 +222,7 @@
     <PopUp v-if="statementOf" tone="admin" size="xl" :title="`${statementOf.accountNumber} · ${$tr(statementOf.accountTitle)}`" testid="ledger-statement" @close="statementOf = null">
       <p class="text-sm text-admin-subtle">{{ statementOf.ownerName || $tr('Platform') }} · {{ formatPrice(statementOf.balance, statementOf.currency) }}</p>
       <p v-if="statementError" class="mt-3 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">{{ statementError }}</p>
-      <DataTable class="mt-3" :columns="statementColumns" :rows="statement" :loading="statementLoading" :page="statementPage" :total-pages="statementPages" :total="statementTotal" @page="loadStatement">
+      <DataTable class="mt-3" :columns="statementColumns" :rows="statement" :loading="statementLoading" :searchable="false" server :page="statementPage" :total="statementTotal" :page-size="100" :server-fields="NEWEST_FIRST" @query="(q) => loadStatement(q.page, q.size)">
         <template #cell-transactionDate="{ row }"><span class="text-admin-subtle">{{ row.transactionDate ? day(row.transactionDate) : '' }}</span></template>
         <template #cell-referenceNumber="{ row }"><span class="font-mono text-xs text-admin-fg">{{ row.referenceNumber }}<span v-if="row.orderReference" class="block font-sans text-admin-subtle">{{ row.orderReference }}</span></span></template>
         <template #cell-purpose="{ row }"><span class="text-admin-subtle">{{ $tr(row.purposeTitle) }}</span></template>
@@ -314,9 +315,14 @@ async function load(what: () => Promise<void>) {
   }
 }
 
-function go(to: number) {
+// The ledger is read in the order it was written, newest first: the server searches and filters
+// the whole of it with the controls above the table, and offers no other order.
+const NEWEST_FIRST = {}
+const rowsPerPage = ref(25)
+function go(to: number, size = rowsPerPage.value) {
+  rowsPerPage.value = size
   return load(async () => {
-    const result = await ledgerApi.transactions({ ...filter, ...linkFilter() }, to)
+    const result = await ledgerApi.transactions({ ...filter, ...linkFilter() }, to, size)
     transactions.value = result.content
     page.value = result.number
     totalPages.value = result.totalPages
@@ -458,13 +464,13 @@ function openStatement(account: LedgerAccount) {
 }
 
 /** One page of the account's entries; the table asks for the others. */
-async function loadStatement(to: number) {
+async function loadStatement(to: number, size = 100) {
   const account = statementOf.value
   if (!account) return
   statementLoading.value = true
   statementError.value = null
   try {
-    const result = await ledgerApi.statement(account.id, to, 100)
+    const result = await ledgerApi.statement(account.id, to, size)
     // The reader may have opened another account meanwhile.
     if (statementOf.value?.id !== account.id) return
     statement.value = result.content
