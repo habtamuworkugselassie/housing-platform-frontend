@@ -10,6 +10,7 @@ import { refreshAdminBadges } from '../composables/useAdmin'
 vi.mock('@/shared/api/client', () => ({ default: { get: vi.fn() }, mediaUrl: (u: string) => u }))
 vi.mock('../api/admin.api', () => ({ adminApi: { getStats: vi.fn() } }))
 vi.mock('@/features/property/api/documents.api', () => ({ documentsApi: { adminList: vi.fn().mockResolvedValue({ content: [], totalElements: 4 }) } }))
+vi.mock('@/features/workspace/api/companyTin.api', () => ({ companyTinApi: { adminCount: vi.fn().mockResolvedValue(2) } }))
 vi.mock('@/features/property/api/verification.api', () => ({ verificationApi: { adminCount: vi.fn().mockResolvedValue(6) } }))
 vi.mock('@/shared/api/notifications.api', () => ({ notificationsApi: { list: vi.fn().mockResolvedValue([]), unreadCount: vi.fn().mockResolvedValue(0), markRead: vi.fn(), markAllRead: vi.fn() } }))
 vi.mock('@/features/enquiry/api/enquiry.api', () => ({ enquiryApi: { adminCountNew: vi.fn() } }))
@@ -52,6 +53,7 @@ describe('AdminLayout: the counts beside the menu entries', () => {
     expect(w.find('[data-testid="bell-waiting-documents"]').text()).toContain('4')
     expect(w.find('[data-testid="bell-waiting-verifications"]').attributes('data-nav')).toBe('/admin/property-verifications')
     expect(w.find('[data-testid="bell-waiting-verifications"]').text()).toContain('6')
+    expect(w.find('[data-testid="bell-waiting-tinChanges"]').attributes('data-nav')).toBe('/admin/organization-tin-changes')
     expect(w.find('[data-testid="bell-waiting-reports"]').attributes('data-nav')).toBe('/admin/reports')
 
     vi.mocked(api.get).mockResolvedValueOnce({ data: { openCount: 2 } })

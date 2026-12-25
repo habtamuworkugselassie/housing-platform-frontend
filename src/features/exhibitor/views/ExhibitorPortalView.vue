@@ -137,6 +137,11 @@
           </dl>
         </section>
 
+        <!-- The company's TIN: check it on eTrade, change it, take documents from eTrade. -->
+        <section class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6" data-testid="tin-section">
+          <CompanyTinPanel :organization-id="org.id" />
+        </section>
+
         <!-- Gallery -->
         <section class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6" data-testid="gallery-section">
           <div class="flex flex-wrap items-start justify-between gap-3">
@@ -174,6 +179,7 @@ import { confirmDialog } from '@/shared/dialogs'
 import { computed, defineComponent, h, onMounted, ref } from 'vue'
 import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
 import PopUpForm from '@/shared/components/PopUpForm.vue'
+import CompanyTinPanel from '@/features/workspace/components/CompanyTinPanel.vue'
 import DataTable from '@/shared/components/DataTable.vue'
 import { tr } from '@/i18n/autoText'
 import { useI18n } from 'vue-i18n'
