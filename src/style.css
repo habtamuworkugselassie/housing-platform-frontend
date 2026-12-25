@@ -221,3 +221,27 @@ option {
     justify-content: flex-start;
   }
 }
+/* On a wide screen the Actions column stays in view: when the table is wider than the page and
+ * scrolls sideways, the other columns pass under it, so a row's buttons are never cut off. The
+ * buttons keep to one line while they fit and take a second line past that width. */
+@media (min-width: 1024px) {
+  .dt-actions-cell {
+    position: sticky;
+    right: 0;
+    z-index: 1;
+    background: #fff;
+    box-shadow: -1px 0 0 rgb(229 231 235);
+    padding-left: 0.5rem !important;
+  }
+  .dt-actions-cell.dt-actions-head { background: rgb(249 250 251); }
+  .dt-actions-cell[data-tone='admin'] {
+    background: rgb(var(--admin-surface));
+    box-shadow: -1px 0 0 rgb(var(--admin-line) / 0.15);
+  }
+  .dt-actions-cell.dt-actions-head[data-tone='admin'] { background: rgb(var(--admin-raised)); }
+  .dt-actions {
+    width: max-content;
+    max-width: 16rem;
+    margin-left: auto;
+  }
+}

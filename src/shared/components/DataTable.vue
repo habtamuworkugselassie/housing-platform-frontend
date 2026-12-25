@@ -167,7 +167,8 @@
               :key="c.key"
               scope="col"
               :aria-sort="sortKey === c.key ? (sortDir === 'asc' ? 'ascending' : 'descending') : undefined"
-              :class="['px-4 py-3 text-xs font-semibold uppercase tracking-wider', t.subtle, c.align === 'right' || c.key === 'actions' ? 'text-right' : 'text-left']"
+              :class="['px-3 py-3 text-xs font-semibold uppercase tracking-wider', t.subtle, c.align === 'right' || c.key === 'actions' ? 'text-right' : 'text-left', c.key === 'actions' ? 'dt-actions-cell dt-actions-head' : '']"
+              :data-tone="c.key === 'actions' ? (tone === 'admin' ? 'admin' : 'plain') : undefined"
               :style="c.width ? { width: c.width } : undefined"
             >
               <button
@@ -201,7 +202,8 @@
                 v-for="c in shownColumns"
                 :key="c.key"
                 :data-label="c.key === 'actions' ? tr('Actions') : c.label"
-                :class="['px-4 py-3 text-sm', t.cell, c.align === 'right' || c.key === 'actions' ? 'text-right' : '', c.nowrap ? 'whitespace-nowrap' : '']"
+                :class="['px-3 py-3 text-sm', t.cell, c.align === 'right' || c.key === 'actions' ? 'text-right' : '', c.nowrap ? 'whitespace-nowrap' : '', c.key === 'actions' ? 'dt-actions-cell' : '']"
+                :data-tone="c.key === 'actions' ? (tone === 'admin' ? 'admin' : 'plain') : undefined"
               >
                 <!-- The buttons of a row have one format in every table (`.dt-actions` in style.css):
                      the screen says what they do, the table says how they look. -->

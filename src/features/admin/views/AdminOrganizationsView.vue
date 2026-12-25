@@ -51,7 +51,7 @@
         :page-size="10"
         :page-sizes="[10, 20, 50]"
         :row-test-id="(org) => `org-row-${org.id}`"
-        min-width="72rem"
+        min-width="64rem"
         data-testid="org-list"
         @filters="(now) => (filters.type = now.orgType || '')"
       >
@@ -64,7 +64,7 @@
             <!-- Logo, or initials when there is none -->
             <button
               type="button"
-              class="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-admin-line/10 bg-admin-raised text-sm font-bold text-admin-muted"
+              class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-admin-line/10 bg-admin-raised text-sm font-bold text-admin-muted"
               :aria-label="$t('admin.orgList.viewDetails', { name: displayName(row).name })"
               @click="viewOrg(row)"
             >
@@ -1626,7 +1626,7 @@ const columns = computed(() => [
   { key: 'documents', label: tr('Documents'), value: (o) => docsLabel(o) },
   { key: 'status', label: tr('Status'), value: (o) => t(statusMeta(o.status).key) },
   // The date as the server sent it: it sorts as it stands, and its filter is a range of dates.
-  { key: 'createdAt', label: tr('Joined'), nowrap: true, searchable: false },
+  { key: 'createdAt', label: tr('Joined'), searchable: false },
   { key: 'actions', label: tr('Actions'), align: 'right', sortable: false, searchable: false }
 ])
 
