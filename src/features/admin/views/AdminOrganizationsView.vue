@@ -724,6 +724,8 @@
                     @update:comment="docReviewDraft.tinRegistrationReviewComment = $event"
                     @save="saveViewDocumentReview('tin')"
                   />
+                  <!-- The declared TIN against the Ministry of Trade's record. -->
+                  <EtradeCheck tone="admin" :organization-id="viewingOrg.id" :has-tin="!!viewingOrg.tinNumber" />
                 </div>
               </div>
             </div>
@@ -1454,6 +1456,7 @@ import { VerifiedBadge, OsmMapPicker } from '@/shared/components'
 import OrganizationSocialLinks from '@/shared/components/OrganizationSocialLinks.vue'
 import AdminLayout from '../components/AdminLayout.vue'
 import OrgDocumentReviewPanel from '../components/OrgDocumentReviewPanel.vue'
+import EtradeCheck from '@/shared/components/EtradeCheck.vue'
 import DataTable from '@/shared/components/DataTable.vue'
 import RowActionForm from '@/shared/components/RowActionForm.vue'
 import SampleBadge from '@/shared/components/SampleBadge.vue'

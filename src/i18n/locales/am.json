@@ -2764,6 +2764,12 @@
       "LEASE_AGREEMENT": "የመሬት ሊዝ ውል",
       "BUILDING_PERMIT": "የግንባታ ፈቃድ",
       "OCCUPANCY_PERMIT": "የመጠቀሚያ ፈቃድ",
+      "OWNER_ID": "የባለቤቱ መታወቂያ፣ ፓስፖርት ወይም የፋይዳ ካርድ",
+      "POWER_OF_ATTORNEY": "የውክልና ሰነድ",
+      "GRANTOR_ID": "ውክልና የሰጠው ሰው መታወቂያ",
+      "MASTER_TITLE": "የአልሚው ዋና ካርታ",
+      "UNIT_AGREEMENT": "የድልድል ወይም የቤት ውል",
+      "TAX_CLEARANCE": "የግብር ወይም የሊዝ ክሊራንስ፣ የስም ዝውውር ደረሰኝ",
       "OTHER": "ሌላ ሰነድ"
     },
     "status": {

@@ -404,6 +404,8 @@
                     :placeholder="$t('dashboard.orgDocs.tinNumber')"
                     class="mb-1 block w-full rounded-md border border-gray-300 bg-white py-2 px-3 text-sm text-gray-900 placeholder-gray-400 focus:border-primary-400 focus:ring-2 focus:ring-primary-400"
                   />
+                  <!-- The company's own record at the Ministry of Trade, read by the TIN typed above. -->
+                  <EtradeCheck class="mb-2" :tin="organizationForm.tinNumber" applicable @apply="applyEtradeDetails" />
                   <input
                     v-model="organizationForm.tinRegistration"
                     type="text"
@@ -1029,7 +1031,9 @@
             </div>
           </div>
           <!-- Official documents: uploaded right away for admin review, listed in buyers' agreements. -->
-          <PropertyDocumentsPanel v-if="editingProperty?.id" class="mt-6" :property-id="editingProperty.id" />
+          <PropertyDocumentsPanel v-if="editingProperty?.id" class="mt-6" :property-id="editingProperty.id" @changed="verificationPanel?.reload()" />
+          <!-- Verification: what the title deed says, sent to our team with the documents above. -->
+          <PropertyVerificationPanel v-if="editingProperty?.id" ref="verificationPanel" class="mt-6 border-t border-gray-100 pt-6" :property-id="editingProperty.id" />
           <!-- 360° tour: rooms and a hosted tour link, saved at once like the documents. -->
           <PropertyTourEditor v-if="editingProperty?.id" class="mt-6 border-t border-gray-100 pt-6" :property-id="editingProperty.id" />
         <p v-if="propertyError" class="text-sm text-red-600" role="alert" data-testid="property-edit-error">{{ propertyError }}</p>
@@ -1097,6 +1101,8 @@ import { companyPath } from '@/shared/publicPaths'
 import { confirmDialog, notify } from '@/shared/dialogs'
 import { ref, computed, onMounted, nextTick, watch } from 'vue'
 import PropertyDocumentsPanel from '@/features/property/components/PropertyDocumentsPanel.vue'
+import EtradeCheck from '@/shared/components/EtradeCheck.vue'
+import PropertyVerificationPanel from '@/features/property/components/PropertyVerificationPanel.vue'
 import PropertyTourEditor from '@/features/property/components/PropertyTourEditor.vue'
 import { hasRooms, dropRoomFields } from '@/features/property/propertyTypes'
 import { useI18n } from 'vue-i18n'
@@ -1119,6 +1125,17 @@ import { tr, trf } from '@/i18n/autoText'
  * agent list, property list and sponsorship applications, with the same edit dialogs the old
  * dashboard had, restyled for the portal.
  */
+const verificationPanel = ref(null)
+// eTrade's registration number, the licence valid today (or the first) and, when none is typed, the
+// name are copied into the organization form; nothing is saved until the form is.
+const applyEtradeDetails = (d) => {
+  const form = organizationForm.value
+  if (d.registrationNumber) form.businessRegistrationNumber = d.registrationNumber
+  const licence = (d.businesses || []).find((b) => b.licenseStatus === 'ACTIVE') || (d.businesses || [])[0]
+  if (licence?.licenseNumber) form.licenseNumber = licence.licenseNumber
+  if (!(form.name || '').trim() && d.businessName) form.name = d.businessName
+  form.tinNumber = d.tin
+}
 const { t } = useI18n()
 const authStore = useAuthStore()
 const router = useRouter()
