@@ -56,18 +56,20 @@ describe('AdminOrganizationsView', () => {
     await wrapper.find('[data-testid="status-tab-APPROVED"]').trigger('click')
     expect(wrapper.findAll('[data-testid^="org-row-"]').map((r) => r.attributes('data-testid'))).toEqual(['org-row-o2'])
     await wrapper.find('[data-testid="status-tab-ALL"]').trigger('click')
-    await wrapper.find('[data-testid="org-type-filter"]').setValue('SUPPLIER')
+    // The type is one of the table's own Filters.
+    await wrapper.find('[data-testid="table-filters"]').trigger('click')
+    await wrapper.find('[data-testid="table-filter-orgType"]').setValue('SUPPLIER')
     expect(wrapper.findAll('[data-testid^="org-row-"]').map((r) => r.attributes('data-testid'))).toEqual(['org-row-o3'])
     expect(wrapper.text()).toContain('admin.manageMaterialSubcategories')
   })
 
-  it('searches on the server and approves from the actions column', async () => {
+  it('searches with the table\'s own search box and approves from the actions column', async () => {
     vi.mocked(adminApi.approveOrganization).mockResolvedValue({} as any)
     const wrapper = mountView()
     await flushPromises()
-    await wrapper.find('[data-testid="org-search"]').setValue('noah')
-    await flushPromises()
-    expect(adminApi.getOrganizations).toHaveBeenLastCalledWith({ search: 'noah' })
+    expect(wrapper.find('[data-testid="org-search"]').exists()).toBe(false)
+    await wrapper.find('[data-testid="table-search"]').setValue('noah real')
+    expect(wrapper.findAll('[data-testid^="org-row-"]').map((r) => r.attributes('data-testid'))).toEqual(['org-row-o1'])
     await wrapper.find('[data-testid="org-row-o1"] [data-testid="org-approve"]').trigger('click')
     await flushPromises()
     expect(adminApi.approveOrganization).toHaveBeenCalledWith('o1')

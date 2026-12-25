@@ -306,6 +306,62 @@ describe('public site / portal boundary', () => {
     'features/market/views/DeveloperTenderDetailView.vue': 'the picker for companies to invite'
   }
 
+  // The owner, 2026-12-25: every table is a full data table. What the shared table gives (the row
+  // number, Export, a filter for every column) is not switched off or written again in a screen.
+  it('keeps every table a full data table: no screen switches the numbers or Export off, or exports by itself', () => {
+    const screens = allVue().filter((f) => f.endsWith('.vue') && !f.endsWith('DataTable.vue'))
+    const off = screens.filter((f) => /<DataTable\b[^>]*:(numbered|exportable)="false"/s.test(read(f)))
+    expect(off, 'the row number and Export belong to every table').toEqual([])
+    const own = screens.filter((f) => /<DataTable[\s>]/.test(read(f)) && /from '@\/shared\/utils\/tableExport'/.test(read(f)))
+    expect(own, 'the table exports; a screen does not').toEqual([])
+  })
+
+  // The owner, 2026-12-25: a list the server pages is searched, filtered and sorted by the server
+  // too, over the whole list. A table that only pages on the server (`:total-pages`) searched the
+  // one page it had loaded.
+  // The owner, 2026-12-25: a table only shows records. Nothing is typed, ticked or chosen in a
+  // cell (a note, a reference, a quantity, a record's own fields): the row keeps a button and the
+  // fields open in a pop-up (`shared/components/RowActionForm.vue`, or a `PopUpForm`).
+  it('keeps every table read-only: no input, tick box or select in a cell', () => {
+    // A pop-up written in the cell holds its own `<template>`, which ends the cell as this reads it:
+    // everything from where the pop-up opens is inside it.
+    const inPopUp = /<(PopUpForm|PopUp)\b[\s\S]*$|<RowActionForm\b[^>]*\/>/g
+    const typed = []
+    for (const f of allVue()) {
+      if (!f.endsWith('.vue') || f.endsWith('DataTable.vue')) continue
+      const text = read(f)
+      for (const table of text.matchAll(/<(DataTable|AdminDataTable)\b[\s\S]*?<\/\1>/g)) {
+        for (const cell of table[0].matchAll(/<template #(cell-[\w-]+|expanded)[^>]*>([\s\S]*?)<\/template>/g)) {
+          if (/<(input|textarea|select)\b/.test(cell[2].replace(inPopUp, ''))) typed.push(`${f.split(path.sep).join('/')} #${cell[1]}`)
+        }
+      }
+    }
+    expect(typed, 'open the fields in a pop-up: RowActionForm').toEqual([])
+  })
+
+  // These still page the older way and are to be moved over, each with its server list. Nothing
+  // is added here: a new list uses `useServerTable`.
+  const STILL_PAGED_THE_OLDER_WAY = [
+    'features/admin/views/AdminEnquiriesView.vue',
+    'features/admin/views/AdminExhibitionInterestsView.vue',
+    'features/admin/views/AdminMarketView.vue',
+    'features/admin/views/AdminOutreachView.vue',
+    'features/admin/views/AdminReportsView.vue',
+    'features/admin/views/AdminReservationsView.vue',
+    'features/admin/views/AdminVisitorsView.vue',
+    'features/enquiry/components/EnquiryList.vue',
+    'features/portal/records/BrowseRecords.vue',
+    'features/purchase/views/PurchaseOrdersView.vue',
+    'features/purchase/views/SellerPurchaseOrdersView.vue'
+  ]
+  it('lets the server search and sort a list it pages: no new table pages the older way', () => {
+    const older = allVue()
+      .filter((f) => f.endsWith('.vue') && !f.endsWith('DataTable.vue') && /:total-pages=/.test(read(f)))
+      .map((f) => f.split(path.sep).join('/'))
+      .sort()
+    expect(older, 'use `server` + `@query` (shared/api/serverTable.js)').toEqual(STILL_PAGED_THE_OLDER_WAY)
+  })
+
   it('shows one search box for a list, inside the shared table', () => {
     const doubled = []
     for (const f of allVue().filter((x) => x.endsWith('.vue'))) {

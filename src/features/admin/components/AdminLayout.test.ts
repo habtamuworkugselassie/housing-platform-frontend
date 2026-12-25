@@ -9,6 +9,8 @@ import { refreshAdminBadges } from '../composables/useAdmin'
 
 vi.mock('@/shared/api/client', () => ({ default: { get: vi.fn() }, mediaUrl: (u: string) => u }))
 vi.mock('../api/admin.api', () => ({ adminApi: { getStats: vi.fn() } }))
+vi.mock('@/features/property/api/documents.api', () => ({ documentsApi: { adminList: vi.fn().mockResolvedValue({ content: [], totalElements: 4 }) } }))
+vi.mock('@/shared/api/notifications.api', () => ({ notificationsApi: { list: vi.fn().mockResolvedValue([]), unreadCount: vi.fn().mockResolvedValue(0), markRead: vi.fn(), markAllRead: vi.fn() } }))
 vi.mock('@/features/enquiry/api/enquiry.api', () => ({ enquiryApi: { adminCountNew: vi.fn() } }))
 vi.mock('@/features/auth', () => ({ useAuthStore: () => ({ isAdmin: true, hasRole: () => true, user: null }) }))
 vi.mock('vue-router', () => ({ useRoute: () => ({ path: '/admin/reports' }), useRouter: () => ({ push: vi.fn() }) }))
@@ -37,6 +39,17 @@ describe('AdminLayout: the counts beside the menu entries', () => {
     expect(badge(w, '/admin/reports')).toContain('3')
     expect(badge(w, '/admin/enquiries')).toContain('5')
     expect(badge(w, '/admin/organizations')).toContain('2')
+
+    // The bell lists the same things that wait, each leading to its own page.
+    expect(w.find('[data-testid="bell-dot"]').exists()).toBe(true)
+    await w.find('[data-testid="portal-bell"]').trigger('click')
+    await flushPromises()
+    expect(w.find('[data-testid="bell-waiting-organizations"]').attributes('data-nav')).toBe('/admin/organizations')
+    expect(w.find('[data-testid="bell-waiting-organizations"]').text()).toContain('2')
+    expect(w.find('[data-testid="bell-waiting-enquiries"]').attributes('data-nav')).toBe('/admin/enquiries')
+    expect(w.find('[data-testid="bell-waiting-documents"]').attributes('data-nav')).toBe('/admin/property-documents')
+    expect(w.find('[data-testid="bell-waiting-documents"]').text()).toContain('4')
+    expect(w.find('[data-testid="bell-waiting-reports"]').attributes('data-nav')).toBe('/admin/reports')
 
     vi.mocked(api.get).mockResolvedValueOnce({ data: { openCount: 2 } })
     vi.mocked(enquiryApi.adminCountNew).mockResolvedValueOnce(4)

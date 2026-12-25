@@ -62,7 +62,8 @@ describe('AdminLiveBroadcastsView: removing a replay', () => {
     const w = await mountView()
     await w.find('[data-testid="remove-replay-b1"]').trigger('click')
     await flushPromises()
-    expect(api.listLiveBroadcasts.mock.calls.map((c) => c[1])).toEqual([0, 1, 0])
+    // It asks for the page it was on again, finds it empty, and asks for the one before.
+    expect(api.listLiveBroadcasts.mock.calls.map((c) => c[0].page)).toEqual([0, 1, 0])
     expect(w.text()).toContain('Short test')
   })
 

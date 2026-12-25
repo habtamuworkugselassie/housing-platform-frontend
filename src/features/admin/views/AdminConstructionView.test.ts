@@ -90,7 +90,7 @@ describe('AdminConstructionView', () => {
     await flushPromises()
     answerDialog(dialogs.open.at(-1)!.id, true)
     await flushPromises()
-    expect(vi.mocked(adminApi.getConstructionProjects).mock.calls.map((c) => (c[1] as any).page)).toEqual([0, 1, 0])
+    expect(vi.mocked(adminApi.getConstructionProjects).mock.calls.map((c) => (c[0] as any).page)).toEqual([0, 1, 0])
     expect(w.find('[data-testid="construction-row-c0"]').exists()).toBe(true)
     w.unmount()
   })

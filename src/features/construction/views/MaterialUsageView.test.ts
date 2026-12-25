@@ -48,15 +48,15 @@ describe('MaterialUsageView', () => {
     expect(w.find('[data-testid="usage-popup"]').text()).toContain('Ayat Phase 3')
   })
 
-  it('asks the server for the chosen project only, and applies the date in the browser', async () => {
+  it('filters by project and by date with the table\'s own Filters, with no filter box of its own', async () => {
     const w = mount(MaterialUsageView, { global: { plugins: [i18n] } })
     await flushPromises()
     get.mockClear()
-    await w.find('[data-testid="usage-project-filter"]').setValue('p1')
-    await flushPromises()
-    expect(get).toHaveBeenCalledWith('/material-usage/project/p1/all')
-    get.mockClear()
-    await w.find('[data-testid="usage-date-from"]').setValue('2026-12-02')
+    expect(w.find('[data-testid="usage-project-filter"]').exists()).toBe(false)
+    await w.find('[data-testid="table-filters"]').trigger('click')
+    expect(w.find('[data-testid="table-filter-projectName"]').exists()).toBe(true)
+    await w.find('[data-testid="table-filter-usageDate-from"]').setValue('2026-12-02')
+    // Nothing is asked of the server again: the whole list is loaded.
     expect(get).not.toHaveBeenCalled()
     expect(w.find('[data-testid="usage-u1"]').exists()).toBe(false)
     expect(w.find('[data-testid="table-empty"]').exists()).toBe(true)

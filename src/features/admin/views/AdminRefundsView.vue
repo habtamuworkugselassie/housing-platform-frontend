@@ -21,10 +21,8 @@
           <template #cell-refundAccount="{ row }"><span class="font-semibold text-admin-fg">{{ row.refundAccount || $t('sales.admin.refunds.noAccount') }}</span></template>
           <template #cell-amount="{ row }"><span class="text-base font-bold text-admin-fg">{{ formatPrice(row.amount, row.currency) }}</span></template>
           <template #cell-actions="{ row }">
-            <div class="flex flex-wrap items-center justify-end gap-2">
-              <input v-model="references[key(row)]" type="text" maxlength="255" class="w-56 rounded-lg border border-admin-line/30 bg-transparent px-3 py-1.5 text-sm text-admin-fg" :placeholder="$t('sales.admin.refunds.reference')" :aria-label="$t('sales.admin.refunds.reference')" />
-              <button type="button" class="rounded-lg bg-admin-accent px-3 py-1.5 text-sm font-semibold text-admin-accent-fg disabled:opacity-60" :disabled="busy || !(references[key(row)] || '').trim()" data-testid="refund-sent" @click="markSent(row)">{{ $t('sales.admin.refunds.markSent') }}</button>
-            </div>
+            <!-- The bank's reference is typed in a pop-up, never in the row. -->
+            <RowActionForm :label="$t('sales.admin.refunds.markSent')" :title="`${$t('sales.admin.refunds.markSent')} · ${row.orderNumber}`" look="primary" testid="refund-sent" :fields="referenceField" :action="(v) => markSent(row, v.reference)" />
           </template>
         </DataTable>
       </section>
@@ -67,6 +65,7 @@ import { formatPrice } from '@/shared/utils'
 import AdminLayout from '../components/AdminLayout.vue'
 import { salesAdminApi, type OpenDispute, type RefundOwed } from '@/features/sales/sales.api'
 import PopUpForm from '@/shared/components/PopUpForm.vue'
+import RowActionForm from '@/shared/components/RowActionForm.vue'
 import DataTable from '@/shared/components/DataTable.vue'
 import { tr } from '@/i18n/autoText'
 import { useAuthStore } from '@/features/auth'
@@ -78,7 +77,6 @@ const { t } = useI18n()
 
 const refunds = ref<RefundOwed[]>([])
 const disputes = ref<OpenDispute[]>([])
-const references = reactive<Record<string, string>>({})
 const resolutions = reactive<Record<string, string>>({})
 const disputeRefunds = reactive<Record<string, number | null>>({})
 const loading = ref(true)
@@ -119,19 +117,12 @@ async function load() {
   }
 }
 
-async function act(fn: () => Promise<void>) {
-  busy.value = true
-  error.value = null
-  try {
-    await fn()
-    await load()
-  } catch (e: any) {
-    error.value = e?.response?.data?.message || 'The action could not be completed'
-  } finally {
-    busy.value = false
-  }
+/** Recorded from the row's pop-up, which shows a failure and stays open on one. */
+const referenceField = computed(() => [{ key: 'reference', label: t('sales.admin.refunds.reference'), required: true, maxlength: 255 }])
+async function markSent(r: RefundOwed, reference: string) {
+  await salesAdminApi.refundSent(r, reference)
+  await load()
 }
-const markSent = (r: RefundOwed) => act(() => salesAdminApi.refundSent(r, references[key(r)].trim()))
 /** Deciding a dispute happens in a pop-up: it closes on success and keeps its own failure. */
 const resolveError = ref<string | null>(null)
 async function resolve(d: OpenDispute, close: () => void) {

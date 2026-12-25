@@ -6,20 +6,15 @@
         <p class="mt-2 text-sm text-admin-subtle">{{ $t('documents.admin.subtitle') }}</p>
       </div>
 
-      <!-- The shared table (shared/components/DataTable.vue). The status is filtered by the server and
-           the list is paged by it, so the status tabs sit in the table's toolbar. -->
+      <!-- The shared table (shared/components/DataTable.vue). The server searches, filters, sorts and
+           pages the whole list; the status tabs sit in the table's toolbar. -->
       <DataTable
+        v-bind="table"
         :columns="columns"
-        :rows="docs"
-        :loading="loading"
-        :error="error || ''"
         :empty-text="$t('documents.admin.empty')"
-        :page="page"
-        :total-pages="totalPages"
-        :total="total"
         :row-test-id="(d) => `admin-doc-${d.id}`"
         min-width="64rem"
-        @page="go"
+        @query="loadTable"
       >
         <template #toolbar>
           <div class="flex flex-wrap gap-2" role="tablist">
@@ -47,9 +42,9 @@
         <template #cell-actions="{ row }">
           <div class="flex flex-wrap items-center justify-end gap-2">
             <button type="button" class="rounded-lg border border-admin-line/30 px-3 py-1.5 text-xs font-semibold text-admin-fg" @click="open(row)">{{ $t('documents.view') }}</button>
-            <input v-model="notes[row.id]" type="text" maxlength="2000" :placeholder="$t('documents.admin.notePlaceholder')" :aria-label="$t('documents.admin.notePlaceholder')" class="min-w-[12rem] rounded-lg border border-admin-line/30 bg-transparent px-3 py-1.5 text-xs text-admin-fg" />
-            <button v-if="row.status !== 'VERIFIED'" type="button" class="rounded-lg bg-green-600 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-60" :disabled="busy === row.id" :data-testid="`verify-${row.id}`" @click="verify(row)">{{ $t('documents.admin.verify') }}</button>
-            <button v-if="row.status !== 'REJECTED'" type="button" class="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-60" :disabled="busy === row.id" :data-testid="`reject-${row.id}`" @click="reject(row)">{{ $t('documents.admin.reject') }}</button>
+            <!-- The note of a review is typed in a pop-up, never in the row. -->
+            <RowActionForm v-if="row.status !== 'VERIFIED'" :label="$t('documents.admin.verify')" :title="`${$t('documents.admin.verify')} · ${row.propertyTitle || $t(`documents.types.${row.documentType}`)}`" look="primary" :testid="`verify-${row.id}`" :fields="noteField" :failed="$t('documents.errors.reviewFailed')" :action="(v) => review(row, 'verify', v.note)" />
+            <RowActionForm v-if="row.status !== 'REJECTED'" :label="$t('documents.admin.reject')" :title="`${$t('documents.admin.reject')} · ${row.propertyTitle || $t(`documents.types.${row.documentType}`)}`" look="danger" :testid="`reject-${row.id}`" :fields="noteField" :failed="$t('documents.errors.reviewFailed')" :action="(v) => review(row, 'reject', v.note)" />
           </div>
         </template>
         <!-- The fingerprint of the file and the note of the last review. -->
@@ -64,11 +59,13 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AdminLayout from '../components/AdminLayout.vue'
 import DataTable from '@/shared/components/DataTable.vue'
+import RowActionForm from '@/shared/components/RowActionForm.vue'
 import { tr } from '@/i18n/autoText'
+import { useServerTable } from '@/shared/api/serverTable'
 import { openProtectedFile } from '@/shared/api/protectedFile'
 import { documentsApi, type PropertyDocument, type PropertyDocumentStatus } from '@/features/property/api/documents.api'
 
@@ -82,14 +79,14 @@ const STATUS_CLASS: Record<string, string> = {
 }
 
 const status = ref<PropertyDocumentStatus | null>('PENDING')
-const docs = ref<PropertyDocument[]>([])
-const page = ref(0)
-const totalPages = ref(0)
-const total = ref(0)
-const loading = ref(false)
-const error = ref<string | null>(null)
-const busy = ref<string | null>(null)
-const notes = reactive<Record<string, string>>({})
+// The server searches, filters, sorts and pages the list; oldest first, the next to review on top.
+const { table, load: loadTable, error, rows: docs } = useServerTable((params: Record<string, unknown>) => documentsApi.adminList(params), {
+  sort: { key: 'createdAt', dir: 'asc' },
+  extra: () => ({ status: status.value }),
+  failed: t('documents.errors.loadFailed')
+})
+const load = () => loadTable()
+const noteField = computed(() => [{ key: 'note', label: t('documents.admin.notePlaceholder'), type: 'textarea' as const, maxlength: 2000 }])
 
 const columns = computed(() => [
   { key: 'documentType', label: tr('Document'), value: (d: PropertyDocument) => t(`documents.types.${d.documentType}`) },
@@ -98,57 +95,24 @@ const columns = computed(() => [
   { key: 'issuingAuthority', label: tr('Issued by') },
   { key: 'issuedOn', label: tr('Issued on'), nowrap: true },
   { key: 'fileName', label: tr('File') },
-  { key: 'status', label: tr('Status'), value: (d: PropertyDocument) => t(`documents.status.${d.status}`) },
+  // The status is chosen with the tabs above the table.
+  { key: 'status', label: tr('Status'), filter: false, value: (d: PropertyDocument) => t(`documents.status.${d.status}`) },
   { key: 'actions', label: tr('Actions'), align: 'right', sortable: false, searchable: false }
 ])
 
-async function load() {
-  loading.value = true
-  error.value = null
-  try {
-    const res = await documentsApi.adminList(status.value, page.value)
-    // The last row of the last page was dealt with: show the page before it.
-    if (!res.content.length && page.value > 0) {
-      page.value -= 1
-      return await load()
-    }
-    docs.value = res.content
-    totalPages.value = res.totalPages
-    total.value = res.totalElements ?? res.content.length
-  } catch (err: any) {
-    error.value = err?.response?.data?.message || t('documents.errors.loadFailed')
-  } finally {
-    loading.value = false
-  }
-}
-
 function setStatus(s: PropertyDocumentStatus | null) {
   status.value = s
-  page.value = 0
-  load()
-}
-function go(p: number) {
-  page.value = p
-  load()
+  loadTable({ page: 0 })
 }
 
-async function review(d: PropertyDocument, action: 'verify' | 'reject') {
-  busy.value = d.id
-  error.value = null
-  try {
-    const updated = action === 'verify' ? await documentsApi.verify(d.id, notes[d.id]) : await documentsApi.reject(d.id, notes[d.id] ?? '')
-    docs.value = docs.value.map((x) => (x.id === d.id ? updated : x))
-    // It leaves the filtered list once its status no longer matches: read the page again, so the
-    // count under the table and the pages are right and the next document moves up.
-    if (status.value && updated.status !== status.value) await load()
-  } catch (err: any) {
-    error.value = err?.response?.data?.message || t('documents.errors.reviewFailed')
-  } finally {
-    busy.value = null
-  }
+/** The note is typed in the row's pop-up, which shows a failure and stays open on one. */
+async function review(d: PropertyDocument, action: 'verify' | 'reject', note: string) {
+  const updated = action === 'verify' ? await documentsApi.verify(d.id, note || undefined) : await documentsApi.reject(d.id, note)
+  docs.value = docs.value.map((x) => (x.id === d.id ? updated : x))
+  // It leaves the filtered list once its status no longer matches: read the page again, so the
+  // count under the table and the pages are right and the next document moves up.
+  if (status.value && updated.status !== status.value) await load()
 }
-const verify = (d: PropertyDocument) => review(d, 'verify')
-const reject = (d: PropertyDocument) => review(d, 'reject')
 
 async function open(d: PropertyDocument) {
   try {

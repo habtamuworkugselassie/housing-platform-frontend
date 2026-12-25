@@ -51,20 +51,18 @@
       <p class="mt-1 text-xs text-admin-subtle">Every text field of every kind of record is listed here, read from the system itself: a new kind of record or a new field appears by itself. Sentences on public pages are translated without switching anything on. Switch a field on to also translate its single words (a city, a one-word title) and everything it holds ahead of the first reader.</p>
       <!-- The shared table (shared/components/DataTable.vue): the whole list is loaded, so the search,
            the filter by record, the sort and the paging are the table's own. -->
-      <DataTable class="mt-3" :columns="columns" :rows="rows" :empty-text="tr('Nothing to show.')" :row-id="(f) => f.name" :row-test-id="(f) => `content-field-row-${f.name}`" data-testid="content-fields">
-        <template #toolbar>
-          <label class="flex items-center gap-2 text-xs font-medium text-admin-muted"><input v-model="onlyOn" type="checkbox" data-testid="content-fields-only-on" /> Switched on only</label>
-        </template>
+      <DataTable class="mt-3" :columns="columns" :rows="rows" :extra-filters="stateFilter" :empty-text="tr('Nothing to show.')" :row-id="(f) => f.name" :row-test-id="(f) => `content-field-row-${f.name}`" data-testid="content-fields">
         <template #cell-record="{ row }">
           <span class="font-semibold text-admin-fg" data-no-translate>{{ row.record }}</span>
           <span class="ml-2 text-xs text-admin-subtle" :data-testid="`content-record-${row.record}`"><span data-no-translate>{{ row.on }} / {{ row.of }}</span> <span>fields switched on</span></span>
         </template>
         <template #cell-field="{ row }"><span class="break-words text-admin-fg" data-no-translate>{{ row.field }}</span></template>
         <template #cell-actions="{ row }">
-          <label class="inline-flex items-center gap-2 text-xs font-medium text-admin-muted">
-            <input type="checkbox" :checked="row.enabled" :disabled="busyField === row.name" :data-testid="`content-field-${row.name}`" @change="toggle(row, ($event.target as HTMLInputElement).checked)" />
-            <span v-if="row.enabled">Translated</span><span v-else>Left as written</span>
-          </label>
+          <!-- A button, not a tick box in the row: a table shows records and offers actions. -->
+          <span class="text-xs font-medium text-admin-muted"><span v-if="row.enabled">Translated</span><span v-else>Left as written</span></span>
+          <button type="button" :class="row.enabled ? '' : 'btn-primary'" :disabled="busyField === row.name" :aria-pressed="row.enabled" :data-testid="`content-field-${row.name}`" @click="toggle(row, !row.enabled)">
+            <span v-if="row.enabled">Stop translating</span><span v-else>Translate</span>
+          </button>
         </template>
       </DataTable>
       <p v-if="fieldError" class="mt-2 text-xs text-red-500" role="alert" data-testid="content-field-error">{{ fieldError }}</p>
@@ -93,7 +91,6 @@ const progress = contentProgress
 const AFTER_A_CHANGE_MS = 60000
 const busyField = ref('')
 const fieldError = ref('')
-const onlyOn = ref(false)
 
 /**
  * One row per field: "Property.title" is the field "title" of the record "Property". A record with
@@ -109,10 +106,19 @@ const rows = computed(() => {
     r.of = same.length
     r.on = same.filter((x) => x.enabled).length
   }
-  return all
-    .filter((r) => !onlyOn.value || r.enabled)
-    .sort((a, b) => Number(b.on > 0) - Number(a.on > 0) || a.record.localeCompare(b.record) || a.field.localeCompare(b.field))
+  return all.sort((a, b) => Number(b.on > 0) - Number(a.on > 0) || a.record.localeCompare(b.record) || a.field.localeCompare(b.field))
 })
+
+// One of the table's own Filters: what is switched on, or what is not.
+const stateFilter = computed(() => [
+  {
+    key: 'state',
+    label: tr('Status'),
+    filter: 'select',
+    options: [{ value: 'on', label: tr('Translated') }, { value: 'off', label: tr('Left as written') }],
+    test: (r: { enabled: boolean }, wanted: string) => (wanted === 'on') === r.enabled
+  }
+])
 
 // The switch is the action of a row, so it is the last column.
 const columns = computed(() => [

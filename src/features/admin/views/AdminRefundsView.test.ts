@@ -35,7 +35,7 @@ describe('AdminRefundsView', () => {
     const row = w.find('[data-testid="refund-PO-1"]')
     expect(row.text()).toContain('PO-1')
     expect(row.find('a').exists()).toBe(false)
-    expect(row.find('[data-testid="refund-sent"]').exists()).toBe(true)
+    expect(row.find('[data-testid="refund-sent-open"]').exists()).toBe(true)
     expect(w.find('[data-testid="disputes"]').exists()).toBe(false)
     expect(w.find('[data-testid="terms-link"]').exists()).toBe(false)
     expect(salesAdminApi.disputes).not.toHaveBeenCalled()
@@ -48,10 +48,12 @@ describe('AdminRefundsView', () => {
     const row = w.find('[data-testid="refund-PO-1"]')
     expect(row.text()).toContain('CBE 1000')
     expect(row.text()).toContain('8,050')
-    // No reference, no button.
-    expect(row.find('[data-testid="refund-sent"]').attributes('disabled')).toBeDefined()
-    await row.find('input').setValue(' RF-778 ')
-    await row.find('[data-testid="refund-sent"]').trigger('click')
+    // The reference is typed in a pop-up: the row holds no input, and no reference, no send.
+    expect(row.find('input').exists()).toBe(false)
+    await row.find('[data-testid="refund-sent-open"]').trigger('click')
+    expect(row.find('[data-testid="refund-sent-submit"]').attributes('disabled')).toBeDefined()
+    await row.find('[data-testid="refund-sent-reference"]').setValue(' RF-778 ')
+    await row.find('[data-testid="refund-sent-form"]').trigger('submit')
     await flushPromises()
     expect(salesAdminApi.refundSent).toHaveBeenCalledWith(REFUND, 'RF-778')
     expect(salesAdminApi.refunds).toHaveBeenCalledTimes(2) // the list is refreshed

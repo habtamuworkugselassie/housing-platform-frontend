@@ -37,39 +37,26 @@
 
       <p v-if="actionError" class="rounded-lg border border-admin-line/10 bg-admin-danger/10 px-4 py-3 text-sm text-admin-danger" role="alert" data-testid="org-action-error">{{ actionError }}</p>
 
-      <!-- The shared table (shared/components/DataTable.vue): sort, paging and rows per page are its
-           own. The search is done by the server and the type also drives the counts of the tabs
-           above, so both controls sit in its toolbar. -->
+      <!-- The shared table (shared/components/DataTable.vue): the whole list is loaded, so search,
+           Filters, sort and paging are its own. The type is one of its Filters (`extraFilters`); the
+           screen hears of it for the counts of the tabs above. -->
       <DataTable
         :columns="columns"
         :rows="filteredOrganizations"
         :loading="loading"
         :error="error || ''"
         :empty-text="$t('admin.orgList.empty')"
-        :searchable="false"
+        :extra-filters="typeFilter"
         :initial-sort="{ key: 'createdAt', dir: 'desc' }"
         :page-size="10"
         :page-sizes="[10, 20, 50]"
         :row-test-id="(org) => `org-row-${org.id}`"
-        min-width="72rem"
+        min-width="64rem"
         data-testid="org-list"
+        @filters="(now) => (filters.type = now.orgType || '')"
       >
         <template #toolbar>
-          <input
-            v-model="filters.search"
-            type="search"
-            :placeholder="$t('admin.searchOrganizations')"
-            :aria-label="$t('admin.searchOrganizations')"
-            class="min-w-0 rounded-lg border border-admin-line/20 bg-admin-sunken/40 px-3 py-1.5 text-sm text-admin-fg placeholder-admin-subtle"
-            data-testid="org-search"
-            @input="loadOrgs"
-          />
-          <select v-model="filters.type" :aria-label="$tr('Type')" class="min-w-0 rounded-lg border border-admin-line/20 bg-admin-sunken/40 px-2 py-1.5 text-sm text-admin-fg" data-testid="org-type-filter">
-            <option value="">{{ $t('admin.orgList.allTypes') }}</option>
-            <option v-for="type in organizationTypeFilterOptions" :key="`filter-type-${type}`" :value="type">{{ getOrganizationTypeLabel(type) }} ({{ typeCounts[type] || 0 }})</option>
-          </select>
           <button v-if="filters.type === 'SUPPLIER'" type="button" class="rounded-lg border border-admin-line/20 px-3 py-1.5 text-sm font-medium text-admin-fg transition-colors hover:border-primary-400 hover:bg-admin-accent-hover/20" @click="openSubcategoryCatalog">{{ $t('admin.manageMaterialSubcategories') }}</button>
-          <button type="button" class="rounded-lg border border-admin-line/20 px-3 py-1.5 text-sm font-medium text-admin-fg transition-colors hover:border-primary-400 hover:bg-admin-accent-hover/20" @click="clearFilters">{{ $t('admin.orgList.clearFilters') }}</button>
           <button v-if="error" type="button" class="rounded-lg bg-admin-accent px-3 py-1.5 text-sm font-medium text-admin-accent-fg transition-colors hover:bg-admin-accent-hover" @click="loadOrgs">{{ $t('admin.orgList.retry') }}</button>
         </template>
         <template #cell-name="{ row }">
@@ -77,7 +64,7 @@
             <!-- Logo, or initials when there is none -->
             <button
               type="button"
-              class="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-admin-line/10 bg-admin-raised text-sm font-bold text-admin-muted"
+              class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-admin-line/10 bg-admin-raised text-sm font-bold text-admin-muted"
               :aria-label="$t('admin.orgList.viewDetails', { name: displayName(row).name })"
               @click="viewOrg(row)"
             >
@@ -1393,33 +1380,21 @@
         <div class="max-h-[min(70vh,32rem)] overflow-y-auto px-5 py-4">
           <p class="mb-4 text-xs text-admin-faint">{{ $t('admin.subcategoryCatalogHelp') }}</p>
           <div v-if="subcategoryCatalogError" class="mb-3 text-sm text-admin-danger">{{ subcategoryCatalogError }}</div>
-          <!-- The rows are edited in place, so the table neither sorts nor searches them: a row
-               must not move or vanish while its name is typed. -->
+          <!-- A row is read here and edited in a pop-up (Edit), so the table sorts, searches and
+               filters like any other. -->
           <DataTable
             :columns="catalogColumns"
             :rows="subcategoryCatalogRows"
             :loading="subcategoryCatalogLoading"
             :empty-text="$tr('No subcategories yet.')"
-            :searchable="false"
+            :row-test-id="(row) => `subcategory-${row.id}`"
             :page-size="50"
             :page-sizes="[25, 50, 100]"
             min-width="40rem"
           >
-            <template #cell-name="{ row }">
-              <input v-model="row.name" type="text" :aria-label="$t('admin.subcategoryName')" class="w-full rounded border border-admin-line/20 bg-admin-field/5 px-2 py-1 text-admin-fg focus:border-primary-400 focus:ring-1 focus:ring-primary-400" />
-            </template>
-            <template #cell-slug="{ row }">
-              <input v-model="row.slug" type="text" :aria-label="$t('admin.subcategorySlug')" class="w-full rounded border border-admin-line/20 bg-admin-field/5 px-2 py-1 text-xs text-admin-fg focus:border-primary-400 focus:ring-1 focus:ring-primary-400" />
-            </template>
-            <template #cell-sortOrder="{ row }">
-              <input v-model.number="row.sortOrder" type="number" :aria-label="$t('admin.subcategorySort')" class="w-20 rounded border border-admin-line/20 bg-admin-field/5 px-2 py-1 text-admin-fg focus:border-primary-400 focus:ring-1 focus:ring-primary-400" />
-            </template>
-            <template #cell-active="{ row }">
-              <input v-model="row.active" type="checkbox" :aria-label="$t('admin.subcategoryActive')" class="rounded border-admin-line/20 bg-admin-field/5 text-admin-accent-fg" />
-            </template>
             <template #cell-actions="{ row }">
-              <button type="button" class="mr-2 text-xs text-admin-fg hover:text-primary-400" @click="saveCatalogRow(row)">{{ $t('common.save') }}</button>
-              <button type="button" class="text-xs text-admin-danger hover:text-admin-danger" @click="deleteCatalogRow(row)">{{ $t('common.delete') }}</button>
+              <RowActionForm :label="$t('common.edit')" :title="`${$t('common.edit')} · ${row.name}`" :submit-label="$t('common.save')" :testid="`subcategory-edit-${row.id}`" :fields="catalogFields(row)" :action="(v) => saveCatalogRow(row, v)" />
+              <button type="button" class="btn-danger" :data-testid="`subcategory-delete-${row.id}`" @click="deleteCatalogRow(row)">{{ $t('common.delete') }}</button>
             </template>
           </DataTable>
           <div class="mt-4 rounded-lg border border-admin-line/10 bg-admin-sunken/50 p-4">
@@ -1480,6 +1455,7 @@ import OrganizationSocialLinks from '@/shared/components/OrganizationSocialLinks
 import AdminLayout from '../components/AdminLayout.vue'
 import OrgDocumentReviewPanel from '../components/OrgDocumentReviewPanel.vue'
 import DataTable from '@/shared/components/DataTable.vue'
+import RowActionForm from '@/shared/components/RowActionForm.vue'
 import SampleBadge from '@/shared/components/SampleBadge.vue'
 import { tr } from '@/i18n/autoText'
 import { STATUS_TABS, displayName, documentSummary, initials, isPending, locationOf, matchesStatus, statusMeta } from '../utils/organizationList'
@@ -1519,7 +1495,6 @@ const {
 
 
 const filters = ref({
-  search: '',
   type: '',
   status: ''
 })
@@ -1597,23 +1572,25 @@ function setStatusTab(tab) {
   filters.value.status = tab
 }
 
-/** The rows of the table: the loaded organizations of the chosen type and status tab. */
+/** The rows of the table: the loaded organizations of the chosen status tab; the table narrows them by type. */
 const filteredOrganizations = computed(() => {
   const list = Array.isArray(organizations.value) ? organizations.value : []
-  const selectedType = (filters.value.type || '').trim()
   const selectedStatus = (filters.value.status || '').trim().toUpperCase()
-  return list.filter((org) => (!selectedType || org.type === selectedType) && matchesStatus(org, selectedStatus))
+  return list.filter((org) => matchesStatus(org, selectedStatus))
 })
 
-const loadOrgs = async () => {
-  const search = (filters.value.search || '').trim()
-  await loadOrganizations(search ? { search } : {})
-}
+/** The type, among the table's own Filters, with how many organizations each has. */
+const typeFilter = computed(() => [
+  {
+    key: 'orgType',
+    label: tr('Type'),
+    filter: 'select',
+    options: organizationTypeFilterOptions.map((type) => ({ value: type, label: `${getOrganizationTypeLabel(type)} (${typeCounts.value[type] || 0})` })),
+    test: (org, wanted) => org.type === wanted
+  }
+])
 
-const clearFilters = () => {
-  filters.value = { search: '', type: '', status: '' }
-  loadOrgs()
-}
+const loadOrgs = () => loadOrganizations({})
 
 // ---- what the cells of the table show ----
 const ROW_BTN = 'inline-flex items-center rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors'
@@ -1643,12 +1620,13 @@ const joinedTitle = (org) => (org.createdAt ? new Date(org.createdAt).toLocaleSt
 // newest organization first).
 const columns = computed(() => [
   { key: 'name', label: tr('Organization'), value: (o) => displayName(o).name },
-  { key: 'type', label: tr('Type'), value: (o) => getTypeLabel(o.type) },
+  { key: 'type', label: tr('Type'), filter: false, value: (o) => getTypeLabel(o.type) },
   { key: 'location', label: tr('Location'), value: (o) => locationOf(o) },
   { key: 'contact', label: tr('Contact'), value: (o) => [o.email, ...phonesOf(o)].filter(Boolean).join(' ') },
   { key: 'documents', label: tr('Documents'), value: (o) => docsLabel(o) },
   { key: 'status', label: tr('Status'), value: (o) => t(statusMeta(o.status).key) },
-  { key: 'createdAt', label: tr('Joined'), nowrap: true, searchable: false, value: (o) => (o.createdAt ? new Date(o.createdAt).getTime() : null) },
+  // The date as the server sent it: it sorts as it stands, and its filter is a range of dates.
+  { key: 'createdAt', label: tr('Joined'), searchable: false },
   { key: 'actions', label: tr('Actions'), align: 'right', sortable: false, searchable: false }
 ])
 
@@ -1663,10 +1641,10 @@ const sponsorshipAppColumns = computed(() => [
 ])
 
 const catalogColumns = computed(() => [
-  { key: 'name', label: t('admin.subcategoryName'), sortable: false },
-  { key: 'slug', label: t('admin.subcategorySlug'), sortable: false },
-  { key: 'sortOrder', label: t('admin.subcategorySort'), sortable: false },
-  { key: 'active', label: t('admin.subcategoryActive'), sortable: false },
+  { key: 'name', label: t('admin.subcategoryName') },
+  { key: 'slug', label: t('admin.subcategorySlug') },
+  { key: 'sortOrder', label: t('admin.subcategorySort'), align: 'right' },
+  { key: 'active', label: t('admin.subcategoryActive') },
   { key: 'actions', label: tr('Actions'), nowrap: true, sortable: false, searchable: false }
 ])
 
@@ -2009,20 +1987,24 @@ async function openSubcategoryCatalog() {
   await fetchSubcategoryCatalogRows()
 }
 
-async function saveCatalogRow(row) {
-  try {
-    subcategoryCatalogError.value = ''
-    await adminApi.updateSupplierSubcategory(row.id, {
-      name: row.name,
-      slug: row.slug || undefined,
-      sortOrder: row.sortOrder,
-      active: row.active
-    })
-    await fetchSubcategoryCatalogRows()
-    await loadActiveSupplierSubcategories()
-  } catch (e) {
-    subcategoryCatalogError.value = e?.response?.data?.message || e?.message || 'Save failed'
-  }
+/** The fields of a subcategory, as its Edit pop-up shows them. */
+const catalogFields = (row) => [
+  { key: 'name', label: t('admin.subcategoryName'), value: row.name, required: true },
+  { key: 'slug', label: t('admin.subcategorySlug'), value: row.slug },
+  { key: 'sortOrder', label: t('admin.subcategorySort'), type: 'number', value: row.sortOrder, step: 1 },
+  { key: 'active', label: t('admin.subcategoryActive'), type: 'checkbox', value: !!row.active }
+]
+
+/** Saved from the row's pop-up, which shows a failure and stays open on one. */
+async function saveCatalogRow(row, typed) {
+  await adminApi.updateSupplierSubcategory(row.id, {
+    name: typed.name,
+    slug: typed.slug || undefined,
+    sortOrder: typed.sortOrder,
+    active: typed.active
+  })
+  await fetchSubcategoryCatalogRows()
+  await loadActiveSupplierSubcategories()
 }
 
 async function deleteCatalogRow(row) {

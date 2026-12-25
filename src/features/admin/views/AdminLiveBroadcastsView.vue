@@ -6,19 +6,9 @@
         <p class="mt-2 text-sm text-admin-subtle">{{ $t('admin.liveBroadcasts.subtitle') }}</p>
       </div>
 
-      <!-- The shared table (shared/components/DataTable.vue): search and sort are its own, on the
-           page that is loaded. The status is filtered by the server, so its buttons sit in the toolbar. -->
-      <DataTable
-        :columns="columns"
-        :rows="items"
-        :loading="loading"
-        :error="error"
-        :empty-text="$t('admin.liveBroadcasts.empty')"
-        :page="page"
-        :total-pages="totalPages"
-        :total="total"
-        @page="load"
-      >
+      <!-- The shared table (shared/components/DataTable.vue). The server searches, filters, sorts and
+           pages the whole list; the status buttons sit in the table's toolbar. -->
+      <DataTable v-bind="table" :columns="columns" :empty-text="$t('admin.liveBroadcasts.empty')" @query="loadTable">
         <template #toolbar>
           <button
             v-for="opt in statusFilters"
@@ -187,11 +177,9 @@ import AdminLayout from '../components/AdminLayout.vue'
 import DataTable from '@/shared/components/DataTable.vue'
 import { adminApi } from '../api/admin.api'
 import { tr } from '@/i18n/autoText'
+import { useServerTable } from '@/shared/api/serverTable'
 
 const { t } = useI18n()
-const items = ref([])
-const loading = ref(true)
-const error = ref('')
 const statusFilter = ref('')
 const busyId = ref('')
 const ingress = ref(null)
@@ -330,38 +318,23 @@ const columns = computed(() => [
   { key: 'title', label: t('admin.liveBroadcasts.stream'), value: (r) => [r.title, r.room].filter(Boolean).join(' ') },
   {
     key: 'broadcaster',
+    serverKey: 'broadcasterName',
     label: t('admin.liveBroadcasts.broadcaster'),
     value: (r) => [r.broadcasterName, r.companyName, r.broadcasterRole, r.broadcasterEmail].filter(Boolean).join(' ')
   },
-  { key: 'status', label: t('admin.liveBroadcasts.status') },
+  // The status is chosen with the buttons above the table.
+  { key: 'status', label: t('admin.liveBroadcasts.status'), filter: false },
   { key: 'actions', label: t('admin.liveBroadcasts.actions'), align: 'right', sortable: false, searchable: false }
 ])
 
-const page = ref(0)
-const totalPages = ref(0)
-const total = ref(null)
-
-// The server pages this list; the table asks for a page and this loads it. A reload after an
+// The server searches, filters, sorts and pages this list (`useServerTable`). A reload after an
 // action stays on the page that is open.
-async function load(toPage = page.value) {
-  loading.value = true
-  error.value = ''
-  try {
-    const data = await adminApi.listLiveBroadcasts(statusFilter.value, typeof toPage === 'number' ? toPage : 0, 50)
-    const paged = !!data && !Array.isArray(data) && 'content' in data
-    // The last broadcast of the last page left the filter: show the page before it.
-    if (paged && !data.content.length && (data.number ?? 0) > 0) return await load(data.number - 1)
-    items.value = paged ? data.content : Array.isArray(data) ? data : []
-    page.value = paged ? data.number ?? 0 : 0
-    totalPages.value = paged ? data.totalPages ?? 0 : 0
-    total.value = paged ? data.totalElements ?? null : null
-  } catch (e) {
-    error.value = e?.response?.data?.message || e?.message || t('admin.liveBroadcasts.loadError')
-    items.value = []
-  } finally {
-    loading.value = false
-  }
-}
+const { table, load: loadTable, rows: items, error } = useServerTable((params) => adminApi.listLiveBroadcasts(params), {
+  sort: { key: 'updatedAt', dir: 'desc' },
+  extra: () => ({ status: statusFilter.value }),
+  failed: t('admin.liveBroadcasts.loadError')
+})
+const load = (toPage) => loadTable(typeof toPage === 'number' ? { page: toPage } : undefined)
 
 function setFilter(value) {
   statusFilter.value = value

@@ -61,8 +61,9 @@ export const documentsApi = {
   managerFilePath: (propertyId: string, documentId: string) => `/properties/${propertyId}/documents/${documentId}/file`,
 
   // ---- admin
-  adminList: async (status: PropertyDocumentStatus | null, page = 0, size = 25): Promise<PaginatedResponse<PropertyDocument>> =>
-    (await api.get<PaginatedResponse<PropertyDocument>>('/admin/property-documents', { params: { status: status ?? undefined, page, size } })).data,
+  /** `params` is the shared table's request (`pageParams`): page, size, sort, q, a filter per field. */
+  adminList: async (params: Record<string, unknown> = {}): Promise<PaginatedResponse<PropertyDocument>> =>
+    (await api.get<PaginatedResponse<PropertyDocument>>('/admin/property-documents', { params })).data,
 
   verify: async (documentId: string, note?: string): Promise<PropertyDocument> =>
     (await api.post<PropertyDocument>(`/admin/property-documents/${documentId}/verify`, { note: note || null })).data,
