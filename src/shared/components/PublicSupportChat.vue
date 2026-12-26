@@ -282,7 +282,7 @@ import {
 } from '@heroicons/vue/24/solid'
 import api from '@/shared/api/client'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const route = useRoute()
 
 const showWidget = import.meta.env.VITE_SUPPORT_CHAT_ENABLED !== 'false'
@@ -299,8 +299,8 @@ const atBottom = ref(true)
 
 /** The nav shortcuts, so the row is one loop rather than five near-identical links. */
 const shortcutLinks = [
-  { to: { name: 'MarketplaceRealEstate' }, labelKey: 'common.supportChat.browseMarketplaceRealEstate' },
   { to: { name: 'Properties' }, labelKey: 'common.supportChat.browseProperties' },
+  { to: { name: 'Directory' }, labelKey: 'common.supportChat.browseDirectory' },
   { to: { name: 'Properties', query: { city: 'Addis Ababa' } }, labelKey: 'common.supportChat.exampleCity' },
   { to: { name: 'Home', hash: '#faq' }, labelKey: 'common.supportChat.faq' },
   { to: { name: 'Home', hash: '#register' }, labelKey: 'common.supportChat.contact' }
@@ -453,7 +453,7 @@ onUnmounted(() => {
   document.body.style.userSelect = ''
 })
 
-const quickReplyKeys = ['neighborhood', 'rent', 'buy', 'howCityFilter']
+const quickReplyKeys = ['neighborhood', 'rent', 'buy', 'verified', 'expo']
 
 function escapeHtml(s) {
   return String(s)
@@ -668,7 +668,11 @@ async function sendWithText(text) {
       messages: messages.value.filter((m) => !m.failed).map((m) => ({
         role: m.role,
         content: m.content
-      }))
+      })),
+      // The language of the page, so Selam answers in it, and where the reader is: the
+      // website's menus are not the app's.
+      locale: locale.value,
+      channel: 'web'
     }
     const { data } = await api.post('/public/support/chat', payload)
     const reply = data?.reply ?? ''
