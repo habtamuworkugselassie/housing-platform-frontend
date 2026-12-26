@@ -111,12 +111,12 @@
                   v-if="m.role === 'user'"
                   class="whitespace-pre-wrap break-words [overflow-wrap:anywhere]"
                 >
-                  {{ m.content }}
+                  {{ textOf(m) }}
                 </div>
                 <div
                   v-else
                   class="support-chat-assistant break-words text-[15px] leading-relaxed [overflow-wrap:anywhere]"
-                  v-html="formatAssistantHtml(m.content)"
+                  v-html="formatAssistantHtml(textOf(m))"
                 />
               </div>
             </div>
@@ -310,7 +310,11 @@ const shortcutLinks = [
  *  suggested question is worth the space — and collapsed once it is underway. */
 const quickRepliesExpanded = ref(true)
 const quickRepliesPanelId = 'support-chat-quick-replies'
-const messages = ref([{ role: 'assistant', content: t('common.supportChat.welcome') }])
+// The greeting is not kept as text: it is read in the page's language each time it is shown, so
+// it is Amharic on an Amharic page even when the page's language was set after the chat was made
+// (it used to stay in the language the site happened to start in).
+const messages = ref([{ role: 'assistant', welcome: true, content: '' }])
+const textOf = (m) => (m.welcome ? t('common.supportChat.welcome') : m.content)
 
 const MIN_PANEL_W = 300
 const MIN_PANEL_H = 320
@@ -667,7 +671,7 @@ async function sendWithText(text) {
       // A "could not answer" line is ours, not the assistant's: it is not sent back as history.
       messages: messages.value.filter((m) => !m.failed).map((m) => ({
         role: m.role,
-        content: m.content
+        content: textOf(m)
       })),
       // The language of the page, so Selam answers in it, and where the reader is: the
       // website's menus are not the app's.
