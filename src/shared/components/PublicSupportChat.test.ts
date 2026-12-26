@@ -88,4 +88,25 @@ describe('PublicSupportChat: Selam', () => {
     expect(w.text()).not.toContain('/properties')
     w.unmount()
   })
+
+  it('greets in the page\'s language, also when that language is set after the chat was made', async () => {
+    const w = mountChat('en')
+    await w.find('.support-chat-launcher').trigger('click')
+    await flushPromises()
+    expect(w.text()).toContain('I’m Selam')
+    // The address decides the language after the first screen is up (/am).
+    ;(w.vm.$i18n as any).locale = 'am'
+    await flushPromises()
+    expect(w.text()).toContain('እኔ ሰላም ነኝ')
+    expect(w.text()).not.toContain('I’m Selam')
+
+    await w.find('#support-chat-input').setValue('ቦሌ')
+    await w.find('form').trigger('submit')
+    await flushPromises()
+    const payload = vi.mocked(api.post).mock.calls[0][1] as any
+    // The greeting goes back as history in the language it was shown in.
+    expect(payload.messages[0].content).toContain('እኔ ሰላም ነኝ')
+    expect(payload.locale).toBe('am')
+    w.unmount()
+  })
 })
