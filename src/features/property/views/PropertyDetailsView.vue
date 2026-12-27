@@ -71,6 +71,7 @@
             <h1 class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-3xl font-extrabold leading-[1.08] tracking-tight sm:text-4xl lg:text-5xl">
               <span>{{ property.title }}</span>
               <VerifiedBadge :level="getVerificationLevel(property)" size="md" />
+              <SampleBadge v-if="property.realEstateCompanySample" size="md" />
             </h1>
             <!-- The platform checked this property's papers. It says so plainly, with the dates. -->
             <p v-if="property.verificationStatus === 'VERIFIED' && property.verifiedAt" class="mt-2 inline-flex flex-wrap items-center gap-x-2 rounded-lg bg-white/10 px-3 py-1.5 text-xs text-white/90" data-testid="property-verified-note">
@@ -781,6 +782,7 @@ import { useDynamicSeo } from '@/shared/composables/useDynamicSeo'
 import { trf } from '@/i18n/autoText'
 import { formatPrice as formatCurrencyPrice, formatOrganizationPhones, getVerificationLevel } from '@/shared/utils'
 import { VerifiedBadge, OsmMap, Breadcrumbs, ListingCard } from '@/shared/components'
+import SampleBadge from '@/shared/components/SampleBadge.vue'
 import OrganizationSocialLinks from '@/shared/components/OrganizationSocialLinks.vue'
 import ReviewSection from '@/shared/components/ReviewSection.vue'
 import PropertyTourSection from '../components/PropertyTourSection.vue'

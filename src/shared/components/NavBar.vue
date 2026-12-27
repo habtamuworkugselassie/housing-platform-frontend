@@ -34,7 +34,17 @@
             />
             <span class="sr-only">{{ $t('common.appName') }}</span>
           </router-link>
-          
+
+          <!-- Expo: the exhibition landing is the home page, so a labelled entry keeps the Expo
+               (dates, venue, registration) reachable from every page, not only by scrolling home. -->
+          <router-link
+            to="/"
+            class="hidden lg:ml-2 lg:inline-flex xl:ml-4 items-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-2 text-sm font-medium text-gray-300 transition-all duration-200 hover:bg-white/5 hover:text-primary-400 xl:px-3"
+          >
+            <span class="material-icons !text-[18px] leading-none" aria-hidden="true">event</span>
+            {{ $t('nav.expo') }}
+          </router-link>
+
           <!-- Marketplace dropdown (fluid, hover + click) -->
           <div
             class="hidden lg:ml-2 lg:flex xl:ml-4 relative"
@@ -424,6 +434,8 @@ const isExhibitionPage = computed(() => {
 // everywhere. Big flat rows, the way a one-page site's menu reads.
 const jumpLinks = computed(() => {
   const links = []
+  // The Expo (the home landing: dates, venue, registration) is reachable from every page.
+  links.push({ key: 'expo', to: '/', label: t('nav.expo') })
   if (isExhibitionPage.value) {
     links.push(
       { key: 'show-features', to: '/#show-features', label: t('nav.showFeatures') },

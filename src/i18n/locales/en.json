@@ -201,7 +201,8 @@
     "myTenders": "My tenders",
     "myBids": "Tender bids",
     "directory": "Directory",
-    "marketplaceProperties": "Properties"
+    "marketplaceProperties": "Properties",
+    "expo": "Expo"
   },
   "splash": {
     "enter": "Enter",
@@ -324,7 +325,7 @@
     "priceOptional": "Optional",
     "atLeastOnePriceRequired": "At least one price (ETB or USD) must be provided",
     "priceNotSet": "Price not set",
-    "contact": "Contact",
+    "contact": "Contact seller",
     "favorite": "Favorite",
     "gallery": "Gallery",
     "photoGallery": "Photo Gallery",

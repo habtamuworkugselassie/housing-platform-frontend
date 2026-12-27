@@ -128,6 +128,8 @@
                       :placeholder="$t('property.priceOptional')"
                       class="block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
                     />
+                    <p v-if="etbPreview" class="mt-1 text-xs text-gray-500">{{ etbPreview }}</p>
+                    <p v-if="lowEtb" class="mt-1 text-xs font-medium text-amber-600">This price looks unusually low. Please double-check it before publishing.</p>
                   </div>
                   <div>
                     <label for="priceUSD" class="block text-xs font-medium text-gray-600 mb-1">{{ $t('currency.usd') }} ({{ $t('currency.dollar') }})</label>
@@ -140,6 +142,8 @@
                       :placeholder="$t('property.priceOptional')"
                       class="block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
                     />
+                    <p v-if="usdPreview" class="mt-1 text-xs text-gray-500">{{ usdPreview }}</p>
+                    <p v-if="lowUsd" class="mt-1 text-xs font-medium text-amber-600">This price looks unusually low. Please double-check it before publishing.</p>
                   </div>
                 </div>
               </div>
@@ -452,10 +456,11 @@
 import { trf } from '@/i18n/autoText'
 import { notify } from '@/shared/dialogs'
 import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import api from '@/shared/api/client'
+import { formatPrice } from '@/shared/utils'
 import { OsmMapPicker } from '@/shared/components'
 import PropertyTourEditor from '@/features/property/components/PropertyTourEditor.vue'
 import { hasRooms, dropRoomFields } from '@/features/property/propertyTypes'
@@ -493,6 +498,24 @@ const form = ref({
   realEstateCompanyId: '',
   buildingId: '',
   unitNumber: ''
+})
+
+// A price the seller can see grouped as they type, and a soft warning for a figure so low
+// it is almost certainly a typo (the ETB 1 "price on request" sentinel the server uses is set
+// from a BLANK price, never typed here). Floors are deliberately generous so real rents pass.
+const etbPreview = computed(() =>
+  Number(form.value.priceETB) > 0 ? formatPrice(form.value.priceETB, 'ETB') : ''
+)
+const usdPreview = computed(() =>
+  Number(form.value.priceUSD) > 0 ? formatPrice(form.value.priceUSD, 'USD') : ''
+)
+const lowEtb = computed(() => {
+  const v = Number(form.value.priceETB)
+  return v > 0 && v < 1000
+})
+const lowUsd = computed(() => {
+  const v = Number(form.value.priceUSD)
+  return v > 0 && v < 50
 })
 
 const loading = ref(false)

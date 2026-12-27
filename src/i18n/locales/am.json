@@ -201,7 +201,8 @@
     "myTenders": "የእኔ ጨረታዎች",
     "myBids": "የጨረታ ጥያቄዎቼ",
     "directory": "ማውጫ",
-    "marketplaceProperties": "ንብረቶች"
+    "marketplaceProperties": "ንብረቶች",
+    "expo": "ኤክስፖ"
   },
   "splash": {
     "enter": "ግባ",
@@ -324,7 +325,7 @@
     "priceOptional": "አማራጭ",
     "atLeastOnePriceRequired": "ቢያንስ አንድ ዋጋ (ETB ወይም USD) መስጠት አለበት",
     "priceNotSet": "ዋጋ አልተዘጋጀም",
-    "contact": "ያግኙን",
+    "contact": "ሻጩን ያነጋግሩ",
     "favorite": "የሚወዱ",
     "gallery": "ጋለሪ",
     "photoGallery": "የፎቶ ጋለሪ",
