@@ -12,9 +12,17 @@ const booths = [
   { code: 'D120', block: 'D', col: 10, row: 10, boothType: 'CORNER', sizeSqm: 9, status: 'AVAILABLE' }
 ]
 
+const RouterLink = { props: ['to'], template: '<a :href="typeof to === \'string\' ? to : JSON.stringify(to)"><slot /></a>' }
+
 function mountMap(props: Record<string, unknown> = {}) {
-  return mount(BoothMap, { props: { booths, ...props }, global: { plugins: [i18n] } })
+  return mount(BoothMap, { props: { booths, ...props }, global: { plugins: [i18n], stubs: { RouterLink } } })
 }
+
+const withExhibitors = booths.map((b) =>
+  b.code === 'B101'
+    ? { ...b, exhibitorName: 'Dream Team Trading PLC', exhibitorSlug: 'dream-team', exhibitorLogoUrl: '/logo.png' }
+    : b
+)
 
 describe('BoothMap', () => {
   it('draws every booth with its code', () => {
@@ -76,6 +84,34 @@ describe('BoothMap', () => {
     const w = mountMap({ adminPick: true })
     await w.findAll('g.booth')[3].trigger('click')
     expect(w.emitted('pick')?.[0]?.[0]).toMatchObject({ code: 'B101' })
+  })
+
+  it('on the public plan, clicking a taken booth reveals its exhibitor and links to the company', async () => {
+    const w = mount(BoothMap, { props: { booths: withExhibitors }, global: { plugins: [i18n], stubs: { RouterLink } } })
+    expect(w.find('[data-testid="booth-find"]').exists()).toBe(true)
+    expect(w.find('[data-testid="booth-exhibitor-card"]').exists()).toBe(false)
+    // B101 is the sold booth with an exhibitor (4th booth).
+    await w.findAll('g.booth')[3].trigger('click')
+    const card = w.find('[data-testid="booth-exhibitor-card"]')
+    expect(card.exists()).toBe(true)
+    expect(card.text()).toContain('Dream Team Trading PLC')
+    expect(w.find('[data-testid="booth-exhibitor-link"]').attributes('href')).toBe('/directory/developers/dream-team')
+    // Clicking it again closes the card.
+    await w.findAll('g.booth')[3].trigger('click')
+    expect(w.find('[data-testid="booth-exhibitor-card"]').exists()).toBe(false)
+  })
+
+  it('searching a company highlights its booth and opens its card', async () => {
+    const w = mount(BoothMap, { props: { booths: withExhibitors }, global: { plugins: [i18n], stubs: { RouterLink } } })
+    await w.find('[data-testid="booth-find-input"]').setValue('dream')
+    expect(w.findAll('g.booth')[3].classes()).toContain('highlighted')
+    expect(w.find('[data-testid="booth-exhibitor-card"]').text()).toContain('Dream Team Trading PLC')
+    await w.find('[data-testid="booth-find-input"]').setValue('nobody')
+    expect(w.find('[data-testid="booth-find-none"]').exists()).toBe(true)
+  })
+
+  it('no find bar when no booth has an exhibitor', () => {
+    expect(mountMap().find('[data-testid="booth-find"]').exists()).toBe(false)
   })
 
   it('greys out booth types the package may not take', async () => {

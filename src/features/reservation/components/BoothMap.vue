@@ -1,5 +1,22 @@
 <template>
   <div class="booth-map min-w-0 max-w-full">
+    <div v-if="readonly && hasExhibitors" class="mb-3" data-testid="booth-find">
+      <label class="relative block">
+        <span class="sr-only">{{ $t('booth.findCompany') }}</span>
+        <MagnifyingGlassIcon class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+        <input v-model="search" type="search" :placeholder="$t('booth.findPlaceholder')" class="w-full rounded-full border border-gray-300 py-2 pl-9 pr-3 text-sm focus:border-primary-500 focus:ring-primary-500" data-testid="booth-find-input" />
+      </label>
+      <div v-if="focused" class="mt-2 flex items-center gap-3 rounded-2xl border border-violet-200 bg-violet-50 p-3" data-testid="booth-exhibitor-card">
+        <img v-if="focused.exhibitorLogoUrl" :src="focused.exhibitorLogoUrl" alt="" class="h-10 w-10 shrink-0 rounded-lg object-contain bg-white ring-1 ring-violet-100" />
+        <div class="min-w-0 flex-1">
+          <p class="text-[11px] font-semibold uppercase tracking-wide text-primary-700">{{ $t('booth.exhibitorHere') }} · {{ focused.code }}</p>
+          <p class="truncate font-bold text-gray-900">{{ focused.exhibitorName }}</p>
+          <router-link v-if="focused.exhibitorSlug" :to="companyPath({ slug: focused.exhibitorSlug })" class="text-sm font-semibold text-primary-700 hover:underline" data-testid="booth-exhibitor-link">{{ $t('booth.viewCompany') }} →</router-link>
+        </div>
+        <button type="button" class="shrink-0 rounded-lg p-1 text-gray-400 hover:text-gray-600" :aria-label="$t('booth.closeCard')" @click="focusedCode = ''"><XMarkIcon class="h-5 w-5" /></button>
+      </div>
+      <p v-else-if="query" class="mt-2 text-sm text-gray-500" data-testid="booth-find-none">{{ $t('booth.noMatch') }}</p>
+    </div>
     <div class="mb-2 flex items-center justify-between gap-2 sm:hidden">
       <p class="text-[11px] text-gray-500">{{ $t('booth.scrollHint') }}</p>
       <div class="flex gap-1">
@@ -33,8 +50,8 @@
           <line x1="0" y1="0" x2="0" y2="6" stroke="#d1d5db" stroke-width="2" />
         </pattern>
       </defs>
-      <g v-for="b in placed" :key="b.code" :class="['booth', b.status.toLowerCase(), { selected: isSelected(b.code), pickable: canPick(b), ineligible: !eligible(b) }]" :tabindex="canPick(b) ? 0 : -1" role="button" :aria-pressed="isSelected(b.code)" :aria-disabled="selectable && !canPick(b)" :aria-label="`${b.code} ${$t('booth.status.' + b.status)}${eligible(b) ? '' : ' · ' + $t('booth.notForPackage')}`" @click="toggle(b)" @keydown.enter.prevent="toggle(b)" @keydown.space.prevent="toggle(b)">
-        <title>{{ b.code }} · {{ $t('booth.type.' + b.boothType) }} · {{ $t('booth.status.' + b.status) }}{{ price(b) ? ' · ' + price(b).toLocaleString() + ' ETB' : '' }}{{ selectable && !eligible(b) ? ' · ' + $t('booth.notForPackage') : selectable && overBudget(b) ? ' · ' + $t('booth.overBudget') : '' }}</title>
+      <g v-for="b in placed" :key="b.code" :class="['booth', b.status.toLowerCase(), { selected: isSelected(b.code), pickable: canPick(b), ineligible: !eligible(b), named: readonly && !!b.exhibitorName, highlighted: highlighted(b) }]" :tabindex="canPick(b) || (readonly && b.exhibitorName) ? 0 : -1" role="button" :aria-pressed="isSelected(b.code)" :aria-disabled="selectable && !canPick(b)" :aria-label="`${b.code} ${$t('booth.status.' + b.status)}${b.exhibitorName ? ' · ' + b.exhibitorName : eligible(b) ? '' : ' · ' + $t('booth.notForPackage')}`" @click="toggle(b)" @keydown.enter.prevent="toggle(b)" @keydown.space.prevent="toggle(b)">
+        <title>{{ b.code }} · {{ $t('booth.type.' + b.boothType) }} · {{ $t('booth.status.' + b.status) }}{{ price(b) ? ' · ' + price(b).toLocaleString() + ' ETB' : '' }}{{ b.exhibitorName ? ' · ' + b.exhibitorName : '' }}{{ selectable && !eligible(b) ? ' · ' + $t('booth.notForPackage') : selectable && overBudget(b) ? ' · ' + $t('booth.overBudget') : '' }}</title>
         <rect :x="b.x" :y="b.y" :width="b.w" :height="b.h" rx="2" :fill="fill(b)" :stroke="stroke(b)" :stroke-width="strokeWidth(b)" />
         <text :x="b.x + b.w / 2" :y="b.y + b.h / 2 + 3" font-size="7.5" font-family="Roboto, Helvetica, Arial, sans-serif" font-weight="600" text-anchor="middle" :fill="textFill(b)">{{ b.code }}</text>
       </g>
@@ -56,7 +73,9 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
+import { MagnifyingGlassIcon, XMarkIcon } from '@heroicons/vue/24/outline'
+import { companyPath } from '@/shared/publicPaths'
 
 const props = defineProps({
   /** [{ code, block, col, row, boothType, status }] */
@@ -78,6 +97,36 @@ const props = defineProps({
 const zoom = ref(1)
 const svgStyle = computed(() => (zoom.value > 1 ? { width: `${zoom.value * 100}%`, minWidth: `${600 * zoom.value}px` } : {}))
 const emit = defineEmits(['update:selected', 'pick'])
+
+// A visitor's read-only plan (not the reservation picker, not admin): booths that a confirmed
+// exhibitor holds carry a name, so the plan can be searched and a company found on it.
+const readonly = computed(() => !props.selectable && !props.adminPick)
+const hasExhibitors = computed(() => props.booths.some((b) => b.exhibitorName))
+const search = ref('')
+const query = computed(() => search.value.trim().toLowerCase())
+const matchCodes = computed(() => {
+  if (!query.value) return new Set()
+  return new Set(props.booths.filter((b) => (b.exhibitorName || '').toLowerCase().includes(query.value)).map((b) => b.code))
+})
+const focusedCode = ref('')
+const focused = computed(() => props.booths.find((b) => b.code === focusedCode.value && b.exhibitorName) || null)
+function highlighted(b) {
+  return matchCodes.value.has(b.code) || focusedCode.value === b.code
+}
+/** The read-only plan's own click: open (or close) the exhibitor card for a taken booth. */
+function reveal(b) {
+  if (!b.exhibitorName) {
+    focusedCode.value = ''
+    return
+  }
+  focusedCode.value = focusedCode.value === b.code ? '' : b.code
+}
+// A search jumps straight to the one company it finds, so its card opens without a second click.
+watch(query, (q) => {
+  if (!q) return
+  const first = props.booths.find((b) => matchCodes.value.has(b.code))
+  focusedCode.value = first ? first.code : ''
+})
 
 // Geometry (SVG units). Columns: 0 = left perimeter, 1-2 A, 3-5 B, 6-8 C, 9-10 D, 11 = right perimeter.
 const W = 640
@@ -168,6 +217,10 @@ function canPick(b) {
   return b.status === 'AVAILABLE' || isOwn(b)
 }
 function toggle(b) {
+  if (readonly.value) {
+    reveal(b)
+    return
+  }
   if (props.adminPick) {
     if (props.multi) {
       emit('update:selected', isSelected(b.code) ? props.selected.filter((c) => c !== b.code) : [...props.selected, b.code])
@@ -227,7 +280,12 @@ function textFill(b) {
 @media (min-width: 640px) { .booth-map__svg { min-width: 0; } }
 .booth.pickable { cursor: pointer; }
 .booth.pickable:hover rect { filter: brightness(0.95); }
-.booth:not(.pickable) { cursor: default; }
+.booth:not(.pickable):not(.named) { cursor: default; }
+.booth.named { cursor: pointer; }
+.booth.named:hover rect { filter: brightness(0.95); }
 .booth:focus { outline: none; }
 .booth:focus rect { stroke: #4c1d95; stroke-width: 2; }
+/* A searched or opened exhibitor booth: a violet ring so the company stands out on the plan. */
+.booth.highlighted rect { stroke: #6d28d9; stroke-width: 2.5; }
+.booth.highlighted { filter: drop-shadow(0 0 2px rgba(109, 40, 217, 0.6)); }
 </style>

@@ -3510,7 +3510,13 @@
     "zoomOut": "Zoom out",
     "worth": "Booths worth {sum} ETB of the {budget} ETB package.",
     "overBudget": "Would exceed the package price",
-    "dropped": "{codes} no longer fit the {pkg} package and were unpicked; choose again on the plan."
+    "dropped": "{codes} no longer fit the {pkg} package and were unpicked; choose again on the plan.",
+    "findCompany": "Find a company",
+    "findPlaceholder": "Search exhibitors by name",
+    "exhibitorHere": "Exhibiting here",
+    "viewCompany": "View company page",
+    "noMatch": "No exhibitor by that name on the plan.",
+    "closeCard": "Close"
   },
   "exhibitor": {
     "eyebrow": "Exhibitor portal",
