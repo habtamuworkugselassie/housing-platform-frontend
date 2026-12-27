@@ -33,6 +33,7 @@ export interface MyOrganization {
   linkedinUrl: string | null
   twitterUrl: string | null
   youtubeUrl: string | null
+  telegramUrl: string | null
   phoneNumbers: { countryCode: string; number: string }[] | null
   latitude?: number | null
   longitude?: number | null
@@ -74,6 +75,7 @@ export interface OrganizationProfileUpdate {
   linkedinUrl?: string | null
   twitterUrl?: string | null
   youtubeUrl?: string | null
+  telegramUrl?: string | null
   latitude?: number | null
   longitude?: number | null
   registrationNumber?: string | null

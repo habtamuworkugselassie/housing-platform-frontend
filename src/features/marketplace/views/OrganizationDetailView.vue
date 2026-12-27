@@ -345,6 +345,11 @@
                 </div>
               </div>
 
+              <ContactChatButtons
+                :phone="organizationPhoneDisplay[0] || ''"
+                :telegram-url="organization.telegramUrl"
+              />
+
               <div class="rounded-lg border border-gray-200 bg-white p-3">
                 <p class="text-xs uppercase tracking-wide text-gray-500">{{ $t('admin.orgEmail') }}</p>
                 <a
@@ -569,6 +574,7 @@ import ReviewSection from '@/shared/components/ReviewSection.vue'
 import Breadcrumbs from '@/shared/components/Breadcrumbs.vue'
 import { VerifiedBadge, OsmMap, ListingCard } from '@/shared/components'
 import OrganizationSocialLinks from '@/shared/components/OrganizationSocialLinks.vue'
+import ContactChatButtons from '@/shared/components/ContactChatButtons.vue'
 import {
   isPremierListingTier,
   isGoldListingTier,

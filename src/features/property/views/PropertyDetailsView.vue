@@ -662,6 +662,11 @@
               </div>
             </a>
 
+            <ContactChatButtons
+              :phone="companyPhones[0] || property.realEstateCompanyPhone || ''"
+              :telegram-url="company.telegramUrl"
+            />
+
             <div v-if="company.address" class="p-4 bg-gray-50 rounded-lg">
               <div class="flex items-start gap-4">
                 <div class="w-12 h-12 bg-primary-100 rounded-lg flex items-center justify-center flex-shrink-0">
@@ -702,6 +707,11 @@
             {{ property.realEstateCompanyName }}
             <VerifiedBadge :level="getVerificationLevel(property)" size="sm" />
           </p>
+          <ContactChatButtons
+            class="justify-center"
+            :phone="property.realEstateCompanyPhone || ''"
+            :telegram-url="property.realEstateCompanyTelegramUrl"
+          />
           <p class="text-sm text-gray-500">{{ $t('property.contactInformationNotAvailable') }}</p>
         </div>
 
@@ -763,6 +773,7 @@
 import { sponsorTierLabel, recordStatusLabel } from '@/shared/publicLabels'
 import { isSaved, toggleSaved } from '@/shared/favorites'
 import ReportButton from '@/shared/components/ReportButton.vue'
+import ContactChatButtons from '@/shared/components/ContactChatButtons.vue'
 import { companyPath, propertyPath } from '@/shared/publicPaths'
 import { ref, onMounted, onUnmounted, computed, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
