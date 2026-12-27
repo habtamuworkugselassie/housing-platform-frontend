@@ -3516,7 +3516,11 @@
     "exhibitorHere": "Exhibiting here",
     "viewCompany": "View company page",
     "noMatch": "No exhibitor by that name on the plan.",
-    "closeCard": "Close"
+    "closeCard": "Close",
+    "exhibitors": "Exhibitors",
+    "exhibitorLegend": "Exhibitor",
+    "zoomReset": "Reset zoom",
+    "dragHint": "Drag to move the plan"
   },
   "exhibitor": {
     "eyebrow": "Exhibitor portal",

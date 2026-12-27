@@ -3516,7 +3516,11 @@
     "exhibitorHere": "እዚህ ኤግዚቢት እያደረገ ነው",
     "viewCompany": "የኩባንያውን ገጽ ይመልከቱ",
     "noMatch": "በዚያ ስም በእቅዱ ላይ ኤግዚቢተር የለም።",
-    "closeCard": "ዝጋ"
+    "closeCard": "ዝጋ",
+    "exhibitors": "ኤግዚቢተሮች",
+    "exhibitorLegend": "ኤግዚቢተር",
+    "zoomReset": "ማጉሊያን ዳግም አስጀምር",
+    "dragHint": "እቅዱን ለማንቀሳቀስ ይጎትቱ"
   },
   "exhibitor": {
     "eyebrow": "የአሳታፊ መግቢያ",

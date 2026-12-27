@@ -114,6 +114,19 @@ describe('BoothMap', () => {
     expect(mountMap().find('[data-testid="booth-find"]').exists()).toBe(false)
   })
 
+  it('lists each exhibitor once and jumps to its booth when a row is clicked', async () => {
+    const two = withExhibitors.concat([
+      { code: 'B102', block: 'B', col: 3, row: 2, boothType: 'STANDARD', sizeSqm: 9, status: 'SOLD', exhibitorName: 'Dream Team Trading PLC', exhibitorSlug: 'dream-team' }
+    ])
+    const w = mount(BoothMap, { props: { booths: two }, global: { plugins: [i18n], stubs: { RouterLink } } })
+    const rows = w.findAll('[data-testid="booth-exhibitor-list"] button')
+    // Dream Team holds two booths but appears as a single row.
+    expect(rows).toHaveLength(1)
+    expect(rows[0].text()).toContain('Dream Team Trading PLC')
+    await rows[0].trigger('click')
+    expect(w.find('[data-testid="booth-exhibitor-card"]').text()).toContain('Dream Team Trading PLC')
+  })
+
   it('greys out booth types the package may not take', async () => {
     const w = mountMap({ selectable: true, maxSelect: 2, selected: [], allowedTypes: ['CORNER', 'STANDARD'] })
     const g = w.findAll('g.booth')
