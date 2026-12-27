@@ -128,9 +128,9 @@
               <span class="rounded-full border border-gray-200 bg-gray-50 px-3 py-1 text-[11px] uppercase tracking-wide text-gray-700">
                 {{ orgTypeLabel }}
               </span>
-              <span :class="statusBadgeClass" class="rounded-full border px-3 py-1 text-[11px] font-semibold uppercase tracking-wide">
-                {{ organization.status ? recordStatusLabel(organization.status) : 'N/A' }}
-              </span>
+              <!-- A visitor sees a company's verification (the VerifiedBadge above), never its
+                   internal moderation status: the public page must not depend on admin state
+                   (docs/BOUNDARIES.md). -->
               <ReportButton target-type="ORGANIZATION" :target-id="organization.id" :title="organization.name" />
             </div>
             <div
@@ -219,10 +219,6 @@
                   </template>
                   <span v-else class="text-gray-500">—</span>
                 </dd>
-              </div>
-              <div class="flex items-center justify-between gap-4 border-b border-gray-200 pb-3">
-                <dt class="text-sm font-medium text-gray-500">Status</dt>
-                <dd class="text-sm font-semibold text-gray-900 text-right">{{ organization.status ? recordStatusLabel(organization.status) : 'N/A' }}</dd>
               </div>
               <!-- A number still waiting for the real one (the confirmed-sponsors list writes
                    "CONFIRMED-..." until then) is not shown as if it were a registration. -->
@@ -544,7 +540,6 @@
 <script setup>
 import ReportButton from '@/shared/components/ReportButton.vue'
 import { tr, trf } from '@/i18n/autoText'
-import { recordStatusLabel } from '@/shared/publicLabels'
 import { categoryOf, companyPath, developerPropertiesPath } from '@/shared/publicPaths'
 import { localeFromPath, pathForLocale, stripLocale } from '@/i18n/localeRoutes'
 import SampleBadge from '@/shared/components/SampleBadge.vue'
@@ -766,12 +761,12 @@ const createdAtDisplay = computed(() => formatDate(organization.value?.createdAt
 
 const timelineEntries = computed(() => {
   const org = organization.value || {}
+  // A visitor sees when the company joined and when it last changed, never the internal
+  // moderation events (approved/rejected/suspended): the public page must not surface admin
+  // state (docs/BOUNDARIES.md).
   const candidates = [
     { key: 'createdAt', label: tr('Created'), value: org.createdAt },
-    { key: 'updatedAt', label: tr('Last updated'), value: org.updatedAt },
-    { key: 'approvedAt', label: tr('Approved'), value: org.approvedAt },
-    { key: 'rejectedAt', label: tr('Rejected'), value: org.rejectedAt },
-    { key: 'suspendedAt', label: tr('Suspended'), value: org.suspendedAt }
+    { key: 'updatedAt', label: tr('Last updated'), value: org.updatedAt }
   ]
   return candidates
     .filter((entry) => entry.value)
@@ -780,17 +775,6 @@ const timelineEntries = computed(() => {
       label: entry.label,
       value: formatDate(entry.value)
     }))
-})
-
-const statusBadgeClass = computed(() => {
-  const status = String(organization.value?.status || '').toUpperCase()
-  // Opaque fills: the 30% tints these replaced were designed for a dark canvas and
-  // washed out to under 3:1 once the page went light.
-  if (status === 'APPROVED') return 'border-green-400/60 bg-green-700 text-white'
-  if (status === 'PENDING' || status === 'PENDING_APPROVAL') return 'border-amber-300/60 bg-amber-700 text-white'
-  if (status === 'SUSPENDED') return 'border-orange-300/60 bg-orange-800 text-white'
-  if (!status) return 'border-white/40 bg-gray-800 text-white'
-  return 'border-red-300/60 bg-red-700 text-white'
 })
 
 function goBack() {
