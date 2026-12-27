@@ -393,6 +393,13 @@
               </div>
             </div>
           </section>
+
+          <!-- Mortgage estimate: only for a sale, and only when a bank offer carries a rate -->
+          <MortgageEstimator
+            v-if="property.category === 'FOR_SALE'"
+            :price="property.priceETB || 0"
+            :offers="financingOffers"
+          />
         </div>
 
         <!-- Price, enquiry and the company -->
@@ -799,6 +806,7 @@ import SampleBadge from '@/shared/components/SampleBadge.vue'
 import OrganizationSocialLinks from '@/shared/components/OrganizationSocialLinks.vue'
 import ReviewSection from '@/shared/components/ReviewSection.vue'
 import PropertyTourSection from '../components/PropertyTourSection.vue'
+import MortgageEstimator from '../components/MortgageEstimator.vue'
 import MediaViewer from '@/shared/components/MediaViewer.vue'
 import { tourApi } from '../api/tour.api'
 import { tourHasContent } from '../tour/tourHosts'
