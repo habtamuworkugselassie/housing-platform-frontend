@@ -72,6 +72,19 @@
       >
         {{ recordStatusLabel(item.status) }}
       </span>
+
+      <!-- Save (property only) — saving needs no account -->
+      <button
+        v-if="item.type === 'property'"
+        type="button"
+        class="absolute bottom-3 right-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 shadow-sm backdrop-blur-sm transition-colors hover:bg-white"
+        :aria-label="isSaved(item.id) ? 'Remove from saved' : 'Save'"
+        @click.stop.prevent="toggleSaved(item.id)"
+      >
+        <svg class="h-4 w-4" :class="isSaved(item.id) ? 'fill-current text-red-600' : 'text-gray-600'" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+        </svg>
+      </button>
     </div>
 
     <!-- Body -->
@@ -164,6 +177,7 @@ import { thumbUrl } from '@/shared/api/client'
 import { formatPrice as formatCurrencyPrice, getVerificationLevel } from '@/shared/utils'
 import { VerifiedBadge } from '@/shared/components'
 import { isPremierListingTier, isGoldListingTier } from '@/shared/utils/sponsorshipTier'
+import { isSaved, toggleSaved } from '@/shared/favorites'
 
 // A photo that no longer loads (moved or deleted file) falls back to the placeholder icon.
 const imageFailed = ref(false)

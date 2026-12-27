@@ -66,6 +66,13 @@ const routes = [
     component: () => import('@/features/property/views/HomeView.vue')
   },
   {
+    // Saved properties live in the browser (no account), so this is personal: never indexed.
+    path: '/saved',
+    name: 'SavedProperties',
+    component: () => import('@/features/property/views/SavedPropertiesView.vue'),
+    meta: { noindex: true }
+  },
+  {
     path: '/marketplace/properties/:id',
     name: 'PropertyDetails',
     component: () => import('@/features/property/views/PropertyDetailsView.vue')

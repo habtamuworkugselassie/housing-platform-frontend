@@ -167,6 +167,22 @@
           </div>
         </div>
 
+        <!-- Saved properties (the heart). Everyone sees it; the list lives in the browser. -->
+        <router-link
+          to="/saved"
+          class="relative inline-flex shrink-0 items-center justify-center rounded-full p-[8px] text-gray-300 transition-colors hover:text-red-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-300"
+          :aria-label="$t('nav.saved')"
+          :title="$t('nav.saved')"
+        >
+          <svg class="h-[20px] w-[20px]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+          </svg>
+          <span
+            v-if="savedCount"
+            class="absolute -right-0.5 -top-0.5 flex h-[16px] min-w-[16px] items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold leading-none text-white"
+          >{{ savedCount }}</span>
+        </router-link>
+
         <!-- Public "Get the app" — a normal flex child (not absolutely positioned) so it sits
              between the nav and the controls and can never overlap them. Guests only; signed-in
              users reach the download via the footer link and the mobile menu. Nav-chrome sizes are
@@ -397,6 +413,9 @@ import { accountHome, accountProfile } from '@/features/workspace/accountHome'
 const authStore = useAuthStore()
 const router = useRouter()
 import { DIRECTORY_CATEGORIES } from '@/features/directory/directoryCategories'
+import { savedIds } from '@/shared/favorites'
+
+const savedCount = computed(() => savedIds.value.length)
 
 const route = useRoute()
 const { t, locale } = useI18n()
