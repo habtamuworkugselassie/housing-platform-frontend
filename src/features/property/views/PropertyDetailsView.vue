@@ -88,6 +88,8 @@
               <span v-if="place" class="inline-flex items-center gap-1">
                 <span class="material-icons !text-[16px] leading-none" aria-hidden="true">location_on</span>{{ place }}
               </span>
+              <span v-if="lastUpdatedLabel" aria-hidden="true">·</span>
+              <span v-if="lastUpdatedLabel" class="text-white/70">{{ lastUpdatedLabel }}</span>
             </p>
             <div class="mt-6 flex flex-wrap gap-2.5 sm:gap-3">
               <router-link
@@ -978,6 +980,15 @@ const verifiedNote = computed(() => {
 })
 // The English label is a fixed literal (listed by the build); trv shows it in the reader's language.
 const typeLabel = computed(() => trv(propertyTypeLabel(property.value?.type)))
+// When the listing was last changed, shown so a visitor can judge how fresh it is. The server sends
+// UTC; toLocaleDateString renders the date on the reader's device.
+const lastUpdated = computed(() => {
+  const iso = property.value?.updatedAt
+  return iso ? new Date(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : ''
+})
+const lastUpdatedLabel = computed(() =>
+  lastUpdated.value ? trf('Updated {{date}}', { date: lastUpdated.value }) : ''
+)
 const hasCoordinates = computed(() => property.value?.latitude != null && property.value?.longitude != null)
 const areaRows = computed(() => areaBreakdown(property.value?.description))
 /**
