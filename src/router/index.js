@@ -66,6 +66,20 @@ const routes = [
     component: () => import('@/features/property/views/HomeView.vue')
   },
   {
+    // Saved properties live in the browser (no account), so this is personal: never indexed.
+    path: '/saved',
+    name: 'SavedProperties',
+    component: () => import('@/features/property/views/SavedPropertiesView.vue'),
+    meta: { noindex: true }
+  },
+  {
+    // Compare picked properties; the ids ride in the query. Personal, so never indexed.
+    path: '/marketplace/properties/compare',
+    name: 'PropertyCompare',
+    component: () => import('@/features/property/views/PropertyCompareView.vue'),
+    meta: { noindex: true }
+  },
+  {
     path: '/marketplace/properties/:id',
     name: 'PropertyDetails',
     component: () => import('@/features/property/views/PropertyDetailsView.vue')

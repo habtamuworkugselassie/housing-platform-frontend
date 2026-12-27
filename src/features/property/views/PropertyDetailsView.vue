@@ -55,6 +55,14 @@
               </span>
               <button
                 type="button"
+                @click="toggleCompare"
+                :class="['flex h-9 w-9 items-center justify-center rounded-full shadow-sm transition-colors', inCompare ? 'bg-primary-600 text-white' : 'bg-white/90 text-gray-600 hover:bg-white']"
+                :aria-label="inCompare ? 'Remove from compare' : 'Add to compare'"
+              >
+                <span class="material-icons !text-[18px] leading-none" aria-hidden="true">compare_arrows</span>
+              </button>
+              <button
+                type="button"
                 @click="toggleFavorite"
                 :class="['flex h-9 w-9 items-center justify-center rounded-full shadow-sm transition-colors', isFavorite ? 'bg-red-50' : 'bg-white/90 hover:bg-white']"
                 :aria-label="isFavorite ? 'Remove from favorites' : 'Add to favorites'"
@@ -71,6 +79,7 @@
             <h1 class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-3xl font-extrabold leading-[1.08] tracking-tight sm:text-4xl lg:text-5xl">
               <span>{{ property.title }}</span>
               <VerifiedBadge :level="getVerificationLevel(property)" size="md" />
+              <SampleBadge v-if="property.realEstateCompanySample" size="md" />
             </h1>
             <!-- The platform checked this property's papers. It says so plainly, with the dates. -->
             <p v-if="property.verificationStatus === 'VERIFIED' && property.verifiedAt" class="mt-2 inline-flex flex-wrap items-center gap-x-2 rounded-lg bg-white/10 px-3 py-1.5 text-xs text-white/90" data-testid="property-verified-note">
@@ -87,6 +96,8 @@
               <span v-if="place" class="inline-flex items-center gap-1">
                 <span class="material-icons !text-[16px] leading-none" aria-hidden="true">location_on</span>{{ place }}
               </span>
+              <span v-if="lastUpdatedLabel" aria-hidden="true">·</span>
+              <span v-if="lastUpdatedLabel" class="text-white/70">{{ lastUpdatedLabel }}</span>
             </p>
             <div class="mt-6 flex flex-wrap gap-2.5 sm:gap-3">
               <router-link
@@ -390,6 +401,13 @@
               </div>
             </div>
           </section>
+
+          <!-- Mortgage estimate: only for a sale, and only when a bank offer carries a rate -->
+          <MortgageEstimator
+            v-if="property.category === 'FOR_SALE'"
+            :price="property.priceETB || 0"
+            :offers="financingOffers"
+          />
         </div>
 
         <!-- Price, enquiry and the company -->
@@ -466,7 +484,7 @@
                     <VerifiedBadge :level="getVerificationLevel(property)" size="sm" />
                   </p>
                   <p v-if="company && (company.city || company.country)" class="truncate text-xs text-gray-500">
-                    {{ company.city }}{{ company.city && company.country ? ', ' : '' }}{{ company.country }}
+                    {{ formatAddress([company.city, company.country]) }}
                   </p>
                 </div>
               </div>
@@ -661,6 +679,11 @@
               </div>
             </a>
 
+            <ContactChatButtons
+              :phone="companyPhones[0] || property.realEstateCompanyPhone || ''"
+              :telegram-url="company.telegramUrl"
+            />
+
             <div v-if="company.address" class="p-4 bg-gray-50 rounded-lg">
               <div class="flex items-start gap-4">
                 <div class="w-12 h-12 bg-primary-100 rounded-lg flex items-center justify-center flex-shrink-0">
@@ -671,7 +694,7 @@
                 </div>
                 <div class="flex-1">
                   <p class="text-xs text-gray-500 mb-1">{{ $t('property.address') }}</p>
-                  <p class="text-sm text-gray-900">{{ company.address }}{{ company.city ? `, ${company.city}` : '' }}{{ company.country ? `, ${company.country}` : '' }}</p>
+                  <p class="text-sm text-gray-900">{{ formatAddress([company.address, company.city, company.country]) }}</p>
                 </div>
               </div>
             </div>
@@ -701,6 +724,11 @@
             {{ property.realEstateCompanyName }}
             <VerifiedBadge :level="getVerificationLevel(property)" size="sm" />
           </p>
+          <ContactChatButtons
+            class="justify-center"
+            :phone="property.realEstateCompanyPhone || ''"
+            :telegram-url="property.realEstateCompanyTelegramUrl"
+          />
           <p class="text-sm text-gray-500">{{ $t('property.contactInformationNotAvailable') }}</p>
         </div>
 
@@ -755,6 +783,8 @@
         </div>
       </div>
     </Transition>
+
+    <PropertyCompareTray />
   </div>
 </template>
 
@@ -762,6 +792,7 @@
 import { sponsorTierLabel, recordStatusLabel } from '@/shared/publicLabels'
 import { isSaved, toggleSaved } from '@/shared/favorites'
 import ReportButton from '@/shared/components/ReportButton.vue'
+import ContactChatButtons from '@/shared/components/ContactChatButtons.vue'
 import { companyPath, propertyPath } from '@/shared/publicPaths'
 import { ref, onMounted, onUnmounted, computed, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -778,17 +809,21 @@ import {
   buildAggregateRating
 } from '@/utils/seo'
 import { useDynamicSeo } from '@/shared/composables/useDynamicSeo'
-import { trf } from '@/i18n/autoText'
-import { formatPrice as formatCurrencyPrice, formatOrganizationPhones, getVerificationLevel } from '@/shared/utils'
+import { trf, trv } from '@/i18n/autoText'
+import { formatPrice as formatCurrencyPrice, formatOrganizationPhones, getVerificationLevel, formatAddress } from '@/shared/utils'
 import { VerifiedBadge, OsmMap, Breadcrumbs, ListingCard } from '@/shared/components'
+import SampleBadge from '@/shared/components/SampleBadge.vue'
 import OrganizationSocialLinks from '@/shared/components/OrganizationSocialLinks.vue'
 import ReviewSection from '@/shared/components/ReviewSection.vue'
 import PropertyTourSection from '../components/PropertyTourSection.vue'
+import MortgageEstimator from '../components/MortgageEstimator.vue'
+import PropertyCompareTray from '../components/PropertyCompareTray.vue'
+import { usePropertyCompare } from '../composables/usePropertyCompare'
 import MediaViewer from '@/shared/components/MediaViewer.vue'
 import { tourApi } from '../api/tour.api'
 import { tourHasContent } from '../tour/tourHosts'
 import { areaBreakdown } from '../utils/areaBreakdown'
-import { hasRooms } from '../propertyTypes'
+import { hasRooms, propertyTypeLabel } from '../propertyTypes'
 
 const route = useRoute()
 // Injected, not the global $router: inside the portal pop-up "back" steps back within the pop-up.
@@ -857,7 +892,7 @@ function accommodationLd(p, locationLine) {
 function syncPropertySeo(p) {
   if (!p) return
   const title = `${p.title} | Ethio Build Connect`
-  const locationLine = [p.address, p.city, p.country].filter(Boolean).join(', ')
+  const locationLine = formatAddress([p.address, p.city, p.country])
   const priceLine =
     p.priceETB != null
       ? `${formatCurrencyPrice(p.priceETB, 'ETB')}${p.category === 'FOR_RENTAL' ? ' /month' : ''}`
@@ -950,8 +985,8 @@ const moreFromCompany = ref([])
 const images = computed(() => (Array.isArray(property.value?.images) ? property.value.images : []))
 const heroImage = computed(() => thumbUrl(images.value[0]?.imageUrl, 1280) || '')
 const companyName = computed(() => company.value?.name || property.value?.realEstateCompanyName || '')
-const place = computed(() => [property.value?.address, property.value?.city].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(', '))
-const fullAddress = computed(() => [property.value?.address, property.value?.city, property.value?.state, property.value?.country].filter(Boolean).join(', '))
+const place = computed(() => formatAddress([property.value?.address, property.value?.city]))
+const fullAddress = computed(() => formatAddress([property.value?.address, property.value?.city, property.value?.state, property.value?.country]))
 const heroEyebrow = computed(() => [companyName.value, property.value?.address || property.value?.city].filter(Boolean).join(' · '))
 /** A shop or land: no bedrooms, bathrooms or furnishing to show. */
 const withRooms = computed(() => hasRooms(property.value?.type))
@@ -963,10 +998,17 @@ const verifiedNote = computed(() => {
     ? trf('Documents verified on {{from}}, valid until {{until}}.', { from: day(p.verifiedAt), until: day(p.verificationExpiresAt) })
     : trf('Documents verified on {{from}}.', { from: day(p?.verifiedAt) })
 })
-const typeLabel = computed(() => {
-  const raw = String(property.value?.type || '').replace(/_/g, ' ').toLowerCase()
-  return raw ? raw.charAt(0).toUpperCase() + raw.slice(1) : ''
+// The English label is a fixed literal (listed by the build); trv shows it in the reader's language.
+const typeLabel = computed(() => trv(propertyTypeLabel(property.value?.type)))
+// When the listing was last changed, shown so a visitor can judge how fresh it is. The server sends
+// UTC; toLocaleDateString renders the date on the reader's device.
+const lastUpdated = computed(() => {
+  const iso = property.value?.updatedAt
+  return iso ? new Date(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : ''
 })
+const lastUpdatedLabel = computed(() =>
+  lastUpdated.value ? trf('Updated {{date}}', { date: lastUpdated.value }) : ''
+)
 const hasCoordinates = computed(() => property.value?.latitude != null && property.value?.longitude != null)
 const areaRows = computed(() => areaBreakdown(property.value?.description))
 /**
@@ -1016,10 +1058,16 @@ const canPlacePurchaseOrder = computed(() => {
   return true
 })
 const galleryIndex = ref(0)
+const compare = usePropertyCompare()
 // Saved properties live in shared/favorites.js: in this browser, and in the account once signed in.
 const isFavorite = computed(() => (property.value ? isSaved(property.value.id) : false))
 const toggleFavorite = () => {
   if (property.value) toggleSaved(property.value.id)
+}
+// Compare: the same browser-held list the cards and the tray share.
+const inCompare = computed(() => (property.value ? compare.has(property.value.id) : false))
+const toggleCompare = () => {
+  if (property.value) compare.toggle({ ...property.value, type: 'property' })
 }
 
 /**

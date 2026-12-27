@@ -201,7 +201,9 @@
     "myTenders": "My tenders",
     "myBids": "Tender bids",
     "directory": "Directory",
-    "marketplaceProperties": "Properties"
+    "marketplaceProperties": "Properties",
+    "expo": "Expo",
+    "saved": "Saved"
   },
   "splash": {
     "enter": "Enter",
@@ -324,7 +326,7 @@
     "priceOptional": "Optional",
     "atLeastOnePriceRequired": "At least one price (ETB or USD) must be provided",
     "priceNotSet": "Price not set",
-    "contact": "Contact",
+    "contact": "Contact seller",
     "favorite": "Favorite",
     "gallery": "Gallery",
     "photoGallery": "Photo Gallery",
@@ -633,7 +635,10 @@
     }
   },
   "admin": {
-    "publicForm": {"copy": "Copy link to the public form", "copied": "Link copied"},
+    "publicForm": {
+      "copy": "Copy link to the public form",
+      "copied": "Link copied"
+    },
     "accountsTab": "Accounts",
     "accountsHeading": "Company logins",
     "accountsHint": "Logins issued to this organization so its staff can sign in.",
@@ -674,7 +679,10 @@
     },
     "administrator": "Administrator",
     "portalSubtitle": "Access the admin portal to manage users, organizations, properties, and more.",
-    "version": {"frontend": "Website", "backend": "Server"},
+    "version": {
+      "frontend": "Website",
+      "backend": "Server"
+    },
     "settings": {
       "title": "Settings",
       "subtitle": "Every setting of the admin portal in one place, grouped by the part of the platform it governs.",
@@ -700,8 +708,14 @@
           "name": "Expo",
           "help": "The dates of the Expo, and booth prices on the floor plan."
         },
-        "app": {"name": "App", "help": "The app's debugging: switch it on to have testing builds of the app report what fails on a phone, and read the reports."},
-        "translations": {"name": "Translations", "help": "The Amharic of every sentence on the site. Fill in the missing ones here; they show on the site at once."},
+        "app": {
+          "name": "App",
+          "help": "The app's debugging: switch it on to have testing builds of the app report what fails on a phone, and read the reports."
+        },
+        "translations": {
+          "name": "Translations",
+          "help": "The Amharic of every sentence on the site. Fill in the missing ones here; they show on the site at once."
+        },
         "outreach": {
           "name": "Outreach",
           "help": "How many outreach emails go out, during which hours, when a follow-up is sent, and the email templates they use."
@@ -848,7 +862,10 @@
       "saveError": "Could not save the destination."
     },
     "purchaseOrders": {
-      "depositMinimum": {"title": "Minimum reservation deposit", "help": "The least a buyer pays to reserve a property. The deposit is a percentage of the price; a minimum raises it for low-priced properties. Leave it at 0 for no minimum, so only the percentage applies."},
+      "depositMinimum": {
+        "title": "Minimum reservation deposit",
+        "help": "The least a buyer pays to reserve a property. The deposit is a percentage of the price; a minimum raises it for low-priced properties. Leave it at 0 for no minimum, so only the percentage applies."
+      },
       "onlineLimits": {
         "title": "Maximum per online payment",
         "help": "The most Chapa accepts in one payment (ETB 75,000 on the test account). Deposits are capped at it; buyers pay larger amounts in parts or by transfer. Empty or 0 removes the limit."
@@ -3228,8 +3245,23 @@
       "actionFailed": "The action could not be completed.",
       "view": "View order details",
       "backToAll": "All purchase orders",
-      "tabs": {"label": "Orders received", "property": "Property purchase orders", "market": "Product and service orders"},
-      "statusHelp": {"PENDING_SELLER_REVIEW": "This order is waiting for you. Accept it to reserve the property for this buyer, or decline it with a reason.", "AWAITING_FINANCING": "You accepted this order. The bank is reviewing the buyer's loan application.", "FINANCING_APPROVED": "The bank approved the buyer's financing. Arrange payment with the buyer.", "FINANCING_PARTIALLY_APPROVED": "The bank approved a smaller loan than the buyer asked for. The buyer is deciding how to proceed.", "FINANCING_REJECTED": "The bank declined the buyer's loan. The buyer can re-apply for less, continue without a loan, or cancel.", "AWAITING_PAYMENT": "Waiting for the buyer's payment. Confirm it here to complete the sale.", "COMPLETED": "The sale is complete and the property is marked as sold.", "CANCELLED": "The buyer cancelled this order.", "REJECTED": "You declined this order.", "EXPIRED": "This order expired because it was not answered in time."},
+      "tabs": {
+        "label": "Orders received",
+        "property": "Property purchase orders",
+        "market": "Product and service orders"
+      },
+      "statusHelp": {
+        "PENDING_SELLER_REVIEW": "This order is waiting for you. Accept it to reserve the property for this buyer, or decline it with a reason.",
+        "AWAITING_FINANCING": "You accepted this order. The bank is reviewing the buyer's loan application.",
+        "FINANCING_APPROVED": "The bank approved the buyer's financing. Arrange payment with the buyer.",
+        "FINANCING_PARTIALLY_APPROVED": "The bank approved a smaller loan than the buyer asked for. The buyer is deciding how to proceed.",
+        "FINANCING_REJECTED": "The bank declined the buyer's loan. The buyer can re-apply for less, continue without a loan, or cancel.",
+        "AWAITING_PAYMENT": "Waiting for the buyer's payment. Confirm it here to complete the sale.",
+        "COMPLETED": "The sale is complete and the property is marked as sold.",
+        "CANCELLED": "The buyer cancelled this order.",
+        "REJECTED": "You declined this order.",
+        "EXPIRED": "This order expired because it was not answered in time."
+      },
       "empty": "No purchase orders on your listings yet.",
       "loadError": "Could not load your purchase orders.",
       "dashboardLink": "Purchase orders received"
@@ -3478,7 +3510,17 @@
     "zoomOut": "Zoom out",
     "worth": "Booths worth {sum} ETB of the {budget} ETB package.",
     "overBudget": "Would exceed the package price",
-    "dropped": "{codes} no longer fit the {pkg} package and were unpicked; choose again on the plan."
+    "dropped": "{codes} no longer fit the {pkg} package and were unpicked; choose again on the plan.",
+    "findCompany": "Find a company",
+    "findPlaceholder": "Search exhibitors by name",
+    "exhibitorHere": "Exhibiting here",
+    "viewCompany": "View company page",
+    "noMatch": "No exhibitor by that name on the plan.",
+    "closeCard": "Close",
+    "exhibitors": "Exhibitors",
+    "exhibitorLegend": "Exhibitor",
+    "zoomReset": "Reset zoom",
+    "dragHint": "Drag to move the plan"
   },
   "exhibitor": {
     "eyebrow": "Exhibitor portal",
@@ -3496,7 +3538,10 @@
     "sponsorshipTitle": "Your sponsorship",
     "complimentary": "Complimentary: granted by the Ethio Build Connect team, nothing to pay.",
     "sponsorshipPeriod": "{from} to {to}",
-    "sponsorshipStatus": {"APPROVED": "Active", "PENDING": "Awaiting approval"},
+    "sponsorshipStatus": {
+      "APPROVED": "Active",
+      "PENDING": "Awaiting approval"
+    },
     "boothsPending": "Booths to be assigned",
     "paidOf": "Paid {paid} of {total}",
     "viewReservation": "View reservation",
@@ -4276,7 +4321,22 @@
     },
     "emptyTitle": "Nothing here yet",
     "emptyText": "Register a company to sell, bid on tenders or post tenders. Buying and ordering works with any account.",
-    "buyer": {"purchases": "Property purchase orders", "purchasesSub": "Your orders and reservations", "orders": "Marketplace orders", "ordersSub": "Products and services you ordered", "quotes": "Quote requests", "quotesSub": "Prices you asked sellers for", "inProgress": "{n} in progress", "quotesAnswered": "{n} quote requests have an offer to review", "payDeposit": "Pay the reservation deposit for {title}", "sign": "Sign the agreement for {title}", "browseProperties": "Browse properties", "browseMarketplace": "Browse the marketplace", "actPurchase": "Purchase order for {title}", "actOrder": "Order {code}"},
+    "buyer": {
+      "purchases": "Property purchase orders",
+      "purchasesSub": "Your orders and reservations",
+      "orders": "Marketplace orders",
+      "ordersSub": "Products and services you ordered",
+      "quotes": "Quote requests",
+      "quotesSub": "Prices you asked sellers for",
+      "inProgress": "{n} in progress",
+      "quotesAnswered": "{n} quote requests have an offer to review",
+      "payDeposit": "Pay the reservation deposit for {title}",
+      "sign": "Sign the agreement for {title}",
+      "browseProperties": "Browse properties",
+      "browseMarketplace": "Browse the marketplace",
+      "actPurchase": "Purchase order for {title}",
+      "actOrder": "Order {code}"
+    },
     "accountTitle": "Account",
     "overview": "Overview",
     "companyProfile": "Company profile",
@@ -4591,7 +4651,13 @@
     "units": "Units ({n})",
     "noUnits": "No units listed yet.",
     "days": "{n} days",
-    "browse": {"properties": "Properties", "products": "Products", "services": "Services", "tenders": "Open tenders", "empty": "Nothing found."},
+    "browse": {
+      "properties": "Properties",
+      "products": "Products",
+      "services": "Services",
+      "tenders": "Open tenders",
+      "empty": "Nothing found."
+    },
     "loadFailed": "Could not load this record.",
     "fields": {
       "priceEtb": "Price (ETB)",

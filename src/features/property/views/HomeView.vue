@@ -77,6 +77,60 @@
             </div>
 
 
+            <!-- Property Type Filter -->
+            <div class="relative flex-1 sm:flex-none">
+              <select
+                v-model="filters.propertyType"
+                class="w-full appearance-none bg-white border border-gray-300 text-gray-900 rounded-full px-4 py-2 pr-8 text-sm font-medium focus:ring-2 focus:ring-primary-400 focus:border-primary-400 cursor-pointer"
+              >
+                <option value="">{{ $tr('Any type') }}</option>
+                <option v-for="t in PROPERTY_TYPES" :key="t" :value="t">{{ $trv(typeLabel(t)) }}</option>
+              </select>
+              <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-500">
+                <svg class="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
+                  <path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z"/>
+                </svg>
+              </div>
+            </div>
+
+            <!-- Bedrooms Filter -->
+            <div class="relative flex-1 sm:flex-none">
+              <select
+                v-model="filters.bedrooms"
+                class="w-full appearance-none bg-white border border-gray-300 text-gray-900 rounded-full px-4 py-2 pr-8 text-sm font-medium focus:ring-2 focus:ring-primary-400 focus:border-primary-400 cursor-pointer"
+              >
+                <option value="">{{ $tr('Any beds') }}</option>
+                <option value="1">{{ $tr('1+ beds') }}</option>
+                <option value="2">{{ $tr('2+ beds') }}</option>
+                <option value="3">{{ $tr('3+ beds') }}</option>
+                <option value="4">{{ $tr('4+ beds') }}</option>
+              </select>
+              <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-500">
+                <svg class="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
+                  <path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z"/>
+                </svg>
+              </div>
+            </div>
+
+            <!-- Area Filter -->
+            <div class="relative flex-1 sm:flex-none">
+              <select
+                v-model="filters.areaRange"
+                class="w-full appearance-none bg-white border border-gray-300 text-gray-900 rounded-full px-4 py-2 pr-8 text-sm font-medium focus:ring-2 focus:ring-primary-400 focus:border-primary-400 cursor-pointer"
+              >
+                <option value="">{{ $tr('Any size') }}</option>
+                <option value="0-100">{{ $tr('Up to 100 m²') }}</option>
+                <option value="100-200">{{ $tr('100 to 200 m²') }}</option>
+                <option value="200-500">{{ $tr('200 to 500 m²') }}</option>
+                <option value="500+">{{ $tr('Over 500 m²') }}</option>
+              </select>
+              <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-500">
+                <svg class="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
+                  <path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z"/>
+                </svg>
+              </div>
+            </div>
+
             <!-- Clear Filters Button -->
             <button
               v-if="hasActiveFilters"
@@ -194,7 +248,7 @@
                       </template>
                     </template>
                     <template v-if="org.email">
-                      <a :href="`mailto:${org.email}`" class="inline-block py-2 -my-1 text-primary-700 hover:underline">{{ org.email }}</a>
+                      <a :href="`mailto:${org.email}`" class="inline-block max-w-full break-all py-2 -my-1 text-primary-700 hover:underline">{{ org.email }}</a>
                     </template>
                     <a v-if="org.website" :href="org.website" target="_blank" rel="noopener" class="text-primary-700 hover:underline">{{ $t('admin.orgWebsite') }}</a>
                   </div>
@@ -271,6 +325,8 @@
         </div>
       </div>
     </div>
+
+    <PropertyCompareTray />
   </div>
 </template>
 
@@ -291,6 +347,14 @@ import {
   isGoldListingTier,
   listingSortTierRank
 } from '@/shared/utils/sponsorshipTier'
+import { PROPERTY_TYPES, propertyTypeLabel } from '@/features/property/propertyTypes'
+import PropertyCompareTray from '@/features/property/components/PropertyCompareTray.vue'
+import { usePropertyCompare } from '@/features/property/composables/usePropertyCompare'
+
+const compare = usePropertyCompare()
+
+// The reader's word for a property type (the build lists these, $trv looks them up).
+const typeLabel = propertyTypeLabel
 
 const router = useRouter()
 const route = useRoute()
@@ -321,7 +385,10 @@ const currentTopBannerAds = computed(() => {
 const filters = ref({
   serviceType: '',
   location: typeof route.query.city === 'string' ? route.query.city : '',
-  priceRange: ''
+  priceRange: '',
+  propertyType: '',
+  bedrooms: '',
+  areaRange: ''
 })
 
 // Load real estate organizations (marketplace) – single fast request
@@ -352,9 +419,13 @@ async function fetchListingsForOrg(orgId) {
     const properties = Array.isArray(propsRes.data) ? propsRes.data : []
     const buildings = Array.isArray(buildsRes.data) ? buildsRes.data : []
     const combined = [
-      ...properties.map((p) => ({ ...p, type: 'property' })),
+      // Keep the property's own type (Apartment, Villa, …): the row's `type` is overwritten with
+      // 'property'/'building' to tell the two apart, so the type filter reads `propertyType`.
+      ...properties.map((p) => ({ ...p, propertyType: p.type, type: 'property' })),
       ...buildings.map((b) => ({ ...b, type: 'building', title: b.name }))
     ]
+    // Let the compare tray show thumbnails for any of these already picked.
+    compare.remember(combined.filter((x) => x.type === 'property'))
     rawOrgListings.value = { ...rawOrgListings.value, [orgId]: combined }
   } catch (err) {
     console.error('Failed to load listings for org:', orgId, err)
@@ -368,7 +439,7 @@ async function fetchListingsForOrg(orgId) {
 function getFilteredItemsForOrg(orgId) {
   const raw = rawOrgListings.value[orgId] || []
   let list = [...raw]
-  const { location, serviceType, priceRange } = filters.value
+  const { location, serviceType, priceRange, propertyType, bedrooms, areaRange } = filters.value
   if (location) {
     list = list.filter(
       (item) => item.city && item.city.toLowerCase() === location.toLowerCase()
@@ -377,6 +448,26 @@ function getFilteredItemsForOrg(orgId) {
   if (serviceType) {
     const category = serviceType === 'rental' ? 'FOR_RENTAL' : 'FOR_SALE'
     list = list.filter((item) => item.category === category)
+  }
+  // Type, bedrooms and area describe an individual property; a building (a whole development) has
+  // none of them, so it passes, as it does for the price filter below.
+  if (propertyType) {
+    list = list.filter((item) => item.type === 'building' || item.propertyType === propertyType)
+  }
+  if (bedrooms) {
+    const min = Number(bedrooms)
+    list = list.filter((item) => item.type === 'building' || Number(item.bedrooms || 0) >= min)
+  }
+  if (areaRange) {
+    list = list.filter((item) => {
+      if (item.type === 'building') return true
+      const area = Number(item.area || 0)
+      if (areaRange === '0-100') return area > 0 && area <= 100
+      if (areaRange === '100-200') return area > 100 && area <= 200
+      if (areaRange === '200-500') return area > 200 && area <= 500
+      if (areaRange === '500+') return area > 500
+      return true
+    })
   }
   if (priceRange && priceRange !== '') {
     list = list.filter((item) => {
@@ -520,7 +611,10 @@ watch(
 const hasActiveFilters = computed(() => {
   return filters.value.serviceType !== '' ||
          filters.value.location !== '' ||
-         filters.value.priceRange !== ''
+         filters.value.priceRange !== '' ||
+         filters.value.propertyType !== '' ||
+         filters.value.bedrooms !== '' ||
+         filters.value.areaRange !== ''
 })
 
 // Clear all filters
@@ -528,7 +622,10 @@ const clearFilters = () => {
   filters.value = {
     serviceType: '',
     location: '',
-    priceRange: ''
+    priceRange: '',
+    propertyType: '',
+    bedrooms: '',
+    areaRange: ''
   }
 }
 

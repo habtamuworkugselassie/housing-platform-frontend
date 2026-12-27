@@ -259,7 +259,7 @@ const FALLBACK = {
     { display: '+251 913 504 097', tel: '251913504097' },
     { display: '+251 920 783 807', tel: '251920783807' }
   ],
-  email: 'ethiobuildconnectexpo@gmail.com',
+  email: 'support@ethiobuildconnect.et',
   websiteLabel: 'ethiobuildconnect.et',
   websiteUrl: 'https://ethiobuildconnect.et/'
 }
