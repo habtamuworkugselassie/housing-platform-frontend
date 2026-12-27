@@ -45,9 +45,15 @@ const whatsappHref = computed(() => {
 })
 
 const telegramHref = computed(() => {
+  // A stored @handle or t.me link wins; otherwise open a chat by the seller's phone, the way
+  // WhatsApp does. Telegram resolves https://t.me/+<international number> to that person (when
+  // their privacy lets others find them by phone).
   const t = String(props.telegramUrl || '').trim()
-  if (!t) return ''
-  if (/^https?:\/\//i.test(t)) return t
-  return `https://t.me/${t.replace(/^@/, '')}`
+  if (t) {
+    if (/^https?:\/\//i.test(t)) return t
+    return `https://t.me/${t.replace(/^@/, '')}`
+  }
+  const digits = String(props.phone || '').replace(/[^0-9]/g, '')
+  return digits.length >= 8 ? `https://t.me/+${digits}` : ''
 })
 </script>
