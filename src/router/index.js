@@ -73,6 +73,13 @@ const routes = [
     meta: { noindex: true }
   },
   {
+    // Compare picked properties; the ids ride in the query. Personal, so never indexed.
+    path: '/marketplace/properties/compare',
+    name: 'PropertyCompare',
+    component: () => import('@/features/property/views/PropertyCompareView.vue'),
+    meta: { noindex: true }
+  },
+  {
     path: '/marketplace/properties/:id',
     name: 'PropertyDetails',
     component: () => import('@/features/property/views/PropertyDetailsView.vue')

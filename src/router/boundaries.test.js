@@ -248,6 +248,7 @@ describe('public site / portal boundary', () => {
     'features/construction/views/ConstructionBoQView.vue': 'the bill editor: a form with a field in every cell and a totals row',
     'features/market/views/BidFormView.vue': 'the price breakdown a bidder types into',
     'features/market/views/MarketCompareView.vue': 'public: products side by side, one column each',
+    'features/property/views/PropertyCompareView.vue': 'public: properties side by side, one column each',
     'features/market/views/MarketListingDetailView.vue': 'public: the specification of one product',
     'features/marketplace/views/EthiopiaRealEstateMarketView.vue': 'public: figures inside an article',
     'shared/views/CookiePolicyView.vue': 'public: the cookies listed in the policy text'

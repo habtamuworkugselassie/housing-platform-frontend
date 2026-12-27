@@ -73,7 +73,17 @@
         {{ recordStatusLabel(item.status) }}
       </span>
 
-      <!-- Save (property only) — saving needs no account -->
+      <!-- Compare + Save (property only) — both need no account -->
+      <button
+        v-if="item.type === 'property'"
+        type="button"
+        class="absolute bottom-3 right-[52px] z-10 flex h-9 w-9 items-center justify-center rounded-full shadow-sm backdrop-blur-sm transition-colors"
+        :class="compare.has(item.id) ? 'bg-primary-600 text-white' : 'bg-white/90 text-gray-600 hover:bg-white'"
+        :aria-label="compare.has(item.id) ? 'Remove from compare' : 'Add to compare'"
+        @click.stop.prevent="compare.toggle(item)"
+      >
+        <span class="material-icons !text-[18px] leading-none" aria-hidden="true">compare_arrows</span>
+      </button>
       <button
         v-if="item.type === 'property'"
         type="button"
@@ -178,6 +188,9 @@ import { formatPrice as formatCurrencyPrice, getVerificationLevel } from '@/shar
 import { VerifiedBadge } from '@/shared/components'
 import { isPremierListingTier, isGoldListingTier } from '@/shared/utils/sponsorshipTier'
 import { isSaved, toggleSaved } from '@/shared/favorites'
+import { usePropertyCompare } from '@/features/property/composables/usePropertyCompare'
+
+const compare = usePropertyCompare()
 
 // A photo that no longer loads (moved or deleted file) falls back to the placeholder icon.
 const imageFailed = ref(false)

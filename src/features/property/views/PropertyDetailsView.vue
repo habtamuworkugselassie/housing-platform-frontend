@@ -55,6 +55,14 @@
               </span>
               <button
                 type="button"
+                @click="toggleCompare"
+                :class="['flex h-9 w-9 items-center justify-center rounded-full shadow-sm transition-colors', inCompare ? 'bg-primary-600 text-white' : 'bg-white/90 text-gray-600 hover:bg-white']"
+                :aria-label="inCompare ? 'Remove from compare' : 'Add to compare'"
+              >
+                <span class="material-icons !text-[18px] leading-none" aria-hidden="true">compare_arrows</span>
+              </button>
+              <button
+                type="button"
                 @click="toggleFavorite"
                 :class="['flex h-9 w-9 items-center justify-center rounded-full shadow-sm transition-colors', isFavorite ? 'bg-red-50' : 'bg-white/90 hover:bg-white']"
                 :aria-label="isFavorite ? 'Remove from favorites' : 'Add to favorites'"
@@ -775,6 +783,8 @@
         </div>
       </div>
     </Transition>
+
+    <PropertyCompareTray />
   </div>
 </template>
 
@@ -807,6 +817,8 @@ import OrganizationSocialLinks from '@/shared/components/OrganizationSocialLinks
 import ReviewSection from '@/shared/components/ReviewSection.vue'
 import PropertyTourSection from '../components/PropertyTourSection.vue'
 import MortgageEstimator from '../components/MortgageEstimator.vue'
+import PropertyCompareTray from '../components/PropertyCompareTray.vue'
+import { usePropertyCompare } from '../composables/usePropertyCompare'
 import MediaViewer from '@/shared/components/MediaViewer.vue'
 import { tourApi } from '../api/tour.api'
 import { tourHasContent } from '../tour/tourHosts'
@@ -1046,10 +1058,16 @@ const canPlacePurchaseOrder = computed(() => {
   return true
 })
 const galleryIndex = ref(0)
+const compare = usePropertyCompare()
 // Saved properties live in shared/favorites.js: in this browser, and in the account once signed in.
 const isFavorite = computed(() => (property.value ? isSaved(property.value.id) : false))
 const toggleFavorite = () => {
   if (property.value) toggleSaved(property.value.id)
+}
+// Compare: the same browser-held list the cards and the tray share.
+const inCompare = computed(() => (property.value ? compare.has(property.value.id) : false))
+const toggleCompare = () => {
+  if (property.value) compare.toggle({ ...property.value, type: 'property' })
 }
 
 /**

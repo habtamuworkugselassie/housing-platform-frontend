@@ -325,6 +325,8 @@
         </div>
       </div>
     </div>
+
+    <PropertyCompareTray />
   </div>
 </template>
 
@@ -346,6 +348,10 @@ import {
   listingSortTierRank
 } from '@/shared/utils/sponsorshipTier'
 import { PROPERTY_TYPES, propertyTypeLabel } from '@/features/property/propertyTypes'
+import PropertyCompareTray from '@/features/property/components/PropertyCompareTray.vue'
+import { usePropertyCompare } from '@/features/property/composables/usePropertyCompare'
+
+const compare = usePropertyCompare()
 
 // The reader's word for a property type (the build lists these, $trv looks them up).
 const typeLabel = propertyTypeLabel
@@ -418,6 +424,8 @@ async function fetchListingsForOrg(orgId) {
       ...properties.map((p) => ({ ...p, propertyType: p.type, type: 'property' })),
       ...buildings.map((b) => ({ ...b, type: 'building', title: b.name }))
     ]
+    // Let the compare tray show thumbnails for any of these already picked.
+    compare.remember(combined.filter((x) => x.type === 'property'))
     rawOrgListings.value = { ...rawOrgListings.value, [orgId]: combined }
   } catch (err) {
     console.error('Failed to load listings for org:', orgId, err)
