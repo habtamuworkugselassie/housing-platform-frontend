@@ -248,7 +248,7 @@
                       </template>
                     </template>
                     <template v-if="org.email">
-                      <a :href="`mailto:${org.email}`" class="inline-block py-2 -my-1 text-primary-700 hover:underline">{{ org.email }}</a>
+                      <a :href="`mailto:${org.email}`" class="inline-block max-w-full break-all py-2 -my-1 text-primary-700 hover:underline">{{ org.email }}</a>
                     </template>
                     <a v-if="org.website" :href="org.website" target="_blank" rel="noopener" class="text-primary-700 hover:underline">{{ $t('admin.orgWebsite') }}</a>
                   </div>
@@ -345,29 +345,10 @@ import {
   isGoldListingTier,
   listingSortTierRank
 } from '@/shared/utils/sponsorshipTier'
-import { PROPERTY_TYPES } from '@/features/property/propertyTypes'
+import { PROPERTY_TYPES, propertyTypeLabel } from '@/features/property/propertyTypes'
 
 // The reader's word for a property type (the build lists these, $trv looks them up).
-function typeLabel(t) {
-  switch (t) {
-    case 'APARTMENT':
-      return 'Apartment'
-    case 'HOUSE':
-      return 'House'
-    case 'VILLA':
-      return 'Villa'
-    case 'CONDOMINIUM':
-      return 'Condominium'
-    case 'TOWNHOUSE':
-      return 'Townhouse'
-    case 'LAND':
-      return 'Land'
-    case 'SHOP':
-      return 'Shop'
-    default:
-      return t
-  }
-}
+const typeLabel = propertyTypeLabel
 
 const router = useRouter()
 const route = useRoute()

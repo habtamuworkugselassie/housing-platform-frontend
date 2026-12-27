@@ -5,6 +5,31 @@
  */
 export const PROPERTY_TYPES = ['APARTMENT', 'HOUSE', 'VILLA', 'CONDOMINIUM', 'TOWNHOUSE', 'LAND', 'SHOP']
 
+/**
+ * A property type's English label as a fixed literal, so the build lists it for translation. Wrap
+ * the result in `$trv` (template) or `trv` (script) to show it in the reader's language.
+ */
+export function propertyTypeLabel(type) {
+  switch (String(type || '').toUpperCase()) {
+    case 'APARTMENT':
+      return 'Apartment'
+    case 'HOUSE':
+      return 'House'
+    case 'VILLA':
+      return 'Villa'
+    case 'CONDOMINIUM':
+      return 'Condominium'
+    case 'TOWNHOUSE':
+      return 'Townhouse'
+    case 'LAND':
+      return 'Land'
+    case 'SHOP':
+      return 'Shop'
+    default:
+      return type || ''
+  }
+}
+
 const WITHOUT_ROOMS = new Set(['SHOP', 'LAND'])
 
 /** Whether a property of this type has bedrooms, bathrooms and furnishing. Unknown types do. */

@@ -12,6 +12,9 @@
     <!-- Roboto is self-hosted: the Google Fonts stylesheet was the largest render-blocking
          request on a phone. The font is preloaded so text renders in it from the first paint. -->
     <link rel="preload" href="/fonts/roboto-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <!-- Material Icons uses font-display:block (an icon never flashes its ligature text, e.g.
+         "location_on"); preloading it keeps the blank period before the glyphs appear short. -->
+    <link rel="preload" href="/fonts/material-icons.woff2" as="font" type="font/woff2" crossorigin>
     <!-- The wordmark is the splash screen's and the nav's logo; without this it is only requested after the app has started. -->
     <link rel="preload" href="/images/branding/ethio-build-connect-wordmark.png" as="image" fetchpriority="high">
     <!-- Home page only: ask for the sponsors now, while the app's script is still downloading, and

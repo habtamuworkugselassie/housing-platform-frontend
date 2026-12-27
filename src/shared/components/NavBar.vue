@@ -25,12 +25,15 @@
             to="/"
             class="flex shrink-0 items-center gap-2 px-2 py-2 text-lg sm:text-xl font-bold text-white hover:text-primary-400"
           >
+            <!-- Fixed pixel height (not h-9/h-10, which are rem): the brand mark must not grow with
+                 the reader's large-text setting, or at high zoom it collides with the "Get the app"
+                 button on a phone. -->
             <img
               src="/images/branding/ethio-build-connect-wordmark.png"
               alt=""
               width="65"
               height="40"
-              class="h-9 w-auto max-w-none sm:h-10 object-contain shrink-0"
+              class="h-[36px] w-auto max-w-none sm:h-[40px] object-contain shrink-0"
             />
             <span class="sr-only">{{ $t('common.appName') }}</span>
           </router-link>
@@ -166,13 +169,15 @@
 
         <!-- Public "Get the app" — a normal flex child (not absolutely positioned) so it sits
              between the nav and the controls and can never overlap them. Guests only; signed-in
-             users reach the download via the footer link and the mobile menu. -->
+             users reach the download via the footer link and the mobile menu. Nav-chrome sizes are
+             fixed px (not rem text-xs/px-3.5), so at a large text-zoom this pill keeps its size and
+             does not grow across the bar into the logo; page content still scales. -->
         <a
           v-if="!authStore.isAuthenticated"
           :href="downloadHref"
-          class="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-gold-400 px-3.5 py-2 text-xs font-bold text-primary-950 shadow-[0_8px_20px_-10px_rgba(244,201,119,0.9)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-gold-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-300 sm:gap-2 sm:px-4 sm:text-sm"
+          class="inline-flex shrink-0 items-center gap-[6px] whitespace-nowrap rounded-full bg-gold-400 px-[14px] py-[8px] text-[12px] font-bold text-primary-950 shadow-[0_8px_20px_-10px_rgba(244,201,119,0.9)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-gold-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-300 sm:gap-[8px] sm:px-[16px] sm:text-[14px]"
         >
-          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg class="h-[16px] w-[16px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <rect x="6" y="2" width="12" height="20" rx="2" /><path d="M11 18h2" />
           </svg>
           {{ $t('nav.getAppShort') }}

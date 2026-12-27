@@ -467,7 +467,7 @@
                     <VerifiedBadge :level="getVerificationLevel(property)" size="sm" />
                   </p>
                   <p v-if="company && (company.city || company.country)" class="truncate text-xs text-gray-500">
-                    {{ company.city }}{{ company.city && company.country ? ', ' : '' }}{{ company.country }}
+                    {{ formatAddress([company.city, company.country]) }}
                   </p>
                 </div>
               </div>
@@ -677,7 +677,7 @@
                 </div>
                 <div class="flex-1">
                   <p class="text-xs text-gray-500 mb-1">{{ $t('property.address') }}</p>
-                  <p class="text-sm text-gray-900">{{ company.address }}{{ company.city ? `, ${company.city}` : '' }}{{ company.country ? `, ${company.country}` : '' }}</p>
+                  <p class="text-sm text-gray-900">{{ formatAddress([company.address, company.city, company.country]) }}</p>
                 </div>
               </div>
             </div>
@@ -790,8 +790,8 @@ import {
   buildAggregateRating
 } from '@/utils/seo'
 import { useDynamicSeo } from '@/shared/composables/useDynamicSeo'
-import { trf } from '@/i18n/autoText'
-import { formatPrice as formatCurrencyPrice, formatOrganizationPhones, getVerificationLevel } from '@/shared/utils'
+import { trf, trv } from '@/i18n/autoText'
+import { formatPrice as formatCurrencyPrice, formatOrganizationPhones, getVerificationLevel, formatAddress } from '@/shared/utils'
 import { VerifiedBadge, OsmMap, Breadcrumbs, ListingCard } from '@/shared/components'
 import SampleBadge from '@/shared/components/SampleBadge.vue'
 import OrganizationSocialLinks from '@/shared/components/OrganizationSocialLinks.vue'
@@ -801,7 +801,7 @@ import MediaViewer from '@/shared/components/MediaViewer.vue'
 import { tourApi } from '../api/tour.api'
 import { tourHasContent } from '../tour/tourHosts'
 import { areaBreakdown } from '../utils/areaBreakdown'
-import { hasRooms } from '../propertyTypes'
+import { hasRooms, propertyTypeLabel } from '../propertyTypes'
 
 const route = useRoute()
 // Injected, not the global $router: inside the portal pop-up "back" steps back within the pop-up.
@@ -870,7 +870,7 @@ function accommodationLd(p, locationLine) {
 function syncPropertySeo(p) {
   if (!p) return
   const title = `${p.title} | Ethio Build Connect`
-  const locationLine = [p.address, p.city, p.country].filter(Boolean).join(', ')
+  const locationLine = formatAddress([p.address, p.city, p.country])
   const priceLine =
     p.priceETB != null
       ? `${formatCurrencyPrice(p.priceETB, 'ETB')}${p.category === 'FOR_RENTAL' ? ' /month' : ''}`
@@ -963,8 +963,8 @@ const moreFromCompany = ref([])
 const images = computed(() => (Array.isArray(property.value?.images) ? property.value.images : []))
 const heroImage = computed(() => thumbUrl(images.value[0]?.imageUrl, 1280) || '')
 const companyName = computed(() => company.value?.name || property.value?.realEstateCompanyName || '')
-const place = computed(() => [property.value?.address, property.value?.city].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(', '))
-const fullAddress = computed(() => [property.value?.address, property.value?.city, property.value?.state, property.value?.country].filter(Boolean).join(', '))
+const place = computed(() => formatAddress([property.value?.address, property.value?.city]))
+const fullAddress = computed(() => formatAddress([property.value?.address, property.value?.city, property.value?.state, property.value?.country]))
 const heroEyebrow = computed(() => [companyName.value, property.value?.address || property.value?.city].filter(Boolean).join(' · '))
 /** A shop or land: no bedrooms, bathrooms or furnishing to show. */
 const withRooms = computed(() => hasRooms(property.value?.type))
@@ -976,10 +976,8 @@ const verifiedNote = computed(() => {
     ? trf('Documents verified on {{from}}, valid until {{until}}.', { from: day(p.verifiedAt), until: day(p.verificationExpiresAt) })
     : trf('Documents verified on {{from}}.', { from: day(p?.verifiedAt) })
 })
-const typeLabel = computed(() => {
-  const raw = String(property.value?.type || '').replace(/_/g, ' ').toLowerCase()
-  return raw ? raw.charAt(0).toUpperCase() + raw.slice(1) : ''
-})
+// The English label is a fixed literal (listed by the build); trv shows it in the reader's language.
+const typeLabel = computed(() => trv(propertyTypeLabel(property.value?.type)))
 const hasCoordinates = computed(() => property.value?.latitude != null && property.value?.longitude != null)
 const areaRows = computed(() => areaBreakdown(property.value?.description))
 /**
