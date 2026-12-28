@@ -16,17 +16,26 @@
 
 const BASE_URL = process.env.SITEMAP_BASE_URL || 'https://ethiobuildconnect.et'
 
+// Only canonical public URLs, mirroring the live backend SitemapController (which builds from
+// SeoCatalog). No /buildings (a private workspace redirect, not a public page — buildings are
+// browsed on /marketplace/properties) and no /marketplace/<category> (those 301 to /directory/*).
 const staticPaths = [
   '/',
-  '/real-estate',
-  '/properties',
-  '/buildings',
-  '/marketplace/banks',
-  '/marketplace/insurance',
-  '/marketplace/contractors',
-  '/marketplace/consultants-and-architects',
-  '/marketplace/suppliers',
-  '/marketplace/finishing-work',
+  '/directory',
+  '/directory/developers',
+  '/directory/banks',
+  '/directory/insurance',
+  '/directory/contractors',
+  '/directory/consultants-and-architects',
+  '/directory/suppliers',
+  '/directory/finishing-work',
+  '/directory/media',
+  '/marketplace',
+  '/marketplace/properties',
+  '/marketplace/products',
+  '/marketplace/services',
+  '/marketplace/tenders',
+  '/register-visitor',
   '/ethiopia-real-estate-market'
 ]
 

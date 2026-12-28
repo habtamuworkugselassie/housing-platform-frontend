@@ -64,7 +64,10 @@ describe('public addresses', () => {
     expect(router.resolve('/workspace/marketplace/my-orders/o1').name).toBe('MyProductOrder')
     expect(router.resolve('/workspace/marketplace/listings/new').name).toBe('SellerListingForm')
     expect(router.resolve('/admin/marketplace').name).toBe('AdminMarket')
-    expect(router.resolve('/buildings').matched.at(-1).redirect()).toBe('/workspace/buildings')
+    // A signed-out visitor who opens /buildings lands on the public marketplace (which lists
+    // buildings), not the private workspace. Signed-in users still get their own buildings page.
+    expect(router.resolve('/buildings').matched.at(-1).redirect()).toBe('/marketplace/properties')
+    expect(router.resolve('/am/buildings').matched.at(-1).redirect()).toBe('/am/marketplace/properties')
     expect(router.resolve('/workspace/buildings').name).toBe('Buildings')
     // The signed-in purchase form keeps its address.
     expect(router.resolve('/marketplace/properties/p1/purchase').name).toBe('PurchaseOrderCreate')

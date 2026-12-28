@@ -804,9 +804,17 @@ const routes = [
     meta: { requiresAuth: true, noindex: true, hideLayout: true }
   },
   {
-    // Its old address: each portal's own buildings page.
+    // A visitor who opens /buildings lands on the public marketplace, which lists buildings
+    // (grouped by company) alongside properties — buildings have no public index of their own,
+    // so this is where they are browsed. Signed-in users keep going to their own buildings:
+    // an admin to the admin portal, a company to its workspace. (Returning a plain path lets the
+    // /am mirror localise it, so /am/buildings sends an Amharic visitor to /am/marketplace/properties.)
     path: '/buildings',
-    redirect: () => (useAuthStore().isAdmin ? '/admin/buildings' : '/workspace/buildings')
+    redirect: () => {
+      const auth = useAuthStore()
+      if (!auth.isAuthenticated) return PROPERTIES_PATH
+      return auth.isAdmin ? '/admin/buildings' : '/workspace/buildings'
+    }
   },
   {
     path: '/workspace/construction',
