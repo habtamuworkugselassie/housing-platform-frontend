@@ -78,7 +78,10 @@
               </pattern>
             </defs>
             <g v-for="b in placed" :key="b.code" :data-code="b.code" :class="['booth', b.status.toLowerCase(), { selected: isSelected(b.code), pickable: canPick(b), ineligible: !eligible(b), named: readonly && !!b.exhibitorName, highlighted: highlighted(b) }]" :tabindex="canPick(b) || (readonly && b.exhibitorName) ? 0 : -1" role="button" :aria-pressed="isSelected(b.code)" :aria-disabled="selectable && !canPick(b)" :aria-label="`${b.code} ${$t('booth.status.' + b.status)}${b.exhibitorName ? ' · ' + b.exhibitorName : eligible(b) ? '' : ' · ' + $t('booth.notForPackage')}`" @click="toggle(b)" @keydown.enter.prevent="toggle(b)" @keydown.space.prevent="toggle(b)" @pointermove="onHover(b, $event)" @pointerleave="offHover(b)">
-              <title>{{ b.code }} · {{ $t('booth.type.' + b.boothType) }} · {{ $t('booth.status.' + b.status) }}{{ price(b) ? ' · ' + price(b).toLocaleString() + ' ETB' : '' }}{{ b.exhibitorName ? ' · ' + b.exhibitorName : '' }}{{ selectable && !eligible(b) ? ' · ' + $t('booth.notForPackage') : selectable && overBudget(b) ? ' · ' + $t('booth.overBudget') : '' }}</title>
+              <!-- Native tooltip, except on exhibitor booths that already show the floating hover
+                   card — otherwise both appear at once. The group's aria-label keeps the info for
+                   screen readers. -->
+              <title v-if="!(withList && b.exhibitorName)">{{ b.code }} · {{ $t('booth.type.' + b.boothType) }} · {{ $t('booth.status.' + b.status) }}{{ price(b) ? ' · ' + price(b).toLocaleString() + ' ETB' : '' }}{{ b.exhibitorName ? ' · ' + b.exhibitorName : '' }}{{ selectable && !eligible(b) ? ' · ' + $t('booth.notForPackage') : selectable && overBudget(b) ? ' · ' + $t('booth.overBudget') : '' }}</title>
               <rect :x="b.x" :y="b.y" :width="b.w" :height="b.h" rx="2" :fill="fill(b)" :stroke="stroke(b)" :stroke-width="strokeWidth(b)" />
               <!-- A confirmed exhibitor's logo chip, so an occupied booth shows the company at a glance. -->
               <template v-if="readonly && b.exhibitorName">

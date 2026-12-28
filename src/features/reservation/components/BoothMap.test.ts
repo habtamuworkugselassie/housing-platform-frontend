@@ -31,6 +31,12 @@ describe('BoothMap', () => {
     expect(w.text()).toContain('D120')
   })
 
+  it('on the public plan, an exhibitor booth has no native <title> (the hover card covers it), other booths keep theirs', () => {
+    const w = mount(BoothMap, { props: { booths: withExhibitors }, global: { plugins: [i18n], stubs: { RouterLink } } })
+    expect(w.find('[data-code="B101"] title').exists()).toBe(false)
+    expect(w.find('[data-code="A101"] title').exists()).toBe(true)
+  })
+
   it('lets a sponsor pick only available booths, up to the package count', async () => {
     const w = mountMap({ selectable: true, maxSelect: 1, selected: [] })
     const g = w.findAll('g.booth')
