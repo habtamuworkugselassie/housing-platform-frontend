@@ -270,6 +270,7 @@ describe('public site / portal boundary', () => {
     'features/admin/views/AdminDashboardView.vue': 'a dashboard: counts and what waits',
     'features/admin/views/AdminFrameView.vue': 'the frame a record opens in',
     'features/admin/views/AdminSettingsView.vue': 'settings; its lists are tables inside its panels',
+    'features/auth/views/OnboardingRoleView.vue': 'a form: pick a workspace role, then join or register a company',
     'features/banking/views/BankingDashboardView.vue': 'a dashboard and the bank\'s own form',
     'features/construction/views/ConstructionDashboardView.vue': 'a dashboard: a few recent items',
     'features/construction/views/SupplierDashboardView.vue': 'a dashboard: a few recent items',

@@ -15,6 +15,7 @@ import type {
   User,
   QuickRegisterRequest,
   GoogleLoginRequest,
+  ChooseRoleRequest,
   ChangePasswordRequest,
   PaymentPreferencesRequest
 } from './auth.types'
@@ -49,6 +50,15 @@ export const authApi = {
    */
   loginWithGoogle: async (data: GoogleLoginRequest): Promise<AuthResponse> => {
     const response = await api.post<AuthResponse>('/auth/google', data)
+    return response.data
+  },
+
+  /**
+   * Onboarding: set the workspace role a new social-signin user chose, optionally joining an
+   * existing approved company. Returns fresh tokens because the role (and scopes) changed.
+   */
+  chooseRole: async (data: ChooseRoleRequest): Promise<AuthResponse> => {
+    const response = await api.post<AuthResponse>('/auth/choose-role', data)
     return response.data
   },
 

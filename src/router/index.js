@@ -401,6 +401,13 @@ const routes = [
     redirect: (to) => (useAuthStore().isAuthenticated ? { path: '/workspace/register-company', query: to.query } : { path: '/register', query: to.query })
   },
   {
+    // After a Google/Apple sign-in opened a new buyer account, the person picks their workspace role.
+    path: '/workspace/onboarding',
+    name: 'Onboarding',
+    component: () => import('@/features/auth/views/OnboardingRoleView.vue'),
+    meta: { requiresAuth: true, noindex: true, hideLayout: true }
+  },
+  {
     path: '/workspace/register-agent',
     name: 'RegisterAgent',
     component: () => import('@/features/identity/views/RegisterAgentView.vue'),
