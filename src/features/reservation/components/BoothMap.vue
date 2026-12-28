@@ -54,21 +54,26 @@
         <div ref="scrollEl" class="booth-map__scroll" :class="{ 'cursor-grab': zoom > 1, 'cursor-grabbing': panning }" @pointerdown="panStart" @wheel="onWheel">
           <svg ref="svgEl" :viewBox="`0 0 ${W} ${H}`" class="booth-map__svg h-auto w-full select-none" :style="svgStyle" role="img" :aria-label="$t('booth.mapAria')">
             <!-- hall -->
-            <rect x="0" y="0" :width="W" :height="H" rx="10" fill="#faf9fd" stroke="#d9d2ea" />
+            <rect x="0" y="0" :width="W" :height="H" rx="16" fill="#fbfafe" stroke="#e4def2" />
+            <!-- shaded block zones, behind the booths -->
+            <rect v-for="(z, i) in zones" :key="'zone' + i" :x="z.x" :y="gridY - 7" :width="z.w" :height="gridH + 14" rx="12" :fill="z.fill" />
             <!-- fixtures -->
-            <g font-family="Roboto, Helvetica, Arial, sans-serif" font-size="9" fill="#5b4b85" text-anchor="middle">
-              <rect :x="pad" :y="pad" :width="topW" :height="topH" fill="#efeaf8" stroke="#d9d2ea" />
-              <text :x="pad + topW / 2" :y="pad + topH / 2 + 3" font-weight="700">{{ $t('booth.entrance') }}</text>
-              <rect :x="pad" :y="pad + topH + 6" :width="sideW" :height="leftFeatureH" fill="#efeaf8" stroke="#d9d2ea" />
-              <text :x="pad + sideW / 2" :y="pad + topH + 6 + leftFeatureH / 2 + 3">{{ $t('booth.featureArea') }}</text>
-              <rect :x="pad" :y="H - pad - stageH" :width="sideW" :height="stageH" fill="#2e1065" />
-              <text :x="pad + sideW / 2" :y="H - pad - stageH / 2 + 3" fill="#fde047" font-weight="700">{{ $t('booth.stage') }}</text>
-              <rect :x="W - pad - sideW" :y="pad + topH + 6" :width="sideW" :height="aidH" fill="#fff1f2" stroke="#fecdd3" />
+            <g font-family="Roboto, Helvetica, Arial, sans-serif" font-size="9" text-anchor="middle">
+              <rect :x="pad" :y="pad" :width="topW" :height="topH" rx="9" fill="#ede9fe" stroke="#d6ccf5" />
+              <text :x="pad + topW / 2" :y="pad + topH / 2 + 3" font-size="8.5" font-weight="700" letter-spacing="0.6" fill="#6d28d9" class="booth-fixture-cap">{{ $t('booth.entrance') }}</text>
+              <rect :x="pad" :y="pad + topH + 6" :width="sideW" :height="leftFeatureH" rx="9" fill="#f1edfb" stroke="#ddd6fe" />
+              <text :x="pad + sideW / 2" :y="pad + topH + 6 + leftFeatureH / 2 + 3" fill="#6b5b9a" font-weight="500">{{ $t('booth.featureArea') }}</text>
+              <rect :x="pad" :y="H - pad - stageH" :width="sideW" :height="stageH" rx="9" fill="#2e1065" stroke="#4c1d95" />
+              <text :x="pad + sideW / 2" :y="H - pad - stageH / 2 + 3" fill="#f4c977" font-weight="800" letter-spacing="0.8" class="booth-fixture-cap">{{ $t('booth.stage') }}</text>
+              <rect :x="W - pad - sideW" :y="pad + topH + 6" :width="sideW" :height="aidH" rx="9" fill="#fff1f2" stroke="#fbcfd5" />
               <text :x="W - pad - sideW / 2" :y="pad + topH + 6 + aidH / 2 + 3" fill="#be123c" font-weight="700">{{ $t('booth.firstAid') }}</text>
-              <rect :x="W - pad - sideW" :y="H - pad - stageH" :width="sideW" :height="stageH" fill="#efeaf8" stroke="#d9d2ea" />
-              <text :x="W - pad - sideW / 2" :y="H - pad - stageH / 2 + 3">{{ $t('booth.cafeteria') }}</text>
+              <rect :x="W - pad - sideW" :y="H - pad - stageH" :width="sideW" :height="stageH" rx="9" fill="#fff7ed" stroke="#fbd9a8" />
+              <text :x="W - pad - sideW / 2" :y="H - pad - stageH / 2 + 3" fill="#94631c" font-weight="600">{{ $t('booth.cafeteria') }}</text>
               <text :x="W / 2" :y="H - 4" font-size="8" fill="#8b7fb0">{{ $t('booth.vipEntrance') }}</text>
-              <text v-for="b in blockLabels" :key="b.label" :x="b.x" :y="gridY + gridH + 11" font-weight="800" fill="#6d28d9">{{ b.label }}</text>
+              <template v-for="b in blockLabels" :key="b.label">
+                <rect :x="b.x - 10" :y="gridY + gridH + 3" width="20" height="14" rx="7" fill="#ede9fe" stroke="#d6ccf5" />
+                <text :x="b.x" :y="gridY + gridH + 13" font-size="9.5" font-weight="800" fill="#6d28d9">{{ b.label }}</text>
+              </template>
             </g>
             <!-- booths -->
             <defs>
@@ -82,7 +87,7 @@
                    card — otherwise both appear at once. The group's aria-label keeps the info for
                    screen readers. -->
               <title v-if="!(withList && b.exhibitorName)">{{ b.code }} · {{ $t('booth.type.' + b.boothType) }} · {{ $t('booth.status.' + b.status) }}{{ price(b) ? ' · ' + price(b).toLocaleString() + ' ETB' : '' }}{{ b.exhibitorName ? ' · ' + b.exhibitorName : '' }}{{ selectable && !eligible(b) ? ' · ' + $t('booth.notForPackage') : selectable && overBudget(b) ? ' · ' + $t('booth.overBudget') : '' }}</title>
-              <rect :x="b.x" :y="b.y" :width="b.w" :height="b.h" rx="2" :fill="fill(b)" :stroke="stroke(b)" :stroke-width="strokeWidth(b)" />
+              <rect :x="b.x" :y="b.y" :width="b.w" :height="b.h" rx="4.5" :fill="fill(b)" :stroke="stroke(b)" :stroke-width="strokeWidth(b)" />
               <!-- A confirmed exhibitor's logo chip, so an occupied booth shows the company at a glance. -->
               <template v-if="readonly && b.exhibitorName">
                 <rect :x="b.x + 1.5" :y="b.y + 1.5" width="11" height="11" rx="2.5" fill="#ffffff" stroke="#ddd6fe" stroke-width="0.6" />
@@ -290,6 +295,17 @@ const blockLabels = computed(() => [
   { label: 'D', x: colX.value[9] + cell + gap / 2 }
 ])
 
+// Soft shaded zones behind each block, so the grid reads as organised halls A–D.
+const zones = computed(() => {
+  const x = colX.value
+  return [
+    { x: x[1] - 5, w: x[2] + cell - x[1] + 10, fill: '#f3f0fe' },
+    { x: x[3] - 5, w: x[5] + cell - x[3] + 10, fill: '#fcfbfe' },
+    { x: x[6] - 5, w: x[8] + cell - x[6] + 10, fill: '#f3f0fe' },
+    { x: x[9] - 5, w: x[10] + cell - x[9] + 10, fill: '#fcfbfe' }
+  ]
+})
+
 const placed = computed(() =>
   props.booths.map((b) => {
     const perimeter = b.col === 0 || b.col === 11
@@ -417,7 +433,12 @@ function textFill(b) {
 .booth.named:hover rect { filter: brightness(0.92); }
 .booth:focus { outline: none; }
 .booth:focus rect { stroke: #4c1d95; stroke-width: 2; }
+/* Occupied (exhibitor) and selected booths lift off the floor with a soft violet shadow. */
+.booth.named { filter: drop-shadow(0 1px 1.5px rgba(109, 40, 217, 0.18)); }
+.booth.selected { filter: drop-shadow(0 1px 2px rgba(109, 40, 217, 0.3)); }
 /* A searched or opened exhibitor booth: a violet ring so the company stands out on the plan. */
 .booth.highlighted rect { stroke: #6d28d9; stroke-width: 2.5; }
 .booth.highlighted { filter: drop-shadow(0 0 2px rgba(109, 40, 217, 0.6)); }
+/* Match the app's uppercase fixture captions without changing the translated string. */
+.booth-fixture-cap { text-transform: uppercase; }
 </style>
