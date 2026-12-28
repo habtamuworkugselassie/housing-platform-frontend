@@ -43,6 +43,17 @@ describe('AdminReservationsView', () => {
     expect(w.find('[data-testid="reservation-RSV-K7M2PX"]').text()).toContain('Noah Real Estate')
   })
 
+  it('opens the booth assignment from the Booths line in the edit dialog', async () => {
+    const w = mountView()
+    await flushPromises()
+    await w.find('[data-testid="edit-RSV-K7M2PX"]').trigger('click')
+    const change = w.find('[data-testid="change-booths-RSV-K7M2PX"]')
+    expect(change.exists()).toBe(true)
+    await change.trigger('click')
+    await flushPromises()
+    expect(w.find('[data-testid="assign-popup"]').exists()).toBe(true)
+  })
+
   it('records a deposit and moves the stage from the row', async () => {
     vi.mocked(reservationApi.update).mockResolvedValue(row({ status: 'DEPOSIT_PAID', amountPaid: 300000 }) as any)
     const w = mountView()
