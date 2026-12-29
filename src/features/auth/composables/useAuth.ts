@@ -12,6 +12,7 @@ import { forgetGoogleSelection } from '@/features/purchase/composables/useGoogle
 import type {
   LoginRequest,
   RegisterRequest,
+  ChooseRoleRequest,
   AuthResponse,
   RefreshTokenResponse,
   User
@@ -106,6 +107,22 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  /**
+   * Onboarding: set the workspace role a new social-signin user chose (optionally joining a
+   * company). The server reissues tokens because the role changed, so we re-seat auth and refresh
+   * the profile for the new roles/organization.
+   */
+  const chooseRole = async (data: ChooseRoleRequest): Promise<AuthResponse> => {
+    try {
+      const authData = await authApi.chooseRole(data)
+      setAuth(authData)
+      await hydrateUser()
+      return authData
+    } catch (error: any) {
+      throw error.response?.data || error
+    }
+  }
+
   const logout = async (): Promise<void> => {
     try {
       await authApi.logout()
@@ -187,6 +204,7 @@ export const useAuthStore = defineStore('auth', () => {
     isExhibitor,
     login,
     register,
+    chooseRole,
     logout,
     refreshTokenMethod: refreshToken,
     setAuth,

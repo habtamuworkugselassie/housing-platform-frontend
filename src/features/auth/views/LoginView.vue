@@ -129,7 +129,12 @@ const loading = ref(false)
 const error = ref('')
 
 /** Where a signed-in person goes: back to what they were after, or their own portal. */
-function afterSignIn() {
+function afterSignIn(payload) {
+  // A brand-new social sign-in chooses its workspace role before landing anywhere.
+  if (payload?.newUser) {
+    router.push({ path: '/workspace/onboarding', query: route.query.redirect ? { redirect: route.query.redirect } : {} })
+    return
+  }
   router.push(route.query.redirect || defaultLanding())
 }
 

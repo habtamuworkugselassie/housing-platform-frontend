@@ -40,6 +40,17 @@ describe('GoogleSignInButton', () => {
     expect(authApi.loginWithGoogle).toHaveBeenCalledWith({ idToken: 'google-id-token' })
     expect(setAuth).toHaveBeenCalled()
     expect(w.emitted('signed-in')).toHaveLength(1)
+    // A returning account is not new, so the page skips the role-choice step.
+    expect(w.emitted('signed-in')?.[0]).toEqual([{ newUser: false }])
+  })
+
+  it('tells the page a brand-new account should choose its workspace role', async () => {
+    vi.mocked(authApi.loginWithGoogle).mockResolvedValue({ accessToken: 'a', refreshToken: 'r', userId: 'u1', email: 'x@gmail.com', firstName: 'X', lastName: 'Y', roles: ['BUYER'], newUser: true } as any)
+    const w = show()
+    await flushPromises()
+    credential('google-id-token')
+    await flushPromises()
+    expect(w.emitted('signed-in')?.[0]).toEqual([{ newUser: true }])
   })
 
   it('reads the whole profile before telling the page, so the header shows the photo and the phone without a reload', async () => {

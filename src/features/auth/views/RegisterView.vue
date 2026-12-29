@@ -230,7 +230,12 @@ watch(
   }
 )
 
-function afterGoogle() {
+function afterGoogle(payload) {
+  // A brand-new Google account chooses its workspace role before landing anywhere.
+  if (payload?.newUser) {
+    router.push('/workspace/onboarding')
+    return
+  }
   router.push(accountHome(authStore))
 }
 
