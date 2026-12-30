@@ -3,7 +3,7 @@
     <div class="space-y-6" data-testid="properties-home">
       <WorkspaceNav active="propertiesHome" :title="$t('workspace.items.propertiesHomeLabel')" :subtitle="$t('workspace.props.subtitle')">
         <template #aside>
-          <router-link v-if="agent || organization" to="/workspace/properties/new" class="btn btn-primary"><span class="material-icons" aria-hidden="true">add_home_work</span>{{ $t('property.submitProperty') }}</router-link>
+          <router-link v-if="(agent || organization) && !readOnly" to="/workspace/properties/new" class="btn btn-primary"><span class="material-icons" aria-hidden="true">add_home_work</span>{{ $t('property.submitProperty') }}</router-link>
         </template>
       </WorkspaceNav>
 
@@ -48,7 +48,7 @@
             <section v-if="organization" class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm" data-testid="company-card">
               <div class="flex items-start justify-between gap-3">
                 <div class="flex items-center gap-2"><span class="material-icons text-primary-600" aria-hidden="true">business</span><h2 class="text-lg font-bold">{{ $t('dashboard.yourCompany') }}</h2></div>
-                <button v-if="isSuperAgent" type="button" class="btn btn-outline btn-sm" data-testid="edit-company" @click="openEditOrganizationModal"><span class="material-icons" aria-hidden="true">edit</span>{{ $t('common.edit') }}</button>
+                <button v-if="isSuperAgent && !readOnly" type="button" class="btn btn-outline btn-sm" data-testid="edit-company" @click="openEditOrganizationModal"><span class="material-icons" aria-hidden="true">edit</span>{{ $t('common.edit') }}</button>
               </div>
               <dl class="mt-3 space-y-2 text-sm">
                 <div class="flex gap-3"><dt class="w-28 shrink-0 text-gray-500">{{ $t('dashboard.nameLabel') }}</dt><dd class="font-semibold">{{ organization.name }}</dd></div>
@@ -71,7 +71,7 @@
                 <div class="flex gap-3"><dt class="w-28 shrink-0 text-gray-500">{{ $t('dashboard.emailLabel') }}</dt><dd>{{ authStore.user?.email }}</dd></div>
                 <div v-if="agent" class="flex gap-3"><dt class="w-28 shrink-0 text-gray-500">{{ $t('dashboard.statusLabel') }}</dt><dd><span class="rounded-full px-2 py-0.5 text-[11px] font-bold" :class="statusCls(agent.status)">{{ agent.status }}</span></dd></div>
                 <div v-if="agent?.licenseNumber" class="flex gap-3"><dt class="w-28 shrink-0 text-gray-500">{{ $t('dashboard.licenseLabel') }}</dt><dd>{{ agent.licenseNumber }}</dd></div>
-                <div class="flex gap-3"><dt class="w-28 shrink-0 text-gray-500">{{ $t('dashboard.roleLabel') }}</dt><dd><span class="rounded-full bg-primary-50 px-2 py-0.5 text-[11px] font-bold text-primary-800">{{ isSuperAgent ? $t('dashboard.superAgent') : 'REALTOR' }}</span></dd></div>
+                <div class="flex gap-3"><dt class="w-28 shrink-0 text-gray-500">{{ $t('dashboard.roleLabel') }}</dt><dd><span class="rounded-full bg-primary-50 px-2 py-0.5 text-[11px] font-bold text-primary-800">{{ isSuperAgent && !readOnly ? $t('dashboard.superAgent') : 'REALTOR' }}</span></dd></div>
               </dl>
               <div class="mt-4 flex flex-wrap gap-2">
                 <router-link to="/workspace/messages" class="btn btn-primary btn-sm"><span class="material-icons" aria-hidden="true">chat</span>{{ $t('workspace.items.messagesLabel') }}</router-link>
@@ -84,7 +84,7 @@
           <section v-if="organization && isSuperAgent" class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm" data-testid="sponsorship-card">
             <div class="flex flex-wrap items-center justify-between gap-3">
               <div class="flex items-center gap-2"><span class="material-icons text-gold-500" aria-hidden="true">star</span><h2 class="text-lg font-bold">{{ $t('dashboard.sponsorships') }}</h2></div>
-              <button type="button" class="btn btn-secondary btn-sm" @click="showSponsorshipModal = true"><span class="material-icons" aria-hidden="true">add</span>{{ $t('dashboard.applyForSponsorship') }}</button>
+              <button v-if="!readOnly" type="button" class="btn btn-secondary btn-sm" @click="showSponsorshipModal = true"><span class="material-icons" aria-hidden="true">add</span>{{ $t('dashboard.applyForSponsorship') }}</button>
             </div>
             <DataTable
               class="mt-3"
@@ -102,7 +102,7 @@
               <template #cell-status="{ row }"><span class="rounded-full px-2 py-0.5 text-[11px] font-bold" :class="statusCls(row.status)">{{ row.status }}</span></template>
               <template #cell-rejectionReason="{ row }"><span v-if="row.rejectionReason" class="text-red-700">{{ row.rejectionReason }}</span><span v-else>—</span></template>
               <template #cell-actions="{ row }">
-                <button v-if="row.status === 'PENDING'" type="button" class="btn btn-danger btn-sm" :data-testid="`cancel-sponsorship-${row.id}`" @click="cancelApplication(row.id)">{{ $t('common.cancel') }}</button>
+                <button v-if="row.status === 'PENDING' && !readOnly" type="button" class="btn btn-danger btn-sm" :data-testid="`cancel-sponsorship-${row.id}`" @click="cancelApplication(row.id)">{{ $t('common.cancel') }}</button>
               </template>
             </DataTable>
           </section>
@@ -111,7 +111,7 @@
           <section v-if="organization && isSuperAgent" class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm" data-testid="agents-card">
             <div class="flex flex-wrap items-center justify-between gap-3">
               <div class="flex items-center gap-2"><span class="material-icons text-primary-600" aria-hidden="true">people</span><h2 class="text-lg font-bold">{{ $t('dashboard.agents') }} <span class="ml-1 rounded-full bg-gray-100 px-2 py-0.5 text-xs font-semibold text-gray-600">{{ agents.length }}</span></h2></div>
-              <router-link to="/workspace/agents/new" class="btn btn-primary btn-sm"><span class="material-icons" aria-hidden="true">person_add</span>{{ $t('dashboard.createAgent') }}</router-link>
+              <router-link v-if="!readOnly" to="/workspace/agents/new" class="btn btn-primary btn-sm"><span class="material-icons" aria-hidden="true">person_add</span>{{ $t('dashboard.createAgent') }}</router-link>
             </div>
             <DataTable
               class="mt-3"
@@ -136,7 +136,7 @@
               </template>
               <template #cell-status="{ row }"><span class="rounded-full px-2 py-0.5 text-[11px] font-bold" :class="statusCls(row.status)">{{ row.status }}</span></template>
               <template #cell-actions="{ row }">
-                <button type="button" class="btn btn-ghost btn-sm" :aria-label="$t('common.edit')" :data-testid="`edit-agent-${row.id}`" @click="editAgent(row)"><span class="material-icons" aria-hidden="true">edit</span></button>
+                <button v-if="!readOnly" type="button" class="btn btn-ghost btn-sm" :aria-label="$t('common.edit')" :data-testid="`edit-agent-${row.id}`" @click="editAgent(row)"><span class="material-icons" aria-hidden="true">edit</span></button>
               </template>
             </DataTable>
           </section>
@@ -152,7 +152,7 @@
             <div v-else-if="properties.length === 0" class="mt-4 rounded-xl border border-dashed border-gray-300 p-8 text-center">
               <p class="font-semibold">{{ $t('dashboard.noPropertiesYet') }}</p>
               <p class="mt-1 text-sm text-gray-500">{{ $t('dashboard.clickSubmitProperty') }}</p>
-              <router-link to="/workspace/properties/new" class="mt-3 inline-flex btn btn-primary"><span class="material-icons" aria-hidden="true">add</span>{{ $t('property.submitProperty') }}</router-link>
+              <router-link v-if="!readOnly" to="/workspace/properties/new" class="mt-3 inline-flex btn btn-primary"><span class="material-icons" aria-hidden="true">add</span>{{ $t('property.submitProperty') }}</router-link>
             </div>
             <!-- The shared table: its search is the only one. The status cards above narrow the list. -->
             <DataTable
@@ -171,8 +171,10 @@
               <template #cell-actions="{ row }">
                 <div class="flex justify-end gap-1">
                   <router-link :to="`/workspace/properties/${row.id}`" class="btn btn-ghost btn-sm" :aria-label="$t('seller.view')"><span class="material-icons" aria-hidden="true">visibility</span></router-link>
+                  <template v-if="!readOnly">
                   <button type="button" class="btn btn-ghost btn-sm" :aria-label="$t('common.edit')" :data-testid="`edit-property-${row.id}`" @click="editProperty(row)"><span class="material-icons" aria-hidden="true">edit</span></button>
                   <button type="button" class="btn btn-ghost btn-sm text-red-600" :aria-label="$t('common.delete')" :data-testid="`delete-property-${row.id}`" @click="deleteProperty(row)"><span class="material-icons" aria-hidden="true">delete</span></button>
+                  </template>
                 </div>
               </template>
             </DataTable>
@@ -1127,6 +1129,7 @@ import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue
 import WorkspaceNav from '@/features/workspace/components/WorkspaceNav.vue'
 import DataTable from '@/shared/components/DataTable.vue'
 import { tr, trf } from '@/i18n/autoText'
+import { pendingJoinRequest } from '@/features/workspace/pendingMembership'
 
 /**
  * Properties and agents: the realtor's home inside the company portal. The company card,
@@ -1168,6 +1171,8 @@ const agentsError = ref('')
 const propertiesError = ref('')
 const propertiesLoading = ref(false)
 const isSuperAgent = ref(false)
+// Waiting for the company admin's approval: the company is shown, nothing in it can be changed.
+const readOnly = computed(() => !!pendingJoinRequest.value)
 const availableSponsorships = ref([])
 const sponsorshipApplications = ref([])
 const showSponsorshipModal = ref(false)

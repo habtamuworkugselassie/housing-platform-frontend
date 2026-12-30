@@ -25,11 +25,13 @@ const properties = [
   { id: 'p3', title: 'Ayat Condo', type: 'CONDOMINIUM', priceUSD: 90000, city: 'Addis Ababa', status: 'SOLD', images: [] }
 ]
 
-async function mountView(options: { propertiesFail?: string } = {}) {
+async function mountView(options: { propertiesFail?: string; pending?: boolean } = {}) {
   const pinia = createPinia()
   setActivePinia(pinia)
   useAuthStore().setAuth({ accessToken: 't', refreshToken: 'r', email: 'h@dtt.et', firstName: 'Habtamu', lastName: 'G', roles: ['REALTOR'], organizationId: 'o1' } as never)
   vi.mocked(api.get).mockImplementation(async (url: string) => {
+    // WorkspaceLayout asks for the account's join request; none is a 204 with no body.
+    if (url === '/join-requests/mine') return options.pending ? { status: 200, data: { id: 'j1', status: 'PENDING', organizationName: 'Dream Team Trading PLC' } } : { status: 204, data: '' }
     if (url === '/real-estate-agents/me') return { data: { id: 'a1', status: 'ACTIVE', isSuperAgent: true, organizationId: 'o1' } }
     if (url === '/organizations/o1') return { data: org }
     if (url === '/real-estate-agents/organization/o1') return { data: [{ id: 'a1', status: 'ACTIVE', isSuperAgent: true, user: { firstName: 'Habtamu', lastName: 'G', email: 'h@dtt.et' } }, { id: 'a2', status: 'ACTIVE', isSuperAgent: false, user: { firstName: 'Sara', lastName: 'T', email: 's@dtt.et' } }] }
@@ -52,6 +54,19 @@ async function mountView(options: { propertiesFail?: string } = {}) {
 
 describe('PropertiesHomeView', () => {
   beforeEach(() => vi.mocked(api.get).mockReset())
+
+  it('shows a member waiting for approval the company, its agents and listings, but nothing to change them with', async () => {
+    const w = await mountView({ pending: true })
+    expect(w.find('[data-testid="company-card"]').text()).toContain('Dream Team Trading PLC')
+    expect(w.findAll('tr[data-testid^="property-"]').length).toBe(3)
+    expect(w.find('[data-testid="edit-company"]').exists()).toBe(false)
+    expect(w.find('[data-testid="edit-property-p1"]').exists()).toBe(false)
+    expect(w.find('[data-testid="delete-property-p1"]').exists()).toBe(false)
+    expect(w.find('[data-testid="edit-agent-a2"]').exists()).toBe(false)
+    expect(w.find('[data-testid="cancel-sponsorship-s1"]').exists()).toBe(false)
+    expect(w.find('[data-testid="properties-home"] a[href="/workspace/agents/new"]').exists()).toBe(false)
+    expect(w.find('[data-testid="properties-home"] a[href="/workspace/properties/new"]').exists()).toBe(false)
+  })
 
   it('shows the company, the agents, the properties with counters, and opens the edit dialog', async () => {
     const w = await mountView()
