@@ -17,6 +17,8 @@ const read = (f) => fs.readFileSync(path.join(SRC, f), 'utf8')
 
 /** A visitor following what they just did: their bid, their quote request, their purchase. */
 const VISITOR_FOLLOW_UP = {
+  'features/auth/views/RegisterView.vue': 'a brand-new account picks its workspace role next (/workspace/onboarding)',
+  'features/auth/views/LoginView.vue': 'a brand-new social sign-in picks its workspace role next (/workspace/onboarding)',
   'features/market/views/TenderDetailView.vue': 'their bid on this tender',
   'features/market/components/QuoteRequestSheet.vue': 'the quote request just sent',
   'features/purchase/views/PurchaseOrderCreateView.vue': 'their order for this property',

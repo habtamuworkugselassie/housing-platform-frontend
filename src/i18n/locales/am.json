@@ -201,7 +201,9 @@
     "myTenders": "የእኔ ጨረታዎች",
     "myBids": "የጨረታ ጥያቄዎቼ",
     "directory": "ማውጫ",
-    "marketplaceProperties": "ንብረቶች"
+    "marketplaceProperties": "ንብረቶች",
+    "expo": "ኤክስፖ",
+    "saved": "የተቀመጡ"
   },
   "splash": {
     "enter": "ግባ",
@@ -324,7 +326,7 @@
     "priceOptional": "አማራጭ",
     "atLeastOnePriceRequired": "ቢያንስ አንድ ዋጋ (ETB ወይም USD) መስጠት አለበት",
     "priceNotSet": "ዋጋ አልተዘጋጀም",
-    "contact": "ያግኙን",
+    "contact": "ሻጩን ያነጋግሩ",
     "favorite": "የሚወዱ",
     "gallery": "ጋለሪ",
     "photoGallery": "የፎቶ ጋለሪ",
@@ -3508,7 +3510,17 @@
     "zoomOut": "አሳንስ",
     "worth": "የተመረጡት ቡዞች ዋጋ {sum} ብር፤ የጥቅሉ ዋጋ {budget} ብር።",
     "overBudget": "ከጥቅሉ ዋጋ ይበልጣል",
-    "dropped": "{codes} ከ{pkg} ጥቅል ጋር ስለማይስማሙ ተነስተዋል፤ በፕላኑ ላይ እንደገና ይምረጡ።"
+    "dropped": "{codes} ከ{pkg} ጥቅል ጋር ስለማይስማሙ ተነስተዋል፤ በፕላኑ ላይ እንደገና ይምረጡ።",
+    "findCompany": "ኩባንያ ይፈልጉ",
+    "findPlaceholder": "ኤግዚቢተሮችን በስም ይፈልጉ",
+    "exhibitorHere": "እዚህ ኤግዚቢት እያደረገ ነው",
+    "viewCompany": "የኩባንያውን ገጽ ይመልከቱ",
+    "noMatch": "በዚያ ስም በእቅዱ ላይ ኤግዚቢተር የለም።",
+    "closeCard": "ዝጋ",
+    "exhibitors": "ኤግዚቢተሮች",
+    "exhibitorLegend": "ኤግዚቢተር",
+    "zoomReset": "ማጉሊያን ዳግም አስጀምር",
+    "dragHint": "እቅዱን ለማንቀሳቀስ ይጎትቱ"
   },
   "exhibitor": {
     "eyebrow": "የአሳታፊ መግቢያ",

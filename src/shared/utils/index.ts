@@ -15,6 +15,24 @@ export function isVideoUrl(url: string | null | undefined): boolean {
 }
 
 /**
+ * Join address parts with ", ", dropping blanks and anything an earlier part already covers, so a
+ * record whose city, state and address all read "Addis Ababa" shows it once ("Bole, Addis Ababa,
+ * Ethiopia", not "Bole, Addis Ababa, Addis Ababa, Addis Ababa, Ethiopia"). Comparison ignores case;
+ * a part equal to, or contained in, an already-kept part is dropped.
+ */
+export function formatAddress(parts: Array<string | null | undefined>): string {
+  const kept: string[] = []
+  for (const raw of parts) {
+    const part = String(raw ?? '').trim()
+    if (!part) continue
+    const lower = part.toLowerCase()
+    if (kept.some((k) => k.toLowerCase().includes(lower))) continue
+    kept.push(part)
+  }
+  return kept.join(', ')
+}
+
+/**
  * Combine a country code and a number without duplicating the country code.
  * Some records store the number already carrying its country code (e.g.
  * "+251 973…" or "251973…") while others store only the local part — naive

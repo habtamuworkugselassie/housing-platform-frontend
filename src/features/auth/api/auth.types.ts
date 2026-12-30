@@ -31,6 +31,14 @@ export interface AuthResponse {
   scopes: string[]
   /** Organization the account belongs to, when the server includes it at sign-in. */
   organizationId?: string | null
+  /** True only when this sign-in just created the account — the client shows the role-choice step. */
+  newUser?: boolean
+}
+
+/** Picking a workspace role during onboarding (after a Google/Apple sign-in opened a buyer account). */
+export interface ChooseRoleRequest {
+  role: 'BUYER' | 'REALTOR' | 'BANKER' | 'SUPPLIER'
+  organizationId?: string | null
 }
 
 export interface RefreshTokenResponse {

@@ -35,6 +35,7 @@ These exist because work was built twice or built the wrong way. They come befor
 | Need | Use this, do not write another |
 |---|---|
 | Which pages exist and their addresses | `src/router/index.js`, `router/publicPaths.js`; old addresses redirect in `nginx.conf` |
+| Choosing a workspace role after a Google/Apple sign-in (onboarding) | `features/auth/views/OnboardingRoleView.vue` at `/workspace/onboarding`: a brand-new social account (`AuthResponse.newUser`) picks Buyer/Realtor/Banker/Supplier; a company role joins an approved company of the type or goes on to `/workspace/register-company`. Calls `authStore.chooseRole` → `POST /auth/choose-role` (`auth.api.ts`). The sign-in buttons emit `{ newUser }`; only a new account is routed here. Onboarding only: the server refuses it once the account holds a non-buyer role or a company |
 | The workspace menu | `features/workspace/workspaceSections.js` (one source for sidebar, tiles and account menu) |
 | A page inside the workspace / the admin portal | `WorkspaceLayout.vue` / `AdminLayout.vue`; a record opens as a pop-up through `router/portalDetail.js` |
 | A pop-up, a confirmation | `shared/components/PopUp.vue`, `PopUpForm`, `shared/dialogs.js` |

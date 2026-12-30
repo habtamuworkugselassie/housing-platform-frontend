@@ -141,6 +141,7 @@
             <label class="block text-sm"><span class="font-semibold">LinkedIn</span><input v-model="form.linkedinUrl" type="url" class="input" placeholder="https://linkedin.com/company/…" /></label>
             <label class="block text-sm"><span class="font-semibold">X (Twitter)</span><input v-model="form.twitterUrl" type="url" class="input" placeholder="https://x.com/…" /></label>
             <label class="block text-sm"><span class="font-semibold">YouTube</span><input v-model="form.youtubeUrl" type="url" class="input" placeholder="https://youtube.com/@…" /></label>
+            <label class="block text-sm"><span class="font-semibold">Telegram</span><input v-model="form.telegramUrl" type="url" class="input" placeholder="https://t.me/…" /></label>
             <!-- A failure stays in the pop-up it happened in (rule 5). -->
             <p v-if="profileError" class="rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700 sm:col-span-2" role="alert" data-testid="profile-error">{{ profileError }}</p>
             <div class="sm:col-span-2">
@@ -244,7 +245,7 @@ const reservationColumns = computed(() => [
 ])
 
 function emptyForm() {
-  return { name: '', type: 'SUPPLIER', description: '', email: '', website: '', address: '', city: '', phone: '', facebookUrl: '', instagramUrl: '', linkedinUrl: '', youtubeUrl: '', twitterUrl: '', country: '', latitude: null, longitude: null, registrationNumber: '', businessRegistrationNumber: '', licenseNumber: '', vatNumber: '' }
+  return { name: '', type: 'SUPPLIER', description: '', email: '', website: '', address: '', city: '', phone: '', facebookUrl: '', instagramUrl: '', linkedinUrl: '', youtubeUrl: '', twitterUrl: '', telegramUrl: '', country: '', latitude: null, longitude: null, registrationNumber: '', businessRegistrationNumber: '', licenseNumber: '', vatNumber: '' }
 }
 
 const media = computed(() => org.value?.media || [])
@@ -290,6 +291,7 @@ function fill(o) {
     linkedinUrl: o.linkedinUrl || '',
     twitterUrl: o.twitterUrl || '',
     youtubeUrl: o.youtubeUrl || '',
+    telegramUrl: o.telegramUrl || '',
     country: o.country || '',
     latitude: o.latitude ?? null,
     longitude: o.longitude ?? null,
@@ -367,6 +369,7 @@ const profileSummary = computed(() => {
     { key: 'linkedinUrl', label: 'LinkedIn', value: o.linkedinUrl },
     { key: 'twitterUrl', label: 'X (Twitter)', value: o.twitterUrl },
     { key: 'youtubeUrl', label: 'YouTube', value: o.youtubeUrl },
+    { key: 'telegramUrl', label: 'Telegram', value: o.telegramUrl },
     { key: 'description', label: t('exhibitor.fields.description'), value: o.description }
   ].filter((r) => r.value)
 })
@@ -395,6 +398,7 @@ async function saveProfile(close) {
       linkedinUrl: f.linkedinUrl.trim(),
       youtubeUrl: f.youtubeUrl.trim(),
       twitterUrl: f.twitterUrl.trim(),
+      telegramUrl: f.telegramUrl.trim(),
       country: f.country.trim(),
       latitude: f.latitude ?? undefined,
       longitude: f.longitude ?? undefined,

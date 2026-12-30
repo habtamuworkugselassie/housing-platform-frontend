@@ -59,7 +59,10 @@
       <div class="bg-white border border-gray-200 rounded-2xl shadow-sm p-6">
         <div class="flex items-start justify-between mb-4">
           <div>
-            <h2 class="text-2xl font-semibold text-gray-900">{{ building.name }}</h2>
+            <h2 class="flex flex-wrap items-center gap-x-2 gap-y-1 text-2xl font-semibold text-gray-900">
+              <span>{{ building.name }}</span>
+              <SampleBadge v-if="building.realEstateCompanySample" size="sm" />
+            </h2>
             <p class="text-sm text-gray-500 mt-1">{{ building.address }}, {{ building.city }}, {{ building.country }}</p>
           </div>
           <span :class="[
@@ -328,6 +331,7 @@ import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import api, { mediaUrl, thumbUrl } from '@/shared/api/client'
 import Breadcrumbs from '@/shared/components/Breadcrumbs.vue'
+import SampleBadge from '@/shared/components/SampleBadge.vue'
 import PropertyTourSection from '../components/PropertyTourSection.vue'
 import MediaViewer from '@/shared/components/MediaViewer.vue'
 import { buildingTourApi } from '../api/tour.api'

@@ -39,6 +39,23 @@
             </div>
             <h3 class="mt-5 text-xl font-bold sm:text-2xl">{{ $t(card.titleKey) }}</h3>
             <p class="mt-2 flex-1 text-sm leading-relaxed text-white/75 sm:text-[15px]">{{ $t(card.bodyKey) }}</p>
+            <!-- Plan your trip: the venue and dates (already-translated hero line) plus a directions
+                 link, so the visit card tells a visitor where and when, not just "register". -->
+            <div v-if="card.key === 'visit'" class="mt-4 space-y-1.5 border-t border-white/15 pt-4 text-sm text-white/85">
+              <p class="flex items-start gap-2">
+                <MapPinIcon class="mt-0.5 h-4 w-4 shrink-0 text-gold-300" aria-hidden="true" />
+                <span>{{ $t('exhibition.hero.dateVenue') }}</span>
+              </p>
+              <a
+                :href="directionsHref"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex items-center gap-1 font-semibold text-gold-200 underline-offset-2 hover:underline"
+              >
+                {{ $tr('Get directions') }}
+                <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M7 17L17 7M9 7h8v8" /></svg>
+              </a>
+            </div>
             <p v-if="card.key === 'visit' && registeredVisitors >= 10" class="mt-2 inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-gold-200" data-testid="visitor-count">
               <span class="h-1.5 w-1.5 rounded-full bg-gold-300" aria-hidden="true"></span>
               {{ $t('visitor.alreadyRegisteredCount', { n: registeredVisitors.toLocaleString() }) }}
@@ -68,8 +85,16 @@
 
 <script setup>
 import { computed, onMounted, ref } from 'vue'
-import { BuildingStorefrontIcon, TicketIcon } from '@heroicons/vue/24/outline'
+import { BuildingStorefrontIcon, TicketIcon, MapPinIcon } from '@heroicons/vue/24/outline'
 import api from '@/shared/api/client'
+import { EXPO_VENUE } from '@/features/exhibition/eventDetails'
+
+// A map search for the named venue — no fabricated pin, so it lands on the real place even without
+// its exact coordinates. The visitor's own map app works out the route from where they are.
+const directionsHref = computed(() => {
+  const q = `${EXPO_VENUE.venueName}, ${EXPO_VENUE.addressLocality}, Ethiopia`
+  return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(q)}`
+})
 
 const registeredVisitors = ref(0)
 onMounted(async () => {

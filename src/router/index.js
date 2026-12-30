@@ -66,6 +66,20 @@ const routes = [
     component: () => import('@/features/property/views/HomeView.vue')
   },
   {
+    // Saved properties live in the browser (no account), so this is personal: never indexed.
+    path: '/saved',
+    name: 'SavedProperties',
+    component: () => import('@/features/property/views/SavedPropertiesView.vue'),
+    meta: { noindex: true }
+  },
+  {
+    // Compare picked properties; the ids ride in the query. Personal, so never indexed.
+    path: '/marketplace/properties/compare',
+    name: 'PropertyCompare',
+    component: () => import('@/features/property/views/PropertyCompareView.vue'),
+    meta: { noindex: true }
+  },
+  {
     path: '/marketplace/properties/:id',
     name: 'PropertyDetails',
     component: () => import('@/features/property/views/PropertyDetailsView.vue')
@@ -385,6 +399,13 @@ const routes = [
     // Its old address, linked from emails and the app: a visitor creates the account first.
     path: '/register-company',
     redirect: (to) => (useAuthStore().isAuthenticated ? { path: '/workspace/register-company', query: to.query } : { path: '/register', query: to.query })
+  },
+  {
+    // After a Google/Apple sign-in opened a new buyer account, the person picks their workspace role.
+    path: '/workspace/onboarding',
+    name: 'Onboarding',
+    component: () => import('@/features/auth/views/OnboardingRoleView.vue'),
+    meta: { requiresAuth: true, noindex: true, hideLayout: true }
   },
   {
     path: '/workspace/register-agent',
@@ -790,9 +811,17 @@ const routes = [
     meta: { requiresAuth: true, noindex: true, hideLayout: true }
   },
   {
-    // Its old address: each portal's own buildings page.
+    // A visitor who opens /buildings lands on the public marketplace, which lists buildings
+    // (grouped by company) alongside properties — buildings have no public index of their own,
+    // so this is where they are browsed. Signed-in users keep going to their own buildings:
+    // an admin to the admin portal, a company to its workspace. (Returning a plain path lets the
+    // /am mirror localise it, so /am/buildings sends an Amharic visitor to /am/marketplace/properties.)
     path: '/buildings',
-    redirect: () => (useAuthStore().isAdmin ? '/admin/buildings' : '/workspace/buildings')
+    redirect: () => {
+      const auth = useAuthStore()
+      if (!auth.isAuthenticated) return PROPERTIES_PATH
+      return auth.isAdmin ? '/admin/buildings' : '/workspace/buildings'
+    }
   },
   {
     path: '/workspace/construction',
