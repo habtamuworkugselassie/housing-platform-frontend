@@ -1481,3 +1481,8 @@ Offer mortgages and financing to home buyers.,ለቤት ገዢዎች ብድር�
 Please choose how you will use Ethio Build Connect.,ኢትዮ ቢልድ ኮኔክትን እንዴት እንደሚጠቀሙ እባክዎ ይምረጡ።,AI draft, needs native review,auth/views/OnboardingRoleView.vue (role onboarding),,
 "Sell building materials, services or contracting work.",የግንባታ ዕቃዎችን፣ አገልግሎቶችን ወይም የኮንትራት ሥራን ይሽጡ።,AI draft, needs native review,auth/views/OnboardingRoleView.vue (role onboarding),,
 Setting up…,በማዘጋጀት ላይ…,AI draft, needs native review,auth/views/OnboardingRoleView.vue (role onboarding),,
+"Release this booth","ይህን ቡዝ ነጻ አድርግ","Claude-authored; needs native review","Admin · Reservations · Floor plan (release held booths)","",""
+"Release {n} held booths","{n} የተያዙ ቡዞችን ነጻ አድርግ","Claude-authored; needs native review","Admin · Reservations · Floor plan (release held booths)","",""
+"This booth is held by a reservation; releasing it frees the booth and removes it from that reservation.","ይህ ቡዝ በቦታ ማስያዝ ተይዟል፤ ነጻ ማድረግ ቡዙን ነጻ ያወጣዋል ከዚያም ከዚያ ማስያዝ ያስወግደዋል።","Claude-authored; needs native review","Admin · Reservations · Floor plan (release held booths)","",""
+"This booth is marked held but no reservation holds it; releasing it makes it available.","ይህ ቡዝ እንደተያዘ ተመልክቷል ነገር ግን የያዘው ማስያዝ የለም፤ ነጻ ማድረግ ለአገልግሎት ክፍት ያደርገዋል።","Claude-authored; needs native review","Admin · Reservations · Floor plan (release held booths)","",""
+"{n} booths released.","{n} ቡዞች ነጻ ተደርገዋል።","Claude-authored; needs native review","Admin · Reservations · Floor plan (release held booths)","",""

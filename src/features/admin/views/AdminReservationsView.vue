@@ -90,6 +90,7 @@
               <button type="submit" :disabled="busyId === 'bulk'" class="rounded-lg bg-admin-nav px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50" data-testid="bulk-apply">{{ $t('admin.reservations.bulkApply') }}</button>
               <button type="button" class="rounded-lg border border-admin-line/20 px-3 py-1.5 text-xs font-semibold text-admin-fg" @click="boothEditorOpen = false">{{ $t('reservation.close') }}</button>
             </div>
+            <button v-if="selectedHeldCodes.length" type="button" :disabled="busyId === 'bulk'" class="mt-3 w-full rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50" data-testid="bulk-release" @click="releaseSelected">{{ $t('admin.reservations.releaseHeld', { n: selectedHeldCodes.length }) }}</button>
           </form>
           <div v-else-if="activeBooth" data-testid="booth-editor">
             <p class="text-lg font-bold text-admin-fg">{{ activeBooth.code }} <span class="text-xs font-normal text-admin-subtle">{{ $t('booth.block') }} {{ activeBooth.block }} · {{ activeBooth.sizeSqm }} m²</span></p>
@@ -110,6 +111,8 @@
             <label class="mt-2 block text-xs text-admin-subtle">{{ $t('admin.reservations.notes') }}
               <input :value="activeBooth.notes || ''" type="text" class="mt-1 w-full rounded-lg border border-admin-line/20 px-2 py-1.5 text-sm text-admin-fg" @change="saveBooth({ notes: $event.target.value })" />
             </label>
+            <button v-if="activeBooth.status === 'HELD'" type="button" :disabled="busyId === activeBooth.code" class="mt-3 w-full rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50" data-testid="booth-release" @click="releaseBooth(activeBooth.code)">{{ $t('admin.reservations.releaseBooth') }}</button>
+            <p v-if="activeBooth.status === 'HELD'" class="mt-1 text-[11px] text-admin-subtle">{{ activeBooth.reservationId ? $t('admin.reservations.releaseFromReservation') : $t('admin.reservations.releaseOrphan') }}</p>
           </div>
           <p v-if="boothError" class="mt-2 text-sm text-red-600" role="alert" data-testid="booth-error">{{ boothError }}</p>
           </PopUp>
@@ -542,6 +545,51 @@ async function saveBooth(body) {
     fail(e)
   }
 }
+// The held booths among the current selection (the only ones "release" acts on).
+const selectedHeldCodes = computed(() => booths.value.filter((b) => adminSel.value.includes(b.code) && b.status === 'HELD').map((b) => b.code))
+
+function mergeBooths(updated) {
+  for (const u of updated) {
+    const i = booths.value.findIndex((b) => b.code === u.code)
+    if (i >= 0) booths.value.splice(i, 1, u)
+  }
+}
+
+// Free one held booth: it becomes available and is detached from any reservation it was tied to.
+async function releaseBooth(code) {
+  busyId.value = code
+  boothError.value = ''
+  try {
+    const updated = await reservationApi.releaseBooths([code])
+    mergeBooths(updated)
+    notice.value = t('admin.reservations.releasedDone', { n: updated.length })
+    // A released booth leaves its reservation, so the reservations are read again.
+    await Promise.all([loadPipeline(), load(page.value)])
+  } catch (e) {
+    fail(e)
+  } finally {
+    busyId.value = ''
+  }
+}
+
+// Free every held booth in the current selection in one go.
+async function releaseSelected() {
+  const codes = selectedHeldCodes.value
+  if (!codes.length) return
+  busyId.value = 'bulk'
+  boothError.value = ''
+  try {
+    const updated = await reservationApi.releaseBooths(codes)
+    notice.value = t('admin.reservations.releasedDone', { n: updated.length })
+    boothEditorOpen.value = false
+    await Promise.all([loadBooths(), loadPipeline(), load(page.value)])
+  } catch (e) {
+    fail(e)
+  } finally {
+    busyId.value = ''
+  }
+}
+
 function reservationRef(id) {
   const r = rows.value.find((x) => x.id === id)
   return r ? `${r.reference} · ${r.company}` : id.slice(0, 8)
