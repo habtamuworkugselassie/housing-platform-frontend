@@ -136,6 +136,7 @@ export function workspaceGroups(auth, t, orgType = null) {
       show: org && !auth.isAdmin,
       items: [
         { key: 'companyProfile', to: '/workspace/company', icon: 'badge', label: t('workspace.companyProfile'), text: t('workspace.items.companyProfile') },
+        { key: 'members', to: '/workspace/company/members', icon: 'group', label: tr('Team members'), text: tr('Approve people who ask to join your company') },
         { key: 'profile', to: '/workspace/profile', icon: 'person', label: t('common.profile'), text: t('workspace.items.profile') }
       ]
     }

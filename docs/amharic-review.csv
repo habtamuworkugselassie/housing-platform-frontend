@@ -1481,6 +1481,21 @@ Offer mortgages and financing to home buyers.,ለቤት ገዢዎች ብድር�
 Please choose how you will use Ethio Build Connect.,ኢትዮ ቢልድ ኮኔክትን እንዴት እንደሚጠቀሙ እባክዎ ይምረጡ።,AI draft, needs native review,auth/views/OnboardingRoleView.vue (role onboarding),,
 "Sell building materials, services or contracting work.",የግንባታ ዕቃዎችን፣ አገልግሎቶችን ወይም የኮንትራት ሥራን ይሽጡ።,AI draft, needs native review,auth/views/OnboardingRoleView.vue (role onboarding),,
 Setting up…,በማዘጋጀት ላይ…,AI draft, needs native review,auth/views/OnboardingRoleView.vue (role onboarding),,
+"{{name}} gets full access to your company workspace right away.","{{name}} ወዲያውኑ ወደ የኩባንያዎ የሥራ ቦታ ሙሉ መዳረሻ ያገኛል።","Claude-authored; needs native review","features/workspace/views/CompanyMembersView.vue","",""
+"Approve people who ask to join your company","ኩባንያዎን ለመቀላቀል የሚጠይቁ ሰዎችን ያጽድቁ","Claude-authored; needs native review","features/workspace/workspaceSections.js","",""
+"Could not load the join requests.","የመቀላቀል ጥያቄዎችን መጫን አልተቻለም።","Claude-authored; needs native review","features/workspace/views/CompanyMembersView.vue","",""
+"No one is waiting to join right now.","አሁን ለመቀላቀል የሚጠብቅ ማንም የለም።","Claude-authored; needs native review","features/workspace/views/CompanyMembersView.vue","",""
+"Only your company's admin can review requests to join.","የመቀላቀል ጥያቄዎችን መገምገም የሚችለው የኩባንያዎ አስተዳዳሪ ብቻ ነው።","Claude-authored; needs native review","features/workspace/views/CompanyMembersView.vue","",""
+"People who asked to join your company. Approve someone to give them full access; until then they can only read.","ኩባንያዎን ለመቀላቀል የጠየቁ ሰዎች። ሙሉ መዳረሻ ለመስጠት አንድን ሰው ያጽድቁ፤ እስከዚያ ድረስ ማንበብ ብቻ ይችላሉ።","Claude-authored; needs native review","features/workspace/views/CompanyMembersView.vue","",""
+"Real estate agent","የሪል እስቴት ወኪል","Claude-authored; needs native review","features/workspace/views/CompanyMembersView.vue","",""
+"Team members","የቡድን አባላት","Claude-authored; needs native review","features/workspace/views/CompanyMembersView.vue","",""
+"The company's admin approves your request. Until then you can look around the workspace but not make changes.","የኩባንያው አስተዳዳሪ ጥያቄዎን ያጸድቃል። እስከዚያ ድረስ የሥራ ቦታውን መመልከት ይችላሉ ነገር ግን ለውጥ ማድረግ አይችሉም።","Claude-authored; needs native review","features/auth/views/OnboardingRoleView.vue","",""
+"The person is removed from your company. You can add a short reason.","ሰውዬው ከኩባንያዎ ይወገዳል። አጭር ምክንያት ማከል ይችላሉ።","Claude-authored; needs native review","features/workspace/views/CompanyMembersView.vue","",""
+"Withdraw request","ጥያቄን ያንሱ","Claude-authored; needs native review","features/workspace/components/WorkspaceLayout.vue","",""
+"Withdraw your request to join this company?","ይህን ኩባንያ ለመቀላቀል ያቀረቡትን ጥያቄ ያንሱ?","Claude-authored; needs native review","features/workspace/components/WorkspaceLayout.vue","",""
+"You can look around the workspace but not make changes until the company's admin approves you.","የኩባንያው አስተዳዳሪ እስኪያጸድቅዎ ድረስ የሥራ ቦታውን መመልከት ይችላሉ ነገር ግን ለውጥ ማድረግ አይችሉም።","Claude-authored; needs native review","features/workspace/components/WorkspaceLayout.vue","",""
+"Your own request to join this company is still waiting for approval, so you cannot review other requests yet.","ይህን ኩባንያ ለመቀላቀል ያቀረቡት ጥያቄ አሁንም ማጽደቅ እየጠበቀ ነው፤ ስለዚህ ሌሎች ጥያቄዎችን ገና መገምገም አይችሉም።","Claude-authored; needs native review","features/workspace/views/CompanyMembersView.vue","",""
+"Your request to join {{company}} is waiting for approval.","{{company}}ን ለመቀላቀል ያቀረቡት ጥያቄ ማጽደቅ እየጠበቀ ነው።","Claude-authored; needs native review","features/workspace/components/WorkspaceLayout.vue","",""
 "Release this booth","ይህን ቡዝ ነጻ አድርግ","Claude-authored; needs native review","Admin · Reservations · Floor plan (release held booths)","",""
 "Release {n} held booths","{n} የተያዙ ቡዞችን ነጻ አድርግ","Claude-authored; needs native review","Admin · Reservations · Floor plan (release held booths)","",""
 "This booth is held by a reservation; releasing it frees the booth and removes it from that reservation.","ይህ ቡዝ በቦታ ማስያዝ ተይዟል፤ ነጻ ማድረግ ቡዙን ነጻ ያወጣዋል ከዚያም ከዚያ ማስያዝ ያስወግደዋል።","Claude-authored; needs native review","Admin · Reservations · Floor plan (release held booths)","",""

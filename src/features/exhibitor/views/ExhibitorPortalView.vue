@@ -76,6 +76,10 @@
           </DataTable>
         </section>
 
+        <!-- Waiting for the company admin's approval: the company's details are shown, nothing can be changed. -->
+        <p v-if="readOnly" class="rounded-xl bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900" data-testid="read-only-notice">{{ tr("You can view the company's details. Editing opens once the company's admin approves your request.") }}</p>
+
+        <fieldset :disabled="readOnly" class="min-w-0 space-y-6" data-testid="company-editable">
         <!-- Logo -->
         <section class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6" data-testid="logo-section">
           <div class="flex flex-wrap items-start justify-between gap-3">
@@ -193,6 +197,8 @@
           </div>
         </section>
 
+        </fieldset>
+
         <p class="text-center text-xs text-gray-500">{{ $t('exhibitor.reviewNote') }}</p>
       </template>
     </div>
@@ -215,9 +221,12 @@ import { useI18n } from 'vue-i18n'
 import { exhibitorApi, ORGANIZATION_TYPES } from '../api/exhibitor.api'
 import { reservationApi } from '@/features/reservation/api/reservation.api'
 import { mediaUrl } from '@/shared/api/client'
+import { pendingJoinRequest } from '@/features/workspace/pendingMembership'
 
 const { t } = useI18n()
 
+/** A user whose request to join the company is pending sees it but cannot change it. */
+const readOnly = computed(() => !!pendingJoinRequest.value)
 const loading = ref(true)
 const busy = ref(false)
 const org = ref(null)

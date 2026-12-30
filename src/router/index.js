@@ -548,6 +548,12 @@ const routes = [
     meta: { requiresAuth: true, noindex: true, hideLayout: true }
   },
   {
+    path: '/workspace/company/members',
+    name: 'CompanyMembers',
+    component: () => import('@/features/workspace/views/CompanyMembersView.vue'),
+    meta: { requiresAuth: true, noindex: true, hideLayout: true }
+  },
+  {
     path: '/workspace/profile',
     name: 'UserProfile',
     component: () => import('@/features/identity/views/UserProfileView.vue'),
@@ -629,6 +635,13 @@ const routes = [
     path: '/admin/property-verifications',
     name: 'AdminPropertyVerifications',
     component: () => import('@/features/admin/views/AdminPropertyVerificationsView.vue'),
+    meta: { requiresAuth: true, requiresAdmin: true, noindex: true, hideLayout: true }
+  },
+  {
+    // Company join requests: a company with no admin, and the declined ones a super admin reviews.
+    path: '/admin/join-requests',
+    name: 'AdminJoinRequests',
+    component: () => import('@/features/admin/views/AdminJoinRequestsView.vue'),
     meta: { requiresAuth: true, requiresAdmin: true, noindex: true, hideLayout: true }
   },
   {

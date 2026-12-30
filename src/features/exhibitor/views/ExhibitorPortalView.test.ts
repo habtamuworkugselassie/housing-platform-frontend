@@ -5,6 +5,7 @@ import { createI18n } from 'vue-i18n'
 import ExhibitorPortalView from './ExhibitorPortalView.vue'
 import { exhibitorApi } from '../api/exhibitor.api'
 import { reservationApi } from '@/features/reservation/api/reservation.api'
+import { pendingJoinRequest } from '@/features/workspace/pendingMembership'
 
 vi.mock('../api/exhibitor.api', async (orig) => {
   const actual = await orig<typeof import('../api/exhibitor.api')>()
@@ -36,6 +37,24 @@ describe('ExhibitorPortalView', () => {
     vi.mocked(reservationApi.mine).mockResolvedValue([
       { reference: 'RSV-K7M2PX', packageName: 'Tier 3 · Silver', packageType: 'SILVER', amount: 450000, amountPaid: 75000, currency: 'ETB', status: 'DEPOSIT_PAID', boothCodes: ['B104'], boothsIncluded: 1, email: 'hana@abay.et', paidAt: null }
     ])
+  })
+
+  it('shows a pending member the company but disables every edit until the admin approves', async () => {
+    vi.mocked(exhibitorApi.myOrganization).mockResolvedValue(org() as any)
+    pendingJoinRequest.value = { id: 'j1', organizationId: 'o1', userId: 'u1', status: 'PENDING' } as any
+    try {
+      const w = mountView()
+      await flushPromises()
+      expect(w.find('[data-testid="profile-summary"]').text()).toContain('hana@abay.et')
+      expect(w.find('[data-testid="read-only-notice"]').exists()).toBe(true)
+      expect((w.find('[data-testid="company-editable"]').element as HTMLFieldSetElement).disabled).toBe(true)
+    } finally {
+      pendingJoinRequest.value = null
+    }
+    const w = mountView()
+    await flushPromises()
+    expect(w.find('[data-testid="read-only-notice"]').exists()).toBe(false)
+    expect((w.find('[data-testid="company-editable"]').element as HTMLFieldSetElement).disabled).toBe(false)
   })
 
   it('shows the organization, its reservation and the review state of each upload', async () => {

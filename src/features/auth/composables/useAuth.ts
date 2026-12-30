@@ -68,7 +68,11 @@ export const useAuthStore = defineStore('auth', () => {
         profileImageUrl: sanitizeProfileImageUrl(me.profileImageUrl ?? undefined),
         roles,
         scopes: user.value?.scopes ?? [],
-        organizationId: (me as { organizationId?: string | null }).organizationId ?? user.value?.organizationId ?? null,
+        // The server sends null when the account has no company (e.g. a join request declined).
+        organizationId:
+          'organizationId' in me
+            ? (me as { organizationId?: string | null }).organizationId ?? null
+            : user.value?.organizationId ?? null,
         passwordSet: me.passwordSet ?? null,
         preferredPaymentMethod: me.preferredPaymentMethod ?? null,
         paymentPhone: me.paymentPhone ?? null
@@ -176,6 +180,16 @@ export const useAuthStore = defineStore('auth', () => {
     localStorage.setItem('user', JSON.stringify(user.value))
   }
 
+  /**
+   * Re-reads the account after the server changed its role or company (a join request withdrawn or
+   * declined): new tokens for the new role, then the profile.
+   */
+  const reloadAccount = async (): Promise<void> => {
+    if (!refreshTokenValue.value) return
+    setAuth((await authApi.refreshToken(refreshTokenValue.value)) as unknown as AuthResponse)
+    await hydrateUser()
+  }
+
   const loadUserFromStorage = (): void => {
     const storedUser = localStorage.getItem('user')
     if (storedUser) {
@@ -208,6 +222,7 @@ export const useAuthStore = defineStore('auth', () => {
     logout,
     refreshTokenMethod: refreshToken,
     setAuth,
-    hydrateUser
+    hydrateUser,
+    reloadAccount
   }
 })
