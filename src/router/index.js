@@ -638,6 +638,13 @@ const routes = [
     meta: { requiresAuth: true, requiresAdmin: true, noindex: true, hideLayout: true }
   },
   {
+    // Company join requests: a company with no admin, and the declined ones a super admin reviews.
+    path: '/admin/join-requests',
+    name: 'AdminJoinRequests',
+    component: () => import('@/features/admin/views/AdminJoinRequestsView.vue'),
+    meta: { requiresAuth: true, requiresAdmin: true, noindex: true, hideLayout: true }
+  },
+  {
     path: '/admin/organization-tin-changes',
     name: 'AdminTinChanges',
     component: () => import('@/features/admin/views/AdminTinChangesView.vue'),

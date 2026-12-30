@@ -118,6 +118,7 @@ import NotificationBell from '@/shared/components/NotificationBell.vue'
 import { workspaceGroups } from '../workspaceSections'
 import { useWorkspaceOrgStore } from '../useWorkspaceOrg'
 import { joinRequestsApi } from '../api/joinRequests.api'
+import { pendingJoinRequest as pendingRequest, loadPendingJoinRequest } from '../pendingMembership'
 import { confirmDialog } from '@/shared/dialogs'
 import { tr, trf } from '@/i18n/autoText'
 
@@ -136,7 +137,6 @@ const route = useRoute()
 const store = useWorkspaceOrgStore()
 const sidebarOpen = ref(false)
 const tone = computed(() => props.tone)
-const pendingRequest = ref(null)
 const withdrawing = ref(false)
 const pendingMessage = computed(() =>
   pendingRequest.value ? trf('Your request to join {{company}} is waiting for approval.', { company: pendingRequest.value.organizationName || '' }) : ''
@@ -149,8 +149,10 @@ async function withdraw() {
   try {
     await joinRequestsApi.withdraw(pendingRequest.value.id)
     pendingRequest.value = null
-    await auth.refreshProfile?.()
-    router?.push(localized('/workspace'))
+    // The server made the account a buyer again with no company: take its new role, then let it
+    // choose a role or another company.
+    await auth.reloadAccount()
+    router?.push(localized('/workspace/onboarding'))
   } finally {
     withdrawing.value = false
   }
@@ -183,10 +185,7 @@ onMounted(() => {
   if (auth.user?.organizationId) {
     store.load()
     // Only an account linked to a company can have a pending request; ignore any failure.
-    joinRequestsApi
-      .mine()
-      .then((r) => (pendingRequest.value = r))
-      .catch(() => {})
+    loadPendingJoinRequest()
   }
 })
 </script>

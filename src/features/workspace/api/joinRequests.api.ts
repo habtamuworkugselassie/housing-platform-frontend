@@ -37,7 +37,12 @@ export const joinRequestsApi = {
   approve: async (organizationId: string, requestId: string): Promise<JoinRequest> =>
     (await api.post<JoinRequest>(`/organizations/${organizationId}/join-requests/${requestId}/approve`)).data,
   reject: async (organizationId: string, requestId: string, note?: string): Promise<JoinRequest> =>
-    (await api.post<JoinRequest>(`/organizations/${organizationId}/join-requests/${requestId}/reject`, { note })).data
+    (await api.post<JoinRequest>(`/organizations/${organizationId}/join-requests/${requestId}/reject`, { note })).data,
+
+  /** Platform admins: every company's pending requests (they decide for a company with no admin). */
+  adminPending: async (): Promise<JoinRequest[]> => (await api.get<JoinRequest[]>('/admin/join-requests')).data,
+  /** Super admins: the requests companies declined, for review. */
+  adminDeclined: async (): Promise<JoinRequest[]> => (await api.get<JoinRequest[]>('/admin/join-requests/declined')).data
 }
 
 export const JOIN_REQUEST_STATUS_CLASS: Record<string, string> = {
