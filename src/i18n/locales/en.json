@@ -1564,6 +1564,11 @@
       "bulkTitle": "{n} booths selected",
       "bulkApply": "Apply to selected",
       "bulkDone": "{n} booths updated.",
+      "releaseBooth": "Release this booth",
+      "releaseHeld": "Release {n} held booths",
+      "releaseFromReservation": "This booth is held by a reservation; releasing it frees the booth and removes it from that reservation.",
+      "releaseOrphan": "This booth is marked held but no reservation holds it; releasing it makes it available.",
+      "releasedDone": "{n} booths released.",
       "keep": "Keep as is",
       "detail": {
         "contact": "Contact person",

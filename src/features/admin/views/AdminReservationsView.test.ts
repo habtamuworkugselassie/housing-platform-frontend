@@ -7,7 +7,7 @@ import { reservationApi } from '@/features/reservation/api/reservation.api'
 
 vi.mock('@/features/reservation/api/reservation.api', async (orig) => {
   const actual = await orig<typeof import('@/features/reservation/api/reservation.api')>()
-  return { ...actual, reservationApi: { pipeline: vi.fn(), list: vi.fn(), update: vi.fn(), sendAgreement: vi.fn(), remind: vi.fn(), adminBooths: vi.fn(), updateBooth: vi.fn(), assignBooths: vi.fn(), create: vi.fn(), exhibitorAccount: vi.fn(), linkOrganizations: vi.fn() } }
+  return { ...actual, reservationApi: { pipeline: vi.fn(), list: vi.fn(), update: vi.fn(), sendAgreement: vi.fn(), remind: vi.fn(), adminBooths: vi.fn(), updateBooth: vi.fn(), releaseBooths: vi.fn(), assignBooths: vi.fn(), create: vi.fn(), exhibitorAccount: vi.fn(), linkOrganizations: vi.fn() } }
 })
 
 vi.mock('@/features/exhibitor/api/exhibitor.api', () => ({ exhibitorApi: { pendingMedia: vi.fn().mockResolvedValue([{ id: 'm1', url: '/api/v1/uploads/organizations/o1/logo.png', mediaKind: 'LOGO', reviewStatus: 'PENDING', organizationId: 'o1', organizationName: 'Abay Steel PLC', createdAt: '2026-11-22T10:00:00' }]), review: vi.fn().mockResolvedValue(undefined) } }))
@@ -107,6 +107,36 @@ describe('AdminReservationsView', () => {
     await flushPromises()
     // Blocking a booth takes it from the reservation that held it: the list is read again.
     expect(reservationApi.list).toHaveBeenCalledTimes(calls + 1)
+  })
+
+  it('releases a held booth from the floor plan, even with no reservation behind it', async () => {
+    vi.mocked(reservationApi.adminBooths).mockResolvedValue([
+      { code: 'A101', block: 'A', col: 1, row: 1, boothType: 'PREMIUM', sizeSqm: 9, status: 'HELD' },
+      { code: 'B104', block: 'B', col: 3, row: 2, boothType: 'CORNER', sizeSqm: 9, status: 'AVAILABLE' }
+    ] as any)
+    vi.mocked(reservationApi.releaseBooths).mockResolvedValue([{ code: 'A101', block: 'A', col: 1, row: 1, boothType: 'PREMIUM', sizeSqm: 9, status: 'AVAILABLE' }] as any)
+    const w = mountView()
+    await flushPromises()
+    await w.find('[data-testid="tab-map"]').trigger('click')
+    await flushPromises()
+    // Pick the held booth and open the editor.
+    await w.findAll('g.booth')[0].trigger('click')
+    await w.find('[data-testid="booth-edit"]').trigger('click')
+    const release = w.find('[data-testid="booth-release"]')
+    expect(release.exists()).toBe(true)
+    await release.trigger('click')
+    await flushPromises()
+    expect(reservationApi.releaseBooths).toHaveBeenCalledWith(['A101'])
+  })
+
+  it('does not offer release on a booth that is not held', async () => {
+    const w = mountView()
+    await flushPromises()
+    await w.find('[data-testid="tab-map"]').trigger('click')
+    await flushPromises()
+    await w.findAll('g.booth')[0].trigger('click') // B104 is AVAILABLE
+    await w.find('[data-testid="booth-edit"]').trigger('click')
+    expect(w.find('[data-testid="booth-release"]').exists()).toBe(false)
   })
 
   it('assigns booths to a reservation from the map', async () => {

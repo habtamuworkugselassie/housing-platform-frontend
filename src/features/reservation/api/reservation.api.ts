@@ -355,6 +355,10 @@ export const reservationApi = {
   async updateBooths(body: { codes: string[]; status?: BoothStatus; boothType?: BoothType; priceEtb?: number; notes?: string }): Promise<Booth[]> {
     return (await api.patch<Booth[]>('/admin/sponsorship-reservations/booths', body)).data
   },
+  /** Frees held booths: each becomes available and is detached from any reservation it was tied to. */
+  async releaseBooths(codes: string[]): Promise<Booth[]> {
+    return (await api.post<Booth[]>('/admin/sponsorship-reservations/booths/release', { codes })).data
+  },
   /** Sets the price of every booth of each listed type; omitted types keep theirs. */
   async setBoothPrices(prices: Partial<Record<BoothType, number>>): Promise<Record<string, number>> {
     return (await api.put<Record<string, number>>('/admin/sponsorship-reservations/booths/prices', prices)).data
