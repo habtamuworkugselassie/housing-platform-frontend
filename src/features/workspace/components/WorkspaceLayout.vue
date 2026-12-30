@@ -84,6 +84,18 @@
 
       <main class="min-w-0 flex-1 overflow-y-auto" :class="tone === 'dark' ? 'portal-dark bg-amber-100 text-amber-800' : 'bg-admin-bg p-4 text-gray-900 lg:p-6'">
         <div :class="tone === 'dark' ? '' : 'mx-auto max-w-7xl space-y-6'">
+          <!-- Waiting for the company admin to approve this account: browse only, nothing can be changed. -->
+          <div v-if="pendingRequest" class="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900" data-testid="pending-membership-banner">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <p class="min-w-0">
+                <span class="font-semibold">{{ pendingMessage }}</span>
+                You can look around the workspace but not make changes until the company's admin approves you.
+              </p>
+              <button type="button" class="shrink-0 rounded-lg border border-amber-400 px-3 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-100 disabled:opacity-60" :disabled="withdrawing" data-testid="withdraw-join" @click="withdraw">
+                Withdraw request
+              </button>
+            </div>
+          </div>
           <slot />
         </div>
       </main>
@@ -105,6 +117,9 @@ import UserDropdown from '@/shared/components/UserDropdown.vue'
 import NotificationBell from '@/shared/components/NotificationBell.vue'
 import { workspaceGroups } from '../workspaceSections'
 import { useWorkspaceOrgStore } from '../useWorkspaceOrg'
+import { joinRequestsApi } from '../api/joinRequests.api'
+import { confirmDialog } from '@/shared/dialogs'
+import { tr, trf } from '@/i18n/autoText'
 
 /**
  * The company portal shell, built like the admin portal (same sidebar, top bar and light
@@ -121,6 +136,25 @@ const route = useRoute()
 const store = useWorkspaceOrgStore()
 const sidebarOpen = ref(false)
 const tone = computed(() => props.tone)
+const pendingRequest = ref(null)
+const withdrawing = ref(false)
+const pendingMessage = computed(() =>
+  pendingRequest.value ? trf('Your request to join {{company}} is waiting for approval.', { company: pendingRequest.value.organizationName || '' }) : ''
+)
+
+async function withdraw() {
+  if (!pendingRequest.value) return
+  if (!(await confirmDialog(tr('Withdraw your request to join this company?')))) return
+  withdrawing.value = true
+  try {
+    await joinRequestsApi.withdraw(pendingRequest.value.id)
+    pendingRequest.value = null
+    await auth.refreshProfile?.()
+    router?.push(localized('/workspace'))
+  } finally {
+    withdrawing.value = false
+  }
+}
 
 const groups = computed(() => workspaceGroups(auth, t, store.org?.type || null))
 const flat = computed(() => groups.value.flatMap((g) => g.items))
@@ -146,6 +180,13 @@ async function logout() {
 // Pages are sometimes mounted without a router (unit tests); the drawer then just stays manual.
 if (route) watch(() => route.fullPath, () => (sidebarOpen.value = false))
 onMounted(() => {
-  if (auth.user?.organizationId) store.load()
+  if (auth.user?.organizationId) {
+    store.load()
+    // Only an account linked to a company can have a pending request; ignore any failure.
+    joinRequestsApi
+      .mine()
+      .then((r) => (pendingRequest.value = r))
+      .catch(() => {})
+  }
 })
 </script>

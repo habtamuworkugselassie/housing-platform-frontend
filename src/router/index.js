@@ -548,6 +548,12 @@ const routes = [
     meta: { requiresAuth: true, noindex: true, hideLayout: true }
   },
   {
+    path: '/workspace/company/members',
+    name: 'CompanyMembers',
+    component: () => import('@/features/workspace/views/CompanyMembersView.vue'),
+    meta: { requiresAuth: true, noindex: true, hideLayout: true }
+  },
+  {
     path: '/workspace/profile',
     name: 'UserProfile',
     component: () => import('@/features/identity/views/UserProfileView.vue'),

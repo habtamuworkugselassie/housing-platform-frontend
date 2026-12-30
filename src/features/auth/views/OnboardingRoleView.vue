@@ -57,6 +57,9 @@
             <p v-if="!loadingOrgs && orgs.length === 0" class="text-xs text-gray-700">
               No company of this kind is on the platform yet. Choose "Register a new company".
             </p>
+            <p v-else-if="!loadingOrgs" class="text-xs text-gray-700" data-testid="org-existing-note">
+              The company's admin approves your request. Until then you can look around the workspace but not make changes.
+            </p>
           </div>
           <p v-else class="text-xs text-gray-700" data-testid="org-new-note">
             Next you register your company in your workspace. An administrator approves it before it appears in the directory.
