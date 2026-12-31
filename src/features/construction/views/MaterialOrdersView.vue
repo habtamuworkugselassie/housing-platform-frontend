@@ -6,7 +6,7 @@
         <p class="mt-2 text-sm text-gray-600">{{ $t('construction.manageMaterialOrders') }}</p>
       </div>
       <button
-        v-if="authStore.hasRole('REALTOR') || authStore.hasRole('SUPPLIER')"
+        v-if="(authStore.hasRole('REALTOR') || authStore.hasRole('SUPPLIER')) && !readOnly"
         @click="showCreateModal = true"
         class="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 font-medium"
       >
@@ -289,6 +289,10 @@ import { formatPrice as formatCurrencyPrice } from '@/shared/utils'
 import DataTable from '@/shared/components/DataTable.vue'
 import { useServerTable } from '@/shared/api/serverTable'
 import { tr } from '@/i18n/autoText'
+import { membershipReadOnly } from '@/features/workspace/pendingMembership'
+
+// Waiting for the company admin's approval: shown, nothing can be changed.
+const readOnly = membershipReadOnly
 
 const router = useRouter()
 const route = useRoute()

@@ -49,7 +49,7 @@
             <router-link v-if="q.orderId" :to="localized(`/workspace/marketplace/orders/${q.orderId}`)" class="text-xs font-semibold text-primary-700 hover:underline">{{ $t('quotes.viewOrder') }}</router-link>
           </div>
 
-          <form v-if="selected.status === 'OPEN' || selected.status === 'QUOTED'" class="space-y-3 rounded-xl border border-primary-200 bg-primary-50 p-4" data-testid="quote-form" @submit.prevent="send">
+          <form v-if="(selected.status === 'OPEN' || selected.status === 'QUOTED') && !readOnly" class="space-y-3 rounded-xl border border-primary-200 bg-primary-50 p-4" data-testid="quote-form" @submit.prevent="send">
             <p class="font-semibold">{{ selected.status === 'QUOTED' ? $t('quotes.requote') : $t('quotes.sendQuote') }}</p>
             <div class="grid gap-3 sm:grid-cols-3">
               <label class="block text-sm"><span class="font-semibold text-gray-700">{{ $t('quotes.unitPrice') }} ({{ selected.listing.currency }})</span><input v-model.number="form.unitPrice" type="number" min="0.01" step="any" required class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" data-testid="unit-price" /></label>
@@ -84,7 +84,10 @@ import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue
 import PopUp from '@/shared/components/PopUp.vue'
 import DataTable from '@/shared/components/DataTable.vue'
 import { tr } from '@/i18n/autoText'
+import { membershipReadOnly } from '@/features/workspace/pendingMembership'
 
+// Waiting for the company admin's approval: shown, nothing can be changed.
+const readOnly = membershipReadOnly
 const { t, locale } = useI18n()
 const rows = ref([])
 const loading = ref(true)

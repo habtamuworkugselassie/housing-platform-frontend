@@ -107,7 +107,7 @@
 
 <script setup>
 import { companyPath } from '@/shared/publicPaths'
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/features/auth'
@@ -181,11 +181,17 @@ async function logout() {
 }
 // Pages are sometimes mounted without a router (unit tests); the drawer then just stays manual.
 if (route) watch(() => route.fullPath, () => (sidebarOpen.value = false))
+// Asked again when the tab comes back into view: an approval given meanwhile opens the workspace.
+function recheckPending() {
+  if (document.visibilityState === 'visible' && auth.user?.organizationId) loadPendingJoinRequest()
+}
 onMounted(() => {
   if (auth.user?.organizationId) {
     store.load()
     // Only an account linked to a company can have a pending request; ignore any failure.
     loadPendingJoinRequest()
   }
+  document.addEventListener('visibilitychange', recheckPending)
 })
+onUnmounted(() => document.removeEventListener('visibilitychange', recheckPending))
 </script>

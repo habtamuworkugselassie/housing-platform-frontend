@@ -7,6 +7,7 @@
           <p class="mt-2 text-sm text-gray-500">{{ $t('banking.manageCreditProductsSubtitle') }}</p>
         </div>
         <button
+          v-if="!readOnly"
           @click="showCreateModal = true"
           class="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 font-medium transition-colors"
         >
@@ -40,7 +41,7 @@
         <template #cell-loanAmount="{ row: product }">{{ formatPrice(product.minLoanAmount, product.currency || 'ETB') }} - {{ formatPrice(product.maxLoanAmount, product.currency || 'ETB') }}</template>
         <template #cell-tenure="{ row: product }">{{ product.minTenureMonths }} - {{ product.maxTenureMonths }} months</template>
         <template #cell-actions="{ row: product }">
-          <div class="flex justify-end gap-2">
+          <div v-if="!readOnly" class="flex justify-end gap-2">
             <button
               type="button"
               @click="editProduct(product)"
@@ -271,6 +272,10 @@ import { useRoute } from 'vue-router'
 import { tr } from '@/i18n/autoText'
 import api from '@/shared/api/client'
 import { formatPrice as formatCurrencyPrice } from '@/shared/utils'
+import { membershipReadOnly } from '@/features/workspace/pendingMembership'
+
+// Waiting for the company admin's approval: shown, nothing can be changed.
+const readOnly = membershipReadOnly
 
 const route = useRoute()
 

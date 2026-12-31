@@ -23,26 +23,28 @@
               <div class="rounded-xl bg-gray-50 p-3"><p class="text-xs text-gray-500">{{ $t('tender.bids') }}</p><p class="font-semibold">{{ tender.bidCount }}</p></div>
             </div>
             <div class="mt-4 flex flex-wrap gap-2">
-              <router-link v-if="tender.status === 'DRAFT' || tender.status === 'OPEN'" :to="localized(`/workspace/my-tenders/${tender.id}/edit`)" class="btn btn-outline btn-sm">{{ $t('common.edit') }}</router-link>
-              <button v-if="tender.status === 'DRAFT'" type="button" class="btn btn-primary btn-sm" :disabled="busy" data-testid="publish" @click="act(() => developerTenderApi.publish(tender.id))">{{ $t('tender.publish') }}</button>
-              <button v-if="tender.status === 'OPEN'" type="button" class="btn btn-outline btn-sm" :disabled="busy" @click="confirmThen(() => developerTenderApi.close(tender.id), $t('tender.confirmClose'))">{{ $t('tender.closeNow') }}</button>
-              <PopUpForm v-if="canReopen" :label="tr('Reopen for bids')" :title="tr('Reopen for bids')" testid="reopen" button-class="btn btn-primary btn-sm" size="md" :closeable="!reopening" @open="startReopen">
-                <template #default="{ close }">
-                  <form class="space-y-3" @submit.prevent="reopen(close)">
-                    <p class="text-sm text-gray-600">Choose a new deadline. The tender goes back on the board, companies that can bid are told, and bids stay sealed until the deadline.</p>
-                    <label class="block text-sm font-medium text-gray-700">
-                      <span>New submission deadline</span>
-                      <input v-model="reopenAt" type="datetime-local" required :min="reopenMin" class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" data-testid="reopen-deadline" />
-                    </label>
-                    <p v-if="reopenError" class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert" data-testid="reopen-error">{{ reopenError }}</p>
-                    <div class="flex justify-end gap-2">
-                      <button type="button" class="btn btn-outline btn-sm" :disabled="reopening" @click="close">{{ $t('common.cancel') }}</button>
-                      <button type="submit" class="btn btn-primary btn-sm" :disabled="reopening" data-testid="reopen-submit"><span v-if="reopening">Reopening...</span><span v-else>Reopen for bids</span></button>
-                    </div>
-                  </form>
-                </template>
-              </PopUpForm>
-              <button v-if="tender.status !== 'AWARDED' && tender.status !== 'CANCELLED'" type="button" class="btn btn-danger btn-sm" :disabled="busy" @click="cancel">{{ $t('tender.cancelTender') }}</button>
+              <template v-if="!readOnly">
+                <router-link v-if="tender.status === 'DRAFT' || tender.status === 'OPEN'" :to="localized(`/workspace/my-tenders/${tender.id}/edit`)" class="btn btn-outline btn-sm">{{ $t('common.edit') }}</router-link>
+                <button v-if="tender.status === 'DRAFT'" type="button" class="btn btn-primary btn-sm" :disabled="busy" data-testid="publish" @click="act(() => developerTenderApi.publish(tender.id))">{{ $t('tender.publish') }}</button>
+                <button v-if="tender.status === 'OPEN'" type="button" class="btn btn-outline btn-sm" :disabled="busy" @click="confirmThen(() => developerTenderApi.close(tender.id), $t('tender.confirmClose'))">{{ $t('tender.closeNow') }}</button>
+                <PopUpForm v-if="canReopen" :label="tr('Reopen for bids')" :title="tr('Reopen for bids')" testid="reopen" button-class="btn btn-primary btn-sm" size="md" :closeable="!reopening" @open="startReopen">
+                  <template #default="{ close }">
+                    <form class="space-y-3" @submit.prevent="reopen(close)">
+                      <p class="text-sm text-gray-600">Choose a new deadline. The tender goes back on the board, companies that can bid are told, and bids stay sealed until the deadline.</p>
+                      <label class="block text-sm font-medium text-gray-700">
+                        <span>New submission deadline</span>
+                        <input v-model="reopenAt" type="datetime-local" required :min="reopenMin" class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" data-testid="reopen-deadline" />
+                      </label>
+                      <p v-if="reopenError" class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert" data-testid="reopen-error">{{ reopenError }}</p>
+                      <div class="flex justify-end gap-2">
+                        <button type="button" class="btn btn-outline btn-sm" :disabled="reopening" @click="close">{{ $t('common.cancel') }}</button>
+                        <button type="submit" class="btn btn-primary btn-sm" :disabled="reopening" data-testid="reopen-submit"><span v-if="reopening">Reopening...</span><span v-else>Reopen for bids</span></button>
+                      </div>
+                    </form>
+                  </template>
+                </PopUpForm>
+                <button v-if="tender.status !== 'AWARDED' && tender.status !== 'CANCELLED'" type="button" class="btn btn-danger btn-sm" :disabled="busy" @click="cancel">{{ $t('tender.cancelTender') }}</button>
+              </template>
               <router-link v-if="tender.status !== 'DRAFT'" :to="localized(`/workspace/tenders/${tender.reference}`)" class="btn btn-outline btn-sm">{{ $t('tender.viewPublic') }}</router-link>
             </div>
             <p v-if="canReopen && tender.bidCount === 0" class="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800" data-testid="no-bids-note">The deadline passed and no bid came in, so there is nothing to evaluate. Reopen it for bids with a new deadline, or cancel it.</p>
@@ -81,7 +83,7 @@
                   <template #cell-scoreOther="{ row: b }">
                     <div class="flex items-center justify-end gap-2">
                       <span :data-testid="`scores-${b.id}`">{{ scoreLine(b) }}</span>
-                      <PopUpForm :label="$t('tender.score')" :title="`${$t('tender.score')} · ${b.bidder.name}`" :testid="`score-${b.id}`" button-class="rounded-full bg-gray-800 px-2 py-0.5 text-[11px] font-bold text-white" size="sm" :disabled="busy" :closeable="!busy" @open="openScore(b)">
+                      <PopUpForm v-if="!readOnly" :label="$t('tender.score')" :title="`${$t('tender.score')} · ${b.bidder.name}`" :testid="`score-${b.id}`" button-class="rounded-full bg-gray-800 px-2 py-0.5 text-[11px] font-bold text-white" size="sm" :disabled="busy" :closeable="!busy" @open="openScore(b)">
                         <template #default="{ close }">
                             <form class="space-y-3 text-left text-sm" data-testid="score-form" @submit.prevent="submitScore(b, close)">
                               <p v-if="scoreError" class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert" data-testid="score-error">{{ scoreError }}</p>
@@ -102,7 +104,7 @@
                   <template #cell-scoreTotal="{ row: b }"><span class="font-bold">{{ b.scoreTotal ?? '—' }}</span></template>
                   <template #cell-status="{ row: b }"><span class="rounded-full px-2 py-0.5 text-[11px] font-bold" :class="bidCls(b.status)">{{ $t(`tender.bidStatus.${b.status}`) }}</span></template>
                   <template #cell-actions="{ row: b }">
-                    <div v-if="tender.status !== 'AWARDED' && tender.status !== 'CANCELLED'" class="flex justify-end gap-1">
+                    <div v-if="tender.status !== 'AWARDED' && tender.status !== 'CANCELLED' && !readOnly" class="flex justify-end gap-1">
                       <button v-if="b.status !== 'REJECTED'" type="button" class="rounded-full border border-gray-300 px-2.5 py-1 text-[11px] font-semibold" :disabled="busy" @click="actBid(() => developerTenderApi.shortlist(tender.id, b.id, b.status !== 'SHORTLISTED'))">{{ b.status === 'SHORTLISTED' ? $t('tender.unshortlist') : $t('tender.shortlist') }}</button>
                       <button v-if="b.status !== 'REJECTED'" type="button" class="rounded-full bg-primary-600 px-2.5 py-1 text-[11px] font-bold text-white" :disabled="busy" :data-testid="`award-${b.id}`" @click="award(b)">{{ $t('tender.award') }}</button>
                       <button v-if="b.status !== 'REJECTED'" type="button" class="btn btn-danger btn-sm" :disabled="busy" @click="rejectBid(b)">{{ $t('orders.reject') }}</button>
@@ -134,7 +136,7 @@
 
           <!-- Invitations -->
           <section v-show="activeTab === 'invitations'" class="space-y-4" data-testid="invitations-panel">
-            <div class="rounded-2xl border border-gray-200 bg-white p-4">
+            <div v-if="!readOnly" class="rounded-2xl border border-gray-200 bg-white p-4">
               <p class="text-sm font-semibold">{{ $t('tender.inviteMore') }}</p>
               <div class="mt-2 flex flex-wrap gap-2">
                 <input v-model.trim="inviteQuery" type="search" class="min-w-[14rem] flex-1 rounded-lg border border-gray-300 px-3 py-2 text-sm" :placeholder="$t('tender.inviteSearch')" @keyup.enter="searchOrgs" />
@@ -164,7 +166,7 @@
               <p class="font-semibold">{{ q.question }}</p>
               <p class="text-xs text-gray-500">{{ q.organizationName }} · {{ new Date(q.askedAt).toLocaleString() }}</p>
               <p v-if="q.answer" class="mt-2 rounded-lg bg-primary-50 px-3 py-2">{{ q.answer }} <span class="text-xs text-gray-500">({{ q.published ? $t('tender.publishedAnswer') : $t('tender.privateAnswer') }})</span></p>
-              <form v-else class="mt-2 flex flex-col gap-2 sm:flex-row" @submit.prevent="answer(q)">
+              <form v-else-if="!readOnly" class="mt-2 flex flex-col gap-2 sm:flex-row" @submit.prevent="answer(q)">
                 <input v-model.trim="answers[q.id]" type="text" required class="flex-1 rounded-lg border border-gray-300 px-3 py-2 text-sm" :placeholder="$t('tender.answerPlaceholder')" />
                 <button type="submit" class="btn btn-primary" :disabled="busy">{{ $t('tender.answerPublish') }}</button>
               </form>
@@ -191,9 +193,12 @@ import api from '@/shared/api/client'
 import { money } from '../api/market.api'
 import { developerTenderApi, ORG_TYPES } from '../api/tender.api'
 import TenderStatusBadge from '../components/TenderStatusBadge.vue'
+import { membershipReadOnly } from '@/features/workspace/pendingMembership'
 
 const route = useRoute()
 const { t, locale } = useI18n()
+// Waiting for the company admin's approval: shown, nothing can be changed.
+const readOnly = membershipReadOnly
 const tender = ref(null)
 const bids = ref([])
 const invitations = ref([])

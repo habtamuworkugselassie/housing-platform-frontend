@@ -57,7 +57,7 @@
               <span class="rounded-full bg-white px-2 py-0.5 text-[11px] font-bold">{{ $t(`quotes.quoteStatus.${q.expired ? 'EXPIRED' : q.status}`) }}</span>
             </div>
             <router-link v-if="q.orderId" :to="localized(`/workspace/marketplace/my-orders/${q.orderId}`)" class="mt-2 inline-block text-sm font-semibold text-primary-700 hover:underline">{{ $t('quotes.viewOrder') }}</router-link>
-            <button v-else-if="q.status === 'SENT' && !q.expired" type="button" class="mt-3 btn btn-primary" data-testid="accept-quote" @click="accepting = q">{{ $t('quotes.acceptAndOrder') }}</button>
+            <button v-else-if="q.status === 'SENT' && !q.expired && !readOnly" type="button" class="mt-3 btn btn-primary" data-testid="accept-quote" @click="accepting = q">{{ $t('quotes.acceptAndOrder') }}</button>
           </div>
 
           <PopUp v-if="accepting" :title="$t('quotes.orderDetails')" :closeable="!busy" :close-label="$t('common.close')" testid="accept-popup" @close="accepting = null">
@@ -78,7 +78,7 @@
           </PopUp>
 
           <p v-if="cancelError" class="text-sm text-red-600" role="alert" data-testid="quote-cancel-error">{{ cancelError }}</p>
-          <div v-if="selected.status === 'OPEN' || selected.status === 'QUOTED'" class="text-right">
+          <div v-if="(selected.status === 'OPEN' || selected.status === 'QUOTED') && !readOnly" class="text-right">
             <button type="button" class="text-xs font-semibold text-gray-500 hover:text-red-600" :disabled="busy" @click="cancel">{{ $t('quotes.cancelRequest') }}</button>
           </div>
           </div>
@@ -100,7 +100,10 @@ import DataTable from '@/shared/components/DataTable.vue'
 import { tr } from '@/i18n/autoText'
 import { useAuthStore } from '@/features/auth'
 import { orderApi, money } from '../api/market.api'
+import { membershipReadOnly } from '@/features/workspace/pendingMembership'
 
+// Waiting for the company admin's approval: shown, nothing can be changed.
+const readOnly = membershipReadOnly
 const route = useRoute()
 const router = useRouter()
 const { t, locale } = useI18n()

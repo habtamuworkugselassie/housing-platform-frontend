@@ -37,7 +37,7 @@
               <p v-else class="mt-1 text-sm text-amber-700">Give your bank account so Ethio Build Connect can pay you.</p>
               <p class="mt-2 max-w-xl text-xs text-gray-500">Buyers who choose to pay you directly by bank transfer are shown this account too.</p>
             </div>
-            <button type="button" class="btn btn-outline btn-sm" data-testid="payout-account-edit" @click="openAccount">{{ $tr(data.account ? 'Change' : 'Add bank account') }}</button>
+            <button v-if="!readOnly" type="button" class="btn btn-outline btn-sm" data-testid="payout-account-edit" @click="openAccount">{{ $tr(data.account ? 'Change' : 'Add bank account') }}</button>
           </div>
         </div>
 
@@ -89,8 +89,11 @@ import PopUp from '@/shared/components/PopUp.vue'
 import { formatPrice } from '@/shared/utils'
 import { tr } from '@/i18n/autoText'
 import { payoutsApi } from './ledger.api'
+import { membershipReadOnly } from '@/features/workspace/pendingMembership'
 import type { SellerPayouts } from './ledger.api'
 
+// Waiting for the company admin's approval: shown, nothing can be changed.
+const readOnly = membershipReadOnly
 /** A seller's own money with the platform, read from the ledger. Nothing here is typed in but the bank account. */
 const data = ref<SellerPayouts | null>(null)
 const loading = ref(true)

@@ -94,5 +94,6 @@ describe('public site and portals do not link into each other', () => {
       }
     }
     expect([...new Set(wrong)], [...new Set(wrong)].join('\n')).toEqual([])
-  })
+  // Reads every page and loads the router: over 3 s alone, so the default 5 s fails under the full suite.
+  }, 30_000)
 })

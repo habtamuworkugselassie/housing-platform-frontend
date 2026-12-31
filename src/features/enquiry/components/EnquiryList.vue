@@ -61,6 +61,7 @@ import { computed, onMounted, ref } from 'vue'
 import { tr } from '@/i18n/autoText'
 import DataTable from '@/shared/components/DataTable.vue'
 import { enquiryApi, type ListingEnquiry, type ListingEnquiryStatus } from '../api/enquiry.api'
+import { membershipReadOnly } from '@/features/workspace/pendingMembership'
 
 const props = defineProps<{ mode: 'received' | 'mine' }>()
 const emit = defineEmits<{ (e: 'changed'): void }>()
@@ -73,6 +74,8 @@ const page = ref(0)
 const totalPages = ref(0)
 const total = ref<number | null>(null)
 const busy = ref<string | null>(null)
+// Waiting for the company admin's approval: shown, nothing can be changed (no column of buttons).
+const readOnly = membershipReadOnly
 
 const filters = computed(() => [
   { value: '' as const, label: tr('All') },
@@ -96,7 +99,7 @@ const columns = computed(() => [
   { key: 'message', label: tr('Message'), sortable: false },
   { key: 'createdAt', label: tr('Date'), nowrap: true, searchable: false },
   { key: 'status', label: tr('Status'), value: (e: ListingEnquiry) => statusLabel(e.status) },
-  ...(props.mode === 'received' ? [{ key: 'actions', label: tr('Actions'), align: 'right', sortable: false, searchable: false }] : [])
+  ...(props.mode === 'received' && !readOnly.value ? [{ key: 'actions', label: tr('Actions'), align: 'right', sortable: false, searchable: false }] : [])
 ])
 
 function statusLabel(s: ListingEnquiryStatus) {

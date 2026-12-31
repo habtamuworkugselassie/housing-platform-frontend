@@ -42,11 +42,11 @@
             <div v-if="!isNew" class="mt-4">
               <p class="text-sm font-semibold text-gray-700">{{ $t('tender.documents') }}</p>
               <ul v-if="documents.length" class="mt-2 divide-y divide-gray-100 text-sm">
-                <li v-for="d in documents" :key="d.id" class="flex items-center justify-between py-1.5"><span>{{ d.caption || d.fileName }}</span><button type="button" class="text-xs text-red-600 hover:underline" @click="removeDoc(d)">{{ $t('common.remove') }}</button></li>
+                <li v-for="d in documents" :key="d.id" class="flex items-center justify-between py-1.5"><span>{{ d.caption || d.fileName }}</span><button v-if="!readOnly" type="button" class="text-xs text-red-600 hover:underline" @click="removeDoc(d)">{{ $t('common.remove') }}</button></li>
               </ul>
               <div class="mt-2 flex flex-wrap items-center gap-2">
                 <input type="file" multiple accept="application/pdf,image/*,.doc,.docx,.xls,.xlsx,.dwg,.zip" class="text-xs" data-testid="doc-files" @change="onFiles" />
-                <button type="button" class="btn btn-outline btn-sm" :disabled="!files.length || busy" @click="uploadDocs">{{ $t('tender.uploadDocuments') }}</button>
+                <button type="button" class="btn btn-outline btn-sm" :disabled="readOnly || !files.length || busy" @click="uploadDocs">{{ $t('tender.uploadDocuments') }}</button>
               </div>
               <p class="mt-1 text-xs text-gray-500">{{ $t('tender.documentsHint') }}</p>
             </div>
@@ -92,8 +92,8 @@
 
           <p v-if="error" class="rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700" role="alert" data-testid="error">{{ error }}</p>
           <div class="flex flex-wrap justify-end gap-2">
-            <button type="submit" class="btn btn-outline disabled:opacity-50" :disabled="busy" data-testid="save-draft">{{ $t('tender.saveDraft') }}</button>
-            <button v-if="isNew || form.status === 'DRAFT'" type="button" class="btn btn-primary" :disabled="busy" data-testid="publish" @click="save(true)">{{ $t('tender.publish') }}</button>
+            <button type="submit" class="btn btn-outline disabled:opacity-50" :disabled="readOnly || busy" data-testid="save-draft">{{ $t('tender.saveDraft') }}</button>
+            <button v-if="isNew || form.status === 'DRAFT'" type="button" class="btn btn-primary" :disabled="readOnly || busy" data-testid="publish" @click="save(true)">{{ $t('tender.publish') }}</button>
           </div>
         </form>
       </div>
@@ -110,6 +110,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { marketApi } from '../api/market.api'
 import { developerTenderApi, ORG_TYPES } from '../api/tender.api'
+import { membershipReadOnly } from '@/features/workspace/pendingMembership'
 
 /** Shown as a pop-up over the list: no page chrome of its own. */
 defineProps({ modal: Boolean })
@@ -117,6 +118,8 @@ defineEmits(['close'])
 const route = useRoute()
 const router = useRouter()
 const { t, locale } = useI18n()
+// Waiting for the company admin's approval: shown, nothing can be changed.
+const readOnly = membershipReadOnly
 const isNew = computed(() => route.params.id === 'new' || !route.params.id)
 const loading = ref(true)
 const busy = ref(false)

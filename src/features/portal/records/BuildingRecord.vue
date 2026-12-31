@@ -28,6 +28,7 @@ import { useRouter } from 'vue-router'
 import api from '@/shared/api/client'
 import { formatPrice } from '@/shared/utils'
 import { useAuthStore } from '@/features/auth'
+import { membershipReadOnly } from '@/features/workspace/pendingMembership'
 import RecordShell from './RecordShell.vue'
 import RecordFacts from './RecordFacts.vue'
 import RecordSection from './RecordSection.vue'
@@ -81,6 +82,8 @@ const facts = computed(() => {
     { label: t('record.fields.construction'), value: b.constructionPercentage != null ? `${b.constructionPercentage}%` : '' }
   ]
 })
+// Waiting for the company admin's approval: shown, nothing can be changed.
+const readOnly = membershipReadOnly
 /** Adding a unit is for the company that owns the building. */
-const canAddUnit = computed(() => props.portal !== 'admin' && !!building.value && auth.hasRole('REALTOR') && !!auth.user?.organizationId && building.value.realEstateCompanyId === auth.user.organizationId)
+const canAddUnit = computed(() => props.portal !== 'admin' && !readOnly.value && !!building.value && auth.hasRole('REALTOR') && !!auth.user?.organizationId && building.value.realEstateCompanyId === auth.user.organizationId)
 </script>

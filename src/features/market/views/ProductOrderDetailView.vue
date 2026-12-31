@@ -68,7 +68,7 @@
                 :currency="order.currency"
                 :reference="order.refundReference"
                 :account="order.refundAccount"
-                :can-set-account="!seller && !admin"
+                :can-set-account="!seller && !admin && !readOnly"
                 :save-account="saveRefundAccount"
               />
               <RefundCard v-else-if="order.status === 'CANCELLED' && Number(order.retainedAmount) > 0" state="FORFEITED" :refund-amount="0" :retained-amount="order.retainedAmount" :currency="order.currency" />
@@ -81,7 +81,7 @@
                 :reason="order.disputeReason"
                 :opened-by="order.disputeOpenedBy"
                 :resolution="order.disputeResolution"
-                :can-open="order.actions?.includes('openDispute')"
+                :can-open="order.actions?.includes('openDispute') && !readOnly"
                 :open="openDispute"
               />
 
@@ -142,7 +142,10 @@ import OrderTotals from '../components/OrderTotals.vue'
 import OrderActionBar from '../components/OrderActionBar.vue'
 import RefundCard from '@/shared/components/sales/RefundCard.vue'
 import DisputeCard from '@/shared/components/sales/DisputeCard.vue'
+import { membershipReadOnly } from '@/features/workspace/pendingMembership'
 
+// Waiting for the company admin's approval: shown, nothing can be changed.
+const readOnly = membershipReadOnly
 const props = defineProps({ seller: { type: Boolean, default: false }, admin: { type: Boolean, default: false } })
 const route = useRoute()
 const { t, locale } = useI18n()

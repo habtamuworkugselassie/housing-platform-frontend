@@ -6,6 +6,9 @@ vi.mock('../api/enquiry.api', () => ({ enquiryApi: api }))
 
 import EnquiryList from './EnquiryList.vue'
 
+// Not waiting to join a company: the workspace frame that asks the server is not part of this test.
+vi.mock('@/features/workspace/pendingMembership', async (orig) => ({ ...(await orig<object>()), membershipReadOnly: (await import('vue')).ref(false) }))
+
 const enquiry = (over = {}) => ({ id: 'e1', subjectType: 'PROPERTY', propertyId: 'p1', organizationId: 'o1', organizationName: 'Merit Properties PLC', subjectTitle: 'Third-floor shop', name: 'Hana', email: 'hana@example.com', phoneNumber: '+251911000000', message: 'Is it still available?', status: 'NEW', pageUrl: null, locale: 'en', createdAt: '2026-12-19T10:00:00', updatedAt: '2026-12-19T10:00:00', ...over })
 const page = (content: unknown[], totalPages = 1) => ({ content, totalPages, totalElements: content.length, number: 0, size: 20 })
 

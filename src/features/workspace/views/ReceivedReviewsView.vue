@@ -51,6 +51,7 @@ import ReportButton from '@/shared/components/ReportButton.vue'
 import DataTable from '@/shared/components/DataTable.vue'
 import api from '@/shared/api/client'
 import { tr } from '@/i18n/autoText'
+import { membershipReadOnly } from '@/features/workspace/pendingMembership'
 
 interface ReceivedReview {
   id: string
@@ -62,6 +63,8 @@ interface ReceivedReview {
   createdAt: string
 }
 
+// Waiting for the company admin's approval: shown, nothing can be changed (reporting a review is a write).
+const readOnly = membershipReadOnly
 const reviews = ref<ReceivedReview[]>([])
 const loading = ref(true)
 const error = ref('')
@@ -75,7 +78,7 @@ const columns = computed(() => [
   { key: 'rating', label: tr('Rating'), nowrap: true, value: (r: ReceivedReview) => Number(r.rating ?? 0), searchable: false, filter: 'select' },
   { key: 'comment', label: tr('Comment'), sortable: false },
   { key: 'createdAt', label: tr('Date'), nowrap: true, searchable: false },
-  { key: 'actions', label: tr('Actions'), align: 'right', sortable: false, searchable: false }
+  ...(readOnly.value ? [] : [{ key: 'actions', label: tr('Actions'), align: 'right', sortable: false, searchable: false }])
 ])
 
 function formatDate(value: string) {

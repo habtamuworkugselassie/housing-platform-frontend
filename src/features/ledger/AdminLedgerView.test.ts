@@ -9,6 +9,9 @@ import LedgerPayouts from './LedgerPayouts.vue'
 import SellerPayoutsView from './SellerPayoutsView.vue'
 import { ledgerApi, payoutsApi } from './ledger.api'
 
+// Not waiting to join a company: the workspace frame that asks the server is not part of this test.
+vi.mock('@/features/workspace/pendingMembership', async (orig) => ({ ...(await orig<object>()), membershipReadOnly: (await import('vue')).ref(false) }))
+
 vi.mock('./ledger.api', async (original) => ({
   ...(await original<typeof import('./ledger.api')>()),
   ledgerApi: {

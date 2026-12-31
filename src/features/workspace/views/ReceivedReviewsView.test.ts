@@ -6,6 +6,9 @@ vi.mock('@/shared/api/client', () => ({ default: { get } }))
 
 import ReceivedReviewsView from './ReceivedReviewsView.vue'
 
+// Not waiting to join a company: the workspace frame that asks the server is not part of this test.
+vi.mock('@/features/workspace/pendingMembership', async (orig) => ({ ...(await orig<object>()), membershipReadOnly: (await import('vue')).ref(false) }))
+
 const stubs = { WorkspaceLayout: { template: '<div><slot /></div>' }, ReportButton: { props: ['targetType', 'targetId'], template: '<button :data-testid="`report-${targetId}`" />' } }
 
 describe("the workspace's Reviews page", () => {

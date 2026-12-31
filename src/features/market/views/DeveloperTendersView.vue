@@ -3,7 +3,7 @@
     <div class="space-y-5">
       <WorkspaceNav active="myTenders" :title="$t('tender.myTenders')" :subtitle="$t('tender.myTendersSubtitle')">
         <template #aside>
-          <router-link :to="localized('/workspace/my-tenders/new')" class="btn btn-primary" data-testid="new-tender">{{ $t('tender.postTender') }}</router-link>
+          <router-link v-if="!readOnly" :to="localized('/workspace/my-tenders/new')" class="btn btn-primary" data-testid="new-tender">{{ $t('tender.postTender') }}</router-link>
         </template>
       </WorkspaceNav>
       <div v-if="loading" class="h-48 animate-pulse rounded-2xl bg-white" />
@@ -37,8 +37,11 @@ import WorkspaceNav from '@/features/workspace/components/WorkspaceNav.vue'
 import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
 import DataTable from '@/shared/components/DataTable.vue'
 import { tr } from '@/i18n/autoText'
+import { membershipReadOnly } from '@/features/workspace/pendingMembership'
 
 const { t, locale } = useI18n()
+// Waiting for the company admin's approval: shown, nothing can be changed.
+const readOnly = membershipReadOnly
 const rows = ref([])
 const loading = ref(true)
 const error = ref('')

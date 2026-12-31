@@ -6,6 +6,7 @@ import { createRouter, createMemoryHistory } from 'vue-router'
 import DeveloperTenderDetailView from './DeveloperTenderDetailView.vue'
 import { developerTenderApi } from '../api/tender.api'
 import api from '@/shared/api/client'
+import { pendingJoinRequest } from '@/features/workspace/pendingMembership'
 
 // The app's own confirm/prompt pop-ups, answered here through the browser spies the tests set up.
 vi.mock('@/shared/dialogs', () => ({
@@ -168,5 +169,24 @@ describe('DeveloperTenderDetailView', () => {
     const offered = w.get('[data-testid="invitations-panel"] ul').text()
     expect(offered).toContain('Beta Civil Works')
     expect(offered).not.toContain('Alpha Builders')
+  })
+
+  it('shows a member waiting for approval the tender and its bids, with no control that changes them', async () => {
+    vi.mocked(developerTenderApi.one).mockResolvedValue(tender({ status: 'UNDER_EVALUATION', openedAt: '2026-12-10T09:00:00', evaluationMethod: 'WEIGHTED', questions: [{ id: 'q1', question: 'Is steel supplied?', organizationName: 'Alpha Builders', askedAt: '2026-12-04T10:00:00', answer: null }] }) as never)
+    vi.mocked(developerTenderApi.bids).mockResolvedValue([bid('b1', 'Alpha Builders', 46500000, true)] as never)
+    pendingJoinRequest.value = { id: 'j1', status: 'PENDING', organizationName: 'X' } as never
+    try {
+      const w = await mountView()
+      expect(w.text()).toContain('Structural works')
+      expect(w.get('[data-testid="bids-table"]').text()).toContain('46,500,000')
+      expect(w.get('[data-testid="questions-panel"]').text()).toContain('Is steel supplied?')
+      for (const id of ['award-b1', 'score-b1-open', 'reopen-open', 'publish']) expect(w.find(`[data-testid="${id}"]`).exists(), id).toBe(false)
+      // The invitations table's own search stays; the box to find companies to invite does not.
+      expect(w.get('[data-testid="invitations-panel"]').findAll('input:not([data-testid="table-search"])').length).toBe(0)
+      expect(w.find('[data-testid="questions-panel"] form').exists()).toBe(false)
+      expect(w.text()).not.toContain('tender.cancelTender')
+    } finally {
+      pendingJoinRequest.value = null
+    }
   })
 })

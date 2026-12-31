@@ -4,6 +4,9 @@ import MaterialOrderDetail from './MaterialOrderDetail.vue'
 import { createI18n } from 'vue-i18n'
 import api from '@/shared/api/client'
 
+// Not waiting to join a company: the workspace frame that asks the server is not part of this test.
+vi.mock('@/features/workspace/pendingMembership', async (orig) => ({ ...(await orig<object>()), membershipReadOnly: (await import('vue')).ref(false) }))
+
 vi.mock('@/shared/api/client', () => ({ default: { get: vi.fn(), put: vi.fn() } }))
 vi.mock('@/i18n/autoText', () => ({ tr: (s: string) => s, trf: (s: string, v: Record<string, unknown> = {}) => s.replace(/\{\{(\w+)\}\}/g, (w: string, k: string) => String(v[k] ?? w)) }))
 const confirmDialog = vi.fn()

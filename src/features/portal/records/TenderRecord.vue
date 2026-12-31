@@ -23,6 +23,7 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { tenderApi } from '@/features/market/api/tender.api'
 import { useAuthStore } from '@/features/auth'
+import { membershipReadOnly } from '@/features/workspace/pendingMembership'
 import RecordShell from './RecordShell.vue'
 import RecordFacts from './RecordFacts.vue'
 import RecordSection from './RecordSection.vue'
@@ -68,12 +69,14 @@ const facts = computed(() => {
     { label: t('record.fields.awardedTo'), value: x.awardedTo }
   ]
 })
+// Waiting for the company admin's approval: shown, nothing can be changed.
+const readOnly = membershipReadOnly
 const actions = computed(() => {
   const x = tender.value
   if (!x) return []
   if (admin.value) return [{ key: 'admin', to: '/admin/marketplace', label: t('record.actions.manageInAdmin') }, moneyAction(auth, props.portal, 'TENDER', x.id)].filter(Boolean)
   if (x.eligibility?.owner) return [{ key: 'manage', to: `/workspace/my-tenders/${x.id}`, label: t('record.actions.manageTender') }]
-  if (x.eligibility?.canBid) return [{ key: 'bid', to: `/workspace/bids/${x.id}`, label: t('record.actions.placeBid') }]
+  if (x.eligibility?.canBid && !readOnly.value) return [{ key: 'bid', to: `/workspace/bids/${x.id}`, label: t('record.actions.placeBid') }]
   if (x.myBid) return [{ key: 'my-bid', to: `/workspace/bids/${x.id}`, label: t('record.actions.viewMyBid') }]
   return []
 })

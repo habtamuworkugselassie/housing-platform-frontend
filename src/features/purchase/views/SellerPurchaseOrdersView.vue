@@ -88,7 +88,7 @@
                 <router-link :to="{ name: 'SellerPurchaseOrderDetails', params: { id: o.id } }" class="text-sm font-semibold text-primary-700 hover:underline" data-testid="order-details-link">{{ $t('purchase.seller.view') }}</router-link>
                 <router-link :to="propertyPath(o.property.id)" class="text-sm font-medium text-gray-600 hover:text-primary-700 hover:underline">{{ $t('purchase.viewProperty') }}</router-link>
               </div>
-              <div class="w-full min-w-[13rem] text-left"><SellerOrderActions :order="o" @updated="replace" /></div>
+              <div v-if="!readOnly" class="w-full min-w-[13rem] text-left"><SellerOrderActions :order="o" @updated="replace" /></div>
             </div>
           </template>
           <template #expanded="{ row: o }">
@@ -116,6 +116,10 @@ import SellerOrderActions from '../components/SellerOrderActions.vue'
 import SellerOrderTabs from '../components/SellerOrderTabs.vue'
 import DataTable from '@/shared/components/DataTable.vue'
 import { tr } from '@/i18n/autoText'
+import { membershipReadOnly } from '@/features/workspace/pendingMembership'
+
+// Waiting for the company admin's approval: shown, nothing can be changed.
+const readOnly = membershipReadOnly
 
 type FilterKey = 'all' | 'review' | 'inProgress' | 'awaitingPayment' | 'completed' | 'closed'
 /** Each tab maps to the statuses it shows; the API takes one status, so tabs with several filter client-side. */

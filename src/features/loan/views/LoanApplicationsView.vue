@@ -7,6 +7,7 @@
           <p class="mt-2 text-sm text-gray-500">{{ $t('loan.viewManageApplications') }}</p>
         </div>
         <button
+          v-if="!readOnly"
           @click="showCreateModal = true"
           class="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 font-medium transition-colors"
         >
@@ -23,6 +24,7 @@
         <p class="mt-1 text-sm text-gray-500">{{ $t('loan.getStarted') }}</p>
         <div class="mt-6">
           <button
+            v-if="!readOnly"
             @click="showCreateModal = true"
             class="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 font-medium transition-colors"
           >
@@ -216,7 +218,10 @@ import { useI18n } from 'vue-i18n'
 import { tr } from '@/i18n/autoText'
 import api from '@/shared/api/client'
 import { formatPrice as formatCurrencyPrice } from '@/shared/utils'
+import { membershipReadOnly } from '@/features/workspace/pendingMembership'
 
+// Waiting for the company admin's approval: shown, nothing can be changed.
+const readOnly = membershipReadOnly
 const router = useRouter()
 const { t } = useI18n()
 

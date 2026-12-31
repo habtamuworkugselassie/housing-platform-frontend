@@ -22,6 +22,7 @@
       <div class="flex justify-between items-center mb-4">
         <h2 class="text-xl font-semibold text-gray-900">Bank Information</h2>
         <button
+          v-if="!readOnly"
           type="button"
           @click="openEditBankModal"
           class="px-4 py-2 border border-gray-300 rounded-md text-gray-900 hover:bg-primary-50 hover:border-primary-400 transition-colors"
@@ -373,7 +374,8 @@
 
 <script setup>
 import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
+import { membershipReadOnly } from '@/features/workspace/pendingMembership'
 import api, { mediaUrl } from '@/shared/api/client'
 import { useAuthStore } from '@/features/auth'
 import CountryCodePhoneInput from '@/shared/components/CountryCodePhoneInput.vue'
@@ -386,6 +388,8 @@ const authStore = useAuthStore()
 const loading = ref(false)
 const error = ref('')
 const bank = ref(null)
+// Waiting for the company admin's approval: the bank is shown, not editable.
+const readOnly = membershipReadOnly
 const stats = ref({
   creditProducts: 0,
   activeOffers: 0,

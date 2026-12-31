@@ -42,6 +42,7 @@
             <div class="font-medium text-gray-900">{{ $t('construction.viewProjects') }}</div>
           </router-link>
           <router-link
+            v-if="!readOnly"
             to="/workspace/construction/projects"
             class="p-4 border border-gray-200 rounded-lg hover:border-primary-400 hover:bg-primary-50 text-center text-gray-900 transition-colors"
           >
@@ -187,11 +188,15 @@
 
 <script setup>
 import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import api from '@/shared/api/client'
 import { useAuthStore } from '@/features/auth'
 import { formatPrice as formatCurrencyPrice } from '@/shared/utils'
+import { membershipReadOnly } from '@/features/workspace/pendingMembership'
+
+// Waiting for the company admin's approval: shown, nothing can be changed.
+const readOnly = membershipReadOnly
 
 const { t } = useI18n()
 const authStore = useAuthStore()

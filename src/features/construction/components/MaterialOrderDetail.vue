@@ -27,13 +27,13 @@
         <template #cell-receivedQuantity="{ row: item }"><span :class="Number(item.receivedQuantity || 0) >= Number(item.quantity) ? 'text-emerald-700' : 'text-gray-900'">{{ item.receivedQuantity ?? 0 }} {{ item.unit }}</span></template>
         <template #cell-actions="{ row: item }">
           <!-- What arrived is typed in a pop-up, never in the row. -->
-          <RowActionForm :label="tr('Record')" :title="`${tr('Quantity received')} · ${item.materialName}`" tone="plain" :testid="`receive-${item.id}`" :fields="[{ key: 'quantity', label: tr('Quantity received'), type: 'number', value: item.receivedQuantity ?? item.quantity, required: true, min: 0, max: item.quantity }]" :disabled="busy" :failed="tr('The order could not be updated.')" :action="(v) => receive(item, v.quantity)" />
+          <RowActionForm v-if="!readOnly" :label="tr('Record')" :title="`${tr('Quantity received')} · ${item.materialName}`" tone="plain" :testid="`receive-${item.id}`" :fields="[{ key: 'quantity', label: tr('Quantity received'), type: 'number', value: item.receivedQuantity ?? item.quantity, required: true, min: 0, max: item.quantity }]" :disabled="busy" :failed="tr('The order could not be updated.')" :action="(v) => receive(item, v.quantity)" />
         </template>
       </DataTable>
 
       <p v-if="error" class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert" data-testid="order-error">{{ error }}</p>
 
-      <div v-if="steps.length || canDeliver" class="flex flex-wrap items-end justify-end gap-2 border-t border-gray-100 pt-3">
+      <div v-if="(steps.length || canDeliver) && !readOnly" class="flex flex-wrap items-end justify-end gap-2 border-t border-gray-100 pt-3">
         <label v-if="canDeliver" class="text-xs text-gray-500">{{ tr('Delivered on') }}
           <input v-model="deliveredOn" type="date" class="mt-1 block rounded-lg border border-gray-300 px-2 py-1.5 text-sm text-gray-900" data-testid="delivered-on" />
         </label>
@@ -65,6 +65,10 @@ import DataTable from '@/shared/components/DataTable.vue'
 import { confirmDialog } from '@/shared/dialogs'
 import { formatPrice } from '@/shared/utils'
 import { tr } from '@/i18n/autoText'
+import { membershipReadOnly } from '@/features/workspace/pendingMembership'
+
+// Waiting for the company admin's approval: shown, nothing can be changed.
+const readOnly = membershipReadOnly
 
 const props = defineProps({
   orderId: { type: String, required: true },

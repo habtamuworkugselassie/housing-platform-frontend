@@ -71,7 +71,7 @@
                 <div v-if="order.status === 'FINANCING_PARTIALLY_APPROVED'" class="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
                   <p class="font-semibold">{{ $t('purchase.partial.title') }}</p>
                   <p class="mt-1">{{ $t('purchase.partial.body', { approved: money(order.financing.approvedAmount), cash: money(order.financing.proposedCashPortionAmount) }) }}</p>
-                  <div class="mt-3 flex flex-wrap gap-2">
+                  <div v-if="!readOnly" class="mt-3 flex flex-wrap gap-2">
                     <button type="button" class="rounded-lg bg-primary-600 px-4 py-2 text-xs font-semibold text-white hover:bg-primary-700 disabled:opacity-50" :disabled="acting" @click="act(() => purchaseApi.acceptPartialApproval(order!.id))">{{ $t('purchase.partial.accept') }}</button>
                     <button type="button" class="rounded-lg border border-gray-300 bg-white px-4 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50" :disabled="acting" @click="act(() => purchaseApi.convertToCash(order!.id))">{{ $t('purchase.actions.convertToCash') }}</button>
                   </div>
@@ -79,7 +79,7 @@
                 <div v-else-if="order.status === 'FINANCING_REJECTED'" class="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
                   <p class="font-semibold">{{ $t('purchase.rejectedFinancing.title') }}</p>
                   <p class="mt-1">{{ $t('purchase.rejectedFinancing.body') }}</p>
-                  <div class="mt-3 flex flex-wrap items-end gap-2">
+                  <div v-if="!readOnly" class="mt-3 flex flex-wrap items-end gap-2">
                     <!-- The new amount is asked in a pop-up; a failure is shown there. -->
                     <PopUpForm :label="$t('purchase.rejectedFinancing.reapply')" :title="$t('purchase.rejectedFinancing.reapply')" testid="reapply" size="sm" button-class="rounded-lg bg-primary-600 px-4 py-2 text-xs font-semibold text-white hover:bg-primary-700 disabled:opacity-50" :disabled="acting" :closeable="!acting" @open="reapplyError = null" @close="reapplyError = null">
                       <template #default="{ close }">
@@ -113,7 +113,7 @@
                 :currency="order.deposit?.currency || order.pricing.currency"
                 :reference="depositRefundState ? order.deposit!.refundReference : null"
                 :account="isSeller && !auth.isAdmin ? null : order.refundAccount"
-                :can-set-account="isBuyer"
+                :can-set-account="isBuyer && !readOnly"
                 :save-account="saveRefundAccount"
               />
 
@@ -183,7 +183,7 @@
               </section>
 
               <!-- Balance: price − deposit − loan, paid to the provider after acceptance -->
-              <BalanceCard ref="balanceCard" :order-id="order.id" :is-buyer="isBuyer" :is-seller="isSeller" :closed="orderClosed" @changed="onBalance" />
+              <BalanceCard ref="balanceCard" :order-id="order.id" :is-buyer="isBuyer && !readOnly" :is-seller="isSeller && !readOnly" :closed="orderClosed" @changed="onBalance" />
 
               <!-- Official property documents (Annex A of the Promise to Purchase) -->
               <section class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
@@ -267,7 +267,7 @@
                   <li v-for="s in order.financing.nextSteps" :key="s">{{ s }}</li>
                 </ul>
               </div>
-              <SellerOrderActions v-if="isSeller" :order="order" :balance-remaining="balanceRemaining" @updated="order = $event" />
+              <SellerOrderActions v-if="isSeller && !readOnly" :order="order" :balance-remaining="balanceRemaining" @updated="order = $event" />
               <!-- A finished sale is not cancelled; a problem with it goes to the platform. -->
               <DisputeCard
                 v-if="order.status === 'COMPLETED' || order.disputeStatus"
@@ -275,7 +275,7 @@
                 :reason="order.disputeReason"
                 :opened-by="order.disputeOpenedBy"
                 :resolution="order.disputeResolution"
-                :can-open="order.status === 'COMPLETED' && (isBuyer || (isSeller && !auth.isAdmin))"
+                :can-open="!readOnly && order.status === 'COMPLETED' && (isBuyer || (isSeller && !auth.isAdmin))"
                 :open="openDispute"
               />
               <button
@@ -340,7 +340,7 @@
 
             <div v-if="activeAgreement.status === 'PENDING_BUYER_SIGNATURE'" class="mt-5 flex justify-end gap-3">
               <button type="button" class="rounded-xl border border-gray-300 px-4 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50" @click="closeAgreement">{{ $t('common.cancel') }}</button>
-              <button type="button" class="inline-flex items-center gap-2 rounded-xl bg-primary-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-primary-700 disabled:opacity-60" :disabled="signing.busy" @click="signActive">
+              <button v-if="!readOnly" type="button" class="inline-flex items-center gap-2 rounded-xl bg-primary-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-primary-700 disabled:opacity-60" :disabled="signing.busy" @click="signActive">
                 <span v-if="signing.busy" class="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white"></span>
                 {{ $t('purchase.agreements.sign') }}
               </button>
@@ -379,6 +379,7 @@ import DisputeCard from '@/shared/components/sales/DisputeCard.vue'
 import PopUpForm from '@/shared/components/PopUpForm.vue'
 import { confirmDialog } from '@/shared/dialogs'
 import { tr } from '@/i18n/autoText'
+import { membershipReadOnly } from '@/features/workspace/pendingMembership'
 
 const route = useRoute()
 const { t, te, locale } = useI18n()
@@ -400,10 +401,12 @@ const depositOutcome = depositCheckout.outcome
 const providerName = computed(() => order.value?.agreements?.[0]?.providerName || 'the provider')
 // Buyer-only controls stay hidden for the seller, the bank and admins who open the same page.
 const auth = useAuthStore()
+// Waiting for the company admin's approval: shown, nothing can be changed.
+const readOnly = membershipReadOnly
 const isBuyer = computed(() => !!order.value && !!auth.user?.id && auth.user.id === order.value.buyer?.id)
 const canPayDeposit = computed(() => {
   const d = order.value?.deposit
-  return isBuyer.value && !!d && (d.status === 'DUE' || d.status === 'PENDING' || d.status === 'FAILED') && order.value!.status !== 'CANCELLED'
+  return isBuyer.value && !readOnly.value && !!d && (d.status === 'DUE' || d.status === 'PENDING' || d.status === 'FAILED') && order.value!.status !== 'CANCELLED'
 })
 function depositClass(status: DepositStatus) {
   if (status === 'PAID' || status === 'WAIVED') return 'bg-green-100 text-green-700'
@@ -456,7 +459,7 @@ async function checkDeposit() {
 }
 
 const OPEN = new Set(['PENDING_SELLER_REVIEW', 'AWAITING_FINANCING', 'FINANCING_APPROVED', 'FINANCING_PARTIALLY_APPROVED', 'FINANCING_REJECTED', 'AWAITING_PAYMENT'])
-const canCancel = computed(() => isBuyer.value && order.value !== null && OPEN.has(order.value.status))
+const canCancel = computed(() => isBuyer.value && !readOnly.value && order.value !== null && OPEN.has(order.value.status))
 /** Realtors and agents see accept / reject / complete here, and platform admins may act on the seller's behalf; the backend checks both. */
 /**
  * The seller is the company the ordered property belongs to, whatever kind of company it is.
