@@ -30,10 +30,10 @@
         <section class="rounded-2xl border border-gray-200 bg-white p-5" data-testid="prefs">
           <h2 class="text-lg font-bold">{{ $t('bids.prefsTitle') }}</h2>
           <p class="mt-1 text-sm text-gray-600">{{ $t('bids.prefsText') }}</p>
-          <label class="mt-3 flex items-center gap-2 text-sm"><input v-model="prefs.autoInvite" type="checkbox" @change="savePrefs" /> {{ $t('bids.autoInvite') }}</label>
+          <label class="mt-3 flex items-center gap-2 text-sm"><input v-model="prefs.autoInvite" type="checkbox" :disabled="readOnly" @change="savePrefs" /> {{ $t('bids.autoInvite') }}</label>
           <p class="mt-3 text-sm font-semibold">{{ $t('bids.extraCategories') }}</p>
           <div class="mt-1 flex flex-wrap gap-2">
-            <label v-for="c in tenderable" :key="c.id" class="flex items-center gap-1.5 rounded-full border border-gray-300 px-3 py-1 text-xs"><input v-model="prefs.categoryIds" type="checkbox" :value="c.id" @change="savePrefs" /> {{ (locale === 'am' && c.nameAm) || c.nameEn }}</label>
+            <label v-for="c in tenderable" :key="c.id" class="flex items-center gap-1.5 rounded-full border border-gray-300 px-3 py-1 text-xs"><input v-model="prefs.categoryIds" type="checkbox" :value="c.id" :disabled="readOnly" @change="savePrefs" /> {{ (locale === 'am' && c.nameAm) || c.nameEn }}</label>
           </div>
           <p v-if="prefsNotice" class="mt-2 text-xs text-green-700">{{ prefsNotice }}</p>
           <p v-if="prefsError" class="text-sm text-red-700" role="alert" data-testid="prefs-error">{{ prefsError }}</p>
@@ -53,7 +53,10 @@ import WorkspaceNav from '@/features/workspace/components/WorkspaceNav.vue'
 import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
 import DataTable from '@/shared/components/DataTable.vue'
 import { tr } from '@/i18n/autoText'
+import { pendingJoinRequest } from '@/features/workspace/pendingMembership'
 
+// Waiting for the company admin's approval: shown, nothing can be changed.
+const readOnly = computed(() => !!pendingJoinRequest.value)
 const { t, locale } = useI18n()
 const invited = ref([])
 const mine = ref([])

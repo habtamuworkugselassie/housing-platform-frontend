@@ -112,7 +112,7 @@
             <div class="mt-6 flex space-x-4">
               <button
                 type="submit"
-                :disabled="loading"
+                :disabled="readOnly || loading"
                 class="flex-1 flex justify-center py-2 px-4 rounded-md text-sm font-medium text-black bg-white hover:bg-primary-700 focus:ring-2 focus:ring-primary-500 disabled:opacity-50 disabled:bg-white0"
               >
                 <span v-if="loading">Creating Agent...</span>
@@ -135,13 +135,16 @@
 
 <script setup>
 import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import api from '@/shared/api/client'
 import CountryCodePhoneInput from '@/shared/components/CountryCodePhoneInput.vue'
 import { DEFAULT_COUNTRY_CODE } from '@/shared/data/countryCodes'
+import { pendingJoinRequest } from '@/features/workspace/pendingMembership'
 
 const router = useRouter()
+// Waiting for the company admin's approval: shown, nothing can be changed.
+const readOnly = computed(() => !!pendingJoinRequest.value)
 /** Shown as a pop-up over the properties page: closing returns there. */
 const props = defineProps({ modal: Boolean })
 const emit = defineEmits(['close'])

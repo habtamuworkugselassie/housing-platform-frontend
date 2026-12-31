@@ -22,6 +22,7 @@ import api, { mediaUrl } from '@/shared/api/client'
 import { formatPrice } from '@/shared/utils'
 import { useAuthStore } from '@/features/auth'
 import PropertyLoanLinkModal from '@/features/banking/components/PropertyLoanLinkModal.vue'
+import { pendingJoinRequest } from '@/features/workspace/pendingMembership'
 import RecordShell from './RecordShell.vue'
 import RecordFacts from './RecordFacts.vue'
 import RecordGallery from './RecordGallery.vue'
@@ -69,15 +70,17 @@ const facts = computed(() => {
     { label: t('record.fields.construction'), value: p.constructionStatus ? `${p.constructionStatus}${p.constructionPercentage != null ? ` · ${p.constructionPercentage}%` : ''}` : '' }
   ]
 })
+// Waiting for the company admin's approval: shown, nothing can be changed.
+const readOnly = computed(() => !!pendingJoinRequest.value)
 /** Creating a credit against a property: the seller's side and the admin, never a visitor. */
-const canCredit = computed(() => !!property.value && (admin.value || auth.hasRole('REALTOR')))
+const canCredit = computed(() => !!property.value && !readOnly.value && (admin.value || auth.hasRole('REALTOR')))
 const actions = computed(() => {
   const p = property.value
   if (!p) return []
   const out = []
   if (admin.value) out.push({ key: 'admin', to: '/admin/properties', label: t('record.actions.manageInAdmin') })
   else if (mine.value) out.push({ key: 'manage', to: '/workspace/properties', label: t('record.actions.manageMine') })
-  else if (auth.hasRole('BUYER') && p.category === 'FOR_SALE' && p.status === 'AVAILABLE') out.push({ key: 'buy', to: `/marketplace/properties/${p.id}/purchase`, label: t('record.actions.buy') })
+  else if (!readOnly.value && auth.hasRole('BUYER') && p.category === 'FOR_SALE' && p.status === 'AVAILABLE') out.push({ key: 'buy', to: `/marketplace/properties/${p.id}/purchase`, label: t('record.actions.buy') })
   const money = moneyAction(auth, props.portal, 'PROPERTY', p.id)
   if (money) out.push(money)
   return out

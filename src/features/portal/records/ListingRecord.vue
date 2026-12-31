@@ -23,6 +23,7 @@ import { mediaUrl } from '@/shared/api/client'
 import { useAuthStore } from '@/features/auth'
 import { marketApi, priceLabel, canOrderNow } from '@/features/market/api/market.api'
 import QuoteRequestSheet from '@/features/market/components/QuoteRequestSheet.vue'
+import { pendingJoinRequest } from '@/features/workspace/pendingMembership'
 import RecordShell from './RecordShell.vue'
 import RecordFacts from './RecordFacts.vue'
 import RecordGallery from './RecordGallery.vue'
@@ -71,13 +72,16 @@ const facts = computed(() => {
     { label: t('record.fields.serviceArea'), value: l.serviceArea || (l.deliveryAreas || []).join(', ') }
   ]
 })
+// Waiting for the company admin's approval: shown, nothing can be changed.
+const readOnly = computed(() => !!pendingJoinRequest.value)
 /** A company or buyer in the workspace can buy what another company sells; an admin only reads. */
 const buyer = computed(() => !admin.value && !mine.value && !!listing.value)
-const canQuote = computed(() => buyer.value)
+const canQuote = computed(() => buyer.value && !readOnly.value)
 const actions = computed(() => {
   const l = listing.value
   if (!l) return []
   if (admin.value) return [{ key: 'admin', to: `/admin/marketplace/listings/${l.id}`, label: t('record.actions.manageInAdmin') }, moneyAction(auth, props.portal, 'MARKET_LISTING', l.id)].filter(Boolean)
+  if (readOnly.value) return []
   if (mine.value) return [{ key: 'edit', to: `/workspace/marketplace/listings/${l.id}`, label: t('common.edit') }]
   return canOrderNow(l) ? [{ key: 'order', to: `/marketplace/orders/new?listing=${l.slug}`, label: t('record.actions.order') }] : []
 })

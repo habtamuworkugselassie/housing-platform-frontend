@@ -25,7 +25,8 @@ export const joinRequestsApi = {
   /** The signed-in user's own pending request, or null when there is none (204). */
   mine: async (): Promise<JoinRequest | null> => {
     const res = await api.get<JoinRequest>('/join-requests/mine')
-    return res.status === 204 || !res.data ? null : res.data
+    // 204 when none; anything without an id is not a request either.
+    return res.status === 204 || !res.data?.id ? null : res.data
   },
   withdraw: async (requestId: string): Promise<void> => {
     await api.post(`/join-requests/${requestId}/withdraw`)

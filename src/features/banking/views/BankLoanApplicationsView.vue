@@ -56,7 +56,7 @@
       <template #cell-actions="{ row: a }">
         <div class="flex flex-wrap items-center justify-end gap-2">
           <button
-            v-if="a.status === 'SUBMITTED'"
+            v-if="a.status === 'SUBMITTED' && !readOnly"
             type="button"
             @click="moveToReview(a.id)"
             class="px-3 py-1 text-sm bg-blue-600 text-white rounded hover:bg-blue-700"
@@ -64,7 +64,7 @@
             Start Review
           </button>
           <button
-            v-if="a.status === 'UNDER_REVIEW'"
+            v-if="a.status === 'UNDER_REVIEW' && !readOnly"
             type="button"
             @click="showApproveModal(a)"
             class="px-3 py-1 text-sm bg-green-600 text-white rounded hover:bg-green-700"
@@ -72,7 +72,7 @@
             Approve
           </button>
           <button
-            v-if="a.status === 'UNDER_REVIEW'"
+            v-if="a.status === 'UNDER_REVIEW' && !readOnly"
             type="button"
             @click="showRejectModal(a)"
             class="px-3 py-1 text-sm bg-red-600 text-white rounded hover:bg-red-700"
@@ -222,6 +222,10 @@ import { ref, onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import api from '@/shared/api/client'
 import { formatPrice as formatCurrencyPrice } from '@/shared/utils'
+import { pendingJoinRequest } from '@/features/workspace/pendingMembership'
+
+// Waiting for the company admin's approval: shown, nothing can be changed.
+const readOnly = computed(() => !!pendingJoinRequest.value)
 
 const router = useRouter()
 

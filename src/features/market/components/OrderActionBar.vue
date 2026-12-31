@@ -126,6 +126,8 @@
       </div>
       <a v-if="order.hasSlip" :href="slipHref" target="_blank" rel="noopener" class="mt-2 inline-block text-xs font-semibold text-primary-700 hover:underline">{{ $t('orders.viewSlip', { name: order.slipFileName || 'receipt' }) }}</a>
     </div>
+    <!-- Waiting for approval: no actions above, but the buyer's slip can still be opened. -->
+    <a v-else-if="!admin && pendingJoinRequest && order.hasSlip" :href="slipHref" target="_blank" rel="noopener" class="inline-block text-xs font-semibold text-primary-700 hover:underline" data-testid="pending-slip">{{ $t('orders.viewSlip', { name: order.slipFileName || 'receipt' }) }}</a>
 
     <!-- Buyer: cancel -->
     <div v-if="has('cancel')" class="text-right">
@@ -148,6 +150,7 @@ import CancelOrderDialog from '@/shared/components/sales/CancelOrderDialog.vue'
 import PopUp from '@/shared/components/PopUp.vue'
 import PopUpForm from '@/shared/components/PopUpForm.vue'
 import TransferRecipientPicker from '@/shared/components/TransferRecipientPicker.vue'
+import { pendingJoinRequest } from '@/features/workspace/pendingMembership'
 
 const props = defineProps({
   order: { type: Object, required: true },
@@ -199,6 +202,8 @@ async function cancelWithReason(why) {
 const slipHref = computed(() => (props.admin ? `/api/v1/admin/market/orders/${props.order.id}/slip` : sellerOrderApi.slipUrl(props.order.id)))
 
 function has(a) {
+  // Waiting for the company admin's approval: the order is shown, no action is offered.
+  if (!props.admin && pendingJoinRequest.value) return false
   return props.order.actions?.includes(a)
 }
 async function act(fn) {

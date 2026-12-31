@@ -8,7 +8,7 @@
           <div class="text-sm text-gray-900">
             {{ $t('submitProperty.needAgent') }}
           </div>
-          <router-link to="/workspace/register-agent" class="mt-2 inline-block text-sm font-medium text-gray-900 hover:text-primary-700">
+          <router-link v-if="!readOnly" to="/workspace/register-agent" class="mt-2 inline-block text-sm font-medium text-gray-900 hover:text-primary-700">
             {{ $t('submitProperty.registerAsAgent') }} →
           </router-link>
         </div>
@@ -439,7 +439,7 @@
           <div class="mt-6">
             <button
               type="submit"
-              :disabled="loading"
+              :disabled="readOnly || loading"
               class="w-full flex justify-center py-2 px-4 border border-transparent rounded-md text-sm font-medium bg-primary-600 text-white hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 disabled:opacity-50"
             >
               <span v-if="loading">{{ $t('submitProperty.submitting') }}</span>
@@ -464,11 +464,14 @@ import { formatPrice } from '@/shared/utils'
 import { OsmMapPicker } from '@/shared/components'
 import PropertyTourEditor from '@/features/property/components/PropertyTourEditor.vue'
 import { hasRooms, dropRoomFields } from '@/features/property/propertyTypes'
+import { pendingJoinRequest } from '@/features/workspace/pendingMembership'
 
 /** modal: shown in the portal pop-up, without the portal's own menu around it. */
 defineProps({ modal: Boolean, embedded: Boolean })
 const router = useRouter()
 const route = useRoute()
+// Waiting for the company admin's approval: shown, nothing can be changed.
+const readOnly = computed(() => !!pendingJoinRequest.value)
 const { t } = useI18n()
 
 const agent = ref(null)

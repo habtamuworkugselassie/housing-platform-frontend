@@ -6,6 +6,7 @@ import { createRouter, createMemoryHistory } from 'vue-router'
 import ConstructionBoQView from './ConstructionBoQView.vue'
 import { boqApi, constructionApi } from '../api/construction.api'
 import { marketApi, orderApi } from '@/features/market/api/market.api'
+import { pendingJoinRequest } from '@/features/workspace/pendingMembership'
 
 vi.mock('../api/construction.api', async (orig) => {
   const actual = await orig<typeof import('../api/construction.api')>()
@@ -105,5 +106,18 @@ describe('ConstructionBoQView', () => {
     await flushPromises()
     expect(orderApi.fromBoq).toHaveBeenCalledWith(expect.objectContaining({ boqId: 'b1', paymentMethod: 'ON_DELIVERY', lines: [{ boqItemId: 'i1', quantity: 100 }, { boqItemId: 'i3', quantity: 20 }] }))
     expect(w.find('[data-testid="boq-order-sheet"]').exists()).toBe(false)
+  })
+
+  it('shows the bills but no control that changes them while the join request waits for approval', async () => {
+    vi.mocked(boqApi.list).mockResolvedValue([{ id: 'b1', name: 'Block C', status: 'DRAFT', totalEstimatedCost: 1000, items: [{ id: 'i1', itemName: 'Cement', unit: 'bag', quantity: 1, unitPrice: 1000, totalPrice: 1000, listingId: 'l1', listingAvailable: true, sellerName: 'Derba', orderedQuantity: 0, deliveredQuantity: 0 }] }] as never)
+    pendingJoinRequest.value = { id: 'j1', status: 'PENDING', organizationName: 'X' } as never
+    try {
+      const w = await mountView()
+      expect(w.find('[data-testid="bill-b1"]').text()).toContain('Block C')
+      for (const id of ['new-boq', 'order-b1', 'edit-b1']) expect(w.find(`[data-testid="${id}"]`).exists()).toBe(false)
+      expect(w.find('[data-testid="bill-b1"]').find('.btn-danger').exists()).toBe(false)
+    } finally {
+      pendingJoinRequest.value = null
+    }
   })
 })

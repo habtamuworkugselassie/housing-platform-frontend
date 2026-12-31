@@ -25,14 +25,14 @@
         </div>
         <div class="flex gap-2">
           <button
-            v-if="authStore.hasRole('REALTOR')"
+            v-if="authStore.hasRole('REALTOR') && !readOnly"
             @click="showPhaseModal = true"
             class="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700"
           >
             + {{ $t('construction.addPhase') }}
           </button>
           <button
-            v-if="authStore.hasRole('REALTOR')"
+            v-if="authStore.hasRole('REALTOR') && !readOnly"
             @click="updateProjectStatus"
             class="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50"
           >
@@ -109,7 +109,7 @@
         <div class="flex items-center justify-between mb-4">
           <h3 class="text-lg font-semibold text-gray-900">{{ $t('construction.phases') }}</h3>
           <button
-            v-if="authStore.hasRole('REALTOR')"
+            v-if="authStore.hasRole('REALTOR') && !readOnly"
             @click="showPhaseModal = true"
             class="text-sm text-primary-600 hover:text-primary-700"
           >
@@ -137,7 +137,7 @@
           <template #cell-startDate="{ row: phase }"><span v-if="phase.startDate">{{ formatDate(phase.startDate) }}</span><span v-else>—</span></template>
           <template #cell-plannedEndDate="{ row: phase }"><span v-if="phase.plannedEndDate">{{ formatDate(phase.plannedEndDate) }}</span><span v-else>—</span></template>
           <template #cell-actions="{ row: phase }">
-            <div class="flex flex-wrap justify-end gap-2">
+            <div v-if="!readOnly" class="flex flex-wrap justify-end gap-2">
               <button type="button" class="px-3 py-1 text-sm text-primary-600 hover:text-primary-700" @click="editPhase(phase)">{{ $t('common.edit') }}</button>
               <button type="button" class="px-3 py-1 text-sm text-blue-600 hover:text-blue-700" @click="updatePhaseCompletion(phase)">{{ $t('construction.updateCompletion') }}</button>
             </div>
@@ -380,6 +380,10 @@ import { useAuthStore } from '@/features/auth'
 import { formatPrice as formatCurrencyPrice } from '@/shared/utils'
 import DataTable from '@/shared/components/DataTable.vue'
 import { tr } from '@/i18n/autoText'
+import { pendingJoinRequest } from '@/features/workspace/pendingMembership'
+
+// Waiting for the company admin's approval: shown, nothing can be changed.
+const readOnly = computed(() => !!pendingJoinRequest.value)
 
 const route = useRoute()
 const router = useRouter()

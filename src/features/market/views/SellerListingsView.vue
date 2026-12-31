@@ -3,7 +3,7 @@
     <div class="space-y-6">
       <WorkspaceNav active="listings" :title="$t('seller.title')" :subtitle="$t('seller.subtitle')" />
       <ReturnPolicyCard />
-      <div class="flex justify-end">
+      <div v-if="!readOnly" class="flex justify-end">
         <router-link :to="localized('/workspace/marketplace/listings/new')" class="btn btn-primary" data-testid="new-listing">{{ $t('seller.newListing') }}</router-link>
       </div>
 
@@ -28,7 +28,7 @@
         </div>
 
         <!-- Bulk price -->
-        <div v-if="selected.size" class="flex flex-wrap items-center gap-3 rounded-2xl border border-primary-200 bg-primary-50 p-4" data-testid="bulk-bar">
+        <div v-if="selected.size && !readOnly" class="flex flex-wrap items-center gap-3 rounded-2xl border border-primary-200 bg-primary-50 p-4" data-testid="bulk-bar">
           <p class="text-sm font-semibold">{{ $t('seller.selectedCount', { n: selected.size }) }}</p>
           <!-- The inputs open in a pop-up (docs/BOUNDARIES.md, rule 4); a failure shows inside it (rule 5). -->
           <PopUpForm :label="$t('seller.changePrices')" :title="$t('seller.changePrices')" testid="bulk-price" button-class="btn btn-primary btn-sm" size="sm" :disabled="busy" :closeable="!busy" @open="openBulk">
@@ -66,10 +66,12 @@
           <template #cell-stats="{ row: l }"><span class="text-xs text-gray-500">{{ $t('market.sellerStats', { views: l.viewCount, enquiries: l.enquiryCount }) }}</span></template>
           <template #cell-actions="{ row: l }">
             <div class="flex justify-end gap-1">
+              <template v-if="!readOnly">
               <button v-if="l.status === 'PUBLISHED' || l.status === 'PENDING_REVIEW'" type="button" class="btn btn-outline btn-sm" :disabled="busy" @click="pause(l)">{{ $t('seller.pause') }}</button>
               <button v-else-if="l.status !== 'ARCHIVED'" type="button" class="btn btn-primary btn-sm" :disabled="busy" :data-testid="`publish-${l.id}`" @click="publish(l)">{{ $t('seller.publish') }}</button>
+              </template>
               <router-link v-if="l.status === 'PUBLISHED'" :to="localized(`/workspace/listings/${l.slug}`)" class="btn btn-outline btn-sm">{{ $t('seller.view') }}</router-link>
-              <button v-if="l.status !== 'ARCHIVED'" type="button" class="btn btn-danger btn-sm" :disabled="busy" :data-testid="`archive-${l.id}`" @click="archive(l)">{{ $t('seller.archive') }}</button>
+              <button v-if="l.status !== 'ARCHIVED' && !readOnly" type="button" class="btn btn-danger btn-sm" :disabled="busy" :data-testid="`archive-${l.id}`" @click="archive(l)">{{ $t('seller.archive') }}</button>
             </div>
           </template>
         </DataTable>
@@ -90,6 +92,7 @@ import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue
 import PopUpForm from '@/shared/components/PopUpForm.vue'
 import DataTable from '@/shared/components/DataTable.vue'
 import { tr } from '@/i18n/autoText'
+import { pendingJoinRequest } from '@/features/workspace/pendingMembership'
 
 const { t, locale } = useI18n()
 const rows = ref([])
@@ -101,6 +104,8 @@ const selected = ref(new Set())
 const bulk = reactive({ percent: null, unitPrice: null })
 /** A failed bulk price change: shown inside its pop-up, not in the page banner. */
 const bulkError = ref('')
+// Waiting for the company admin's approval: shown, nothing can be changed.
+const readOnly = computed(() => !!pendingJoinRequest.value)
 
 // `value` is what a column is searched, sorted and filtered by when that is not the field itself.
 const columns = computed(() => [

@@ -8,6 +8,7 @@
  */
 
 import { tr } from '@/i18n/autoText'
+import { pendingJoinRequest } from './pendingMembership'
 
 /** Organization type to the portal "kind" that decides grouping and overview content. */
 export function portalKind(orgType) {
@@ -53,7 +54,7 @@ export function workspaceGroups(auth, t, orgType = null) {
       show: realtor && !auth.isAdmin,
       items: [
         { key: 'propertiesHome', to: '/workspace/properties', icon: 'home_work', label: t('workspace.items.propertiesHomeLabel'), text: t('workspace.items.propertiesHome') },
-        { key: 'submitProperty', to: '/workspace/properties/new', icon: 'add_home_work', label: t('nav.submitProperty'), text: t('workspace.items.submitProperty') },
+        { key: 'submitProperty', write: true, to: '/workspace/properties/new', icon: 'add_home_work', label: t('nav.submitProperty'), text: t('workspace.items.submitProperty') },
         { key: 'buildings', to: '/workspace/buildings', icon: 'domain', label: t('nav.buildings'), text: t('workspace.items.buildings') },
         { key: 'purchaseOrdersReceived', to: '/workspace/properties/purchase-orders', icon: 'receipt_long', label: t('workspace.items.purchaseOrdersReceivedLabel'), text: t('workspace.items.purchaseOrdersReceived') }
       ]
@@ -143,6 +144,7 @@ export function workspaceGroups(auth, t, orgType = null) {
   ]
   return groups
     .filter((g) => g.show)
-    .map((g) => ({ ...g, items: g.items.filter((i) => i.show !== false) }))
+    // An account waiting for a company admin's approval is read-only: no entry that only creates.
+    .map((g) => ({ ...g, items: g.items.filter((i) => i.show !== false && !(i.write && pendingJoinRequest.value)) }))
     .filter((g) => g.items.length)
 }

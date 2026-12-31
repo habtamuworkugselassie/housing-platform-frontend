@@ -6,7 +6,7 @@
         <h1 class="mt-1 text-3xl font-bold text-gray-900">{{ $t('boq.title') }}</h1>
         <p class="mt-2 text-sm text-gray-600">{{ $t('boq.subtitle') }}</p>
       </div>
-      <button v-if="!editing" type="button" class="btn btn-primary" data-testid="new-boq" @click="startNew"><span class="material-icons" aria-hidden="true">add</span>{{ $t('boq.newBill') }}</button>
+      <button v-if="!editing && !readOnly" type="button" class="btn btn-primary" data-testid="new-boq" @click="startNew"><span class="material-icons" aria-hidden="true">add</span>{{ $t('boq.newBill') }}</button>
     </div>
 
     <p v-if="error" class="mb-4 rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700" role="alert" data-testid="error">{{ error }}</p>
@@ -115,10 +115,12 @@
         </template>
         <template #cell-actions="{ row: b }">
           <div class="flex flex-wrap justify-end gap-2">
-            <button v-if="orderable(b).length" type="button" class="btn btn-primary btn-sm" :data-testid="`order-${b.id}`" @click="ordering = b"><span class="material-icons" aria-hidden="true">local_shipping</span>{{ $t('boq.orderFromSuppliers') }}</button>
+            <button v-if="orderable(b).length && !readOnly" type="button" class="btn btn-primary btn-sm" :data-testid="`order-${b.id}`" @click="ordering = b"><span class="material-icons" aria-hidden="true">local_shipping</span>{{ $t('boq.orderFromSuppliers') }}</button>
             <router-link :to="`/workspace/construction/projects/${projectId}/orders`" class="btn btn-outline btn-sm"><span class="material-icons" aria-hidden="true">receipt_long</span>{{ $t('projectOrders.title') }}</router-link>
-            <button type="button" class="btn btn-outline btn-sm" :data-testid="`edit-${b.id}`" @click="startEdit(b)"><span class="material-icons" aria-hidden="true">edit</span>{{ $t('common.edit') }}</button>
-            <button type="button" class="btn btn-danger btn-sm" @click="remove(b)"><span class="material-icons" aria-hidden="true">delete_outline</span>{{ $t('common.delete') }}</button>
+            <template v-if="!readOnly">
+              <button type="button" class="btn btn-outline btn-sm" :data-testid="`edit-${b.id}`" @click="startEdit(b)"><span class="material-icons" aria-hidden="true">edit</span>{{ $t('common.edit') }}</button>
+              <button type="button" class="btn btn-danger btn-sm" @click="remove(b)"><span class="material-icons" aria-hidden="true">delete_outline</span>{{ $t('common.delete') }}</button>
+            </template>
           </div>
         </template>
         <!-- Every line of the bill; a line from the catalogue also shows how much was ordered and delivered. -->
@@ -157,6 +159,10 @@ import BoqOrderSheet from '../components/BoqOrderSheet.vue'
 import PopUp from '@/shared/components/PopUp.vue'
 import DataTable from '@/shared/components/DataTable.vue'
 import { tr } from '@/i18n/autoText'
+import { pendingJoinRequest } from '@/features/workspace/pendingMembership'
+
+// Waiting for the company admin's approval: shown, nothing can be changed.
+const readOnly = computed(() => !!pendingJoinRequest.value)
 
 const route = useRoute()
 const { t } = useI18n()

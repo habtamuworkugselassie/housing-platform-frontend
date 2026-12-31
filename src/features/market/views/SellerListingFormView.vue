@@ -204,7 +204,7 @@
                 <h2 class="text-lg font-bold">{{ isService ? $t('seller.sectionDrawings') : $t('seller.sectionDocuments') }}</h2>
                 <p class="text-sm text-gray-500">{{ isService ? $t('seller.sectionDrawingsHint') : $t('seller.sectionDocumentsHint') }}</p>
               </div>
-              <label class="cursor-pointer btn btn-outline btn-sm">
+              <label v-if="!readOnly" class="cursor-pointer btn btn-outline btn-sm">
                 {{ uploadingDocs ? $t('admin.outreach.uploading') : $t('seller.addDocuments') }}
                 <input type="file" :accept="DOC_ACCEPT" multiple class="hidden" :disabled="uploadingDocs" data-testid="doc-input" @change="uploadDocuments" />
               </label>
@@ -214,7 +214,7 @@
                 <span class="material-icons !text-xl text-primary-600" aria-hidden="true">{{ docIcon(d) }}</span>
                 <a :href="mediaUrl(d.url)" target="_blank" rel="noopener" class="min-w-0 flex-1 truncate font-medium text-gray-900 hover:underline">{{ d.caption || d.fileName }}</a>
                 <span class="hidden text-xs uppercase text-gray-400 sm:inline">{{ docExt(d) }}</span>
-                <button type="button" class="rounded-full px-2 text-xs text-gray-500 hover:text-red-600" :aria-label="$t('common.remove')" @click="removeDocument(d)">✕</button>
+                <button v-if="!readOnly" type="button" class="rounded-full px-2 text-xs text-gray-500 hover:text-red-600" :aria-label="$t('common.remove')" @click="removeDocument(d)">✕</button>
               </li>
             </ul>
             <p v-else class="mt-3 text-sm text-gray-500">{{ isService ? $t('seller.noDrawings') : $t('seller.noDocuments') }}</p>
@@ -224,7 +224,7 @@
           <section v-if="existing" class="rounded-2xl border border-gray-200 bg-white p-5 sm:p-6" data-testid="images">
             <div class="flex items-center justify-between gap-3">
               <h2 class="text-lg font-bold">{{ $t('seller.sectionImages') }}</h2>
-              <label class="cursor-pointer btn btn-outline btn-sm">
+              <label v-if="!readOnly" class="cursor-pointer btn btn-outline btn-sm">
                 {{ uploading ? $t('admin.outreach.uploading') : $t('seller.addImages') }}
                 <input type="file" accept="image/*" multiple class="hidden" :disabled="uploading" @change="upload" />
               </label>
@@ -232,7 +232,7 @@
             <div v-if="existing.images.length" class="mt-4 grid grid-cols-3 gap-3 sm:grid-cols-6">
               <div v-for="img in existing.images" :key="img.id" class="relative aspect-square overflow-hidden rounded-lg border border-gray-200 bg-gray-100">
                 <img :src="mediaUrl(img.imageUrl)" :alt="img.caption || ''" class="h-full w-full object-cover" />
-                <button type="button" class="absolute right-1 top-1 rounded-full bg-white/90 px-1.5 text-xs shadow" :aria-label="$t('common.remove')" @click="removeImage(img)">✕</button>
+                <button v-if="!readOnly" type="button" class="absolute right-1 top-1 rounded-full bg-white/90 px-1.5 text-xs shadow" :aria-label="$t('common.remove')" @click="removeImage(img)">✕</button>
               </div>
             </div>
             <p v-else class="mt-3 text-sm text-gray-500">{{ $t('seller.noImages') }}</p>
@@ -240,8 +240,8 @@
           <p v-else class="text-xs text-gray-500">{{ $t('seller.imagesAfterSave') }}</p>
 
           <div class="flex flex-wrap gap-3">
-            <button type="submit" class="btn btn-outline" :disabled="saving" data-testid="save-draft">{{ $t('seller.saveDraft') }}</button>
-            <button type="button" class="btn btn-primary" :disabled="saving" data-testid="save-publish" @click="save(true)">{{ $t('seller.saveAndPublish') }}</button>
+            <button type="submit" class="btn btn-outline" :disabled="readOnly || saving" data-testid="save-draft">{{ $t('seller.saveDraft') }}</button>
+            <button type="button" class="btn btn-primary" :disabled="readOnly || saving" data-testid="save-publish" @click="save(true)">{{ $t('seller.saveAndPublish') }}</button>
           </div>
         </form>
       </div>
@@ -257,6 +257,7 @@ import { useI18n } from 'vue-i18n'
 import { mediaUrl } from '@/shared/api/client'
 import OrganizationLookup from '@/shared/components/OrganizationLookup.vue'
 import { sellerApi, adminMarketApi } from '../api/market.api'
+import { pendingJoinRequest } from '@/features/workspace/pendingMembership'
 
 const DOC_ACCEPT = '.pdf,.dwg,.dxf,.dwf,.ifc,.rvt,.skp,.pln,.zip,.png,.jpg,.jpeg,.webp,.svg'
 
@@ -270,6 +271,8 @@ const { t, locale } = useI18n()
 const isNew = computed(() => !route.params.id || route.params.id === 'new')
 /** Admin entering a listing on behalf of a company (/admin/marketplace/listings/...). */
 const adminMode = computed(() => route.meta.adminListing === true)
+// Waiting for the company admin's approval: shown, nothing can be changed.
+const readOnly = computed(() => !!pendingJoinRequest.value)
 const organizationId = ref('')
 const existing = ref(null)
 const categories = ref([])

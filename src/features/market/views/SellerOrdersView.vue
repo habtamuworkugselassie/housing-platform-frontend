@@ -33,8 +33,8 @@
         <template #cell-status="{ row: o }"><OrderStatusBadge :status="o.status" /></template>
         <template #cell-actions="{ row: o }">
           <div class="flex flex-wrap items-center justify-end gap-2">
-            <button v-if="o.actions.includes('accept')" type="button" class="btn btn-primary btn-sm" :disabled="busy" :data-testid="`accept-${o.id}`" @click="act(o, () => sellerOrderApi.accept(o.id))">{{ $t('orders.accept') }}</button>
-            <button v-else-if="o.actions.includes('dispatch')" type="button" class="rounded-full bg-violet-600 px-3 py-1 text-xs font-bold text-white" :disabled="busy" @click="act(o, () => sellerOrderApi.dispatch(o.id))">{{ $t('orders.dispatch') }}</button>
+            <button v-if="o.actions.includes('accept') && !readOnly" type="button" class="btn btn-primary btn-sm" :disabled="busy" :data-testid="`accept-${o.id}`" @click="act(o, () => sellerOrderApi.accept(o.id))">{{ $t('orders.accept') }}</button>
+            <button v-else-if="o.actions.includes('dispatch') && !readOnly" type="button" class="rounded-full bg-violet-600 px-3 py-1 text-xs font-bold text-white" :disabled="busy" @click="act(o, () => sellerOrderApi.dispatch(o.id))">{{ $t('orders.dispatch') }}</button>
             <router-link :to="localized(`/workspace/marketplace/orders/${o.id}`)" class="text-xs font-semibold text-primary-700 hover:underline">{{ $t('seller.view') }}</router-link>
           </div>
         </template>
@@ -53,7 +53,10 @@ import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue
 import SellerOrderTabs from '@/features/purchase/components/SellerOrderTabs.vue'
 import DataTable from '@/shared/components/DataTable.vue'
 import { tr } from '@/i18n/autoText'
+import { pendingJoinRequest } from '@/features/workspace/pendingMembership'
 
+// Waiting for the company admin's approval: shown, nothing can be changed.
+const readOnly = computed(() => !!pendingJoinRequest.value)
 const { t, locale } = useI18n()
 const rows = ref([])
 const stats = ref(null)

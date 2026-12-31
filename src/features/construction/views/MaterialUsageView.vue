@@ -6,7 +6,7 @@
         <p class="mt-2 text-sm text-gray-600">{{ $t('construction.trackMaterialUsage') }}</p>
       </div>
       <button
-        v-if="authStore.hasRole('REALTOR')"
+        v-if="authStore.hasRole('REALTOR') && !readOnly"
         @click="showCreateModal = true"
         class="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 font-medium"
       >
@@ -205,6 +205,10 @@ import { formatPrice as formatCurrencyPrice } from '@/shared/utils'
 import DataTable from '@/shared/components/DataTable.vue'
 import PopUp from '@/shared/components/PopUp.vue'
 import { tr } from '@/i18n/autoText'
+import { pendingJoinRequest } from '@/features/workspace/pendingMembership'
+
+// Waiting for the company admin's approval: shown, nothing can be changed.
+const readOnly = computed(() => !!pendingJoinRequest.value)
 
 const { t } = useI18n()
 const authStore = useAuthStore()

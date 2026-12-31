@@ -23,7 +23,7 @@
               <span class="rounded-full px-2.5 py-0.5 text-[11px] font-bold" :class="bidCls(bid.status)">{{ $t(`tender.bidStatus.${bid.status}`) }}</span>
               <span v-if="bid.submittedAt">{{ $t('bids.submittedOn', { date: new Date(bid.submittedAt).toLocaleString(), v: bid.versionNo }) }}</span>
               <span v-if="bid.status === 'AWARDED'" class="font-semibold text-primary-800">{{ $t('bids.youWon') }}</span>
-              <button v-if="canWithdraw" type="button" class="ms-auto text-xs font-semibold text-red-600 hover:underline" :disabled="busy" data-testid="withdraw" @click="withdraw">{{ $t('bids.withdraw') }}</button>
+              <button v-if="canWithdraw && !readOnly" type="button" class="ms-auto text-xs font-semibold text-red-600 hover:underline" :disabled="busy" data-testid="withdraw" @click="withdraw">{{ $t('bids.withdraw') }}</button>
             </div>
             <p v-if="notice" class="mt-3 rounded-lg bg-green-50 px-3 py-2 text-sm text-green-800" role="status" data-testid="notice">{{ notice }}</p>
             <p v-if="error" class="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert" data-testid="error">{{ error }}</p>
@@ -92,9 +92,9 @@
             <div class="flex flex-wrap items-center justify-between gap-2">
               <p class="text-xs text-gray-500" data-testid="autosave">{{ saved ? $t('bids.savedAt', { time: saved }) : $t('bids.notSaved') }}</p>
               <div class="flex gap-2">
-                <button type="button" class="btn btn-outline disabled:opacity-50" :disabled="busy" data-testid="save-draft" @click="saveDraft">{{ $t('bids.saveDraft') }}</button>
+                <button type="button" class="btn btn-outline disabled:opacity-50" :disabled="readOnly || busy" data-testid="save-draft" @click="saveDraft">{{ $t('bids.saveDraft') }}</button>
                 <button v-if="step < steps.length - 1" type="button" class="rounded-full bg-gray-800 px-4 py-2 text-sm font-bold text-white" @click="step++">{{ $t('common.next') }}</button>
-                <button v-else type="submit" class="btn btn-primary" :disabled="busy" data-testid="submit-bid">{{ bid?.submittedAt ? $t('bids.resubmit') : $t('bids.submit') }}</button>
+                <button v-else type="submit" class="btn btn-primary" :disabled="readOnly || busy" data-testid="submit-bid">{{ bid?.submittedAt ? $t('bids.resubmit') : $t('bids.submit') }}</button>
               </div>
             </div>
           </form>
@@ -123,7 +123,10 @@ import { useI18n } from 'vue-i18n'
 import { money } from '../api/market.api'
 import { tenderApi, bidApi } from '../api/tender.api'
 import TenderStatusBadge from '../components/TenderStatusBadge.vue'
+import { pendingJoinRequest } from '@/features/workspace/pendingMembership'
 
+// Waiting for the company admin's approval: shown, nothing can be changed.
+const readOnly = computed(() => !!pendingJoinRequest.value)
 /** Shown as a pop-up over the list: no page chrome of its own. */
 defineProps({ modal: Boolean })
 defineEmits(['close'])

@@ -6,7 +6,7 @@
         <p class="mt-2 text-sm text-gray-600">{{ $t('construction.manageInventory') }}</p>
       </div>
       <button
-        v-if="authStore.hasRole('REALTOR') || authStore.hasRole('SUPPLIER')"
+        v-if="(authStore.hasRole('REALTOR') || authStore.hasRole('SUPPLIER')) && !readOnly"
         @click="showCreateModal = true"
         class="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 font-medium"
       >
@@ -43,7 +43,7 @@
       <template #cell-reorderLevel="{ row: item }">{{ item.reorderLevel }} {{ item.unit }}</template>
       <template #cell-unitPrice="{ row: item }">{{ formatPrice(item.unitPrice, item.currency) }}</template>
       <template #cell-actions="{ row: item }">
-        <div class="flex flex-wrap items-center justify-end gap-2">
+        <div v-if="!readOnly" class="flex flex-wrap items-center justify-end gap-2">
           <button
             type="button"
             class="rounded-md border border-primary-300 px-3 py-1 text-xs font-semibold text-primary-600 hover:bg-primary-50 hover:text-primary-700"
@@ -241,6 +241,10 @@ import { useAuthStore } from '@/features/auth'
 import { formatPrice as formatCurrencyPrice } from '@/shared/utils'
 import DataTable from '@/shared/components/DataTable.vue'
 import { tr } from '@/i18n/autoText'
+import { pendingJoinRequest } from '@/features/workspace/pendingMembership'
+
+// Waiting for the company admin's approval: shown, nothing can be changed.
+const readOnly = computed(() => !!pendingJoinRequest.value)
 
 const { t } = useI18n()
 const authStore = useAuthStore()

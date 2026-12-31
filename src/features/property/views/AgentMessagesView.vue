@@ -83,7 +83,7 @@
                 </div>
               </div>
 
-              <form class="border-t border-gray-200 p-4" @submit.prevent="sendMessage">
+              <form v-if="!readOnly" class="border-t border-gray-200 p-4" @submit.prevent="sendMessage">
                 <div class="flex gap-3">
                   <textarea
                     v-model="draft"
@@ -119,6 +119,7 @@ import { computed, nextTick, onMounted, ref } from 'vue'
 import EnquiryList from '@/features/enquiry/components/EnquiryList.vue'
 import { enquiryApi } from '@/features/enquiry/api/enquiry.api'
 import { useAuthStore } from '@/features/auth'
+import { pendingJoinRequest } from '@/features/workspace/pendingMembership'
 import {
   propertyConversationsApi,
   type PropertyConversation,
@@ -126,6 +127,8 @@ import {
 } from '../api/propertyConversations.api'
 
 const authStore = useAuthStore()
+// Waiting for the company admin's approval: shown, nothing can be changed.
+const readOnly = computed(() => !!pendingJoinRequest.value)
 /** Conversations are with buyers of properties, so only a real-estate account has them. */
 const canChat = computed(() => authStore.hasRole('REALTOR'))
 const tab = ref<'enquiries' | 'conversations'>('enquiries')

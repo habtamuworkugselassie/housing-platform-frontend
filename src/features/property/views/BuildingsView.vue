@@ -7,7 +7,7 @@
           <p class="mt-2 text-sm text-gray-500">{{ isManagementMode ? $t('building.manageBuildings') : $t('building.browseBuildings') }}</p>
         </div>
         <button
-          v-if="isManagementMode && organization"
+          v-if="isManagementMode && organization && !readOnly"
           @click="showCreateModal = true"
           class="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 font-medium transition-colors"
         >
@@ -24,7 +24,7 @@
       <div v-if="!loading && isManagementMode && buildings.length === 0" class="text-center py-12 bg-white border border-gray-200 rounded-lg">
         <p class="text-sm text-gray-500">{{ $t('building.noBuildings') }}</p>
         <button
-          v-if="organization"
+          v-if="organization && !readOnly"
           @click="showCreateModal = true"
           class="mt-4 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
         >
@@ -111,6 +111,7 @@
           <!-- Management Actions (only in management mode) -->
           <div v-if="isManagementMode" class="flex flex-wrap items-center justify-end gap-2">
             <button
+              v-if="!readOnly"
               type="button"
               @click="editBuilding(building)"
               class="px-3 py-1 text-sm bg-white text-gray-900 border border-gray-300 rounded hover:bg-primary-50 hover:border-primary-500 transition-colors"
@@ -119,6 +120,7 @@
               {{ $t('common.edit') }}
             </button>
             <button
+              v-if="!readOnly"
               type="button"
               @click="deleteBuilding(building)"
               class="px-3 py-1 text-sm bg-red-500/10 text-red-400 border border-red-500/20 rounded hover:bg-red-500/20 hover:border-red-500 transition-colors"
@@ -404,6 +406,7 @@ import { getVerificationLevel, isVideoUrl } from '@/shared/utils'
 import { VerifiedBadge, OsmMapPicker } from '@/shared/components'
 import DataTable from '@/shared/components/DataTable.vue'
 import { tr, trf } from '@/i18n/autoText'
+import { pendingJoinRequest } from '@/features/workspace/pendingMembership'
 import BuildingMediaEditor from '@/features/property/components/BuildingMediaEditor.vue'
 import PropertyTourEditor from '@/features/property/components/PropertyTourEditor.vue'
 import { isPremierListingTier, isGoldListingTier } from '@/shared/utils/sponsorshipTier'
@@ -426,6 +429,9 @@ const filters = ref({
   city: '',
   buildingType: ''
 })
+
+// Waiting for the company admin's approval: shown, nothing can be changed.
+const readOnly = computed(() => !!pendingJoinRequest.value)
 
 // Determine if we're in management mode (authenticated realtor with organization)
 const isManagementMode = computed(() => {
