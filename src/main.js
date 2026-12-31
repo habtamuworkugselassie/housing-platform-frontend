@@ -8,7 +8,7 @@ import i18n, { ensureLocaleMessages } from './i18n'
 import autoText, { ensureAutoText } from './i18n/autoText'
 import { localeFromPath } from './i18n/localeRoutes'
 import { normalizeLocale } from './i18n/localeConfig'
-import { initAnalytics } from './utils/analytics'
+import { initAdsTag, initAnalytics } from './utils/analytics'
 import { analyticsAllowed, onConsentChange, CONSENT_GRANTED } from './utils/cookieConsent'
 import { installThumbFallback } from './shared/api/client'
 import './style.css'
@@ -35,8 +35,19 @@ import { followAccount } from '@/shared/favorites'
 //
 // Runs before mount so a returning, consenting visitor's first page_view is not lost.
 if (analyticsAllowed()) initAnalytics()
+
+// The Google Ads tag: the same consent, and public pages only. A portal page (one that asks
+// for sign-in) never loads it; it is asked again on every page change, so it starts on the
+// first public page a consenting visitor opens.
+function adsTagIfPublic(route = router.currentRoute.value) {
+  if (analyticsAllowed() && route.meta?.requiresAuth !== true) initAdsTag()
+}
+router.afterEach((to) => adsTagIfPublic(to))
+
 onConsentChange((choice) => {
-  if (choice === CONSENT_GRANTED) initAnalytics()
+  if (choice !== CONSENT_GRANTED) return
+  initAnalytics()
+  adsTagIfPublic()
 })
 
 async function start() {
