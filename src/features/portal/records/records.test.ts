@@ -14,6 +14,9 @@ import { tenderApi } from '@/features/market/api/tender.api'
 import api from '@/shared/api/client'
 import { useAuthStore } from '@/features/auth'
 
+// Not waiting to join a company: the workspace frame that asks the server is not part of this test.
+vi.mock('@/features/workspace/pendingMembership', async (orig) => ({ ...(await orig<object>()), membershipReadOnly: (await import('vue')).ref(false) }))
+
 vi.mock('@/features/market/api/market.api', async (orig) => ({ ...(await orig<typeof import('@/features/market/api/market.api')>()), marketApi: { detail: vi.fn() } }))
 vi.mock('@/features/market/api/tender.api', () => ({ tenderApi: { detail: vi.fn() } }))
 vi.mock('@/shared/api/client', () => ({ default: { get: vi.fn() }, mediaUrl: (u: string) => u }))

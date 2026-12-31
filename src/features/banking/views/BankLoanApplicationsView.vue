@@ -222,10 +222,10 @@ import { ref, onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import api from '@/shared/api/client'
 import { formatPrice as formatCurrencyPrice } from '@/shared/utils'
-import { pendingJoinRequest } from '@/features/workspace/pendingMembership'
+import { membershipReadOnly } from '@/features/workspace/pendingMembership'
 
 // Waiting for the company admin's approval: shown, nothing can be changed.
-const readOnly = computed(() => !!pendingJoinRequest.value)
+const readOnly = membershipReadOnly
 
 const router = useRouter()
 

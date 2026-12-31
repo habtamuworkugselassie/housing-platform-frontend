@@ -65,10 +65,10 @@ import DataTable from '@/shared/components/DataTable.vue'
 import { confirmDialog } from '@/shared/dialogs'
 import { formatPrice } from '@/shared/utils'
 import { tr } from '@/i18n/autoText'
-import { pendingJoinRequest } from '@/features/workspace/pendingMembership'
+import { membershipReadOnly } from '@/features/workspace/pendingMembership'
 
 // Waiting for the company admin's approval: shown, nothing can be changed.
-const readOnly = computed(() => !!pendingJoinRequest.value)
+const readOnly = membershipReadOnly
 
 const props = defineProps({
   orderId: { type: String, required: true },

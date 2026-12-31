@@ -53,10 +53,10 @@ import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue
 import SellerOrderTabs from '@/features/purchase/components/SellerOrderTabs.vue'
 import DataTable from '@/shared/components/DataTable.vue'
 import { tr } from '@/i18n/autoText'
-import { pendingJoinRequest } from '@/features/workspace/pendingMembership'
+import { membershipReadOnly } from '@/features/workspace/pendingMembership'
 
 // Waiting for the company admin's approval: shown, nothing can be changed.
-const readOnly = computed(() => !!pendingJoinRequest.value)
+const readOnly = membershipReadOnly
 const { t, locale } = useI18n()
 const rows = ref([])
 const stats = ref(null)

@@ -221,12 +221,12 @@ import { useI18n } from 'vue-i18n'
 import { exhibitorApi, ORGANIZATION_TYPES } from '../api/exhibitor.api'
 import { reservationApi } from '@/features/reservation/api/reservation.api'
 import { mediaUrl } from '@/shared/api/client'
-import { pendingJoinRequest } from '@/features/workspace/pendingMembership'
+import { membershipReadOnly } from '@/features/workspace/pendingMembership'
 
 const { t } = useI18n()
 
 /** A user whose request to join the company is pending sees it but cannot change it. */
-const readOnly = computed(() => !!pendingJoinRequest.value)
+const readOnly = membershipReadOnly
 const loading = ref(true)
 const busy = ref(false)
 const org = ref(null)

@@ -8,7 +8,7 @@
  */
 
 import { tr } from '@/i18n/autoText'
-import { pendingJoinRequest } from './pendingMembership'
+import { membershipReadOnly } from './pendingMembership'
 
 /** Organization type to the portal "kind" that decides grouping and overview content. */
 export function portalKind(orgType) {
@@ -145,6 +145,6 @@ export function workspaceGroups(auth, t, orgType = null) {
   return groups
     .filter((g) => g.show)
     // An account waiting for a company admin's approval is read-only: no entry that only creates.
-    .map((g) => ({ ...g, items: g.items.filter((i) => i.show !== false && !(i.write && pendingJoinRequest.value)) }))
+    .map((g) => ({ ...g, items: g.items.filter((i) => i.show !== false && !(i.write && membershipReadOnly.value)) }))
     .filter((g) => g.items.length)
 }

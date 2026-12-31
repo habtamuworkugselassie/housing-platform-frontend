@@ -119,7 +119,7 @@ import { computed, nextTick, onMounted, ref } from 'vue'
 import EnquiryList from '@/features/enquiry/components/EnquiryList.vue'
 import { enquiryApi } from '@/features/enquiry/api/enquiry.api'
 import { useAuthStore } from '@/features/auth'
-import { pendingJoinRequest } from '@/features/workspace/pendingMembership'
+import { membershipReadOnly } from '@/features/workspace/pendingMembership'
 import {
   propertyConversationsApi,
   type PropertyConversation,
@@ -128,7 +128,7 @@ import {
 
 const authStore = useAuthStore()
 // Waiting for the company admin's approval: shown, nothing can be changed.
-const readOnly = computed(() => !!pendingJoinRequest.value)
+const readOnly = membershipReadOnly
 /** Conversations are with buyers of properties, so only a real-estate account has them. */
 const canChat = computed(() => authStore.hasRole('REALTOR'))
 const tab = ref<'enquiries' | 'conversations'>('enquiries')

@@ -123,10 +123,10 @@ import { useI18n } from 'vue-i18n'
 import { money } from '../api/market.api'
 import { tenderApi, bidApi } from '../api/tender.api'
 import TenderStatusBadge from '../components/TenderStatusBadge.vue'
-import { pendingJoinRequest } from '@/features/workspace/pendingMembership'
+import { membershipReadOnly } from '@/features/workspace/pendingMembership'
 
 // Waiting for the company admin's approval: shown, nothing can be changed.
-const readOnly = computed(() => !!pendingJoinRequest.value)
+const readOnly = membershipReadOnly
 /** Shown as a pop-up over the list: no page chrome of its own. */
 defineProps({ modal: Boolean })
 defineEmits(['close'])

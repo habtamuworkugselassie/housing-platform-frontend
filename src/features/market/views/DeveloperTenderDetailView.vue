@@ -193,12 +193,12 @@ import api from '@/shared/api/client'
 import { money } from '../api/market.api'
 import { developerTenderApi, ORG_TYPES } from '../api/tender.api'
 import TenderStatusBadge from '../components/TenderStatusBadge.vue'
-import { pendingJoinRequest } from '@/features/workspace/pendingMembership'
+import { membershipReadOnly } from '@/features/workspace/pendingMembership'
 
 const route = useRoute()
 const { t, locale } = useI18n()
 // Waiting for the company admin's approval: shown, nothing can be changed.
-const readOnly = computed(() => !!pendingJoinRequest.value)
+const readOnly = membershipReadOnly
 const tender = ref(null)
 const bids = ref([])
 const invitations = ref([])

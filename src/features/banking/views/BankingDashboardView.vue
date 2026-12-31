@@ -375,7 +375,7 @@
 <script setup>
 import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
 import { ref, computed, onMounted } from 'vue'
-import { pendingJoinRequest } from '@/features/workspace/pendingMembership'
+import { membershipReadOnly } from '@/features/workspace/pendingMembership'
 import api, { mediaUrl } from '@/shared/api/client'
 import { useAuthStore } from '@/features/auth'
 import CountryCodePhoneInput from '@/shared/components/CountryCodePhoneInput.vue'
@@ -389,7 +389,7 @@ const loading = ref(false)
 const error = ref('')
 const bank = ref(null)
 // Waiting for the company admin's approval: the bank is shown, not editable.
-const readOnly = computed(() => !!pendingJoinRequest.value)
+const readOnly = membershipReadOnly
 const stats = ref({
   creditProducts: 0,
   activeOffers: 0,

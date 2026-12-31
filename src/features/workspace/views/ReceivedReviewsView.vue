@@ -51,7 +51,7 @@ import ReportButton from '@/shared/components/ReportButton.vue'
 import DataTable from '@/shared/components/DataTable.vue'
 import api from '@/shared/api/client'
 import { tr } from '@/i18n/autoText'
-import { pendingJoinRequest } from '@/features/workspace/pendingMembership'
+import { membershipReadOnly } from '@/features/workspace/pendingMembership'
 
 interface ReceivedReview {
   id: string
@@ -64,7 +64,7 @@ interface ReceivedReview {
 }
 
 // Waiting for the company admin's approval: shown, nothing can be changed (reporting a review is a write).
-const readOnly = computed(() => !!pendingJoinRequest.value)
+const readOnly = membershipReadOnly
 const reviews = ref<ReceivedReview[]>([])
 const loading = ref(true)
 const error = ref('')

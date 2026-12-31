@@ -1129,7 +1129,7 @@ import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue
 import WorkspaceNav from '@/features/workspace/components/WorkspaceNav.vue'
 import DataTable from '@/shared/components/DataTable.vue'
 import { tr, trf } from '@/i18n/autoText'
-import { pendingJoinRequest } from '@/features/workspace/pendingMembership'
+import { membershipReadOnly } from '@/features/workspace/pendingMembership'
 
 /**
  * Properties and agents: the realtor's home inside the company portal. The company card,
@@ -1172,7 +1172,7 @@ const propertiesError = ref('')
 const propertiesLoading = ref(false)
 const isSuperAgent = ref(false)
 // Waiting for the company admin's approval: the company is shown, nothing in it can be changed.
-const readOnly = computed(() => !!pendingJoinRequest.value)
+const readOnly = membershipReadOnly
 const availableSponsorships = ref([])
 const sponsorshipApplications = ref([])
 const showSponsorshipModal = ref(false)

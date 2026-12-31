@@ -159,10 +159,10 @@ import BoqOrderSheet from '../components/BoqOrderSheet.vue'
 import PopUp from '@/shared/components/PopUp.vue'
 import DataTable from '@/shared/components/DataTable.vue'
 import { tr } from '@/i18n/autoText'
-import { pendingJoinRequest } from '@/features/workspace/pendingMembership'
+import { membershipReadOnly } from '@/features/workspace/pendingMembership'
 
 // Waiting for the company admin's approval: shown, nothing can be changed.
-const readOnly = computed(() => !!pendingJoinRequest.value)
+const readOnly = membershipReadOnly
 
 const route = useRoute()
 const { t } = useI18n()

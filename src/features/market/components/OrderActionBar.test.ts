@@ -5,6 +5,9 @@ import en from '@/i18n/locales/en.json'
 import OrderActionBar from './OrderActionBar.vue'
 import { orderApi, sellerOrderApi } from '../api/market.api'
 
+// Not waiting to join a company: the workspace frame that asks the server is not part of this test.
+vi.mock('@/features/workspace/pendingMembership', async (orig) => ({ ...(await orig<object>()), membershipReadOnly: (await import('vue')).ref(false) }))
+
 vi.mock('../api/market.api', () => ({
   orderApi: { uploadSlip: vi.fn(), checkout: vi.fn(), one: vi.fn(), cancel: vi.fn(), cancellationPreview: vi.fn(), confirmDelivery: vi.fn(), requestReturn: vi.fn() },
   sellerOrderApi: { accept: vi.fn(), reject: vi.fn(), dispatch: vi.fn(), confirmPayment: vi.fn(), approveReturn: vi.fn(), declineReturn: vi.fn(), returnReceived: vi.fn(), slipUrl: vi.fn(() => '/slip') },

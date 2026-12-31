@@ -22,7 +22,7 @@ import api, { mediaUrl } from '@/shared/api/client'
 import { formatPrice } from '@/shared/utils'
 import { useAuthStore } from '@/features/auth'
 import PropertyLoanLinkModal from '@/features/banking/components/PropertyLoanLinkModal.vue'
-import { pendingJoinRequest } from '@/features/workspace/pendingMembership'
+import { membershipReadOnly } from '@/features/workspace/pendingMembership'
 import RecordShell from './RecordShell.vue'
 import RecordFacts from './RecordFacts.vue'
 import RecordGallery from './RecordGallery.vue'
@@ -71,7 +71,7 @@ const facts = computed(() => {
   ]
 })
 // Waiting for the company admin's approval: shown, nothing can be changed.
-const readOnly = computed(() => !!pendingJoinRequest.value)
+const readOnly = membershipReadOnly
 /** Creating a credit against a property: the seller's side and the admin, never a visitor. */
 const canCredit = computed(() => !!property.value && !readOnly.value && (admin.value || auth.hasRole('REALTOR')))
 const actions = computed(() => {

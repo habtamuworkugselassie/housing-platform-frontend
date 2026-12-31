@@ -116,10 +116,10 @@ import SellerOrderActions from '../components/SellerOrderActions.vue'
 import SellerOrderTabs from '../components/SellerOrderTabs.vue'
 import DataTable from '@/shared/components/DataTable.vue'
 import { tr } from '@/i18n/autoText'
-import { pendingJoinRequest } from '@/features/workspace/pendingMembership'
+import { membershipReadOnly } from '@/features/workspace/pendingMembership'
 
 // Waiting for the company admin's approval: shown, nothing can be changed.
-const readOnly = computed(() => !!pendingJoinRequest.value)
+const readOnly = membershipReadOnly
 
 type FilterKey = 'all' | 'review' | 'inProgress' | 'awaitingPayment' | 'completed' | 'closed'
 /** Each tab maps to the statuses it shows; the API takes one status, so tabs with several filter client-side. */

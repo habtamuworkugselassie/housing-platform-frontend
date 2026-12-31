@@ -464,14 +464,14 @@ import { formatPrice } from '@/shared/utils'
 import { OsmMapPicker } from '@/shared/components'
 import PropertyTourEditor from '@/features/property/components/PropertyTourEditor.vue'
 import { hasRooms, dropRoomFields } from '@/features/property/propertyTypes'
-import { pendingJoinRequest } from '@/features/workspace/pendingMembership'
+import { membershipReadOnly } from '@/features/workspace/pendingMembership'
 
 /** modal: shown in the portal pop-up, without the portal's own menu around it. */
 defineProps({ modal: Boolean, embedded: Boolean })
 const router = useRouter()
 const route = useRoute()
 // Waiting for the company admin's approval: shown, nothing can be changed.
-const readOnly = computed(() => !!pendingJoinRequest.value)
+const readOnly = membershipReadOnly
 const { t } = useI18n()
 
 const agent = ref(null)

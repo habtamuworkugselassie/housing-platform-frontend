@@ -23,7 +23,7 @@ import { mediaUrl } from '@/shared/api/client'
 import { useAuthStore } from '@/features/auth'
 import { marketApi, priceLabel, canOrderNow } from '@/features/market/api/market.api'
 import QuoteRequestSheet from '@/features/market/components/QuoteRequestSheet.vue'
-import { pendingJoinRequest } from '@/features/workspace/pendingMembership'
+import { membershipReadOnly } from '@/features/workspace/pendingMembership'
 import RecordShell from './RecordShell.vue'
 import RecordFacts from './RecordFacts.vue'
 import RecordGallery from './RecordGallery.vue'
@@ -73,7 +73,7 @@ const facts = computed(() => {
   ]
 })
 // Waiting for the company admin's approval: shown, nothing can be changed.
-const readOnly = computed(() => !!pendingJoinRequest.value)
+const readOnly = membershipReadOnly
 /** A company or buyer in the workspace can buy what another company sells; an admin only reads. */
 const buyer = computed(() => !admin.value && !mine.value && !!listing.value)
 const canQuote = computed(() => buyer.value && !readOnly.value)

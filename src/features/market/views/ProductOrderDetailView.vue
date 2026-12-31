@@ -142,10 +142,10 @@ import OrderTotals from '../components/OrderTotals.vue'
 import OrderActionBar from '../components/OrderActionBar.vue'
 import RefundCard from '@/shared/components/sales/RefundCard.vue'
 import DisputeCard from '@/shared/components/sales/DisputeCard.vue'
-import { pendingJoinRequest } from '@/features/workspace/pendingMembership'
+import { membershipReadOnly } from '@/features/workspace/pendingMembership'
 
 // Waiting for the company admin's approval: shown, nothing can be changed.
-const readOnly = computed(() => !!pendingJoinRequest.value)
+const readOnly = membershipReadOnly
 const props = defineProps({ seller: { type: Boolean, default: false }, admin: { type: Boolean, default: false } })
 const route = useRoute()
 const { t, locale } = useI18n()

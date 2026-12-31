@@ -61,7 +61,7 @@ import { computed, onMounted, ref } from 'vue'
 import { tr } from '@/i18n/autoText'
 import DataTable from '@/shared/components/DataTable.vue'
 import { enquiryApi, type ListingEnquiry, type ListingEnquiryStatus } from '../api/enquiry.api'
-import { pendingJoinRequest } from '@/features/workspace/pendingMembership'
+import { membershipReadOnly } from '@/features/workspace/pendingMembership'
 
 const props = defineProps<{ mode: 'received' | 'mine' }>()
 const emit = defineEmits<{ (e: 'changed'): void }>()
@@ -75,7 +75,7 @@ const totalPages = ref(0)
 const total = ref<number | null>(null)
 const busy = ref<string | null>(null)
 // Waiting for the company admin's approval: shown, nothing can be changed (no column of buttons).
-const readOnly = computed(() => !!pendingJoinRequest.value)
+const readOnly = membershipReadOnly
 
 const filters = computed(() => [
   { value: '' as const, label: tr('All') },

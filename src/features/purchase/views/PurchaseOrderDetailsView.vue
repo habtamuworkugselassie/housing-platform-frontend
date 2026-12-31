@@ -379,7 +379,7 @@ import DisputeCard from '@/shared/components/sales/DisputeCard.vue'
 import PopUpForm from '@/shared/components/PopUpForm.vue'
 import { confirmDialog } from '@/shared/dialogs'
 import { tr } from '@/i18n/autoText'
-import { pendingJoinRequest } from '@/features/workspace/pendingMembership'
+import { membershipReadOnly } from '@/features/workspace/pendingMembership'
 
 const route = useRoute()
 const { t, te, locale } = useI18n()
@@ -402,7 +402,7 @@ const providerName = computed(() => order.value?.agreements?.[0]?.providerName |
 // Buyer-only controls stay hidden for the seller, the bank and admins who open the same page.
 const auth = useAuthStore()
 // Waiting for the company admin's approval: shown, nothing can be changed.
-const readOnly = computed(() => !!pendingJoinRequest.value)
+const readOnly = membershipReadOnly
 const isBuyer = computed(() => !!order.value && !!auth.user?.id && auth.user.id === order.value.buyer?.id)
 const canPayDeposit = computed(() => {
   const d = order.value?.deposit

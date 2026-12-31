@@ -6,6 +6,9 @@ import { createRouter, createMemoryHistory } from 'vue-router'
 import ConstructionProjectsView from './ConstructionProjectsView.vue'
 import api from '@/shared/api/client'
 
+// Not waiting to join a company: the workspace frame that asks the server is not part of this test.
+vi.mock('@/features/workspace/pendingMembership', async (orig) => ({ ...(await orig<object>()), membershipReadOnly: (await import('vue')).ref(false) }))
+
 vi.mock('@/shared/api/client', () => ({ default: { get: vi.fn(), post: vi.fn() }, sanitizeProfileImageUrl: (u: string) => u, mediaUrl: (u: string) => u }))
 vi.mock('@/features/workspace/components/WorkspaceLayout.vue', () => ({ default: { template: '<div><slot /></div>' } }))
 vi.mock('@/features/auth', () => ({ useAuthStore: () => ({ hasRole: () => true, user: { organizationId: 'o1' } }) }))

@@ -140,11 +140,11 @@ import { useRouter } from 'vue-router'
 import api from '@/shared/api/client'
 import CountryCodePhoneInput from '@/shared/components/CountryCodePhoneInput.vue'
 import { DEFAULT_COUNTRY_CODE } from '@/shared/data/countryCodes'
-import { pendingJoinRequest } from '@/features/workspace/pendingMembership'
+import { membershipReadOnly } from '@/features/workspace/pendingMembership'
 
 const router = useRouter()
 // Waiting for the company admin's approval: shown, nothing can be changed.
-const readOnly = computed(() => !!pendingJoinRequest.value)
+const readOnly = membershipReadOnly
 /** Shown as a pop-up over the properties page: closing returns there. */
 const props = defineProps({ modal: Boolean })
 const emit = defineEmits(['close'])

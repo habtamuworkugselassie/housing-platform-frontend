@@ -406,7 +406,7 @@ import { getVerificationLevel, isVideoUrl } from '@/shared/utils'
 import { VerifiedBadge, OsmMapPicker } from '@/shared/components'
 import DataTable from '@/shared/components/DataTable.vue'
 import { tr, trf } from '@/i18n/autoText'
-import { pendingJoinRequest } from '@/features/workspace/pendingMembership'
+import { membershipReadOnly } from '@/features/workspace/pendingMembership'
 import BuildingMediaEditor from '@/features/property/components/BuildingMediaEditor.vue'
 import PropertyTourEditor from '@/features/property/components/PropertyTourEditor.vue'
 import { isPremierListingTier, isGoldListingTier } from '@/shared/utils/sponsorshipTier'
@@ -431,7 +431,7 @@ const filters = ref({
 })
 
 // Waiting for the company admin's approval: shown, nothing can be changed.
-const readOnly = computed(() => !!pendingJoinRequest.value)
+const readOnly = membershipReadOnly
 
 // Determine if we're in management mode (authenticated realtor with organization)
 const isManagementMode = computed(() => {

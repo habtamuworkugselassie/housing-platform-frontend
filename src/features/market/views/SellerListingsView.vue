@@ -92,7 +92,7 @@ import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue
 import PopUpForm from '@/shared/components/PopUpForm.vue'
 import DataTable from '@/shared/components/DataTable.vue'
 import { tr } from '@/i18n/autoText'
-import { pendingJoinRequest } from '@/features/workspace/pendingMembership'
+import { membershipReadOnly } from '@/features/workspace/pendingMembership'
 
 const { t, locale } = useI18n()
 const rows = ref([])
@@ -105,7 +105,7 @@ const bulk = reactive({ percent: null, unitPrice: null })
 /** A failed bulk price change: shown inside its pop-up, not in the page banner. */
 const bulkError = ref('')
 // Waiting for the company admin's approval: shown, nothing can be changed.
-const readOnly = computed(() => !!pendingJoinRequest.value)
+const readOnly = membershipReadOnly
 
 // `value` is what a column is searched, sorted and filtered by when that is not the field itself.
 const columns = computed(() => [

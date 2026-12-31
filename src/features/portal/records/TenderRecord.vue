@@ -23,7 +23,7 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { tenderApi } from '@/features/market/api/tender.api'
 import { useAuthStore } from '@/features/auth'
-import { pendingJoinRequest } from '@/features/workspace/pendingMembership'
+import { membershipReadOnly } from '@/features/workspace/pendingMembership'
 import RecordShell from './RecordShell.vue'
 import RecordFacts from './RecordFacts.vue'
 import RecordSection from './RecordSection.vue'
@@ -70,7 +70,7 @@ const facts = computed(() => {
   ]
 })
 // Waiting for the company admin's approval: shown, nothing can be changed.
-const readOnly = computed(() => !!pendingJoinRequest.value)
+const readOnly = membershipReadOnly
 const actions = computed(() => {
   const x = tender.value
   if (!x) return []

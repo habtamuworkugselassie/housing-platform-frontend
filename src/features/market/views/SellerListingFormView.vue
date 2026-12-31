@@ -257,7 +257,7 @@ import { useI18n } from 'vue-i18n'
 import { mediaUrl } from '@/shared/api/client'
 import OrganizationLookup from '@/shared/components/OrganizationLookup.vue'
 import { sellerApi, adminMarketApi } from '../api/market.api'
-import { pendingJoinRequest } from '@/features/workspace/pendingMembership'
+import { membershipReadOnly } from '@/features/workspace/pendingMembership'
 
 const DOC_ACCEPT = '.pdf,.dwg,.dxf,.dwf,.ifc,.rvt,.skp,.pln,.zip,.png,.jpg,.jpeg,.webp,.svg'
 
@@ -272,7 +272,7 @@ const isNew = computed(() => !route.params.id || route.params.id === 'new')
 /** Admin entering a listing on behalf of a company (/admin/marketplace/listings/...). */
 const adminMode = computed(() => route.meta.adminListing === true)
 // Waiting for the company admin's approval: shown, nothing can be changed.
-const readOnly = computed(() => !!pendingJoinRequest.value)
+const readOnly = membershipReadOnly
 const organizationId = ref('')
 const existing = ref(null)
 const categories = ref([])

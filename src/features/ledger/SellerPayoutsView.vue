@@ -89,11 +89,11 @@ import PopUp from '@/shared/components/PopUp.vue'
 import { formatPrice } from '@/shared/utils'
 import { tr } from '@/i18n/autoText'
 import { payoutsApi } from './ledger.api'
-import { pendingJoinRequest } from '@/features/workspace/pendingMembership'
+import { membershipReadOnly } from '@/features/workspace/pendingMembership'
 import type { SellerPayouts } from './ledger.api'
 
 // Waiting for the company admin's approval: shown, nothing can be changed.
-const readOnly = computed(() => !!pendingJoinRequest.value)
+const readOnly = membershipReadOnly
 /** A seller's own money with the platform, read from the ledger. Nothing here is typed in but the bank account. */
 const data = ref<SellerPayouts | null>(null)
 const loading = ref(true)

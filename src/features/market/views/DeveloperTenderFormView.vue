@@ -110,7 +110,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { marketApi } from '../api/market.api'
 import { developerTenderApi, ORG_TYPES } from '../api/tender.api'
-import { pendingJoinRequest } from '@/features/workspace/pendingMembership'
+import { membershipReadOnly } from '@/features/workspace/pendingMembership'
 
 /** Shown as a pop-up over the list: no page chrome of its own. */
 defineProps({ modal: Boolean })
@@ -119,7 +119,7 @@ const route = useRoute()
 const router = useRouter()
 const { t, locale } = useI18n()
 // Waiting for the company admin's approval: shown, nothing can be changed.
-const readOnly = computed(() => !!pendingJoinRequest.value)
+const readOnly = membershipReadOnly
 const isNew = computed(() => route.params.id === 'new' || !route.params.id)
 const loading = ref(true)
 const busy = ref(false)

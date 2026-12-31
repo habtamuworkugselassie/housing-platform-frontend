@@ -100,10 +100,10 @@ import DataTable from '@/shared/components/DataTable.vue'
 import { tr } from '@/i18n/autoText'
 import { useAuthStore } from '@/features/auth'
 import { orderApi, money } from '../api/market.api'
-import { pendingJoinRequest } from '@/features/workspace/pendingMembership'
+import { membershipReadOnly } from '@/features/workspace/pendingMembership'
 
 // Waiting for the company admin's approval: shown, nothing can be changed.
-const readOnly = computed(() => !!pendingJoinRequest.value)
+const readOnly = membershipReadOnly
 const route = useRoute()
 const router = useRouter()
 const { t, locale } = useI18n()
