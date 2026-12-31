@@ -2446,7 +2446,7 @@
   },
   "cookieConsent": {
     "title": "Cookies on this site",
-    "message": "We use Google Analytics to count visits and see which pages get read. It sets cookies. Nothing else on this site does, and we never use it for advertising. You can change your mind at any time on our",
+    "message": "We use Google Analytics to count visits and see which pages get read, and a Google Ads tag on public pages to see which of our adverts brought a visit. Both set cookies, and only if you accept. You can change your mind at any time on our",
     "accept": "Accept",
     "reject": "Reject",
     "manageTitle": "Your choice",
@@ -2689,9 +2689,15 @@
           "rows": [
             [
               "Google Analytics 4 (Google)",
-              "Counts visits and which pages are read, so we can see what is useful. It loads only after you accept; decline and the script is never fetched at all. It reports on visits in aggregate; we do not use it to identify you individually, and we do not use it for advertising.",
+              "Counts visits and which pages are read, so we can see what is useful. It loads only after you accept; decline and the script is never fetched at all. It reports on visits in aggregate; we do not use it to identify you individually.",
               "_ga and _ga_<property id>, stored under ethiobuildconnect.et, typically for up to two years",
               "Every page of the website, once accepted"
+            ],
+            [
+              "Google Ads tag (Google)",
+              "Tells us which of our own adverts on Google brought a visit and whether a form was sent after it, so we can see what the adverts are worth. It loads only after you accept; decline and the script is never fetched at all.",
+              "_gcl_au and other _gcl_ cookies, stored under ethiobuildconnect.et, typically for up to 90 days",
+              "The public pages of the website, once accepted; never the signed-in pages"
             ],
             [
               "YouTube (Google) and Facebook (Meta)",

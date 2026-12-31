@@ -82,7 +82,7 @@ export function clearAnalyticsCookies() {
   const names = document.cookie
     .split(';')
     .map((entry) => entry.split('=')[0].trim())
-    .filter((name) => name.startsWith('_ga') || name === '_gid')
+    .filter((name) => name.startsWith('_ga') || name === '_gid' || name.startsWith('_gcl'))
 
   const host = window.location.hostname
   const labels = host.split('.')
