@@ -124,6 +124,66 @@ export interface WorkChoices {
   issueSeverities: string[]
   issueStatuses: string[]
   documentTypes: string[]
+  weatherConditions: string[]
+  changeOrderStatuses: string[]
+  changeOrderReasons: string[]
+}
+export interface DailyLog {
+  id: string
+  logDate: string
+  weather?: string | null
+  workersOnSite?: number | null
+  workDone: string
+  delays?: string | null
+  incidents?: string | null
+  visitors?: string | null
+  notes?: string | null
+  authorName?: string | null
+}
+export interface ChangeOrder {
+  id: string
+  phaseId?: string | null
+  phaseName?: string | null
+  number: number
+  title: string
+  description: string
+  reason?: string | null
+  costImpact: number
+  timeImpactDays: number
+  status: string
+  requesterName?: string | null
+  deciderName?: string | null
+  decidedAt?: string | null
+  decisionNote?: string | null
+  createdAt?: string
+  /** The server's answer: it is proposed and the reader did not ask for it. */
+  canDecide: boolean
+}
+export interface PhaseBudget {
+  phaseId: string
+  name: string
+  budget?: number | null
+  approvedChanges: number
+  revisedBudget?: number | null
+  actualCost: number
+  variance?: number | null
+  overBudget: boolean
+}
+/** Planned against spent, revised by the approved change orders; all worked out by the server. */
+export interface BudgetSummary {
+  currency?: string | null
+  originalBudget?: number | null
+  approvedChanges: number
+  pendingChanges: number
+  revisedBudget?: number | null
+  spent: number
+  committed: number
+  remaining?: number | null
+  overBudget: boolean
+  plannedEndDate?: string | null
+  approvedDays: number
+  revisedEndDate?: string | null
+  phases: PhaseBudget[]
 }
 export interface Milestone {
   id: string
@@ -200,6 +260,24 @@ export const projectWorkApi = {
   deleteTask: async (projectId: string, taskId: string) => {
     await api.delete(`/construction-projects/${projectId}/tasks/${taskId}`)
   },
+  dailyLogs: async (projectId: string) => (await api.get<DailyLog[]>(`/construction-projects/${projectId}/daily-logs`)).data,
+  saveDailyLog: async (projectId: string, id: string | null, body: Record<string, unknown>) =>
+    id
+      ? (await api.put<DailyLog>(`/construction-projects/${projectId}/daily-logs/${id}`, body)).data
+      : (await api.post<DailyLog>(`/construction-projects/${projectId}/daily-logs`, body)).data,
+  deleteDailyLog: async (projectId: string, id: string) => {
+    await api.delete(`/construction-projects/${projectId}/daily-logs/${id}`)
+  },
+  changeOrders: async (projectId: string) => (await api.get<ChangeOrder[]>(`/construction-projects/${projectId}/change-orders`)).data,
+  saveChangeOrder: async (projectId: string, id: string | null, body: Record<string, unknown>) =>
+    id
+      ? (await api.put<ChangeOrder>(`/construction-projects/${projectId}/change-orders/${id}`, body)).data
+      : (await api.post<ChangeOrder>(`/construction-projects/${projectId}/change-orders`, body)).data,
+  decideChangeOrder: async (projectId: string, id: string, approve: boolean, note?: string | null) =>
+    (await api.post<ChangeOrder>(`/construction-projects/${projectId}/change-orders/${id}/decision`, { approve, note: note || null })).data,
+  cancelChangeOrder: async (projectId: string, id: string) =>
+    (await api.post<ChangeOrder>(`/construction-projects/${projectId}/change-orders/${id}/cancel`)).data,
+  budget: async (projectId: string) => (await api.get<BudgetSummary>(`/construction-projects/${projectId}/budget`)).data,
   milestones: async (projectId: string) => (await api.get<Milestone[]>(`/construction-projects/${projectId}/milestones`)).data,
   saveMilestone: async (projectId: string, id: string | null, body: Record<string, unknown>) =>
     id

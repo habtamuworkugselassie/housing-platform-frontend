@@ -75,131 +75,155 @@
         </div>
       </div>
 
-      <!-- Project Info -->
-      <div class="bg-white rounded-lg shadow p-6">
-        <h3 class="text-lg font-semibold text-gray-900 mb-4">{{ $t('construction.projectDetails') }}</h3>
-        <dl class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <dt class="text-sm font-medium text-gray-500">{{ $t('construction.type') }}</dt>
-            <dd class="text-sm text-gray-900 mt-1">{{ getTypeLabel(project.type) }}</dd>
-          </div>
-          <div>
-            <dt class="text-sm font-medium text-gray-500">{{ $t('construction.currency') }}</dt>
-            <dd class="text-sm text-gray-900 mt-1">{{ project.currency || 'ETB' }}</dd>
-          </div>
-          <div v-if="project.startDate">
-            <dt class="text-sm font-medium text-gray-500">{{ $t('construction.startDate') }}</dt>
-            <dd class="text-sm text-gray-900 mt-1">{{ formatDate(project.startDate) }}</dd>
-          </div>
-          <div v-if="project.plannedEndDate">
-            <dt class="text-sm font-medium text-gray-500">{{ $t('construction.plannedEndDate') }}</dt>
-            <dd class="text-sm text-gray-900 mt-1">{{ formatDate(project.plannedEndDate) }}</dd>
-          </div>
-          <div v-if="project.locationAddress">
-            <dt class="text-sm font-medium text-gray-500">{{ $t('construction.location') }}</dt>
-            <dd class="text-sm text-gray-900 mt-1">
-              {{ project.locationAddress }}{{ project.locationCity ? ', ' + project.locationCity : '' }}{{ project.locationCountry ? ', ' + project.locationCountry : '' }}
-            </dd>
-          </div>
-        </dl>
-      </div>
+      <!-- The project's parts, one at a time; the tab is in the address so a link can open it. -->
+      <nav class="flex flex-wrap gap-1 border-b border-gray-200" aria-label="Project" data-testid="project-tabs">
+        <button
+          v-for="t in tabs"
+          :key="t.key"
+          type="button"
+          class="-mb-px rounded-t-lg border-b-2 px-3 py-2 text-sm font-medium"
+          :class="tab === t.key ? 'border-primary-600 text-primary-700' : 'border-transparent text-gray-500 hover:text-gray-800'"
+          :aria-current="tab === t.key ? 'page' : undefined"
+          :data-testid="`tab-${t.key}`"
+          @click="openTab(t.key)"
+        >
+          {{ t.label }}
+        </button>
+      </nav>
 
-      <!-- Phases -->
-      <div class="bg-white rounded-lg shadow p-6">
-        <div class="flex items-center justify-between mb-4">
-          <h3 class="text-lg font-semibold text-gray-900">{{ $t('construction.phases') }}</h3>
-          <button
-            v-if="authStore.hasRole('REALTOR') && !readOnly"
-            @click="showPhaseModal = true"
-            class="text-sm text-primary-600 hover:text-primary-700"
-          >
-            + {{ $t('construction.addPhase') }}
-          </button>
+      <template v-if="tab === 'overview'">
+        <!-- Project Info -->
+        <div class="bg-white rounded-lg shadow p-6">
+          <h3 class="text-lg font-semibold text-gray-900 mb-4">{{ $t('construction.projectDetails') }}</h3>
+          <dl class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <dt class="text-sm font-medium text-gray-500">{{ $t('construction.type') }}</dt>
+              <dd class="text-sm text-gray-900 mt-1">{{ getTypeLabel(project.type) }}</dd>
+            </div>
+            <div>
+              <dt class="text-sm font-medium text-gray-500">{{ $t('construction.currency') }}</dt>
+              <dd class="text-sm text-gray-900 mt-1">{{ project.currency || 'ETB' }}</dd>
+            </div>
+            <div v-if="project.startDate">
+              <dt class="text-sm font-medium text-gray-500">{{ $t('construction.startDate') }}</dt>
+              <dd class="text-sm text-gray-900 mt-1">{{ formatDate(project.startDate) }}</dd>
+            </div>
+            <div v-if="project.plannedEndDate">
+              <dt class="text-sm font-medium text-gray-500">{{ $t('construction.plannedEndDate') }}</dt>
+              <dd class="text-sm text-gray-900 mt-1">{{ formatDate(project.plannedEndDate) }}</dd>
+            </div>
+            <div v-if="project.locationAddress">
+              <dt class="text-sm font-medium text-gray-500">{{ $t('construction.location') }}</dt>
+              <dd class="text-sm text-gray-900 mt-1">
+                {{ project.locationAddress }}{{ project.locationCity ? ', ' + project.locationCity : '' }}{{ project.locationCountry ? ', ' + project.locationCountry : '' }}
+              </dd>
+            </div>
+          </dl>
         </div>
 
-        <!-- The shared table; a phase's description opens under its row. -->
-        <DataTable tone="plain" :columns="phaseColumns" :rows="phases" :searchable="false" :empty-text="$t('construction.noPhases')" :row-test-id="(p) => `phase-${p.id}`" min-width="860px">
-          <template #cell-sequence="{ row: phase }"><span class="font-medium text-gray-500">#{{ phase.sequence }}</span></template>
-          <template #cell-name="{ row: phase }"><span class="font-semibold text-gray-900">{{ phase.name }}</span></template>
-          <template #cell-status="{ row: phase }">
-            <span :class="getPhaseStatusColor(phase.status)" class="px-2 py-1 text-xs font-medium rounded">{{ getPhaseStatusLabel(phase.status) }}</span>
-          </template>
-          <template #cell-completion="{ row: phase }">
-            <div class="min-w-[6rem]">
-              <div class="bg-gray-200 rounded-full h-2">
-                <div class="bg-primary-600 h-2 rounded-full transition-all" :style="{ width: (phase.completionPercentage || 0) + '%' }"></div>
-              </div>
-              <p class="text-xs text-gray-600 mt-1">{{ phase.completionPercentage || 0 }}%</p>
-            </div>
-          </template>
-          <template #cell-budget="{ row: phase }"><span class="font-semibold text-gray-900">{{ formatPrice(phase.budget, project.currency || 'ETB') }}</span></template>
-          <template #cell-actualCost="{ row: phase }"><span class="font-semibold text-gray-900">{{ formatPrice(phase.actualCost, project.currency || 'ETB') }}</span></template>
-          <template #cell-startDate="{ row: phase }"><span v-if="phase.startDate">{{ formatDate(phase.startDate) }}</span><span v-else>—</span></template>
-          <template #cell-plannedEndDate="{ row: phase }"><span v-if="phase.plannedEndDate">{{ formatDate(phase.plannedEndDate) }}</span><span v-else>—</span></template>
-          <template #cell-actions="{ row: phase }">
-            <div v-if="!readOnly" class="flex flex-wrap justify-end gap-2">
-              <button type="button" class="px-3 py-1 text-sm text-primary-600 hover:text-primary-700" @click="editPhase(phase)">{{ $t('common.edit') }}</button>
-              <button type="button" class="px-3 py-1 text-sm text-blue-600 hover:text-blue-700" @click="updatePhaseCompletion(phase)">{{ $t('construction.updateCompletion') }}</button>
-            </div>
-          </template>
-          <template #expanded="{ row: phase }">
-            <p v-if="phase.description" class="text-sm text-gray-600">{{ phase.description }}</p>
-            <p v-else class="text-sm text-gray-500">—</p>
-          </template>
-        </DataTable>
-      </div>
+        <!-- Phases -->
+        <div class="bg-white rounded-lg shadow p-6">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-lg font-semibold text-gray-900">{{ $t('construction.phases') }}</h3>
+            <button
+              v-if="authStore.hasRole('REALTOR') && !readOnly"
+              @click="showPhaseModal = true"
+              class="text-sm text-primary-600 hover:text-primary-700"
+            >
+              + {{ $t('construction.addPhase') }}
+            </button>
+          </div>
 
-      <!-- The project's team and the tasks of its phases; a task changed moves its phase's
-           progress, so the phases are read again. -->
-      <template v-if="choices">
-        <ProjectTasksPanel :project-id="project.id" :phases="phases" :choices="choices" :read-only="readOnly" @changed="loadProject" />
-        <ProjectMilestonesPanel :project-id="project.id" :phases="phases" :choices="choices" :read-only="readOnly" />
-        <ProjectIssuesPanel :project-id="project.id" :phases="phases" :choices="choices" :read-only="readOnly" />
-        <ProjectDocumentsPanel :project-id="project.id" :phases="phases" :choices="choices" :read-only="readOnly" />
+          <!-- The shared table; a phase's description opens under its row. -->
+          <DataTable tone="plain" :columns="phaseColumns" :rows="phases" :searchable="false" :empty-text="$t('construction.noPhases')" :row-test-id="(p) => `phase-${p.id}`" min-width="860px">
+            <template #cell-sequence="{ row: phase }"><span class="font-medium text-gray-500">#{{ phase.sequence }}</span></template>
+            <template #cell-name="{ row: phase }"><span class="font-semibold text-gray-900">{{ phase.name }}</span></template>
+            <template #cell-status="{ row: phase }">
+              <span :class="getPhaseStatusColor(phase.status)" class="px-2 py-1 text-xs font-medium rounded">{{ getPhaseStatusLabel(phase.status) }}</span>
+            </template>
+            <template #cell-completion="{ row: phase }">
+              <div class="min-w-[6rem]">
+                <div class="bg-gray-200 rounded-full h-2">
+                  <div class="bg-primary-600 h-2 rounded-full transition-all" :style="{ width: (phase.completionPercentage || 0) + '%' }"></div>
+                </div>
+                <p class="text-xs text-gray-600 mt-1">{{ phase.completionPercentage || 0 }}%</p>
+              </div>
+            </template>
+            <template #cell-budget="{ row: phase }"><span class="font-semibold text-gray-900">{{ formatPrice(phase.budget, project.currency || 'ETB') }}</span></template>
+            <template #cell-actualCost="{ row: phase }"><span class="font-semibold text-gray-900">{{ formatPrice(phase.actualCost, project.currency || 'ETB') }}</span></template>
+            <template #cell-startDate="{ row: phase }"><span v-if="phase.startDate">{{ formatDate(phase.startDate) }}</span><span v-else>—</span></template>
+            <template #cell-plannedEndDate="{ row: phase }"><span v-if="phase.plannedEndDate">{{ formatDate(phase.plannedEndDate) }}</span><span v-else>—</span></template>
+            <template #cell-actions="{ row: phase }">
+              <div v-if="!readOnly" class="flex flex-wrap justify-end gap-2">
+                <button type="button" class="px-3 py-1 text-sm text-primary-600 hover:text-primary-700" @click="editPhase(phase)">{{ $t('common.edit') }}</button>
+                <button type="button" class="px-3 py-1 text-sm text-blue-600 hover:text-blue-700" @click="updatePhaseCompletion(phase)">{{ $t('construction.updateCompletion') }}</button>
+              </div>
+            </template>
+            <template #expanded="{ row: phase }">
+              <p v-if="phase.description" class="text-sm text-gray-600">{{ phase.description }}</p>
+              <p v-else class="text-sm text-gray-500">—</p>
+            </template>
+          </DataTable>
+        </div>
+
+        <!-- Bill of quantities -->
+        <div class="bg-white rounded-lg shadow p-6">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-lg font-semibold text-gray-900">{{ $t('boq.title') }}</h3>
+            <router-link
+              :to="`/workspace/construction/projects/${project.id}/boq`"
+              class="text-sm text-primary-600 hover:text-primary-700"
+              data-testid="boq-link"
+            >
+              {{ $t('common.viewAll') }} →
+            </router-link>
+          </div>
+          <p class="text-sm text-gray-500">{{ $t('boq.projectCardHint') }}</p>
+        </div>
+
+        <!-- Material Orders -->
+        <div class="bg-white rounded-lg shadow p-6">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-lg font-semibold text-gray-900">{{ $t('construction.materialOrders') }}</h3>
+            <router-link
+              :to="`/workspace/construction/projects/${project.id}/orders`"
+              class="text-sm text-primary-600 hover:text-primary-700"
+            >
+              {{ $t('common.viewAll') }} →
+            </router-link>
+          </div>
+          <p class="text-sm text-gray-500">{{ $t('construction.viewOrdersInOrdersPage') }}</p>
+        </div>
+
+        <!-- Material Usage -->
+        <div class="bg-white rounded-lg shadow p-6">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-lg font-semibold text-gray-900">{{ $t('construction.materialUsage') }}</h3>
+            <router-link
+              :to="`/workspace/construction/usage`"
+              class="text-sm text-primary-600 hover:text-primary-700"
+            >
+              {{ $t('common.viewAll') }} →
+            </router-link>
+          </div>
+          <p class="text-sm text-gray-500">{{ $t('construction.viewUsageInUsagePage') }}</p>
+        </div>
       </template>
 
-      <!-- Bill of quantities -->
-      <div class="bg-white rounded-lg shadow p-6">
-        <div class="flex items-center justify-between mb-4">
-          <h3 class="text-lg font-semibold text-gray-900">{{ $t('boq.title') }}</h3>
-          <router-link
-            :to="`/workspace/construction/projects/${project.id}/boq`"
-            class="text-sm text-primary-600 hover:text-primary-700"
-            data-testid="boq-link"
-          >
-            {{ $t('common.viewAll') }} →
-          </router-link>
-        </div>
-        <p class="text-sm text-gray-500">{{ $t('boq.projectCardHint') }}</p>
-      </div>
-
-      <!-- Material Orders -->
-      <div class="bg-white rounded-lg shadow p-6">
-        <div class="flex items-center justify-between mb-4">
-          <h3 class="text-lg font-semibold text-gray-900">{{ $t('construction.materialOrders') }}</h3>
-          <router-link
-            :to="`/workspace/construction/projects/${project.id}/orders`"
-            class="text-sm text-primary-600 hover:text-primary-700"
-          >
-            {{ $t('common.viewAll') }} →
-          </router-link>
-        </div>
-        <p class="text-sm text-gray-500">{{ $t('construction.viewOrdersInOrdersPage') }}</p>
-      </div>
-
-      <!-- Material Usage -->
-      <div class="bg-white rounded-lg shadow p-6">
-        <div class="flex items-center justify-between mb-4">
-          <h3 class="text-lg font-semibold text-gray-900">{{ $t('construction.materialUsage') }}</h3>
-          <router-link
-            :to="`/workspace/construction/usage`"
-            class="text-sm text-primary-600 hover:text-primary-700"
-          >
-            {{ $t('common.viewAll') }} →
-          </router-link>
-        </div>
-        <p class="text-sm text-gray-500">{{ $t('construction.viewUsageInUsagePage') }}</p>
-      </div>
+      <!-- A task changed moves its phase's progress, so the phases are read again; a change order
+           decided moves the budget beside it. -->
+      <template v-if="choices">
+        <ProjectTasksPanel v-if="tab === 'tasks'" :project-id="project.id" :phases="phases" :choices="choices" :read-only="readOnly" @changed="loadProject" />
+        <ProjectSchedulePanel v-if="tab === 'schedule'" :project-id="project.id" :phases="phases" />
+        <template v-if="tab === 'budget'">
+          <ProjectBudgetPanel ref="budgetPanel" :project-id="project.id" />
+          <ProjectChangeOrdersPanel :project-id="project.id" :phases="phases" :choices="choices" :currency="project.currency" :read-only="readOnly" @changed="budgetPanel?.load()" />
+        </template>
+        <ProjectDailyLogPanel v-if="tab === 'log'" :project-id="project.id" :choices="choices" :read-only="readOnly" />
+        <ProjectMilestonesPanel v-if="tab === 'milestones'" :project-id="project.id" :phases="phases" :choices="choices" :read-only="readOnly" />
+        <ProjectIssuesPanel v-if="tab === 'issues'" :project-id="project.id" :phases="phases" :choices="choices" :read-only="readOnly" />
+        <ProjectDocumentsPanel v-if="tab === 'documents'" :project-id="project.id" :phases="phases" :choices="choices" :read-only="readOnly" />
+      </template>
     </div>
 
     <!-- Phase Modal -->
@@ -392,6 +416,10 @@ import ProjectTasksPanel from '../components/ProjectTasksPanel.vue'
 import ProjectMilestonesPanel from '../components/ProjectMilestonesPanel.vue'
 import ProjectIssuesPanel from '../components/ProjectIssuesPanel.vue'
 import ProjectDocumentsPanel from '../components/ProjectDocumentsPanel.vue'
+import ProjectSchedulePanel from '../components/ProjectSchedulePanel.vue'
+import ProjectBudgetPanel from '../components/ProjectBudgetPanel.vue'
+import ProjectChangeOrdersPanel from '../components/ProjectChangeOrdersPanel.vue'
+import ProjectDailyLogPanel from '../components/ProjectDailyLogPanel.vue'
 import { projectWorkApi } from '../api/construction.api'
 import { tr } from '@/i18n/autoText'
 import { membershipReadOnly } from '@/features/workspace/pendingMembership'
@@ -428,6 +456,20 @@ const phaseForm = ref({
   plannedEndDate: '',
   notes: ''
 })
+
+const tabs = [
+  { key: 'overview', label: tr('Overview') },
+  { key: 'tasks', label: tr('Tasks and team') },
+  { key: 'schedule', label: tr('Schedule') },
+  { key: 'budget', label: tr('Budget and changes') },
+  { key: 'log', label: tr('Site log') },
+  { key: 'milestones', label: tr('Milestones') },
+  { key: 'issues', label: tr('Issues and risks') },
+  { key: 'documents', label: tr('Documents') }
+]
+const tab = computed(() => (tabs.some((t) => t.key === route.query.tab) ? String(route.query.tab) : 'overview'))
+const openTab = (key) => router.replace({ query: { ...route.query, tab: key === 'overview' ? undefined : key } })
+const budgetPanel = ref(null)
 
 // The statuses, types and roles the project's forms offer, from the server; read once.
 const choices = ref(null)
