@@ -1,3 +1,4 @@
+import { watch } from 'vue'
 import { accountHome, accountProfile, canSeeFinance } from '@/features/workspace/accountHome'
 import { mustChangePassword } from '@/features/auth/passwordChange'
 import { createRouter, createWebHistory } from 'vue-router'
@@ -1210,6 +1211,16 @@ router.afterEach((to) => {
   // the hit deterministic. Path only — query strings carry filter state that
   // would fragment the report.
   trackPageView(to.path, seo.title)
+})
+
+// The server can refuse an account already inside a portal (it was on the starting password before
+// this browser knew): leave the page it is on for its profile, where the password is changed.
+watch(mustChangePassword, (required) => {
+  const here = router.currentRoute.value
+  const auth = useAuthStore()
+  if (required && here.meta?.requiresAuth && auth.isAuthenticated) {
+    router.replace({ path: accountProfile(auth) }).catch(() => {})
+  }
 })
 
 export default router

@@ -4,6 +4,7 @@
  * Base axios instance with interceptors for authentication and error handling.
  * This is the foundation for all API communication.
  */
+import { setMustChangePassword } from '@/features/auth/passwordChange'
 import axios, { AxiosInstance, AxiosRequestConfig, AxiosResponse } from 'axios'
 import { CONTENT_LANGUAGE_HEADER, contentLanguageFor } from './contentLanguage'
 // Note: useAuthStore is imported dynamically in interceptors to avoid circular dependencies
@@ -228,6 +229,13 @@ api.interceptors.response.use(
     // Skip ALL auth endpoints (login, refresh, logout, otp, etc.)
     // This prevents the interceptor from looping on auth-related 401s.
     if (originalRequest.url?.includes('/auth/')) {
+      return Promise.reject(error)
+    }
+
+    // The server holds an account on the shared starting password to the password change. The
+    // router watches this and opens the account's profile.
+    if (error.response?.status === 403 && error.response?.data?.code === 'PASSWORD_CHANGE_REQUIRED') {
+      setMustChangePassword(true)
       return Promise.reject(error)
     }
 
