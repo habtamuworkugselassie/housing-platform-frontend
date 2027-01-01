@@ -14,6 +14,7 @@
           <option v-if="!f.required" value="">—</option>
           <option v-for="o in f.options || []" :key="o.value" :value="o.value">{{ o.label }}</option>
         </select>
+        <input v-else-if="f.type === 'file'" type="file" :accept="f.accept" :class="box" :data-testid="`${testid}-${f.key}`" @change="values[f.key] = ($event.target as HTMLInputElement).files?.[0] ?? null" />
         <input v-else-if="f.type === 'date'" v-model="values[f.key]" type="date" :class="box" :data-testid="`${testid}-${f.key}`" />
         <input v-else v-model="values[f.key]" type="text" :maxlength="f.maxlength" :class="box" :data-testid="`${testid}-${f.key}`" />
         <template v-if="f.type === 'checkbox'">{{ f.label }}</template>
@@ -34,7 +35,9 @@ import { tr } from '@/i18n/autoText'
 interface Field {
   key: string
   label: string
-  type?: 'text' | 'textarea' | 'number' | 'checkbox' | 'select' | 'date'
+  type?: 'text' | 'textarea' | 'number' | 'checkbox' | 'select' | 'date' | 'file'
+  /** A file field's accepted kinds, as the input's `accept`. It holds the chosen File, or null. */
+  accept?: string
   /** A select's choices; an optional select also offers "—" (no value). */
   options?: { value: string; label: string }[]
   /** What the field holds when the form opens. */
@@ -83,7 +86,7 @@ const missing = computed(() => props.fields.some((f) => f.required && empty(valu
 
 function start() {
   error.value = ''
-  for (const f of props.fields) values[f.key] = f.value ?? (f.type === 'checkbox' ? false : f.type === 'number' ? null : '')
+  for (const f of props.fields) values[f.key] = f.value ?? (f.type === 'checkbox' ? false : f.type === 'number' || f.type === 'file' ? null : '')
 }
 
 async function submit() {

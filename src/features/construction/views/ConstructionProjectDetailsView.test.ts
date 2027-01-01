@@ -7,6 +7,7 @@ import api from '@/shared/api/client'
 
 vi.mock('@/shared/api/client', () => ({ default: { get: vi.fn(), post: vi.fn(), put: vi.fn() } }))
 vi.mock('@/features/workspace/components/WorkspaceLayout.vue', () => ({ default: { template: '<div><slot /></div>' } }))
+vi.mock('../api/construction.api', async (orig) => ({ ...(await orig<object>()), projectWorkApi: { choices: vi.fn().mockResolvedValue({}) } }))
 vi.mock('@/features/auth', () => ({ useAuthStore: () => ({ hasRole: () => true }) }))
 
 const i18n = createI18n({ legacy: false, globalInjection: true, locale: 'en', missingWarn: false, fallbackWarn: false, messages: { en: {} } })
@@ -19,7 +20,7 @@ describe('ConstructionProjectDetailsView', () => {
     vi.mocked(api.get).mockResolvedValueOnce(project(2) as never).mockResolvedValue(project(3) as never)
     vi.mocked(api.post).mockResolvedValue({ data: {} } as never)
     const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:p(.*)*', component: { template: '<div />' } }] })
-    const w = mount(ConstructionProjectDetailsView, { global: { plugins: [i18n, router], stubs: { ProjectTasksPanel: true } } })
+    const w = mount(ConstructionProjectDetailsView, { global: { plugins: [i18n, router], stubs: { ProjectTasksPanel: true, ProjectMilestonesPanel: true, ProjectIssuesPanel: true, ProjectDocumentsPanel: true } } })
     await flushPromises()
     await w.find('button.bg-primary-600').trigger('click')
     expect(sequence(w)).toBe('3')

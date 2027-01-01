@@ -107,11 +107,75 @@ export interface ProjectTask {
   actualHours?: number | null
   completionPercentage?: number | null
   notes?: string | null
+  parentTaskId?: string | null
+  parentTaskName?: string | null
+  projectId?: string
+  projectName?: string | null
   /** Decided by the server: past its due date and not completed or cancelled. */
   overdue: boolean
 }
 /** The values the forms offer, from the server's enums. */
-export interface TaskChoices { statuses: string[]; priorities: string[]; teamRoles: string[] }
+export interface WorkChoices {
+  taskStatuses: string[]
+  priorities: string[]
+  teamRoles: string[]
+  milestoneStatuses: string[]
+  issueTypes: string[]
+  issueSeverities: string[]
+  issueStatuses: string[]
+  documentTypes: string[]
+}
+export interface Milestone {
+  id: string
+  phaseId?: string | null
+  phaseName?: string | null
+  name: string
+  description?: string | null
+  targetDate: string
+  actualDate?: string | null
+  status: string
+  critical: boolean
+  completionPercentage?: number | null
+  notes?: string | null
+  overdue: boolean
+}
+export interface ProjectIssue {
+  id: string
+  phaseId?: string | null
+  phaseName?: string | null
+  title: string
+  description: string
+  type: string
+  severity: string
+  status: string
+  priority: string
+  reportedBy?: string | null
+  reporterName?: string | null
+  assignedTo?: string | null
+  assigneeName?: string | null
+  dueDate?: string | null
+  resolvedDate?: string | null
+  resolution?: string | null
+  impact?: string | null
+  mitigationPlan?: string | null
+  overdue: boolean
+  createdAt?: string
+}
+export interface ProjectDocument {
+  id: string
+  phaseId?: string | null
+  phaseName?: string | null
+  name: string
+  description?: string | null
+  documentType: string
+  fileName: string
+  contentType?: string | null
+  fileSize?: number | null
+  versionNumber: number
+  latest: boolean
+  uploaderName?: string | null
+  uploadedAt?: string
+}
 
 /** A project's team (people of its own company) and the tasks of its phases. */
 export const projectWorkApi = {
@@ -125,7 +189,9 @@ export const projectWorkApi = {
     await api.delete(`/construction-projects/${projectId}/team/${memberId}`)
   },
   tasks: async (projectId: string) => (await api.get<ProjectTask[]>(`/construction-projects/${projectId}/tasks`)).data,
-  choices: async (projectId: string) => (await api.get<TaskChoices>(`/construction-projects/${projectId}/tasks/choices`)).data,
+  choices: async (projectId: string) => (await api.get<WorkChoices>(`/construction-projects/${projectId}/choices`)).data,
+  /** The signed-in person's own tasks in every project. */
+  myTasks: async () => (await api.get<ProjectTask[]>('/construction-tasks/mine')).data,
   createTask: async (projectId: string, body: Record<string, unknown>) => (await api.post<ProjectTask>(`/construction-projects/${projectId}/tasks`, body)).data,
   updateTask: async (projectId: string, taskId: string, body: Record<string, unknown>) =>
     (await api.put<ProjectTask>(`/construction-projects/${projectId}/tasks/${taskId}`, body)).data,
@@ -133,5 +199,35 @@ export const projectWorkApi = {
     (await api.put<ProjectTask>(`/construction-projects/${projectId}/tasks/${taskId}/status`, null, { params: { status } })).data,
   deleteTask: async (projectId: string, taskId: string) => {
     await api.delete(`/construction-projects/${projectId}/tasks/${taskId}`)
+  },
+  milestones: async (projectId: string) => (await api.get<Milestone[]>(`/construction-projects/${projectId}/milestones`)).data,
+  saveMilestone: async (projectId: string, id: string | null, body: Record<string, unknown>) =>
+    id
+      ? (await api.put<Milestone>(`/construction-projects/${projectId}/milestones/${id}`, body)).data
+      : (await api.post<Milestone>(`/construction-projects/${projectId}/milestones`, body)).data,
+  deleteMilestone: async (projectId: string, id: string) => {
+    await api.delete(`/construction-projects/${projectId}/milestones/${id}`)
+  },
+  issues: async (projectId: string) => (await api.get<ProjectIssue[]>(`/construction-projects/${projectId}/issues`)).data,
+  saveIssue: async (projectId: string, id: string | null, body: Record<string, unknown>) =>
+    id
+      ? (await api.put<ProjectIssue>(`/construction-projects/${projectId}/issues/${id}`, body)).data
+      : (await api.post<ProjectIssue>(`/construction-projects/${projectId}/issues`, body)).data,
+  deleteIssue: async (projectId: string, id: string) => {
+    await api.delete(`/construction-projects/${projectId}/issues/${id}`)
+  },
+  documents: async (projectId: string) => (await api.get<ProjectDocument[]>(`/construction-projects/${projectId}/documents`)).data,
+  uploadDocument: async (projectId: string, file: File, details: Record<string, unknown>) => {
+    const form = new FormData()
+    form.append('file', file)
+    for (const [key, value] of Object.entries(details)) {
+      if (value != null && String(value).trim() !== '') form.append(key, String(value).trim())
+    }
+    return (await api.post<ProjectDocument>(`/construction-projects/${projectId}/documents`, form)).data
+  },
+  /** Read with the sign-in through `openProtectedFile`: the file is private. */
+  documentFilePath: (projectId: string, id: string) => `/construction-projects/${projectId}/documents/${id}/file`,
+  deleteDocument: async (projectId: string, id: string) => {
+    await api.delete(`/construction-projects/${projectId}/documents/${id}`)
   }
 }

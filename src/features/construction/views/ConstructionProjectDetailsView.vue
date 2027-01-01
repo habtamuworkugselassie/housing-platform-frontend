@@ -149,8 +149,14 @@
         </DataTable>
       </div>
 
-      <!-- The project's team and the tasks of its phases. -->
-      <ProjectTasksPanel :project-id="project.id" :phases="phases" :read-only="readOnly" />
+      <!-- The project's team and the tasks of its phases; a task changed moves its phase's
+           progress, so the phases are read again. -->
+      <template v-if="choices">
+        <ProjectTasksPanel :project-id="project.id" :phases="phases" :choices="choices" :read-only="readOnly" @changed="loadProject" />
+        <ProjectMilestonesPanel :project-id="project.id" :phases="phases" :choices="choices" :read-only="readOnly" />
+        <ProjectIssuesPanel :project-id="project.id" :phases="phases" :choices="choices" :read-only="readOnly" />
+        <ProjectDocumentsPanel :project-id="project.id" :phases="phases" :choices="choices" :read-only="readOnly" />
+      </template>
 
       <!-- Bill of quantities -->
       <div class="bg-white rounded-lg shadow p-6">
@@ -383,6 +389,10 @@ import { useAuthStore } from '@/features/auth'
 import { formatPrice as formatCurrencyPrice } from '@/shared/utils'
 import DataTable from '@/shared/components/DataTable.vue'
 import ProjectTasksPanel from '../components/ProjectTasksPanel.vue'
+import ProjectMilestonesPanel from '../components/ProjectMilestonesPanel.vue'
+import ProjectIssuesPanel from '../components/ProjectIssuesPanel.vue'
+import ProjectDocumentsPanel from '../components/ProjectDocumentsPanel.vue'
+import { projectWorkApi } from '../api/construction.api'
 import { tr } from '@/i18n/autoText'
 import { membershipReadOnly } from '@/features/workspace/pendingMembership'
 
@@ -418,6 +428,11 @@ const phaseForm = ref({
   plannedEndDate: '',
   notes: ''
 })
+
+// The statuses, types and roles the project's forms offer, from the server; read once.
+const choices = ref(null)
+// Without them the panels still show, with nothing to choose in their lists.
+projectWorkApi.choices(route.params.id).then((c) => (choices.value = c)).catch(() => (choices.value = {}))
 
 const loadProject = async () => {
   loading.value = true

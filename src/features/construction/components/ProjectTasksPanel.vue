@@ -88,35 +88,31 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import DataTable from '@/shared/components/DataTable.vue'
 import RowActionForm from '@/shared/components/RowActionForm.vue'
-import { recordStatusLabel } from '@/shared/publicLabels'
 import { tr, trf } from '@/i18n/autoText'
-import { projectWorkApi, type ProjectTask, type TaskChoices, type TeamCandidate, type TeamMember } from '../api/construction.api'
+import { projectWorkApi, type ProjectTask, type TeamCandidate, type TeamMember, type WorkChoices } from '../api/construction.api'
+import { body, failure, formatDate, label, options, phaseOptions } from './projectWork'
 
 const props = defineProps<{
   projectId: string
   phases: { id: string; name: string }[]
+  /** The values the forms offer, read once by the project page. */
+  choices: WorkChoices
   /** Waiting for the company admin's approval: shown, nothing can be changed. */
   readOnly?: boolean
 }>()
+/** A task changed: its phase's progress may have moved. */
+const emit = defineEmits<{ changed: [] }>()
 
 const team = ref<TeamMember[]>([])
 const candidates = ref<TeamCandidate[]>([])
 const tasks = ref<ProjectTask[]>([])
-const choices = ref<TaskChoices>({ statuses: [], priorities: [], teamRoles: [] })
 const loaded = ref(false)
 const busy = ref(false)
 const error = ref('')
 
-/** "IN_PROGRESS" -> "In progress", in the reader's language. The values are the server's. */
-const label = (v?: string | null) => (v ? recordStatusLabel(v) : '')
-const options = (values: string[]) => values.map((v) => ({ value: v, label: label(v) }))
-const formatDate = (d?: string | null) => (d ? new Date(d).toLocaleDateString() : '')
 const open = (t: ProjectTask) => t.status !== 'COMPLETED' && t.status !== 'CANCELLED'
 const statusClass = (t: ProjectTask) =>
   t.status === 'COMPLETED' ? 'bg-green-100 text-green-800' : t.status === 'BLOCKED' ? 'bg-amber-100 text-amber-800' : t.status === 'IN_PROGRESS' ? 'bg-blue-100 text-blue-800' : 'bg-gray-100 text-gray-800'
-/** An empty box is "no value" for the server, not an empty text. */
-const body = (v: Record<string, unknown>) => Object.fromEntries(Object.entries(v).map(([k, x]) => [k, x === '' ? null : x]))
-const failure = (e: any) => e?.response?.data?.message || tr('The action could not be completed')
 
 const summary = computed(() =>
   trf('{{open}} open · {{overdue}} overdue · {{done}} done', {
@@ -126,7 +122,10 @@ const summary = computed(() =>
   })
 )
 const removeHint = (m: TeamMember) => trf('{{name}} leaves the team. Their unfinished tasks become unassigned.', { name: m.name })
-const deleteHint = (t: ProjectTask) => trf('Delete the task "{{name}}"? This cannot be undone.', { name: t.name })
+const deleteHint = (t: ProjectTask) =>
+  tasks.value.some((x) => x.parentTaskId === t.id)
+    ? trf('Delete the task "{{name}}" and its sub-tasks? This cannot be undone.', { name: t.name })
+    : trf('Delete the task "{{name}}"? This cannot be undone.', { name: t.name })
 
 const actions = computed(() => (props.readOnly ? [] : [{ key: 'actions', label: tr('Actions'), align: 'right', sortable: false, searchable: false }]))
 const teamColumns = computed(() => [
@@ -139,6 +138,7 @@ const teamColumns = computed(() => [
 const taskColumns = computed(() => [
   { key: 'name', label: tr('Task') },
   { key: 'phaseName', label: tr('Phase') },
+  { key: 'parentTaskName', label: tr('Part of'), value: (t: ProjectTask) => t.parentTaskName || '' },
   { key: 'assigneeName', label: tr('Assigned to'), value: (t: ProjectTask) => t.assigneeName || '' },
   { key: 'priority', label: tr('Priority'), value: (t: ProjectTask) => label(t.priority) },
   { key: 'status', label: tr('Status'), value: (t: ProjectTask) => label(t.status) },
@@ -150,7 +150,7 @@ const taskColumns = computed(() => [
 function memberFields(m?: TeamMember) {
   return [
     ...(m ? [] : [{ key: 'userId', label: tr('Person'), type: 'select' as const, required: true, options: candidates.value.map((c) => ({ value: c.userId, label: `${c.name} (${c.email})` })) }]),
-    { key: 'role', label: tr('Role'), type: 'select' as const, required: true, options: options(choices.value.teamRoles), value: m?.role ?? 'TEAM_MEMBER' },
+    { key: 'role', label: tr('Role'), type: 'select' as const, required: true, options: options(props.choices.teamRoles), value: m?.role ?? 'TEAM_MEMBER' },
     { key: 'notes', label: tr('Note (optional)'), type: 'textarea' as const, maxlength: 2000, value: m?.notes ?? '' }
   ]
 }
@@ -161,10 +161,15 @@ function taskFields(t?: ProjectTask) {
   if (t?.assignedTo && !people.some((p) => p.value === t.assignedTo)) people.push({ value: t.assignedTo, label: t.assigneeName || '' })
   return [
     { key: 'name', label: tr('Task'), required: true, maxlength: 255, value: t?.name ?? '' },
-    { key: 'phaseId', label: tr('Phase'), type: 'select' as const, required: true, options: props.phases.map((p) => ({ value: p.id, label: p.name })), value: t?.phaseId ?? (props.phases.length === 1 ? props.phases[0].id : '') },
+    { key: 'phaseId', label: tr('Phase'), type: 'select' as const, required: true, options: phaseOptions(props.phases), value: t?.phaseId ?? (props.phases.length === 1 ? props.phases[0].id : '') },
+    // One level of sub-tasks: a main task is one that is not itself a sub-task; a task with
+    // sub-tasks cannot become one.
+    ...(t && tasks.value.some((x) => x.parentTaskId === t.id)
+      ? []
+      : [{ key: 'parentTaskId', label: tr('Part of (main task)'), type: 'select' as const, options: tasks.value.filter((x) => !x.parentTaskId && x.id !== t?.id).map((x) => ({ value: x.id, label: x.name })), value: t?.parentTaskId ?? '' }]),
     { key: 'assignedTo', label: tr('Assigned to'), type: 'select' as const, options: people, value: t?.assignedTo ?? '' },
-    { key: 'priority', label: tr('Priority'), type: 'select' as const, required: true, options: options(choices.value.priorities), value: t?.priority ?? 'MEDIUM' },
-    ...(t ? [{ key: 'status', label: tr('Status'), type: 'select' as const, required: true, options: options(choices.value.statuses), value: t.status }] : []),
+    { key: 'priority', label: tr('Priority'), type: 'select' as const, required: true, options: options(props.choices.priorities), value: t?.priority ?? 'MEDIUM' },
+    ...(t ? [{ key: 'status', label: tr('Status'), type: 'select' as const, required: true, options: options(props.choices.taskStatuses), value: t.status }] : []),
     { key: 'startDate', label: tr('Start date'), type: 'date' as const, value: t?.startDate ?? '' },
     { key: 'dueDate', label: tr('Due date'), type: 'date' as const, value: t?.dueDate ?? '' },
     ...(t ? [{ key: 'completionPercentage', label: tr('Done (%)'), type: 'number' as const, min: 0, max: 100, step: 1, value: t.completionPercentage ?? 0 }] : []),
@@ -177,16 +182,10 @@ function taskFields(t?: ProjectTask) {
 
 async function load() {
   const id = props.projectId
-  const [tm, cand, ts, ch] = await Promise.all([
-    projectWorkApi.team(id),
-    projectWorkApi.candidates(id),
-    projectWorkApi.tasks(id),
-    loaded.value ? Promise.resolve(choices.value) : projectWorkApi.choices(id)
-  ])
+  const [tm, cand, ts] = await Promise.all([projectWorkApi.team(id), projectWorkApi.candidates(id), projectWorkApi.tasks(id)])
   team.value = tm
   candidates.value = cand
   tasks.value = ts
-  choices.value = ch
   loaded.value = true
 }
 
@@ -216,10 +215,12 @@ async function save(t: ProjectTask | null, v: Record<string, unknown>) {
   if (t) await projectWorkApi.updateTask(props.projectId, t.id, body(v))
   else await projectWorkApi.createTask(props.projectId, body(v))
   await reload()
+  emit('changed')
 }
 async function remove(t: ProjectTask) {
   await projectWorkApi.deleteTask(props.projectId, t.id)
   await reload()
+  emit('changed')
 }
 async function setStatus(t: ProjectTask, status: string) {
   busy.value = true
@@ -227,6 +228,7 @@ async function setStatus(t: ProjectTask, status: string) {
   try {
     await projectWorkApi.setTaskStatus(props.projectId, t.id, status)
     await load()
+    emit('changed')
   } catch (e) {
     error.value = failure(e)
   } finally {

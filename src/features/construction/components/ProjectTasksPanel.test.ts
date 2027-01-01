@@ -6,7 +6,6 @@ const work = vi.hoisted(() => ({
   team: vi.fn(),
   candidates: vi.fn(),
   tasks: vi.fn(),
-  choices: vi.fn(),
   addMember: vi.fn(),
   changeMember: vi.fn(),
   removeMember: vi.fn(),
@@ -20,11 +19,12 @@ vi.mock('../api/construction.api', async (orig) => ({ ...(await orig<object>()),
 import ProjectTasksPanel from './ProjectTasksPanel.vue'
 
 const i18n = createI18n({ legacy: false, globalInjection: true, locale: 'en', missingWarn: false, fallbackWarn: false, messages: { en: {} } })
+const choices = { taskStatuses: ['TODO', 'IN_PROGRESS', 'COMPLETED'], priorities: ['LOW', 'MEDIUM', 'HIGH'], teamRoles: ['FOREMAN', 'TEAM_MEMBER'] } as any
 const phases = [{ id: 'ph1', name: 'Foundation' }, { id: 'ph2', name: 'Roof' }]
 const member = { id: 'm1', userId: 'u1', name: 'Abebe Tesfaye', email: 'abebe@example.com', role: 'FOREMAN', assignedDate: '2027-01-02' }
 const task = (over: object) => ({ id: 't1', phaseId: 'ph1', phaseName: 'Foundation', name: 'Pour the slab', status: 'TODO', priority: 'HIGH', assignedTo: 'u1', assigneeName: 'Abebe Tesfaye', dueDate: '2027-01-01', completionPercentage: 0, overdue: true, ...over })
 const mountPanel = (readOnly = false) =>
-  mount(ProjectTasksPanel, { props: { projectId: 'p1', phases, readOnly }, global: { plugins: [i18n], mocks: { $tr: (v: string) => v, $trv: (v: string) => v } } })
+  mount(ProjectTasksPanel, { props: { projectId: 'p1', phases, choices, readOnly }, global: { plugins: [i18n], mocks: { $tr: (v: string) => v, $trv: (v: string) => v } } })
 
 describe('ProjectTasksPanel', () => {
   beforeEach(() => {
@@ -32,7 +32,6 @@ describe('ProjectTasksPanel', () => {
     work.team.mockResolvedValue([member])
     work.candidates.mockResolvedValue([{ userId: 'u2', name: 'Sara Bekele', email: 'sara@example.com' }])
     work.tasks.mockResolvedValue([task({}), task({ id: 't2', name: 'Cure', status: 'COMPLETED', overdue: false, completionPercentage: 100 })])
-    work.choices.mockResolvedValue({ statuses: ['TODO', 'IN_PROGRESS', 'COMPLETED'], priorities: ['LOW', 'MEDIUM', 'HIGH'], teamRoles: ['FOREMAN', 'TEAM_MEMBER'] })
   })
 
   it('shows the team, the tasks with what is overdue, and a count of each', async () => {
@@ -87,5 +86,25 @@ describe('ProjectTasksPanel', () => {
     expect(w.find('[data-testid="team-add-open"]').exists()).toBe(false)
     expect(w.find('[data-testid="task-done-t1"]').exists()).toBe(false)
     expect(w.find('[data-testid="member-remove-m1-open"]').exists()).toBe(false)
+  })
+
+  it('a sub-task is part of a main task; a task with sub-tasks is not offered one', async () => {
+    work.tasks.mockResolvedValue([task({}), task({ id: 't3', name: 'Rebar', parentTaskId: 't1', parentTaskName: 'Pour the slab', overdue: false })])
+    const w = mountPanel()
+    await flushPromises()
+    expect(w.find('[data-testid="task-t3"]').text()).toContain('Pour the slab')
+    await w.find('[data-testid="task-add-open"]').trigger('click')
+    // Only main tasks can be chosen.
+    expect(w.find('[data-testid="task-add-parentTaskId"]').findAll('option').map((o) => o.text())).toEqual(['—', 'Pour the slab'])
+    await w.find('[data-testid="task-edit-t1-open"]').trigger('click')
+    expect(w.find('[data-testid="task-edit-t1-parentTaskId"]').exists()).toBe(false)
+  })
+
+  it('tells the project page when a task changed, so the phases are read again', async () => {
+    const w = mountPanel()
+    await flushPromises()
+    await w.find('[data-testid="task-done-t1"]').trigger('click')
+    await flushPromises()
+    expect(w.emitted('changed')).toHaveLength(1)
   })
 })
