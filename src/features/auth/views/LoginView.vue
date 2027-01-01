@@ -81,10 +81,19 @@
 
         <div class="text-center space-y-1">
           <div>
-            <router-link to="/forgot-password" class="inline-block py-2 -my-1 text-sm font-medium text-primary-700 hover:text-primary-900">
-              {{ $t('auth.forgotPassword') }}
-            </router-link>
+            <button
+              type="button"
+              data-testid="forgot-password"
+              :disabled="resetSending"
+              class="inline-block py-2 -my-1 text-sm font-medium text-primary-700 hover:text-primary-900 disabled:opacity-50"
+              @click="sendResetLink"
+            >
+              {{ resetSending ? $t('auth.sending') : $t('auth.forgotPassword') }}
+            </button>
           </div>
+          <p v-if="resetSent" data-testid="reset-sent" role="status" class="rounded-xl border border-green-200 bg-green-50 p-3 text-sm text-green-800">
+            {{ resetSentText }}
+          </p>
           <div>
             <router-link to="/register" class="inline-block py-2 -my-1 text-sm font-medium text-primary-700 hover:text-primary-900">
               {{ $t('auth.dontHaveAccount') }} {{ $t('auth.register') }}
@@ -97,7 +106,7 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/features/auth'
@@ -105,6 +114,9 @@ import CountryCodePhoneInput from '@/shared/components/CountryCodePhoneInput.vue
 import { joinPhone, normalizePhone } from '@/features/purchase/utils/phone'
 import { accountHome } from '@/features/workspace/accountHome'
 import GoogleSignInButton from '../components/GoogleSignInButton.vue'
+import { authApi } from '../api/auth.api'
+import { tr, trf } from '@/i18n/autoText'
+import { confirmDialog } from '@/shared/dialogs'
 
 const router = useRouter()
 const route = useRoute()
@@ -127,6 +139,33 @@ const form = ref({
 
 const loading = ref(false)
 const error = ref('')
+const resetSending = ref(false)
+const resetSent = ref('') // the address the link went to
+const resetSentText = computed(() =>
+  trf('Check your email inbox. If {{email}} has an account, a password reset link is on its way. Look in the spam folder too.', { email: resetSent.value })
+)
+
+/** Emails a reset link to the address typed above; no separate page to fill in. */
+async function sendResetLink() {
+  error.value = ''
+  resetSent.value = ''
+  const email = loginMode.value === 'email' ? form.value.username.trim() : ''
+  if (!/^\S+@\S+\.\S+$/.test(email)) {
+    loginMode.value = 'email'
+    error.value = tr('Type your email address above, then tap Forgot Password? again.')
+    return
+  }
+  if (!(await confirmDialog(trf('Send a password reset link to {{email}}? Check that this is your email address.', { email })))) return
+  resetSending.value = true
+  try {
+    await authApi.forgotPassword({ email })
+    resetSent.value = email
+  } catch (err) {
+    error.value = err?.message || t('auth.somethingWentWrong')
+  } finally {
+    resetSending.value = false
+  }
+}
 
 /** Where a signed-in person goes: back to what they were after, or their own portal. */
 function afterSignIn(payload) {
