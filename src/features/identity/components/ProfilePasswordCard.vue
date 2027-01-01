@@ -2,6 +2,9 @@
   <section class="mt-6 rounded-xl border border-gray-200 bg-white p-6 shadow-xl shadow-black/20 sm:p-8" data-testid="profile-password">
     <h2 class="text-lg font-semibold text-gray-900">{{ hasPassword ? $t('profile.password.changeTitle') : $t('profile.password.setTitle') }}</h2>
     <p class="mt-1 text-sm text-gray-500">{{ hasPassword ? $t('profile.password.changeHelp') : $t('profile.password.setHelp') }}</p>
+    <p v-if="mustChangePassword" class="mt-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900" role="alert" data-testid="profile-password-required">
+      {{ $tr('You signed in with the starting password your account was given. Choose your own password to continue.') }}
+    </p>
     <p v-if="signInAs" class="mt-1 text-sm text-gray-500" data-testid="profile-password-sign-in-as">{{ $t('profile.password.signInAs', { who: signInAs }) }}</p>
 
     <form class="mt-5 space-y-4" novalidate @submit.prevent="submit">
@@ -36,6 +39,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/features/auth'
 import { authApi } from '@/features/auth/api/auth.api'
+import { mustChangePassword, setMustChangePassword } from '@/features/auth/passwordChange'
 
 const INPUT =
   'block w-full rounded-lg border-0 py-2.5 px-4 bg-white text-gray-900 ring-1 ring-inset ring-gray-200 focus:ring-2 focus:ring-inset focus:ring-primary-500 sm:text-sm shadow-sm transition-shadow'
@@ -77,6 +81,7 @@ async function submit() {
       currentPassword: needsCurrent.value ? current.value : undefined,
       newPassword: next.value
     })
+    setMustChangePassword(false)
     await authStore.hydrateUser()
     current.value = next.value = confirm.value = ''
     done.value = true

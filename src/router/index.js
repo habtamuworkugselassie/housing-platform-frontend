@@ -1,4 +1,5 @@
-import { accountHome, canSeeFinance } from '@/features/workspace/accountHome'
+import { accountHome, accountProfile, canSeeFinance } from '@/features/workspace/accountHome'
+import { mustChangePassword } from '@/features/auth/passwordChange'
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/features/auth'
 import { closePortalDetail, detailFor, openPortalDetail } from './portalDetail'
@@ -1092,6 +1093,7 @@ router.beforeEach(async (to, from, next) => {
   // switch by any reasonable reading.
   // Where the guard sends someone else (sign in first, not your page), in the language they came in.
   const stay = (target) => (to.meta?.locale ? redirectInLanguage(target, to.meta.locale)(to) : target)
+  const stayPath = (path) => router.resolve(stay({ path })).path
   const fromLocale = localeFromPath(from.path)
   const toLocale = localeFromPath(to.path)
   if (
@@ -1128,6 +1130,9 @@ router.beforeEach(async (to, from, next) => {
 
   if (to.meta.requiresAuth && !authStore.isAuthenticated) {
     next(stay({ name: 'Login', query: { redirect: to.fullPath } }))
+  } else if (to.meta.requiresAuth && mustChangePassword.value && to.path !== stayPath(accountProfile(authStore))) {
+    // Signed in with the shared starting password: nothing else opens until it is changed.
+    next(stay({ path: accountProfile(authStore) }))
   } else if (to.meta.requiresRealtor && !authStore.hasRole('REALTOR')) {
     next(stay(to.meta.realtorElse ? { path: to.meta.realtorElse } : { name: 'Dashboard' }))
   } else if (to.meta.finance && !canSeeFinance(authStore)) {
