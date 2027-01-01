@@ -149,6 +149,9 @@
         </DataTable>
       </div>
 
+      <!-- The project's team and the tasks of its phases. -->
+      <ProjectTasksPanel :project-id="project.id" :phases="phases" :read-only="readOnly" />
+
       <!-- Bill of quantities -->
       <div class="bg-white rounded-lg shadow p-6">
         <div class="flex items-center justify-between mb-4">
@@ -379,6 +382,7 @@ import api from '@/shared/api/client'
 import { useAuthStore } from '@/features/auth'
 import { formatPrice as formatCurrencyPrice } from '@/shared/utils'
 import DataTable from '@/shared/components/DataTable.vue'
+import ProjectTasksPanel from '../components/ProjectTasksPanel.vue'
 import { tr } from '@/i18n/autoText'
 import { membershipReadOnly } from '@/features/workspace/pendingMembership'
 

@@ -10,6 +10,11 @@
         <textarea v-if="f.type === 'textarea'" v-model="values[f.key]" rows="3" :maxlength="f.maxlength" :class="box" :data-testid="`${testid}-${f.key}`" />
         <input v-else-if="f.type === 'checkbox'" v-model="values[f.key]" type="checkbox" :data-testid="`${testid}-${f.key}`" />
         <input v-else-if="f.type === 'number'" v-model.number="values[f.key]" type="number" :min="f.min" :max="f.max" :step="f.step ?? 'any'" :class="box" :data-testid="`${testid}-${f.key}`" />
+        <select v-else-if="f.type === 'select'" v-model="values[f.key]" :class="box" :data-testid="`${testid}-${f.key}`">
+          <option v-if="!f.required" value="">—</option>
+          <option v-for="o in f.options || []" :key="o.value" :value="o.value">{{ o.label }}</option>
+        </select>
+        <input v-else-if="f.type === 'date'" v-model="values[f.key]" type="date" :class="box" :data-testid="`${testid}-${f.key}`" />
         <input v-else v-model="values[f.key]" type="text" :maxlength="f.maxlength" :class="box" :data-testid="`${testid}-${f.key}`" />
         <template v-if="f.type === 'checkbox'">{{ f.label }}</template>
       </label>
@@ -29,7 +34,9 @@ import { tr } from '@/i18n/autoText'
 interface Field {
   key: string
   label: string
-  type?: 'text' | 'textarea' | 'number' | 'checkbox'
+  type?: 'text' | 'textarea' | 'number' | 'checkbox' | 'select' | 'date'
+  /** A select's choices; an optional select also offers "—" (no value). */
+  options?: { value: string; label: string }[]
   /** What the field holds when the form opens. */
   value?: unknown
   required?: boolean

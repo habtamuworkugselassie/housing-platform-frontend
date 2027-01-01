@@ -19,7 +19,7 @@ describe('ConstructionProjectDetailsView', () => {
     vi.mocked(api.get).mockResolvedValueOnce(project(2) as never).mockResolvedValue(project(3) as never)
     vi.mocked(api.post).mockResolvedValue({ data: {} } as never)
     const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:p(.*)*', component: { template: '<div />' } }] })
-    const w = mount(ConstructionProjectDetailsView, { global: { plugins: [i18n, router] } })
+    const w = mount(ConstructionProjectDetailsView, { global: { plugins: [i18n, router], stubs: { ProjectTasksPanel: true } } })
     await flushPromises()
     await w.find('button.bg-primary-600').trigger('click')
     expect(sequence(w)).toBe('3')

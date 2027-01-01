@@ -43,4 +43,30 @@ describe('RowActionForm', () => {
     expect(w.find('[data-testid="sent-error"]').text()).toBe('Already sent')
     expect(w.find('[data-testid="sent-popup"]').exists()).toBe(true)
   })
+
+  it('offers a choice and a date, and sends what was picked', async () => {
+    const action = vi.fn().mockResolvedValue(undefined)
+    const w = mount(RowActionForm, {
+      props: {
+        label: 'Add task',
+        testid: 'task',
+        action,
+        fields: [
+          { key: 'phaseId', label: 'Phase', type: 'select', required: true, options: [{ value: 'p1', label: 'Foundation' }] },
+          { key: 'assignedTo', label: 'Assigned to', type: 'select', options: [{ value: 'u1', label: 'Abebe' }] },
+          { key: 'dueDate', label: 'Due date', type: 'date' }
+        ]
+      },
+      global: { plugins: [i18n] }
+    })
+    await w.find('[data-testid="task-open"]').trigger('click')
+    // An optional choice can be left empty; a required one cannot.
+    expect(w.find('[data-testid="task-assignedTo"]').findAll('option').map((o) => o.text())).toEqual(['—', 'Abebe'])
+    expect(w.find('[data-testid="task-phaseId"]').findAll('option')).toHaveLength(1)
+    await w.find('[data-testid="task-phaseId"]').setValue('p1')
+    await w.find('[data-testid="task-dueDate"]').setValue('2027-02-01')
+    await w.find('[data-testid="task-form"]').trigger('submit')
+    await flushPromises()
+    expect(action).toHaveBeenCalledWith({ phaseId: 'p1', assignedTo: '', dueDate: '2027-02-01' })
+  })
 })

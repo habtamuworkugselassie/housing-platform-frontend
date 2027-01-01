@@ -1,0 +1,239 @@
+<template>
+  <div class="space-y-6">
+    <!-- Team: people of the project's own company; tasks are given to them. -->
+    <div class="bg-white rounded-lg shadow p-6" data-testid="project-team">
+      <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h3 class="text-lg font-semibold text-gray-900">Team</h3>
+          <p class="text-sm text-gray-500">People of your company working on this project. Tasks are given to them.</p>
+        </div>
+        <RowActionForm
+          v-if="!readOnly"
+          :label="tr('Add person')"
+          look="primary"
+          tone="plain"
+          testid="team-add"
+          :disabled="!candidates.length"
+          :fields="memberFields()"
+          :action="addMember"
+        />
+      </div>
+      <p v-if="!readOnly && loaded && !candidates.length" class="mb-3 text-xs text-gray-500" data-testid="team-everyone">Everyone in your company is already on the team.</p>
+      <DataTable tone="plain" :columns="teamColumns" :rows="team" :searchable="false" :empty-text="tr('No one is on the team yet.')" :row-test-id="(m) => `member-${m.id}`" min-width="640px">
+        <template #cell-name="{ row: m }"><span class="font-semibold text-gray-900" data-no-translate>{{ m.name }}</span></template>
+        <template #cell-email="{ row: m }"><span class="text-gray-700" data-no-translate>{{ m.email }}</span></template>
+        <template #cell-role="{ row: m }">{{ label(m.role) }}</template>
+        <template #cell-assignedDate="{ row: m }"><span data-no-translate>{{ formatDate(m.assignedDate) }}</span></template>
+        <template #cell-actions="{ row: m }">
+          <div class="flex flex-wrap justify-end gap-2">
+            <RowActionForm :label="tr('Change role')" tone="plain" :testid="`member-edit-${m.id}`" :fields="memberFields(m)" :action="(v) => changeMember(m, v)" />
+            <RowActionForm :label="tr('Remove')" look="danger" tone="plain" :testid="`member-remove-${m.id}`" :hint="removeHint(m)" :fields="[]" :action="() => removeMember(m)" />
+          </div>
+        </template>
+      </DataTable>
+    </div>
+
+    <!-- Tasks of the project's phases. -->
+    <div class="bg-white rounded-lg shadow p-6" data-testid="project-tasks">
+      <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h3 class="text-lg font-semibold text-gray-900">Tasks</h3>
+          <p class="text-sm text-gray-500" data-testid="tasks-summary">{{ summary }}</p>
+        </div>
+        <RowActionForm
+          v-if="!readOnly"
+          :label="tr('Add task')"
+          look="primary"
+          tone="plain"
+          size="md"
+          testid="task-add"
+          :disabled="!phases.length"
+          :fields="taskFields()"
+          :action="(v) => save(null, v)"
+        />
+      </div>
+      <p v-if="!readOnly && !phases.length" class="mb-3 text-xs text-gray-500" data-testid="tasks-need-phase">Add a phase first: every task belongs to a phase.</p>
+      <p v-if="error" class="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert" data-testid="tasks-error">{{ error }}</p>
+      <DataTable tone="plain" :columns="taskColumns" :rows="tasks" :empty-text="tr('No tasks yet.')" :row-test-id="(t) => `task-${t.id}`" min-width="900px">
+        <template #cell-name="{ row: t }"><span class="font-semibold text-gray-900">{{ t.name }}</span></template>
+        <template #cell-assigneeName="{ row: t }"><span v-if="t.assigneeName" data-no-translate>{{ t.assigneeName }}</span><span v-else class="text-gray-400">—</span></template>
+        <template #cell-priority="{ row: t }"><span :class="t.priority === 'URGENT' || t.priority === 'HIGH' ? 'font-semibold text-red-700' : ''">{{ label(t.priority) }}</span></template>
+        <template #cell-status="{ row: t }">
+          <span class="rounded px-2 py-1 text-xs font-medium" :class="statusClass(t)">{{ label(t.status) }}</span>
+        </template>
+        <template #cell-dueDate="{ row: t }">
+          <span v-if="t.dueDate" data-no-translate>{{ formatDate(t.dueDate) }}</span><span v-else class="text-gray-400">—</span>
+          <span v-if="t.overdue" class="ml-2 rounded bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-700" :data-testid="`task-overdue-${t.id}`">Overdue</span>
+        </template>
+        <template #cell-completionPercentage="{ row: t }">{{ t.completionPercentage || 0 }}%</template>
+        <template #cell-actions="{ row: t }">
+          <div class="flex flex-wrap justify-end gap-2">
+            <button v-if="t.status === 'TODO' || t.status === 'BLOCKED'" type="button" class="btn btn-sm" :data-testid="`task-start-${t.id}`" :disabled="busy" @click="setStatus(t, 'IN_PROGRESS')">Start work</button>
+            <button v-if="open(t)" type="button" class="btn btn-sm btn-primary" :data-testid="`task-done-${t.id}`" :disabled="busy" @click="setStatus(t, 'COMPLETED')">Mark done</button>
+            <RowActionForm :label="tr('Edit')" tone="plain" size="md" :testid="`task-edit-${t.id}`" :fields="taskFields(t)" :action="(v) => save(t, v)" />
+            <RowActionForm :label="tr('Delete')" look="danger" tone="plain" :testid="`task-delete-${t.id}`" :hint="deleteHint(t)" :fields="[]" :action="() => remove(t)" />
+          </div>
+        </template>
+        <template #expanded="{ row: t }">
+          <p v-if="t.description" class="text-sm text-gray-700">{{ t.description }}</p>
+          <p v-if="t.notes" class="mt-1 text-sm text-gray-500">{{ t.notes }}</p>
+          <p v-if="!t.description && !t.notes" class="text-sm text-gray-500">—</p>
+        </template>
+      </DataTable>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, onMounted, ref, watch } from 'vue'
+import DataTable from '@/shared/components/DataTable.vue'
+import RowActionForm from '@/shared/components/RowActionForm.vue'
+import { recordStatusLabel } from '@/shared/publicLabels'
+import { tr, trf } from '@/i18n/autoText'
+import { projectWorkApi, type ProjectTask, type TaskChoices, type TeamCandidate, type TeamMember } from '../api/construction.api'
+
+const props = defineProps<{
+  projectId: string
+  phases: { id: string; name: string }[]
+  /** Waiting for the company admin's approval: shown, nothing can be changed. */
+  readOnly?: boolean
+}>()
+
+const team = ref<TeamMember[]>([])
+const candidates = ref<TeamCandidate[]>([])
+const tasks = ref<ProjectTask[]>([])
+const choices = ref<TaskChoices>({ statuses: [], priorities: [], teamRoles: [] })
+const loaded = ref(false)
+const busy = ref(false)
+const error = ref('')
+
+/** "IN_PROGRESS" -> "In progress", in the reader's language. The values are the server's. */
+const label = (v?: string | null) => (v ? recordStatusLabel(v) : '')
+const options = (values: string[]) => values.map((v) => ({ value: v, label: label(v) }))
+const formatDate = (d?: string | null) => (d ? new Date(d).toLocaleDateString() : '')
+const open = (t: ProjectTask) => t.status !== 'COMPLETED' && t.status !== 'CANCELLED'
+const statusClass = (t: ProjectTask) =>
+  t.status === 'COMPLETED' ? 'bg-green-100 text-green-800' : t.status === 'BLOCKED' ? 'bg-amber-100 text-amber-800' : t.status === 'IN_PROGRESS' ? 'bg-blue-100 text-blue-800' : 'bg-gray-100 text-gray-800'
+/** An empty box is "no value" for the server, not an empty text. */
+const body = (v: Record<string, unknown>) => Object.fromEntries(Object.entries(v).map(([k, x]) => [k, x === '' ? null : x]))
+const failure = (e: any) => e?.response?.data?.message || tr('The action could not be completed')
+
+const summary = computed(() =>
+  trf('{{open}} open · {{overdue}} overdue · {{done}} done', {
+    open: tasks.value.filter(open).length,
+    overdue: tasks.value.filter((t) => t.overdue).length,
+    done: tasks.value.filter((t) => t.status === 'COMPLETED').length
+  })
+)
+const removeHint = (m: TeamMember) => trf('{{name}} leaves the team. Their unfinished tasks become unassigned.', { name: m.name })
+const deleteHint = (t: ProjectTask) => trf('Delete the task "{{name}}"? This cannot be undone.', { name: t.name })
+
+const actions = computed(() => (props.readOnly ? [] : [{ key: 'actions', label: tr('Actions'), align: 'right', sortable: false, searchable: false }]))
+const teamColumns = computed(() => [
+  { key: 'name', label: tr('Name') },
+  { key: 'email', label: tr('Email') },
+  { key: 'role', label: tr('Role'), value: (m: TeamMember) => label(m.role) },
+  { key: 'assignedDate', label: tr('On the team since') },
+  ...actions.value
+])
+const taskColumns = computed(() => [
+  { key: 'name', label: tr('Task') },
+  { key: 'phaseName', label: tr('Phase') },
+  { key: 'assigneeName', label: tr('Assigned to'), value: (t: ProjectTask) => t.assigneeName || '' },
+  { key: 'priority', label: tr('Priority'), value: (t: ProjectTask) => label(t.priority) },
+  { key: 'status', label: tr('Status'), value: (t: ProjectTask) => label(t.status) },
+  { key: 'dueDate', label: tr('Due date'), value: (t: ProjectTask) => t.dueDate || '' },
+  { key: 'completionPercentage', label: tr('Done'), value: (t: ProjectTask) => Number(t.completionPercentage || 0) },
+  ...actions.value
+])
+
+function memberFields(m?: TeamMember) {
+  return [
+    ...(m ? [] : [{ key: 'userId', label: tr('Person'), type: 'select' as const, required: true, options: candidates.value.map((c) => ({ value: c.userId, label: `${c.name} (${c.email})` })) }]),
+    { key: 'role', label: tr('Role'), type: 'select' as const, required: true, options: options(choices.value.teamRoles), value: m?.role ?? 'TEAM_MEMBER' },
+    { key: 'notes', label: tr('Note (optional)'), type: 'textarea' as const, maxlength: 2000, value: m?.notes ?? '' }
+  ]
+}
+
+function taskFields(t?: ProjectTask) {
+  const people = team.value.map((m) => ({ value: m.userId, label: m.name }))
+  // Someone who left the team stays on their finished task.
+  if (t?.assignedTo && !people.some((p) => p.value === t.assignedTo)) people.push({ value: t.assignedTo, label: t.assigneeName || '' })
+  return [
+    { key: 'name', label: tr('Task'), required: true, maxlength: 255, value: t?.name ?? '' },
+    { key: 'phaseId', label: tr('Phase'), type: 'select' as const, required: true, options: props.phases.map((p) => ({ value: p.id, label: p.name })), value: t?.phaseId ?? (props.phases.length === 1 ? props.phases[0].id : '') },
+    { key: 'assignedTo', label: tr('Assigned to'), type: 'select' as const, options: people, value: t?.assignedTo ?? '' },
+    { key: 'priority', label: tr('Priority'), type: 'select' as const, required: true, options: options(choices.value.priorities), value: t?.priority ?? 'MEDIUM' },
+    ...(t ? [{ key: 'status', label: tr('Status'), type: 'select' as const, required: true, options: options(choices.value.statuses), value: t.status }] : []),
+    { key: 'startDate', label: tr('Start date'), type: 'date' as const, value: t?.startDate ?? '' },
+    { key: 'dueDate', label: tr('Due date'), type: 'date' as const, value: t?.dueDate ?? '' },
+    ...(t ? [{ key: 'completionPercentage', label: tr('Done (%)'), type: 'number' as const, min: 0, max: 100, step: 1, value: t.completionPercentage ?? 0 }] : []),
+    { key: 'estimatedHours', label: tr('Estimated hours'), type: 'number' as const, min: 0, value: t?.estimatedHours ?? null },
+    ...(t ? [{ key: 'actualHours', label: tr('Actual hours'), type: 'number' as const, min: 0, value: t.actualHours ?? null }] : []),
+    { key: 'description', label: tr('Description'), type: 'textarea' as const, value: t?.description ?? '' },
+    ...(t ? [{ key: 'notes', label: tr('Notes'), type: 'textarea' as const, value: t.notes ?? '' }] : [])
+  ]
+}
+
+async function load() {
+  const id = props.projectId
+  const [tm, cand, ts, ch] = await Promise.all([
+    projectWorkApi.team(id),
+    projectWorkApi.candidates(id),
+    projectWorkApi.tasks(id),
+    loaded.value ? Promise.resolve(choices.value) : projectWorkApi.choices(id)
+  ])
+  team.value = tm
+  candidates.value = cand
+  tasks.value = ts
+  choices.value = ch
+  loaded.value = true
+}
+
+async function reload() {
+  error.value = ''
+  try {
+    await load()
+  } catch (e) {
+    error.value = failure(e)
+  }
+}
+
+// RowActionForm shows a rejection in its pop-up, so these let it through.
+async function addMember(v: Record<string, unknown>) {
+  await projectWorkApi.addMember(props.projectId, body(v) as { userId: string })
+  await reload()
+}
+async function changeMember(m: TeamMember, v: Record<string, unknown>) {
+  await projectWorkApi.changeMember(props.projectId, m, body(v))
+  await reload()
+}
+async function removeMember(m: TeamMember) {
+  await projectWorkApi.removeMember(props.projectId, m.id)
+  await reload()
+}
+async function save(t: ProjectTask | null, v: Record<string, unknown>) {
+  if (t) await projectWorkApi.updateTask(props.projectId, t.id, body(v))
+  else await projectWorkApi.createTask(props.projectId, body(v))
+  await reload()
+}
+async function remove(t: ProjectTask) {
+  await projectWorkApi.deleteTask(props.projectId, t.id)
+  await reload()
+}
+async function setStatus(t: ProjectTask, status: string) {
+  busy.value = true
+  error.value = ''
+  try {
+    await projectWorkApi.setTaskStatus(props.projectId, t.id, status)
+    await load()
+  } catch (e) {
+    error.value = failure(e)
+  } finally {
+    busy.value = false
+  }
+}
+
+onMounted(reload)
+watch(() => props.projectId, reload)
+</script>
