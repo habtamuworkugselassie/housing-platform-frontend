@@ -116,6 +116,7 @@ import { accountHome } from '@/features/workspace/accountHome'
 import GoogleSignInButton from '../components/GoogleSignInButton.vue'
 import { authApi } from '../api/auth.api'
 import { tr, trf } from '@/i18n/autoText'
+import { confirmDialog } from '@/shared/dialogs'
 
 const router = useRouter()
 const route = useRoute()
@@ -154,6 +155,7 @@ async function sendResetLink() {
     error.value = tr('Type your email address above, then tap Forgot Password? again.')
     return
   }
+  if (!(await confirmDialog(trf('Send a password reset link to {{email}}? Check that this is your email address.', { email })))) return
   resetSending.value = true
   try {
     await authApi.forgotPassword({ email })

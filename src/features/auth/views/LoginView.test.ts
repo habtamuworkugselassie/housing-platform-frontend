@@ -8,6 +8,7 @@ const forgotPassword = vi.fn()
 vi.mock('../api/auth.api', () => ({ authApi: { forgotPassword: (...a: unknown[]) => forgotPassword(...a) } }))
 
 import LoginView from './LoginView.vue'
+import { answerDialog, dialogs } from '@/shared/dialogs'
 
 const mountView = () =>
   mount(LoginView, {
@@ -25,9 +26,25 @@ describe('LoginView forgot password', () => {
     await w.find('#username').setValue(' amir@example.com ')
     await w.find('[data-testid="forgot-password"]').trigger('click')
     await flushPromises()
+    // Asks first, naming the address, and sends only once confirmed.
+    expect(forgotPassword).not.toHaveBeenCalled()
+    expect(dialogs.open[0].message).toContain('amir@example.com')
+    answerDialog(dialogs.open[0].id, true)
+    await flushPromises()
     expect(forgotPassword).toHaveBeenCalledWith({ email: 'amir@example.com' })
     expect(w.find('[data-testid="reset-sent"]').text()).toContain('Check your email inbox')
     expect(w.find('[data-testid="reset-sent"]').text()).toContain('amir@example.com')
+  })
+
+  it('sends nothing when the address is not confirmed', async () => {
+    const w = mountView()
+    await w.find('#username').setValue('amri@example.com')
+    await w.find('[data-testid="forgot-password"]').trigger('click')
+    await flushPromises()
+    answerDialog(dialogs.open[0].id, false)
+    await flushPromises()
+    expect(forgotPassword).not.toHaveBeenCalled()
+    expect(w.find('[data-testid="reset-sent"]').exists()).toBe(false)
   })
 
   it('asks for the email first when the box is empty', async () => {
