@@ -194,6 +194,7 @@ import api from '@/shared/api/client'
 import { useAuthStore } from '@/features/auth'
 import { formatPrice as formatCurrencyPrice } from '@/shared/utils'
 import { membershipReadOnly } from '@/features/workspace/pendingMembership'
+import { formatDate } from '@/features/construction/components/projectWork'
 
 // Waiting for the company admin's approval: shown, nothing can be changed.
 const readOnly = membershipReadOnly
@@ -250,11 +251,6 @@ const loadDashboardData = async () => {
 
 const formatPrice = (price, currency = 'ETB') => {
   return formatCurrencyPrice(price, currency || 'ETB')
-}
-
-const formatDate = (dateString) => {
-  if (!dateString) return ''
-  return new Date(dateString).toLocaleDateString()
 }
 
 const getStatusColor = (status) => {

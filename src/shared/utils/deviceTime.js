@@ -9,9 +9,12 @@
  *   and send what was typed with `fromInput()`, never the text as it is;
  * - "today" is the reader's day, `today()`, not `new Date().toISOString().slice(0, 10)`, which is
  *   the day in UTC and is yesterday until 03:00 in Addis Ababa;
- * - a moment the server sent with no zone (an older server) is UTC: `moment()` reads it so.
+ * - a moment the server sent with no zone (an older server) is UTC: `moment()` reads it so;
+ * - a calendar day (`2026-12-22`, a due date) is that day wherever the reader is: `day()` reads it,
+ *   since `new Date('2026-12-22')` is midnight UTC and shows the day before west of UTC.
  */
 
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/
 const NO_ZONE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/
 
 const two = (n) => String(n).padStart(2, '0')
@@ -42,4 +45,11 @@ export function fromInput(value) {
 /** The reader's day, `2026-12-22`, for a date box. */
 export function today(now = new Date()) {
   return `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`
+}
+
+/** A calendar day from the server as a Date at the reader's midnight of that day; anything else as `moment()`. */
+export function day(value) {
+  if (typeof value !== 'string' || !DATE_ONLY.test(value)) return moment(value)
+  const [y, m, d] = value.split('-').map(Number)
+  return new Date(y, m - 1, d)
 }

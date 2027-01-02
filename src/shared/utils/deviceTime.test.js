@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import fs from 'node:fs'
 import path from 'node:path'
-import { moment, toInput, fromInput, today } from './deviceTime'
+import { moment, toInput, fromInput, today, day } from './deviceTime'
 
 describe('the reader\'s own device time', () => {
   it('reads a moment with no zone as UTC, and one with a zone as it says', () => {
@@ -19,6 +19,13 @@ describe('the reader\'s own device time', () => {
     expect(shown.slice(11)).toBe(`${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`)
     expect(fromInput(shown)).toBe('2026-12-22T16:47:00.000Z')
     expect(fromInput('')).toBeNull()
+  })
+
+  it('shows a calendar day as that day wherever the reader is, and a moment as a moment', () => {
+    const d = day('2026-12-22')
+    expect([d.getFullYear(), d.getMonth(), d.getDate(), d.getHours()]).toEqual([2026, 11, 22, 0])
+    expect(day('2026-12-22T16:47:38Z').toISOString()).toBe('2026-12-22T16:47:38.000Z')
+    expect(day(null)).toBeNull()
   })
 
   it('takes today from the reader\'s clock, not from UTC', () => {
