@@ -62,7 +62,8 @@ describe('RowActionForm', () => {
     await w.find('[data-testid="task-open"]').trigger('click')
     // An optional choice can be left empty; a required one cannot.
     expect(w.find('[data-testid="task-assignedTo"]').findAll('option').map((o) => o.text())).toEqual(['—', 'Abebe'])
-    expect(w.find('[data-testid="task-phaseId"]').findAll('option')).toHaveLength(1)
+    // A required choice starts at a disabled "Choose…", not at an empty box.
+    expect(w.find('[data-testid="task-phaseId"]').findAll('option').map((o) => o.text())).toEqual(['Choose…', 'Foundation'])
     await w.find('[data-testid="task-phaseId"]').setValue('p1')
     await w.find('[data-testid="task-dueDate"]').setValue('2027-02-01')
     await w.find('[data-testid="task-form"]').trigger('submit')
@@ -108,5 +109,39 @@ describe('RowActionForm', () => {
     await w.find('[data-testid="task-form"]').trigger('submit')
     await flushPromises()
     expect(action).toHaveBeenCalledWith({ actualHours: '' })
+  })
+
+  const mountFields = (fields: any[]) =>
+    mount(RowActionForm, { props: { label: 'Save', testid: 'f', action: vi.fn().mockResolvedValue(undefined), fields }, global: { plugins: [i18n] } })
+
+  it('marks a required field, says why Save waits, and a required list starts at Choose', async () => {
+    const w = mountFields([{ key: 'kind', label: 'Kind', type: 'select', required: true, options: [{ value: 'A', label: 'A' }] }])
+    await w.find('[data-testid="f-open"]').trigger('click')
+    expect(w.find('label').text()).toContain('*')
+    expect(w.find('[data-testid="f-kind"]').attributes('aria-required')).toBe('true')
+    const first = w.find('[data-testid="f-kind"] option')
+    expect(first.text()).toBe('Choose…')
+    expect(first.attributes('disabled')).toBeDefined()
+    expect(w.find('[data-testid="f-missing"]').exists()).toBe(true)
+  })
+
+  it('refuses a half-typed date and a day after the last one allowed, instead of sending it as blank', async () => {
+    const w = mountFields([{ key: 'day', label: 'Day', type: 'date', max: '2027-01-02' }])
+    await w.find('[data-testid="f-open"]').trigger('click')
+    const box = w.find('[data-testid="f-day"]')
+    Object.defineProperty(box.element, 'validity', { value: { badInput: true }, configurable: true })
+    await box.trigger('input')
+    expect(w.find('[data-testid="f-day-error"]').text()).toBe('Enter the whole date.')
+    expect(w.find('[data-testid="f-submit"]').attributes('disabled')).toBeDefined()
+    Object.defineProperty(box.element, 'validity', { value: { badInput: false }, configurable: true })
+    await box.setValue('2027-01-05')
+    expect(w.find('[data-testid="f-day-error"]').text()).toBe('Choose 2027-01-02 or earlier.')
+  })
+
+  it('takes whole numbers only in a field with step 1', async () => {
+    const w = mountFields([{ key: 'workers', label: 'Workers', type: 'number', step: 1 }])
+    await w.find('[data-testid="f-open"]').trigger('click')
+    await w.find('[data-testid="f-workers"]').setValue('2.5')
+    expect(w.find('[data-testid="f-workers-error"]').text()).toBe('Enter a whole number.')
   })
 })

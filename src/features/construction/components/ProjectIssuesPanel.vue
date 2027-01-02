@@ -10,7 +10,7 @@
       <RowActionForm v-if="!readOnly" :label="tr('Report an issue')" look="primary" tone="plain" size="md" testid="issue-add" :fields="fields()" :action="(v) => save(null, v)" />
     </div>
     <p v-if="error" class="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert" data-testid="issues-error">{{ error }}</p>
-    <DataTable tone="plain" :columns="columns" :rows="issues" :empty-text="tr('No issues reported.')" :row-test-id="(i) => `issue-${i.id}`" min-width="900px">
+    <DataTable tone="plain" :columns="columns" :rows="issues" :loading="!loaded" :empty-text="tr('No issues reported.')" :row-test-id="(i) => `issue-${i.id}`" min-width="900px">
       <template #cell-title="{ row: i }"><span class="font-semibold text-gray-900">{{ i.title }}</span></template>
       <template #cell-type="{ row: i }">{{ label(i.type) }}</template>
       <template #cell-severity="{ row: i }"><span :class="i.severity === 'CRITICAL' || i.severity === 'HIGH' ? 'font-semibold text-red-700' : ''">{{ label(i.severity) }}</span></template>
@@ -52,10 +52,11 @@ const props = defineProps<{ projectId: string; phases: { id: string; name: strin
 const issues = ref<ProjectIssue[]>([])
 const team = ref<TeamMember[]>([])
 const error = ref('')
+const loaded = ref(false)
 
-const unsettled = (i: ProjectIssue) => i.status === 'OPEN' || i.status === 'IN_PROGRESS'
+// What counts as open is the server's (`open` on each issue).
 const summary = computed(() =>
-  trf('{{open}} open · {{overdue}} overdue', { open: issues.value.filter(unsettled).length, overdue: issues.value.filter((i) => i.overdue).length })
+  trf('{{open}} open · {{overdue}} overdue', { open: issues.value.filter((i) => i.open).length, overdue: issues.value.filter((i) => i.overdue).length })
 )
 const deleteHint = (i: ProjectIssue) => trf('Delete the issue "{{name}}"? This cannot be undone.', { name: i.title })
 
@@ -77,9 +78,9 @@ function fields(i?: ProjectIssue) {
   return [
     { key: 'title', label: tr('Title'), required: true, maxlength: 255, value: i?.title ?? '' },
     { key: 'description', label: tr('What happened or could happen'), type: 'textarea' as const, required: true, value: i?.description ?? '' },
-    { key: 'type', label: tr('Type'), type: 'select' as const, required: true, options: options(props.choices.issueTypes), value: i?.type ?? 'ISSUE' },
-    { key: 'severity', label: tr('Severity'), type: 'select' as const, required: true, options: options(props.choices.issueSeverities), value: i?.severity ?? 'MEDIUM' },
-    { key: 'priority', label: tr('Priority'), type: 'select' as const, required: true, options: options(props.choices.priorities), value: i?.priority ?? 'MEDIUM' },
+    { key: 'type', label: tr('Type'), type: 'select' as const, required: true, options: options(props.choices.issueTypes), value: i?.type ?? props.choices.defaults?.issueType ?? '' },
+    { key: 'severity', label: tr('Severity'), type: 'select' as const, required: true, options: options(props.choices.issueSeverities), value: i?.severity ?? props.choices.defaults?.issueSeverity ?? '' },
+    { key: 'priority', label: tr('Priority'), type: 'select' as const, required: true, options: options(props.choices.issuePriorities), value: i?.priority ?? props.choices.defaults?.issuePriority ?? '' },
     ...(i ? [{ key: 'status', label: tr('Status'), type: 'select' as const, required: true, options: options(props.choices.issueStatuses), value: i.status }] : []),
     { key: 'phaseId', label: tr('Phase'), type: 'select' as const, options: phaseOptions(props.phases), value: i?.phaseId ?? '' },
     { key: 'assignedTo', label: tr('Assigned to'), type: 'select' as const, options: people, value: i?.assignedTo ?? '' },
@@ -90,15 +91,13 @@ function fields(i?: ProjectIssue) {
   ]
 }
 
+/** The issues and the team on their own: if the team cannot be read, the issues still show. */
 async function load() {
-  error.value = ''
-  try {
-    const [is, tm] = await Promise.all([projectWorkApi.issues(props.projectId), projectWorkApi.team(props.projectId)])
-    issues.value = is
-    team.value = tm
-  } catch (e) {
-    error.value = failure(e)
-  }
+  const [is, tm] = await Promise.allSettled([projectWorkApi.issues(props.projectId), projectWorkApi.team(props.projectId)])
+  error.value = is.status === 'rejected' ? failure(is.reason) : ''
+  if (is.status === 'fulfilled') issues.value = is.value
+  if (tm.status === 'fulfilled') team.value = tm.value
+  loaded.value = true
 }
 // RowActionForm shows a refusal in its pop-up, so these let it through.
 async function save(i: ProjectIssue | null, v: Record<string, unknown>) {

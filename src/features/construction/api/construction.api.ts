@@ -14,7 +14,8 @@ import type {
   MaterialUsageRequest,
   MaterialUsageResponse,
   BillOfQuantitiesRequest,
-  BillOfQuantitiesResponse
+  BillOfQuantitiesResponse,
+  BoqApprovalPreview
 } from './construction.types'
 import type { PaginatedResponse, PageRequest } from '@/shared/types'
 
@@ -79,8 +80,12 @@ export const boqApi = {
     await api.delete(`/bills-of-quantities/${id}`)
   },
   /** Someone other than who prepared it; the server says who may (`canApprove`). */
-  async approve(id: string): Promise<BillOfQuantitiesResponse> {
-    return (await api.post<BillOfQuantitiesResponse>(`/bills-of-quantities/${id}/approve`)).data
+  async approve(id: string, version?: number | null): Promise<BillOfQuantitiesResponse> {
+    return (await api.post<BillOfQuantitiesResponse>(`/bills-of-quantities/${id}/approve`, null, { params: version == null ? {} : { version } })).data
+  },
+  /** What approving does to each phase's budget, and the amount in no phase. */
+  async approvalPreview(id: string): Promise<BoqApprovalPreview> {
+    return (await api.get<BoqApprovalPreview>(`/bills-of-quantities/${id}/approval-preview`)).data
   }
 }
 
@@ -117,6 +122,10 @@ export interface ProjectTask {
   projectName?: string | null
   /** Decided by the server: past its due date and not completed or cancelled. */
   overdue: boolean
+  /** The server's answer: not completed or cancelled. */
+  open: boolean
+  /** The server's answer: not started yet, so "Start work" is offered. */
+  canStart: boolean
 }
 /** The values the forms offer, from the server's enums. */
 export interface WorkChoices {
@@ -133,6 +142,11 @@ export interface WorkChoices {
   changeOrderReasons: string[]
   boqItemKinds: string[]
   boqCostKinds: string[]
+  /** The document types a bill of quantities can be measured from. */
+  designDocumentTypes: string[]
+  issuePriorities: string[]
+  /** The value each list starts at in a new record (taskStatus, priority, teamRole, taskStartedStatus, ...). */
+  defaults: Record<string, string>
 }
 export interface DailyLog {
   id: string
@@ -145,6 +159,8 @@ export interface DailyLog {
   visitors?: string | null
   notes?: string | null
   authorName?: string | null
+  /** The server's answer: the reader wrote it (or is an admin). Nobody deletes an entry. */
+  canEdit: boolean
 }
 export interface ChangeOrder {
   id: string
@@ -164,6 +180,8 @@ export interface ChangeOrder {
   createdAt?: string
   /** The server's answer: it is proposed and the reader did not ask for it. */
   canDecide: boolean
+  /** The server's answer: it is proposed and the reader asked for it (or is an admin). */
+  canEdit: boolean
 }
 export interface PhaseBudget {
   phaseId: string
@@ -225,6 +243,8 @@ export interface ProjectIssue {
   impact?: string | null
   mitigationPlan?: string | null
   overdue: boolean
+  /** The server's answer: not resolved, closed or cancelled. */
+  open: boolean
   createdAt?: string
 }
 export interface ProjectDocument {
@@ -271,9 +291,6 @@ export const projectWorkApi = {
     id
       ? (await api.put<DailyLog>(`/construction-projects/${projectId}/daily-logs/${id}`, body)).data
       : (await api.post<DailyLog>(`/construction-projects/${projectId}/daily-logs`, body)).data,
-  deleteDailyLog: async (projectId: string, id: string) => {
-    await api.delete(`/construction-projects/${projectId}/daily-logs/${id}`)
-  },
   changeOrders: async (projectId: string) => (await api.get<ChangeOrder[]>(`/construction-projects/${projectId}/change-orders`)).data,
   saveChangeOrder: async (projectId: string, id: string | null, body: Record<string, unknown>) =>
     id

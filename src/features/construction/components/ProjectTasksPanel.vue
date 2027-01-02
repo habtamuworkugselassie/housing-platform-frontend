@@ -19,7 +19,8 @@
         />
       </div>
       <p v-if="!readOnly && loaded && !candidates.length" class="mb-3 text-xs text-gray-500" data-testid="team-everyone">Everyone in your company is already on the team.</p>
-      <DataTable tone="plain" :columns="teamColumns" :rows="team" :searchable="false" :empty-text="tr('No one is on the team yet.')" :row-test-id="(m) => `member-${m.id}`" min-width="640px">
+      <p v-if="teamError" class="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert" data-testid="team-error">{{ teamError }}</p>
+      <DataTable tone="plain" :columns="teamColumns" :rows="team" :loading="!loaded" :searchable="false" :empty-text="tr('No one is on the team yet.')" :row-test-id="(m) => `member-${m.id}`" min-width="640px">
         <template #cell-name="{ row: m }"><span class="font-semibold text-gray-900" data-no-translate>{{ m.name }}</span></template>
         <template #cell-email="{ row: m }"><span class="text-gray-700" data-no-translate>{{ m.email }}</span></template>
         <template #cell-role="{ row: m }">{{ label(m.role) }}</template>
@@ -54,7 +55,7 @@
       </div>
       <p v-if="!readOnly && !phases.length" class="mb-3 text-xs text-gray-500" data-testid="tasks-need-phase">Add a phase first: every task belongs to a phase.</p>
       <p v-if="error" class="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert" data-testid="tasks-error">{{ error }}</p>
-      <DataTable tone="plain" :columns="taskColumns" :rows="tasks" :empty-text="tr('No tasks yet.')" :row-test-id="(t) => `task-${t.id}`" min-width="900px">
+      <DataTable tone="plain" :columns="taskColumns" :rows="tasks" :loading="!loaded" :empty-text="tr('No tasks yet.')" :row-test-id="(t) => `task-${t.id}`" min-width="900px">
         <template #cell-name="{ row: t }"><span class="font-semibold text-gray-900">{{ t.name }}</span></template>
         <template #cell-assigneeName="{ row: t }"><span v-if="t.assigneeName" data-no-translate>{{ t.assigneeName }}</span><span v-else class="text-gray-400">—</span></template>
         <template #cell-priority="{ row: t }"><span :class="t.priority === 'URGENT' || t.priority === 'HIGH' ? 'font-semibold text-red-700' : ''">{{ label(t.priority) }}</span></template>
@@ -68,8 +69,8 @@
         <template #cell-completionPercentage="{ row: t }">{{ t.completionPercentage || 0 }}%</template>
         <template #cell-actions="{ row: t }">
           <div class="flex flex-wrap justify-end gap-2">
-            <button v-if="t.status === 'TODO' || t.status === 'BLOCKED'" type="button" class="btn btn-sm" :data-testid="`task-start-${t.id}`" :disabled="busy" @click="setStatus(t, 'IN_PROGRESS')">Start work</button>
-            <button v-if="open(t)" type="button" class="btn btn-sm btn-primary" :data-testid="`task-done-${t.id}`" :disabled="busy" @click="setStatus(t, 'COMPLETED')">Mark done</button>
+            <button v-if="t.canStart && started" type="button" class="btn btn-sm" :data-testid="`task-start-${t.id}`" :disabled="busy" @click="setStatus(t, started)">Start work</button>
+            <button v-if="t.open && done" type="button" class="btn btn-sm btn-primary" :data-testid="`task-done-${t.id}`" :disabled="busy" @click="setStatus(t, done)">Mark done</button>
             <RowActionForm :label="tr('Edit')" tone="plain" size="md" :testid="`task-edit-${t.id}`" :fields="taskFields(t)" :action="(v) => save(t, v)" />
             <RowActionForm :label="tr('Delete')" look="danger" tone="plain" :testid="`task-delete-${t.id}`" :hint="deleteHint(t)" :fields="[]" :action="() => remove(t)" />
           </div>
@@ -110,15 +111,18 @@ const loaded = ref(false)
 const busy = ref(false)
 const error = ref('')
 
-const open = (t: ProjectTask) => t.status !== 'COMPLETED' && t.status !== 'CANCELLED'
+// What counts as open, and the statuses "Start work" and "Mark done" set, are the server's.
+const started = computed(() => props.choices.defaults?.taskStartedStatus)
+const done = computed(() => props.choices.defaults?.taskDoneStatus)
+const teamError = ref('')
 const statusClass = (t: ProjectTask) =>
   t.status === 'COMPLETED' ? 'bg-green-100 text-green-800' : t.status === 'BLOCKED' ? 'bg-amber-100 text-amber-800' : t.status === 'IN_PROGRESS' ? 'bg-blue-100 text-blue-800' : 'bg-gray-100 text-gray-800'
 
 const summary = computed(() =>
   trf('{{open}} open · {{overdue}} overdue · {{done}} done', {
-    open: tasks.value.filter(open).length,
+    open: tasks.value.filter((t) => t.open).length,
     overdue: tasks.value.filter((t) => t.overdue).length,
-    done: tasks.value.filter((t) => t.status === 'COMPLETED').length
+    done: tasks.value.filter((t) => !t.open).length
   })
 )
 const removeHint = (m: TeamMember) => trf('{{name}} leaves the team. Their unfinished tasks become unassigned.', { name: m.name })
@@ -150,7 +154,7 @@ const taskColumns = computed(() => [
 function memberFields(m?: TeamMember) {
   return [
     ...(m ? [] : [{ key: 'userId', label: tr('Person'), type: 'select' as const, required: true, options: candidates.value.map((c) => ({ value: c.userId, label: `${c.name} (${c.email})` })) }]),
-    { key: 'role', label: tr('Role'), type: 'select' as const, required: true, options: options(props.choices.teamRoles), value: m?.role ?? 'TEAM_MEMBER' },
+    { key: 'role', label: tr('Role'), type: 'select' as const, required: true, options: options(props.choices.teamRoles), value: m?.role ?? props.choices.defaults?.teamRole ?? '' },
     { key: 'notes', label: tr('Note (optional)'), type: 'textarea' as const, maxlength: 2000, value: m?.notes ?? '' }
   ]
 }
@@ -168,7 +172,7 @@ function taskFields(t?: ProjectTask) {
       ? []
       : [{ key: 'parentTaskId', label: tr('Part of (main task)'), type: 'select' as const, options: tasks.value.filter((x) => !x.parentTaskId && x.id !== t?.id).map((x) => ({ value: x.id, label: x.name })), value: t?.parentTaskId ?? '' }]),
     { key: 'assignedTo', label: tr('Assigned to'), type: 'select' as const, options: people, value: t?.assignedTo ?? '' },
-    { key: 'priority', label: tr('Priority'), type: 'select' as const, required: true, options: options(props.choices.priorities), value: t?.priority ?? 'MEDIUM' },
+    { key: 'priority', label: tr('Priority'), type: 'select' as const, required: true, options: options(props.choices.priorities), value: t?.priority ?? props.choices.defaults?.priority ?? '' },
     ...(t ? [{ key: 'status', label: tr('Status'), type: 'select' as const, required: true, options: options(props.choices.taskStatuses), value: t.status }] : []),
     { key: 'startDate', label: tr('Start date'), type: 'date' as const, value: t?.startDate ?? '' },
     { key: 'dueDate', label: tr('Due date'), type: 'date' as const, value: t?.dueDate ?? '' },
@@ -180,22 +184,20 @@ function taskFields(t?: ProjectTask) {
   ]
 }
 
+/** Each list on its own: one that fails does not hide the others, and says so where it is. */
 async function load() {
   const id = props.projectId
-  const [tm, cand, ts] = await Promise.all([projectWorkApi.team(id), projectWorkApi.candidates(id), projectWorkApi.tasks(id)])
-  team.value = tm
-  candidates.value = cand
-  tasks.value = ts
+  const [tm, cand, ts] = await Promise.allSettled([projectWorkApi.team(id), projectWorkApi.candidates(id), projectWorkApi.tasks(id)])
+  teamError.value = tm.status === 'rejected' ? failure(tm.reason) : ''
+  error.value = ts.status === 'rejected' ? failure(ts.reason) : ''
+  if (tm.status === 'fulfilled') team.value = tm.value
+  if (cand.status === 'fulfilled') candidates.value = cand.value
+  if (ts.status === 'fulfilled') tasks.value = ts.value
   loaded.value = true
 }
 
 async function reload() {
-  error.value = ''
-  try {
-    await load()
-  } catch (e) {
-    error.value = failure(e)
-  }
+  await load()
 }
 
 // RowActionForm shows a rejection in its pop-up, so these let it through.

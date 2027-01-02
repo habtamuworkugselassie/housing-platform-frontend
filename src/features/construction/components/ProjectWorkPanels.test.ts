@@ -32,7 +32,10 @@ const choices = {
   issueTypes: ['ISSUE', 'RISK'],
   issueSeverities: ['LOW', 'MEDIUM', 'HIGH'],
   issueStatuses: ['OPEN', 'RESOLVED'],
-  documentTypes: ['PERMIT', 'OTHER']
+  documentTypes: ['PERMIT', 'OTHER'],
+  // The issue's own priorities, not the task's.
+  issuePriorities: ['LOW', 'MEDIUM', 'URGENT'],
+  defaults: { issueType: 'ISSUE', issueSeverity: 'MEDIUM', issuePriority: 'MEDIUM', documentType: 'OTHER' }
 }
 const phases = [{ id: 'ph1', name: 'Foundation' }]
 const mountPanel = (c: any, readOnly = false) =>
@@ -42,7 +45,7 @@ beforeEach(() => {
   Object.values(work).forEach((f: any) => f.mockReset?.().mockResolvedValue(undefined))
   work.milestones.mockResolvedValue([{ id: 'm1', name: 'Roof on', targetDate: '2026-12-01', status: 'PENDING', critical: true, overdue: true }])
   work.team.mockResolvedValue([{ id: 'tm1', userId: 'u1', name: 'Abebe Tesfaye', role: 'FOREMAN' }])
-  work.issues.mockResolvedValue([{ id: 'i1', title: 'Late cement', description: 'x', type: 'RISK', severity: 'HIGH', status: 'OPEN', priority: 'MEDIUM', overdue: true }])
+  work.issues.mockResolvedValue([{ id: 'i1', title: 'Late cement', description: 'x', type: 'RISK', severity: 'HIGH', status: 'OPEN', priority: 'MEDIUM', overdue: true, open: true }])
   work.documents.mockResolvedValue([
     { id: 'd2', name: 'Permit', documentType: 'PERMIT', fileName: 'permit-v2.pdf', versionNumber: 2, latest: true },
     { id: 'd1', name: 'Permit', documentType: 'PERMIT', fileName: 'permit.pdf', versionNumber: 1, latest: false }
@@ -71,6 +74,7 @@ describe('ProjectIssuesPanel', () => {
     expect(w.find('[data-testid="issues-summary"]').text()).toBe('1 open · 1 overdue')
     await w.find('[data-testid="issue-add-open"]').trigger('click')
     expect(w.find('[data-testid="issue-add-assignedTo"]').findAll('option').map((o) => o.text())).toEqual(['—', 'Abebe Tesfaye'])
+    expect(w.find('[data-testid="issue-add-priority"]').findAll('option').map((o) => o.attributes('value'))).toEqual(['', 'LOW', 'MEDIUM', 'URGENT'])
     await w.find('[data-testid="issue-add-title"]').setValue('Crane down')
     await w.find('[data-testid="issue-add-description"]').setValue('Hydraulics failed')
     await w.find('[data-testid="issue-add-type"]').setValue('RISK')
@@ -89,7 +93,8 @@ describe('ProjectDocumentsPanel', () => {
     expect(w.find('[data-testid="document-old-d2"]').exists()).toBe(false)
 
     await w.find('[data-testid="document-open-d2"]').trigger('click')
-    expect(openProtectedFile).toHaveBeenCalledWith('/construction-projects/p1/documents/d2/file')
+    // With the file's own name, so a Word or Excel file is saved under it.
+    expect(openProtectedFile).toHaveBeenCalledWith('/construction-projects/p1/documents/d2/file', 'permit-v2.pdf')
 
     await w.find('[data-testid="document-add-open"]').trigger('click')
     // No file, nothing sent.
@@ -103,6 +108,39 @@ describe('ProjectDocumentsPanel', () => {
     await w.find('[data-testid="document-add-form"]').trigger('submit')
     await flushPromises()
     expect(work.uploadDocument).toHaveBeenCalledWith('p1', file, expect.objectContaining({ name: 'Permit', documentType: 'PERMIT' }))
+  })
+
+  it('uploads the next version of a document from its row, and refuses a file over 50 MB', async () => {
+    const w = mountPanel(ProjectDocumentsPanel)
+    await flushPromises()
+    // Only the latest version offers a new one.
+    expect(w.find('[data-testid="document-version-d1-open"]').exists()).toBe(false)
+    await w.find('[data-testid="document-version-d2-open"]').trigger('click')
+    const input = w.find('[data-testid="document-version-d2-file"]')
+    const file = new File(['%PDF'], 'permit-v3.pdf', { type: 'application/pdf' })
+    Object.defineProperty(input.element, 'files', { value: [file], configurable: true })
+    await input.trigger('change')
+    await w.find('[data-testid="document-version-d2-form"]').trigger('submit')
+    await flushPromises()
+    expect(work.uploadDocument).toHaveBeenCalledWith('p1', file, expect.objectContaining({ versionOf: 'd2' }))
+
+    await w.find('[data-testid="document-version-d2-open"]').trigger('click')
+    const big = new File(['x'], 'video.mp4', { type: 'video/mp4' })
+    Object.defineProperty(big, 'size', { value: 51 * 1024 * 1024 })
+    const input2 = w.find('[data-testid="document-version-d2-file"]')
+    Object.defineProperty(input2.element, 'files', { value: [big], configurable: true })
+    await input2.trigger('change')
+    await w.find('[data-testid="document-version-d2-form"]').trigger('submit')
+    await flushPromises()
+    expect(w.find('[data-testid="document-version-d2-error"]').text()).toContain('larger than 50 MB')
+    expect(work.uploadDocument).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows a document list that cannot be read as an error', async () => {
+    work.documents.mockReset().mockRejectedValueOnce({ response: { data: { message: 'No access' } } })
+    const w = mountPanel(ProjectDocumentsPanel)
+    await flushPromises()
+    expect(w.find('[data-testid="documents-error"]').text()).toBe('No access')
   })
 
   it('a member waiting for approval can open a document but not upload or delete', async () => {

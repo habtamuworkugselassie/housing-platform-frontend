@@ -93,7 +93,8 @@ const siteAddress = computed(() => [props.project?.locationAddress, props.projec
 const rows = props.bill.items
   .filter((i) => i.listingId && i.listingAvailable !== false)
   .map((item) => {
-    const left = Math.round((Number(item.quantity) - Number(item.orderedQuantity || 0)) * 100) / 100
+    // What is left to order is the server's order quantity (the line with its wastage) less what was ordered.
+    const left = Math.round((Number(item.orderQuantity ?? item.quantity) - Number(item.orderedQuantity || 0)) * 100) / 100
     return reactive({ item, left, on: left > 0, qty: left, price: Number(item.currentUnitPrice ?? item.unitPrice) })
   })
   .filter((r) => r.left > 0)

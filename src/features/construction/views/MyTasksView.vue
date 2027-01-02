@@ -8,7 +8,7 @@
     <DataTable tone="plain" :columns="columns" :rows="tasks" :loading="loading" :empty-text="tr('No tasks have been given to you.')" :row-test-id="(t) => `my-task-${t.id}`" min-width="860px">
       <template #cell-name="{ row: t }"><span class="font-semibold text-gray-900">{{ t.name }}</span></template>
       <template #cell-projectName="{ row: t }">
-        <router-link :to="`/workspace/construction/projects/${t.projectId}`" class="text-primary-700 hover:text-primary-900" data-no-translate>{{ t.projectName }}</router-link>
+        <router-link :to="`/workspace/construction/projects/${t.projectId}?tab=tasks`" class="text-primary-700 hover:text-primary-900" data-no-translate>{{ t.projectName }}</router-link>
       </template>
       <template #cell-status="{ row: t }">{{ label(t.status) }}</template>
       <template #cell-dueDate="{ row: t }">
@@ -17,9 +17,9 @@
       </template>
       <template #cell-completionPercentage="{ row: t }">{{ t.completionPercentage || 0 }}%</template>
       <template #cell-actions="{ row: t }">
-        <div v-if="open(t)" class="flex flex-wrap justify-end gap-2">
-          <button v-if="t.status === 'TODO' || t.status === 'BLOCKED'" type="button" class="btn btn-sm" :data-testid="`my-task-start-${t.id}`" :disabled="busy" @click="setStatus(t, 'IN_PROGRESS')">Start work</button>
-          <button type="button" class="btn btn-sm btn-primary" :data-testid="`my-task-done-${t.id}`" :disabled="busy" @click="setStatus(t, 'COMPLETED')">Mark done</button>
+        <div v-if="t.open && defaults" class="flex flex-wrap justify-end gap-2">
+          <button v-if="t.canStart" type="button" class="btn btn-sm" :data-testid="`my-task-start-${t.id}`" :disabled="busy" @click="setStatus(t, defaults.taskStartedStatus)">Start work</button>
+          <button type="button" class="btn btn-sm btn-primary" :data-testid="`my-task-done-${t.id}`" :disabled="busy" @click="markDone(t)">Mark done</button>
         </div>
       </template>
       <template #expanded="{ row: t }">
@@ -36,6 +36,7 @@ import { computed, onMounted, ref } from 'vue'
 import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
 import DataTable from '@/shared/components/DataTable.vue'
 import { membershipReadOnly } from '@/features/workspace/pendingMembership'
+import { confirmDialog } from '@/shared/dialogs'
 import { tr, trf } from '@/i18n/autoText'
 import { projectWorkApi, type ProjectTask } from '../api/construction.api'
 import { failure, formatDate, label } from '../components/projectWork'
@@ -45,11 +46,12 @@ const loading = ref(true)
 const busy = ref(false)
 const error = ref('')
 
-const open = (t: ProjectTask) => t.status !== 'COMPLETED' && t.status !== 'CANCELLED'
+// The statuses "Start work" and "Mark done" set are the server's (its /choices defaults).
+const defaults = ref<Record<string, string> | null>(null)
 const partOf = (t: ProjectTask) => trf('Part of "{{name}}"', { name: t.parentTaskName })
 const summary = computed(() =>
   trf('The tasks given to you in every project: {{open}} open, {{overdue}} overdue.', {
-    open: tasks.value.filter(open).length,
+    open: tasks.value.filter((t) => t.open).length,
     overdue: tasks.value.filter((t) => t.overdue).length
   })
 )
@@ -68,11 +70,18 @@ async function load() {
   error.value = ''
   try {
     tasks.value = await projectWorkApi.myTasks()
+    // The choices are the same in every project: read them through the first one.
+    if (!defaults.value && tasks.value.length) defaults.value = (await projectWorkApi.choices(tasks.value[0].projectId as string)).defaults
   } catch (e) {
     error.value = failure(e)
   } finally {
     loading.value = false
   }
+}
+/** Done sets 100% and may complete the phase, and this page has no way back: it asks first. */
+async function markDone(t: ProjectTask) {
+  if (!(await confirmDialog(trf('Mark "{{name}}" done? It goes to 100%, and its phase may be completed with it. It can be reopened from the project\'s Tasks tab.', { name: t.name })))) return
+  await setStatus(t, defaults.value!.taskDoneStatus)
 }
 async function setStatus(t: ProjectTask, status: string) {
   busy.value = true

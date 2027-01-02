@@ -12,9 +12,9 @@ vi.mock('../api/construction.api', async (orig) => {
   const actual = await orig<typeof import('../api/construction.api')>()
   return {
     ...actual,
-    boqApi: { list: vi.fn(), one: vi.fn(), create: vi.fn(), update: vi.fn(), remove: vi.fn(), approve: vi.fn() },
+    boqApi: { list: vi.fn(), one: vi.fn(), create: vi.fn(), update: vi.fn(), remove: vi.fn(), approve: vi.fn(), approvalPreview: vi.fn() },
     constructionApi: { ...actual.constructionApi, getProjectById: vi.fn() },
-    projectWorkApi: { ...actual.projectWorkApi, choices: vi.fn() }
+    projectWorkApi: { ...actual.projectWorkApi, choices: vi.fn(), documents: vi.fn() }
   }
 })
 vi.mock('@/features/market/api/market.api', async (orig) => {
@@ -41,7 +41,11 @@ async function mountView() {
 describe('ConstructionBoQView', () => {
   beforeEach(() => {
     vi.mocked(constructionApi.getProjectById).mockResolvedValue({ id: 'p1', name: 'Ayat Phase 3', currency: 'ETB', phases: [{ id: 'ph1', name: 'Foundation' }] } as never)
-    vi.mocked(projectWorkApi.choices).mockResolvedValue({ boqItemKinds: ['MEASURED', 'PROVISIONAL_SUM'], boqCostKinds: ['MATERIAL', 'LABOUR'] } as never)
+    vi.mocked(projectWorkApi.choices).mockResolvedValue({ boqItemKinds: ['MEASURED', 'PROVISIONAL_SUM'], boqCostKinds: ['MATERIAL', 'LABOUR'], designDocumentTypes: ['PLAN', 'DRAWING', 'MODEL'] } as never)
+    vi.mocked(projectWorkApi.documents).mockResolvedValue([
+      { id: 'd1', name: 'Ground floor plan', documentType: 'DRAWING', versionNumber: 2, latest: true, fileName: 'ground.dwg' },
+      { id: 'd2', name: 'Permit', documentType: 'PERMIT', versionNumber: 1, latest: true, fileName: 'permit.pdf' }
+    ] as never)
     vi.mocked(marketApi.categories).mockResolvedValue([{ id: 'g1', kind: 'PRODUCT', nameEn: 'Materials', children: [{ id: 'c1', slug: 'materials-cement', nameEn: 'Cement', attributes: [] }] }] as never)
     vi.mocked(marketApi.search).mockResolvedValue({ content: [cement], totalElements: 1, totalPages: 1, number: 0, size: 30 } as never)
     vi.mocked(boqApi.list).mockResolvedValue([])
@@ -155,6 +159,7 @@ describe('ConstructionBoQView', () => {
     const draft = { id: 'b1', name: 'Block C', status: 'DRAFT', canApprove: true, overheadPercent: 10, totalEstimatedCost: 82500, summary, items: [{ id: 'i1', itemNumber: '1.01', section: 'Substructure', itemName: 'Footing concrete', unit: 'm3', quantity: 10, unitPrice: 7500, totalPrice: 75000, phaseName: 'Foundation', components: [] }] }
     vi.mocked(boqApi.list).mockResolvedValueOnce([draft] as never).mockResolvedValueOnce([{ ...draft, status: 'APPROVED', canApprove: false, approvedAt: '2027-01-02T08:00:00Z' }] as never)
     vi.mocked(boqApi.approve).mockResolvedValue({} as never)
+    vi.mocked(boqApi.approvalPreview).mockResolvedValue({ phases: [{ phaseId: 'ph1', phaseName: 'Foundation', currentBudget: 5, newBudget: 82500 }], replaces: null, replacesName: null, unallocated: 0 } as never)
     const dialogs = await import('@/shared/dialogs')
     const confirmSpy = vi.spyOn(dialogs, 'confirmDialog').mockResolvedValue(true)
     const w = await mountView()
@@ -162,9 +167,79 @@ describe('ConstructionBoQView', () => {
 
     await w.find('[data-testid="approve-b1"]').trigger('click')
     await flushPromises()
-    expect(boqApi.approve).toHaveBeenCalledWith('b1')
+    // The question names what each phase's budget becomes.
+    expect(confirmSpy.mock.calls[0][0]).toContain('Foundation')
+    expect(confirmSpy.mock.calls[0][0]).toContain('82,500')
+    expect(boqApi.approve).toHaveBeenCalledWith('b1', undefined)
     expect(w.find('[data-testid="approve-b1"]').exists()).toBe(false)
     expect(w.find('[data-testid="edit-b1"]').exists()).toBe(false)
     confirmSpy.mockRestore()
+  })
+
+  it('offers only the project\'s designs, saves the one chosen, and warns when a newer version came after', async () => {
+    const w = await mountView()
+    await w.find('[data-testid="new-boq"]').trigger('click')
+    const options = w.find('[data-testid="boq-design"]').findAll('option').map((o) => o.text())
+    expect(options).toEqual(['—', 'Ground floor plan (version 2)'])
+    await w.find('[data-testid="boq-name"]').setValue('Block C')
+    await w.find('[data-testid="boq-design"]').setValue('d1')
+    await w.find('[data-testid="name-0"]').setValue('Excavation')
+    await w.find('[data-testid="qty-0"]').setValue('1')
+    await w.find('[data-testid="unit-0"]').setValue('m3')
+    await w.find('[data-testid="price-0"]').setValue('50')
+    await w.find('[data-testid="boq-editor"]').trigger('submit')
+    await flushPromises()
+    expect(boqApi.create).toHaveBeenCalledWith(expect.objectContaining({ designDocumentId: 'd1' }))
+
+    vi.mocked(boqApi.list).mockResolvedValue([{ id: 'b1', name: 'Block C', status: 'DRAFT', totalEstimatedCost: 50, items: [], designDocumentId: 'd0', designDocumentName: 'Ground floor plan', designDocumentVersion: 1, designDocumentLatest: false }] as never)
+    const again = await mountView()
+    expect(again.find('[data-testid="design-b1"]').text()).toBe('Measured from Ground floor plan (version 1)')
+    expect(again.find('[data-testid="design-newer-b1"]').exists()).toBe(true)
+  })
+
+  it('shows the server\'s refusal of an approval', async () => {
+    vi.mocked(boqApi.list).mockResolvedValue([{ id: 'b1', name: 'Block C', status: 'DRAFT', canApprove: true, version: 3, totalEstimatedCost: 1, items: [] }] as never)
+    vi.mocked(boqApi.approvalPreview).mockResolvedValue({ phases: [], replaces: null, replacesName: null, unallocated: 0 } as never)
+    vi.mocked(boqApi.approve).mockRejectedValueOnce({ response: { data: { message: 'Someone who did not prepare or change this bill of quantities must approve it' } } })
+    const dialogs = await import('@/shared/dialogs')
+    const confirmSpy = vi.spyOn(dialogs, 'confirmDialog').mockResolvedValue(true)
+    const w = await mountView()
+    await w.find('[data-testid="approve-b1"]').trigger('click')
+    await flushPromises()
+    expect(boqApi.approve).toHaveBeenCalledWith('b1', 3)
+    expect(w.find('[data-testid="error"]').text()).toContain('did not prepare')
+    confirmSpy.mockRestore()
+  })
+
+  it('tells the one who cannot approve a draft why there is no Approve, and shows who prepared it', async () => {
+    vi.mocked(boqApi.list).mockResolvedValue([{ id: 'b1', name: 'Block C', status: 'DRAFT', canApprove: false, preparedByName: 'Abebe Tesfaye', totalEstimatedCost: 1, items: [] }] as never)
+    const w = await mountView()
+    expect(w.find('[data-testid="approve-b1"]').exists()).toBe(false)
+    expect(w.find('[data-testid="waiting-b1"]').exists()).toBe(true)
+    expect(w.find('[data-testid="bill-b1"]').text()).toContain('Prepared by Abebe Tesfaye')
+  })
+
+  it('sends a saved line back with its id and cost parts when the bill is edited', async () => {
+    const line = { id: 'i1', itemName: 'Footing', unit: 'm3', quantity: 10, unitPrice: 7000, totalPrice: 70000, section: 'Substructure', kind: 'MEASURED', components: [{ kind: 'MATERIAL', description: 'Cement', quantityPerUnit: 7, unit: 'bag', rate: 1000 }] }
+    vi.mocked(boqApi.list).mockResolvedValue([{ id: 'b1', name: 'Block C', status: 'DRAFT', canApprove: false, totalEstimatedCost: 70000, items: [line] }] as never)
+    vi.mocked(boqApi.update).mockResolvedValue({} as never)
+    const w = await mountView()
+    await w.find('[data-testid="edit-b1"]').trigger('click')
+    await w.find('[data-testid="boq-editor"]').trigger('submit')
+    await flushPromises()
+    expect(boqApi.update).toHaveBeenCalledWith('b1', expect.objectContaining({
+      items: [expect.objectContaining({ id: 'i1', unitPrice: null, components: [expect.objectContaining({ kind: 'MATERIAL', description: 'Cement', quantityPerUnit: 7, unit: 'bag', rate: 1000 })] })]
+    }))
+  })
+
+  it('shows each section with its subtotal and each saved line with the server\'s total', async () => {
+    const summary = { measured: 0, provisionalSums: 0, primeCost: 0, daywork: 0, lines: 0, overhead: 0, profit: 0, contingency: 0, total: 0, bySection: [{ key: 'Substructure', label: 'Substructure', amount: 70000.01 }], byPhase: [], byCost: [] }
+    vi.mocked(boqApi.list).mockResolvedValue([{ id: 'b1', name: 'Block C', status: 'DRAFT', canApprove: false, totalEstimatedCost: 1, summary, items: [{ id: 'i1', itemNumber: '1.01', itemName: 'Odd', unit: 'm3', quantity: 3, unitPrice: 23333.34, totalPrice: 70000.01, section: 'Substructure', components: [] }] }] as never)
+    const w = await mountView()
+    await w.find('[data-testid="toggle-b1"]').trigger('click')
+    await flushPromises()
+    expect(w.find('[data-testid="section-total-b1-Substructure"]').text()).toContain('70,000.01')
+    // The line's total is the server's, not 3 × 23,333.34 worked out again.
+    expect(w.find('[data-testid="progress-b1"]').text()).toContain('= ETB 70,000.01')
   })
 })

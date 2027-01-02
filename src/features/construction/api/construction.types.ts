@@ -165,6 +165,8 @@ export interface MaterialUsageResponse {
 
 // Bills of quantities
 export interface BoQItemRequest {
+  /** A kept line's id when editing: it keeps its orders and links. */
+  id?: string | null
   itemName?: string
   description?: string
   unit?: string
@@ -217,6 +219,15 @@ export interface BoqCostSummary {
   byCost: BoqCostPart[]
 }
 
+/** What approving a bill does, shown before the person agrees. */
+export interface BoqApprovalPreview {
+  phases: { phaseId: string; phaseName: string; currentBudget: number | null; newBudget: number | null }[]
+  replaces: string | null
+  replacesName: string | null
+  /** The amount of lines that name no phase: in no budget. */
+  unallocated: number
+}
+
 export interface BoQItemResponse {
   id: string
   itemName: string
@@ -243,6 +254,8 @@ export interface BoQItemResponse {
   phaseId?: string | null
   phaseName?: string | null
   wastagePercent?: number | null
+  /** The quantity to order: the measured quantity with its wastage (the server's). */
+  orderQuantity?: number | null
   components?: BoqRateComponent[]
 }
 
@@ -251,6 +264,9 @@ export interface BillOfQuantitiesRequest {
   description?: string
   propertyId?: string | null
   projectId?: string | null
+  /** The plan, drawing or model (a version of it) the bill is measured from. */
+  designDocumentId?: string | null
+  markupMethod?: string | null
   overheadPercent?: number | null
   profitPercent?: number | null
   contingencyPercent?: number | null
@@ -269,9 +285,19 @@ export interface BillOfQuantitiesResponse {
   overheadPercent?: number | null
   profitPercent?: number | null
   contingencyPercent?: number | null
+  designDocumentId?: string | null
+  designDocumentName?: string | null
+  designDocumentVersion?: number | null
+  /** False once a newer version of the design was uploaded after the bill was made from it. */
+  designDocumentLatest?: boolean | null
+  markupMethod?: string | null
+  replacedById?: string | null
   preparedBy?: string | null
+  preparedByName?: string | null
   approvedBy?: string | null
+  approvedByName?: string | null
   approvedAt?: string | null
+  version?: number | null
   canApprove?: boolean
   summary?: BoqCostSummary
   createdAt?: string

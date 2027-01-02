@@ -9,7 +9,7 @@
       <RowActionForm v-if="!readOnly" :label="tr('Write a day')" look="primary" tone="plain" size="md" testid="log-add" :fields="fields()" :action="(v) => save(null, v)" />
     </div>
     <p v-if="error" class="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert" data-testid="logs-error">{{ error }}</p>
-    <DataTable tone="plain" :columns="columns" :rows="logs" :empty-text="tr('No site log yet.')" :row-test-id="(l) => `log-${l.id}`" min-width="820px">
+    <DataTable tone="plain" :columns="columns" :rows="logs" :loading="!loaded" :empty-text="tr('No site log yet.')" :row-test-id="(l) => `log-${l.id}`" min-width="820px">
       <template #cell-logDate="{ row: l }"><span class="font-semibold text-gray-900" data-no-translate>{{ formatDate(l.logDate) }}</span></template>
       <template #cell-weather="{ row: l }">{{ l.weather ? label(l.weather) : '—' }}</template>
       <template #cell-workersOnSite="{ row: l }"><span data-no-translate>{{ l.workersOnSite ?? '—' }}</span></template>
@@ -20,9 +20,9 @@
       </template>
       <template #cell-authorName="{ row: l }"><span data-no-translate>{{ l.authorName || '—' }}</span></template>
       <template #cell-actions="{ row: l }">
-        <div class="flex flex-wrap justify-end gap-2">
+        <!-- Only who wrote an entry changes it (the server's canEdit); nobody deletes one. -->
+        <div v-if="l.canEdit" class="flex flex-wrap justify-end gap-2">
           <RowActionForm :label="tr('Edit')" tone="plain" size="md" :testid="`log-edit-${l.id}`" :fields="fields(l)" :action="(v) => save(l, v)" />
-          <RowActionForm :label="tr('Delete')" look="danger" tone="plain" :testid="`log-delete-${l.id}`" :hint="deleteHint(l)" :fields="[]" :action="() => remove(l)" />
         </div>
       </template>
       <template #expanded="{ row: l }">
@@ -43,7 +43,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import DataTable from '@/shared/components/DataTable.vue'
 import RowActionForm from '@/shared/components/RowActionForm.vue'
 import { today } from '@/shared/utils/deviceTime'
-import { tr, trf } from '@/i18n/autoText'
+import { tr } from '@/i18n/autoText'
 import { projectWorkApi, type DailyLog, type WorkChoices } from '../api/construction.api'
 import { body, failure, formatDate, label, options } from './projectWork'
 
@@ -51,7 +51,7 @@ const props = defineProps<{ projectId: string; choices: WorkChoices; readOnly?: 
 
 const logs = ref<DailyLog[]>([])
 const error = ref('')
-const deleteHint = (l: DailyLog) => trf('Delete the site log of {{day}}?', { day: formatDate(l.logDate) })
+const loaded = ref(false)
 
 const columns = computed(() => [
   { key: 'logDate', label: tr('Day') },
@@ -65,7 +65,7 @@ const columns = computed(() => [
 
 function fields(l?: DailyLog) {
   return [
-    { key: 'logDate', label: tr('Day'), type: 'date' as const, required: true, value: l?.logDate ?? today() },
+    { key: 'logDate', label: tr('Day'), type: 'date' as const, required: true, max: today(), value: l?.logDate ?? today() },
     { key: 'weather', label: tr('Weather'), type: 'select' as const, options: options(props.choices.weatherConditions), value: l?.weather ?? '' },
     { key: 'workersOnSite', label: tr('Workers on site'), type: 'number' as const, min: 0, step: 1, value: l?.workersOnSite ?? null },
     { key: 'workDone', label: tr('Work done'), type: 'textarea' as const, required: true, value: l?.workDone ?? '' },
@@ -82,15 +82,13 @@ async function load() {
     logs.value = await projectWorkApi.dailyLogs(props.projectId)
   } catch (e) {
     error.value = failure(e)
+  } finally {
+    loaded.value = true
   }
 }
 // RowActionForm shows a refusal in its pop-up, so these let it through.
 async function save(l: DailyLog | null, v: Record<string, unknown>) {
   await projectWorkApi.saveDailyLog(props.projectId, l?.id ?? null, body(v))
-  await load()
-}
-async function remove(l: DailyLog) {
-  await projectWorkApi.deleteDailyLog(props.projectId, l.id)
   await load()
 }
 

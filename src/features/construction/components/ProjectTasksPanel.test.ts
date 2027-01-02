@@ -19,10 +19,13 @@ vi.mock('../api/construction.api', async (orig) => ({ ...(await orig<object>()),
 import ProjectTasksPanel from './ProjectTasksPanel.vue'
 
 const i18n = createI18n({ legacy: false, globalInjection: true, locale: 'en', missingWarn: false, fallbackWarn: false, messages: { en: {} } })
-const choices = { taskStatuses: ['TODO', 'IN_PROGRESS', 'COMPLETED'], priorities: ['LOW', 'MEDIUM', 'HIGH'], teamRoles: ['FOREMAN', 'TEAM_MEMBER'] } as any
+const choices = {
+  taskStatuses: ['TODO', 'IN_PROGRESS', 'COMPLETED'], priorities: ['LOW', 'MEDIUM', 'HIGH'], teamRoles: ['FOREMAN', 'TEAM_MEMBER'],
+  defaults: { priority: 'MEDIUM', teamRole: 'TEAM_MEMBER', taskStartedStatus: 'IN_PROGRESS', taskDoneStatus: 'COMPLETED' }
+} as any
 const phases = [{ id: 'ph1', name: 'Foundation' }, { id: 'ph2', name: 'Roof' }]
 const member = { id: 'm1', userId: 'u1', name: 'Abebe Tesfaye', email: 'abebe@example.com', role: 'FOREMAN', assignedDate: '2027-01-02' }
-const task = (over: object) => ({ id: 't1', phaseId: 'ph1', phaseName: 'Foundation', name: 'Pour the slab', status: 'TODO', priority: 'HIGH', assignedTo: 'u1', assigneeName: 'Abebe Tesfaye', dueDate: '2027-01-01', completionPercentage: 0, overdue: true, ...over })
+const task = (over: object) => ({ id: 't1', phaseId: 'ph1', phaseName: 'Foundation', name: 'Pour the slab', status: 'TODO', priority: 'HIGH', assignedTo: 'u1', assigneeName: 'Abebe Tesfaye', dueDate: '2027-01-01', completionPercentage: 0, overdue: true, open: true, canStart: true, ...over })
 const mountPanel = (readOnly = false) =>
   mount(ProjectTasksPanel, { props: { projectId: 'p1', phases, choices, readOnly }, global: { plugins: [i18n], mocks: { $tr: (v: string) => v, $trv: (v: string) => v } } })
 
@@ -31,7 +34,7 @@ describe('ProjectTasksPanel', () => {
     Object.values(work).forEach((f) => f.mockReset().mockResolvedValue(undefined))
     work.team.mockResolvedValue([member])
     work.candidates.mockResolvedValue([{ userId: 'u2', name: 'Sara Bekele', email: 'sara@example.com' }])
-    work.tasks.mockResolvedValue([task({}), task({ id: 't2', name: 'Cure', status: 'COMPLETED', overdue: false, completionPercentage: 100 })])
+    work.tasks.mockResolvedValue([task({}), task({ id: 't2', name: 'Cure', status: 'COMPLETED', overdue: false, completionPercentage: 100, open: false, canStart: false })])
   })
 
   it('shows the team, the tasks with what is overdue, and a count of each', async () => {
@@ -106,5 +109,14 @@ describe('ProjectTasksPanel', () => {
     await w.find('[data-testid="task-done-t1"]').trigger('click')
     await flushPromises()
     expect(w.emitted('changed')).toHaveLength(1)
+  })
+
+  it('a list that cannot be read says so, and the others still show', async () => {
+    work.team.mockReset().mockRejectedValueOnce({ response: { data: { message: 'Team unavailable' } } })
+    const w = mountPanel()
+    await flushPromises()
+    expect(w.find('[data-testid="team-error"]').text()).toBe('Team unavailable')
+    expect(w.find('[data-testid="task-t1"]').exists()).toBe(true)
+    expect(w.find('[data-testid="tasks-error"]').exists()).toBe(false)
   })
 })

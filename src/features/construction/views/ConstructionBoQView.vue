@@ -10,6 +10,7 @@
     </div>
 
     <p v-if="error" class="mb-4 rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700" role="alert" data-testid="error">{{ error }}</p>
+    <p v-if="choicesError" class="mb-4 rounded-xl bg-amber-50 px-4 py-3 text-sm font-medium text-amber-800" role="alert" data-testid="choices-error">{{ choicesError }}</p>
     <p v-if="notice" class="mb-4 rounded-xl bg-green-50 px-4 py-3 text-sm font-medium text-green-800" role="status" data-testid="notice">{{ notice }}</p>
 
     <!-- Editor -->
@@ -38,6 +39,21 @@
           <input v-model.number="form.contingencyPercent" type="number" min="0" max="100" step="any" class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2" data-testid="contingency" />
         </label>
       </div>
+      <label class="block text-sm">
+        <span class="font-semibold text-gray-700">Design it is measured from</span>
+        <select v-model="form.designDocumentId" class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2" data-testid="boq-design">
+          <option :value="null">—</option>
+          <option v-for="d in designs" :key="d.id" :value="d.id">{{ designOption(d) }}</option>
+        </select>
+        <span v-if="!designs.length" class="mt-1 block text-xs text-gray-500">Upload a plan, drawing or model on the project's Documents tab to choose it here.</span>
+      </label>
+      <label class="block text-sm">
+        <span class="font-semibold text-gray-700">How the percentages are added</span>
+        <select v-model="form.markupMethod" class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2" data-testid="markup-method">
+          <option value="ON_LINES">Each on the lines' total</option>
+          <option value="COMPOUNDED">Profit on cost and overhead, contingency on all</option>
+        </select>
+      </label>
       <datalist id="boq-sections"><option v-for="s in sectionNames" :key="s" :value="s" /></datalist>
 
       <!-- Lines: cards on phones, a table from md -->
@@ -62,7 +78,7 @@
             <span class="min-w-0 flex-1 truncate">{{ line.listingTitle }} · {{ line.sellerName }}</span>
             <span v-if="drift(line) != null" class="shrink-0 font-semibold" :class="drift(line) > 0 ? 'text-amber-700' : 'text-green-700'">{{ $t('boq.nowPrice', { price: money(line.currentUnitPrice, currency) }) }}</span>
           </p>
-          <BoqLineDetails class="mt-2" :line="line" :index="i" :kinds="kinds" :cost-kinds="costKinds" :phases="phases" :currency="currency" />
+          <BoqLineDetails class="mt-2" :line="line" :index="i" :kinds="kinds" :cost-kinds="costKinds" :default-cost-kind="choices?.defaults?.boqCostKind" :phases="phases" :currency="currency" />
         </div>
       </div>
       <div class="hidden overflow-x-auto md:block">
@@ -95,11 +111,11 @@
               <td class="py-2 text-right font-semibold text-gray-900">{{ money(lineTotal(line), currency) }}</td>
               <td class="py-2 text-right"><button type="button" class="btn btn-ghost btn-sm" :aria-label="$t('common.remove')" @click="removeLine(i)"><span class="material-icons" aria-hidden="true">delete_outline</span></button></td>
             </tr>
-            <tr class="align-top"><td></td><td colspan="6" class="pb-3 pe-2"><BoqLineDetails :line="line" :index="i" :kinds="kinds" :cost-kinds="costKinds" :phases="phases" :currency="currency" /></td></tr>
+            <tr class="align-top"><td></td><td colspan="6" class="pb-3 pe-2"><BoqLineDetails :line="line" :index="i" :kinds="kinds" :cost-kinds="costKinds" :default-cost-kind="choices?.defaults?.boqCostKind" :phases="phases" :currency="currency" /></td></tr>
             </template>
           </tbody>
           <tfoot>
-            <tr class="border-t border-gray-200"><td colspan="5" class="py-3 text-right text-sm font-semibold text-gray-600">{{ $t('boq.estimatedTotal') }}</td><td class="py-3 text-right text-lg font-extrabold text-primary-800" data-testid="grand-total">{{ money(grandTotal, currency) }}</td><td></td></tr>
+            <tr class="border-t border-gray-200"><td colspan="5" class="py-3 text-right text-sm font-semibold text-gray-600">{{ $t('boq.estimatedTotal') }} <span class="font-normal text-gray-400">(estimate while typing; the saved bill shows the server's figure)</span></td><td class="py-3 text-right text-lg font-extrabold text-primary-800" data-testid="grand-total">{{ money(grandTotal, currency) }}</td><td></td></tr>
           </tfoot>
         </table>
       </div>
@@ -128,10 +144,17 @@
         <template #cell-name="{ row: b }">
           <p class="font-bold text-gray-900">{{ b.name }}</p>
           <p class="text-xs text-gray-500">{{ $t('boq.lines', { n: b.items.length }) }} · {{ $t('boq.fromCatalogue', { n: b.items.filter((i) => i.listingId).length }) }}</p>
+          <p v-if="b.designDocumentId" class="mt-1 text-xs">
+            <button type="button" class="font-semibold text-primary-700 hover:underline" :data-testid="`design-${b.id}`" @click="openDesign(b)">{{ measuredFrom(b) }}</button>
+            <span v-if="b.designDocumentLatest === false" class="ms-1 rounded-full bg-amber-100 px-2 py-0.5 font-semibold text-amber-800" :data-testid="`design-newer-${b.id}`">A newer version of the design was uploaded after this bill was made.</span>
+          </p>
         </template>
         <template #cell-status="{ row: b }">
           <span class="rounded-full px-2 py-0.5 text-[11px] font-bold" :class="b.status === 'APPROVED' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-700'">{{ label(b.status) }}</span>
-          <p v-if="b.approvedAt" class="mt-1 text-[11px] text-gray-500" data-no-translate>{{ approvedOn(b) }}</p>
+          <p v-if="b.approvedAt" class="mt-1 text-[11px] text-gray-500" data-no-translate :data-testid="`approved-by-${b.id}`">{{ approvedOn(b) }}</p>
+          <p v-if="b.preparedByName" class="mt-1 text-[11px] text-gray-500" data-no-translate>{{ preparedBy(b) }}</p>
+          <p v-if="b.status === 'DRAFT' && !b.canApprove" class="mt-1 text-[11px] text-amber-700" :data-testid="`waiting-${b.id}`">Waiting for the project's manager or a company admin who did not prepare it to approve</p>
+          <p v-if="b.status === 'REPLACED'" class="mt-1 text-[11px] text-gray-500">Replaced by a later approved bill</p>
         </template>
         <template #cell-total="{ row: b }">
           <p class="font-extrabold text-primary-800">{{ money(b.summary?.total ?? b.totalEstimatedCost, currency) }}</p>
@@ -169,14 +192,14 @@
           </div>
           <div class="space-y-3" :data-testid="`progress-${b.id}`">
             <div v-for="s in sectionsOf(b)" :key="s.name || 'none'">
-            <p v-if="s.name" class="mb-1 text-xs font-bold uppercase tracking-wide text-gray-500">{{ s.name }}</p>
+            <p v-if="s.name" class="mb-1 flex justify-between text-xs font-bold uppercase tracking-wide text-gray-500"><span>{{ s.name }}</span><span data-no-translate :data-testid="`section-total-${b.id}-${s.name}`">{{ money(sectionTotal(b, s.name), currency) }}</span></p>
             <div v-for="i in s.items" :key="i.id" class="mb-2 text-xs text-gray-600">
               <div class="flex justify-between gap-2">
                 <span class="min-w-0 truncate font-semibold text-gray-800"><span class="me-1 text-gray-400" data-no-translate>{{ i.itemNumber }}</span>{{ i.itemName }}<span v-if="i.kind && i.kind !== 'MEASURED'" class="ms-1 rounded bg-amber-50 px-1 text-amber-800">{{ label(i.kind) }}</span><span v-if="i.phaseName" class="ms-1 text-gray-400">· {{ i.phaseName }}</span></span>
                 <span v-if="i.listingId" class="shrink-0">{{ $t('boq.progress', { ordered: Number(i.orderedQuantity || 0), delivered: Number(i.deliveredQuantity || 0), total: i.quantity, unit: i.unit }) }}</span>
                 <span v-else class="shrink-0">{{ i.quantity }} {{ i.unit }}</span>
               </div>
-              <p v-if="i.unitPrice != null" class="text-gray-500">{{ i.quantity }} × {{ money(i.unitPrice, currency) }} = {{ money(lineTotal(i), currency) }}</p>
+              <p v-if="i.unitPrice != null" class="text-gray-500">{{ i.quantity }} × {{ money(i.unitPrice, currency) }} = {{ money(i.totalPrice, currency) }}</p>
               <p v-for="(c, j) in i.components || []" :key="j" class="ps-3 text-gray-500" data-no-translate>{{ label(c.kind) }}: {{ c.description }} · {{ c.quantityPerUnit }}{{ c.unit ? ' ' + c.unit : '' }} × {{ money(c.rate, currency) }}</p>
               <div v-if="i.listingId" class="mt-1 h-1.5 overflow-hidden rounded-full bg-gray-100"><div class="h-full bg-primary-500" :style="{ width: pct(i) + '%' }"></div></div>
             </div>
@@ -200,13 +223,15 @@ import { useI18n } from 'vue-i18n'
 import { boqApi, constructionApi, projectWorkApi } from '../api/construction.api'
 import BoqLineDetails from '../components/BoqLineDetails.vue'
 import { lineTotal, unitPriceOf } from '../components/boqLines'
-import { label } from '../components/projectWork'
+import { failure, label } from '../components/projectWork'
+import { openProtectedFile } from '@/shared/api/protectedFile'
 import { money } from '@/features/market/api/market.api'
 import CataloguePickerSheet from '../components/CataloguePickerSheet.vue'
 import BoqOrderSheet from '../components/BoqOrderSheet.vue'
 import PopUp from '@/shared/components/PopUp.vue'
 import DataTable from '@/shared/components/DataTable.vue'
 import { tr, trf } from '@/i18n/autoText'
+import { formatDate } from '../components/projectWork'
 import { membershipReadOnly } from '@/features/workspace/pendingMembership'
 
 // Waiting for the company admin's approval: shown, nothing can be changed.
@@ -226,8 +251,22 @@ const editing = ref(null)
 const pickerOpen = ref(false)
 const ordering = ref(null)
 const pickerTarget = ref(null)
-const form = reactive({ name: '', description: '', overheadPercent: null, profitPercent: null, contingencyPercent: null, items: [] })
+const form = reactive({ name: '', description: '', designDocumentId: null, markupMethod: 'ON_LINES', overheadPercent: null, profitPercent: null, contingencyPercent: null, items: [] })
 const choices = ref(null)
+const choicesError = ref('')
+const documents = ref([])
+/** The project's plans, drawings and models, every version; the server says which types those are. */
+const designs = computed(() => documents.value.filter((d) => (choices.value?.designDocumentTypes || []).includes(d.documentType)))
+const designOption = (d) => trf('{{name}} (version {{n}})', { name: d.name, n: d.versionNumber })
+const measuredFrom = (b) => trf('Measured from {{name}} (version {{n}})', { name: b.designDocumentName, n: b.designDocumentVersion })
+async function openDesign(b) {
+  error.value = ''
+  try {
+    await openProtectedFile(projectWorkApi.documentFilePath(projectId.value, b.designDocumentId))
+  } catch (e) {
+    error.value = failure(e)
+  }
+}
 const kinds = computed(() => choices.value?.boqItemKinds || [])
 const costKinds = computed(() => choices.value?.boqCostKinds || [])
 const phases = computed(() => project.value?.phases || [])
@@ -261,7 +300,9 @@ function totals(b) {
   rows.push({ label: tr('Total'), amount: s.total, strong: true })
   return rows
 }
-const approvedOn = (b) => trf('Approved on {{day}}', { day: new Date(b.approvedAt).toLocaleDateString() })
+const approvedOn = (b) => trf('Approved by {{name}} on {{day}}', { name: b.approvedByName || '—', day: formatDate(b.approvedAt) })
+const preparedBy = (b) => trf('Prepared by {{name}}', { name: b.preparedByName })
+const sectionTotal = (b, name) => b.summary?.bySection?.find((x) => (x.key ?? null) === name)?.amount
 /** The bill's lines under their sections, in the order the sections first appear. */
 function sectionsOf(b) {
   const out = []
@@ -287,10 +328,10 @@ function orderable(b) {
   return b.items.filter((i) => i.listingId && i.listingAvailable !== false && remaining(i) > 0)
 }
 function remaining(i) {
-  return Math.round((Number(i.quantity) - Number(i.orderedQuantity || 0)) * 100) / 100
+  return Math.round((Number(i.orderQuantity ?? i.quantity) - Number(i.orderedQuantity || 0)) * 100) / 100
 }
 function pct(i) {
-  return Math.min(100, Math.round((Number(i.orderedQuantity || 0) / (Number(i.quantity) || 1)) * 100))
+  return Math.min(100, Math.round((Number(i.orderedQuantity || 0) / (Number(i.orderQuantity ?? i.quantity) || 1)) * 100))
 }
 async function onPlaced(n) {
   ordering.value = null
@@ -298,7 +339,7 @@ async function onPlaced(n) {
   await load()
 }
 function blankLine(extra = {}) {
-  return { key: ++keySeq, itemName: '', description: '', unit: '', quantity: null, unitPrice: null, listingId: null, categoryId: null, materialId: null, listingTitle: '', listingSlug: '', sellerName: '', currentUnitPrice: null, listingAvailable: null, section: '', itemNumber: '', kind: kinds.value[0] ?? null, phaseId: null, wastagePercent: null, ...extra, components: (extra.components || []).map((c) => ({ ...c })) }
+  return { key: ++keySeq, id: null, itemName: '', description: '', unit: '', quantity: null, unitPrice: null, listingId: null, categoryId: null, materialId: null, listingTitle: '', listingSlug: '', sellerName: '', currentUnitPrice: null, listingAvailable: null, section: '', itemNumber: '', kind: choices.value?.defaults?.boqItemKind ?? kinds.value[0] ?? null, phaseId: null, wastagePercent: null, ...extra, components: (extra.components || []).map((c) => ({ ...c })) }
 }
 function addLine(extra) {
   form.items.push(blankLine(extra))
@@ -320,6 +361,8 @@ function startNew() {
   editing.value = { id: null }
   form.name = ''
   form.description = ''
+  form.designDocumentId = null
+  form.markupMethod = 'ON_LINES'
   form.overheadPercent = null
   form.profitPercent = null
   form.contingencyPercent = null
@@ -330,6 +373,8 @@ function startEdit(b) {
   editing.value = b
   form.name = b.name
   form.description = b.description || ''
+  form.designDocumentId = b.designDocumentId || null
+  form.markupMethod = b.markupMethod || 'ON_LINES'
   form.overheadPercent = b.overheadPercent ?? null
   form.profitPercent = b.profitPercent ?? null
   form.contingencyPercent = b.contingencyPercent ?? null
@@ -346,6 +391,8 @@ async function save() {
     itemName: l.itemName || undefined, description: l.description || undefined, unit: l.unit || undefined, quantity: Number(l.quantity),
     // With cost parts the server sets the unit price from them.
     unitPrice: l.components.length || blank(l.unitPrice) ? null : Number(l.unitPrice),
+    // A kept line goes back with its id, so its orders and links stay.
+    id: l.id || null,
     listingId: l.listingId || null, categoryId: l.categoryId || null, materialId: l.materialId || null, sequence: i + 1,
     section: l.section || null, itemNumber: l.itemNumber || null, kind: l.kind || null, phaseId: l.phaseId || null, wastagePercent: blank(l.wastagePercent) ? null : Number(l.wastagePercent),
     components: l.components.map((c) => ({ kind: c.kind, description: c.description, quantityPerUnit: Number(c.quantityPerUnit), unit: c.unit || null, rate: Number(c.rate), listingId: c.listingId || null }))
@@ -357,7 +404,7 @@ async function save() {
   saving.value = true
   try {
     const pct = (v) => (v === '' || v == null ? null : Number(v))
-    const body = { name: form.name, description: form.description, projectId: projectId.value, overheadPercent: pct(form.overheadPercent), profitPercent: pct(form.profitPercent), contingencyPercent: pct(form.contingencyPercent), items }
+    const body = { name: form.name, description: form.description, projectId: projectId.value, designDocumentId: form.designDocumentId || null, markupMethod: form.markupMethod, overheadPercent: pct(form.overheadPercent), profitPercent: pct(form.profitPercent), contingencyPercent: pct(form.contingencyPercent), items }
     if (editing.value?.id) await boqApi.update(editing.value.id, body)
     else await boqApi.create(body)
     editing.value = null
@@ -378,11 +425,23 @@ async function remove(b) {
     error.value = e?.response?.data?.message || t('market.loadError')
   }
 }
+/** The question names what approving does: each phase's budget now and after, and what it replaces. */
 async function approve(b) {
-  if (!await confirmDialog(trf('Approve "{{name}}"? It can no longer be changed, and its lines set the budgets of their phases.', { name: b.name }))) return
   error.value = ''
+  let preview
   try {
-    await boqApi.approve(b.id)
+    preview = await boqApi.approvalPreview(b.id)
+  } catch (e) {
+    error.value = e?.response?.data?.message || t('market.loadError')
+    return
+  }
+  const lines = preview.phases.map((p) => trf('{{phase}}: {{from}} becomes {{to}}', { phase: p.phaseName, from: money(p.currentBudget, currency.value), to: money(p.newBudget, currency.value) }))
+  if (preview.replacesName) lines.push(trf('It replaces "{{name}}", which is kept.', { name: preview.replacesName }))
+  if (Number(preview.unallocated) > 0) lines.push(trf('{{amount}} names no phase and is in no budget.', { amount: money(preview.unallocated, currency.value) }))
+  const question = [trf('Approve "{{name}}"? It can no longer be changed.', { name: b.name }), ...lines].join('\n')
+  if (!await confirmDialog(question)) return
+  try {
+    await boqApi.approve(b.id, b.version)
     notice.value = tr('The bill of quantities is approved.')
     await load()
   } catch (e) {
@@ -401,7 +460,10 @@ async function load() {
 }
 onMounted(async () => {
   constructionApi.getProjectById(projectId.value).then((p) => (project.value = p)).catch(() => {})
-  projectWorkApi.choices(projectId.value).then((c) => (choices.value = c)).catch(() => {})
+  projectWorkApi.choices(projectId.value).then((c) => (choices.value = c)).catch(() => {
+    choicesError.value = tr('The kinds of line and of cost could not be loaded, so cost parts cannot be added. Reload the page to try again.')
+  })
+  projectWorkApi.documents(projectId.value).then((d) => (documents.value = d)).catch(() => {})
   await load()
 })
 </script>

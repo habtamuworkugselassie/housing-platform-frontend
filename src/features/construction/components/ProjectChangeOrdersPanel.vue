@@ -10,7 +10,7 @@
       <RowActionForm v-if="!readOnly" :label="tr('Propose a change')" look="primary" tone="plain" size="md" testid="change-add" :fields="fields()" :action="(v) => save(null, v)" />
     </div>
     <p v-if="error" class="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert" data-testid="changes-error">{{ error }}</p>
-    <DataTable tone="plain" :columns="columns" :rows="changes" :empty-text="tr('No change orders yet.')" :row-test-id="(c) => `change-${c.id}`" min-width="900px">
+    <DataTable tone="plain" :columns="columns" :rows="changes" :loading="!loaded" :empty-text="tr('No change orders yet.')" :row-test-id="(c) => `change-${c.id}`" min-width="900px">
       <template #cell-number="{ row: c }"><span class="font-medium text-gray-500" data-no-translate>CO-{{ String(c.number).padStart(3, '0') }}</span></template>
       <template #cell-title="{ row: c }"><span class="font-semibold text-gray-900">{{ c.title }}</span></template>
       <template #cell-costImpact="{ row: c }"><span :class="c.costImpact > 0 ? 'text-red-700' : c.costImpact < 0 ? 'text-green-700' : ''" data-no-translate>{{ c.costImpact > 0 ? '+' : '' }}{{ money(c.costImpact, currency) }}</span></template>
@@ -20,13 +20,16 @@
       </template>
       <template #cell-requesterName="{ row: c }"><span data-no-translate>{{ c.requesterName || '—' }}</span></template>
       <template #cell-actions="{ row: c }">
-        <div v-if="c.status === 'PROPOSED'" class="flex flex-wrap justify-end gap-2">
+        <!-- Who may decide, change or withdraw is the server's answer (canDecide, canEdit). -->
+        <div v-if="c.canDecide || c.canEdit" class="flex flex-wrap justify-end gap-2">
           <template v-if="c.canDecide">
             <RowActionForm :label="tr('Approve')" look="primary" tone="plain" :testid="`change-approve-${c.id}`" :hint="approveHint(c)" :fields="noteField" :action="(v) => decide(c, true, v)" />
             <RowActionForm :label="tr('Reject')" look="danger" tone="plain" :testid="`change-reject-${c.id}`" :fields="noteField" :action="(v) => decide(c, false, v)" />
           </template>
-          <RowActionForm :label="tr('Edit')" tone="plain" size="md" :testid="`change-edit-${c.id}`" :fields="fields(c)" :action="(v) => save(c, v)" />
-          <RowActionForm :label="tr('Withdraw')" look="danger" tone="plain" :testid="`change-cancel-${c.id}`" :hint="tr('The change order stays on the list as withdrawn.')" :fields="[]" :action="() => cancel(c)" />
+          <template v-if="c.canEdit">
+            <RowActionForm :label="tr('Edit')" tone="plain" size="md" :testid="`change-edit-${c.id}`" :fields="fields(c)" :action="(v) => save(c, v)" />
+            <RowActionForm :label="tr('Withdraw')" look="danger" tone="plain" :testid="`change-cancel-${c.id}`" :hint="tr('The change order stays on the list as withdrawn.')" :fields="[]" :action="() => cancel(c)" />
+          </template>
         </div>
       </template>
       <template #expanded="{ row: c }">
@@ -44,7 +47,7 @@ import DataTable from '@/shared/components/DataTable.vue'
 import RowActionForm from '@/shared/components/RowActionForm.vue'
 import { tr, trf } from '@/i18n/autoText'
 import { projectWorkApi, type ChangeOrder, type WorkChoices } from '../api/construction.api'
-import { body, failure, label, money, options, phaseOptions } from './projectWork'
+import { body, failure, label, money, options, phaseOptions, formatDate } from './projectWork'
 
 const props = defineProps<{ projectId: string; phases: { id: string; name: string }[]; choices: WorkChoices; currency?: string | null; readOnly?: boolean }>()
 /** A change was decided or withdrawn: the budget beside it is read again. */
@@ -52,12 +55,14 @@ const emit = defineEmits<{ changed: [] }>()
 
 const changes = ref<ChangeOrder[]>([])
 const error = ref('')
+const loaded = ref(false)
 
-const noteField = [{ key: 'note', label: tr('Note (optional)'), type: 'textarea' as const, maxlength: 2000 }]
+// Computed, so the label follows the reader's language when it is switched on the page.
+const noteField = computed(() => [{ key: 'note', label: tr('Note (optional)'), type: 'textarea' as const, maxlength: 2000 }])
 const approveHint = (c: ChangeOrder) =>
   trf('Approving adds {{cost}} to the budget and {{days}} days to the end date.', { cost: money(c.costImpact, props.currency), days: c.timeImpactDays })
 const decidedLine = (c: ChangeOrder) =>
-  [trf('Decided by {{name}}', { name: c.deciderName }), c.decidedAt ? new Date(c.decidedAt).toLocaleDateString() : '', c.decisionNote || ''].filter(Boolean).join(' · ')
+  [trf('Decided by {{name}}', { name: c.deciderName }), formatDate(c.decidedAt), c.decisionNote || ''].filter(Boolean).join(' · ')
 
 const columns = computed(() => [
   { key: 'number', label: '#', value: (c: ChangeOrder) => c.number },
@@ -86,6 +91,8 @@ async function load() {
     changes.value = await projectWorkApi.changeOrders(props.projectId)
   } catch (e) {
     error.value = failure(e)
+  } finally {
+    loaded.value = true
   }
 }
 // RowActionForm shows a refusal in its pop-up, so these let it through.

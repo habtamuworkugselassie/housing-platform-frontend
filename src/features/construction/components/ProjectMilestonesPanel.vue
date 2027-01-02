@@ -9,7 +9,7 @@
       <RowActionForm v-if="!readOnly" :label="tr('Add milestone')" look="primary" tone="plain" size="md" testid="milestone-add" :fields="fields()" :action="(v) => save(null, v)" />
     </div>
     <p v-if="error" class="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert" data-testid="milestones-error">{{ error }}</p>
-    <DataTable tone="plain" :columns="columns" :rows="milestones" :searchable="false" :empty-text="tr('No milestones yet.')" :row-test-id="(m) => `milestone-${m.id}`" min-width="820px">
+    <DataTable tone="plain" :columns="columns" :rows="milestones" :loading="!loaded" :searchable="false" :empty-text="tr('No milestones yet.')" :row-test-id="(m) => `milestone-${m.id}`" min-width="820px">
       <template #cell-name="{ row: m }">
         <span class="font-semibold text-gray-900">{{ m.name }}</span>
         <span v-if="m.critical" class="ml-2 rounded bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800" :data-testid="`milestone-critical-${m.id}`">Critical</span>
@@ -41,6 +41,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import DataTable from '@/shared/components/DataTable.vue'
 import RowActionForm from '@/shared/components/RowActionForm.vue'
+import { today } from '@/shared/utils/deviceTime'
 import { tr, trf } from '@/i18n/autoText'
 import { projectWorkApi, type Milestone, type WorkChoices } from '../api/construction.api'
 import { body, failure, formatDate, label, options, phaseOptions } from './projectWork'
@@ -50,6 +51,7 @@ const props = defineProps<{ projectId: string; phases: { id: string; name: strin
 const milestones = ref<Milestone[]>([])
 const deleteHint = (m: Milestone) => trf('Delete the milestone "{{name}}"?', { name: m.name })
 const error = ref('')
+const loaded = ref(false)
 
 const columns = computed(() => [
   { key: 'name', label: tr('Milestone') },
@@ -69,7 +71,7 @@ function fields(m?: Milestone) {
     ...(m
       ? [
           { key: 'status', label: tr('Status'), type: 'select' as const, required: true, options: options(props.choices.milestoneStatuses), value: m.status },
-          { key: 'actualDate', label: tr('Reached on'), type: 'date' as const, value: m.actualDate ?? '' },
+          { key: 'actualDate', label: tr('Reached on'), type: 'date' as const, max: today(), value: m.actualDate ?? '' },
           { key: 'completionPercentage', label: tr('Done (%)'), type: 'number' as const, min: 0, max: 100, step: 1, value: m.completionPercentage ?? 0 }
         ]
       : []),
@@ -85,6 +87,8 @@ async function load() {
     milestones.value = await projectWorkApi.milestones(props.projectId)
   } catch (e) {
     error.value = failure(e)
+  } finally {
+    loaded.value = true
   }
 }
 // RowActionForm shows a refusal in its pop-up, so these let it through.

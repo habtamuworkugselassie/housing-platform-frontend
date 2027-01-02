@@ -156,7 +156,9 @@
             <template #cell-actions="{ row: phase }">
               <div v-if="!readOnly" class="flex flex-wrap justify-end gap-2">
                 <button type="button" class="px-3 py-1 text-sm text-primary-600 hover:text-primary-700" @click="editPhase(phase)">{{ $t('common.edit') }}</button>
-                <button type="button" class="px-3 py-1 text-sm text-blue-600 hover:text-blue-700" @click="updatePhaseCompletion(phase)">{{ $t('construction.updateCompletion') }}</button>
+                <!-- A phase with tasks takes its % from them: the server would overwrite a typed one. -->
+                <button v-if="!phase.progressFromTasks" type="button" class="px-3 py-1 text-sm text-blue-600 hover:text-blue-700" @click="updatePhaseCompletion(phase)">{{ $t('construction.updateCompletion') }}</button>
+                <span v-else class="px-3 py-1 text-xs text-gray-500" :data-testid="`phase-progress-tasks-${phase.id}`">Progress follows its tasks</span>
               </div>
             </template>
             <template #expanded="{ row: phase }">
@@ -212,8 +214,9 @@
 
       <!-- A task changed moves its phase's progress, so the phases are read again; a change order
            decided moves the budget beside it. -->
+      <p v-if="choicesError" class="mb-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800" role="alert" data-testid="choices-error">{{ choicesError }}</p>
       <template v-if="choices">
-        <ProjectTasksPanel v-if="tab === 'tasks'" :project-id="project.id" :phases="phases" :choices="choices" :read-only="readOnly" @changed="loadProject" />
+        <ProjectTasksPanel v-if="tab === 'tasks'" :project-id="project.id" :phases="phases" :choices="choices" :read-only="readOnly" @changed="loadProject({ quiet: true })" />
         <ProjectSchedulePanel v-if="tab === 'schedule'" :project-id="project.id" :phases="phases" />
         <template v-if="tab === 'budget'">
           <ProjectBudgetPanel ref="budgetPanel" :project-id="project.id" />
@@ -405,7 +408,7 @@
 <script setup>
 import { confirmDialog } from '@/shared/dialogs'
 import WorkspaceLayout from '@/features/workspace/components/WorkspaceLayout.vue'
-import { computed, ref, onMounted, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import api from '@/shared/api/client'
@@ -458,7 +461,8 @@ const phaseForm = ref({
   notes: ''
 })
 
-const tabs = [
+// Computed, so the names follow the reader's language when it is switched on the page.
+const tabs = computed(() => [
   { key: 'overview', label: tr('Overview') },
   { key: 'tasks', label: tr('Tasks and team') },
   { key: 'schedule', label: tr('Schedule') },
@@ -467,18 +471,28 @@ const tabs = [
   { key: 'milestones', label: tr('Milestones') },
   { key: 'issues', label: tr('Issues and risks') },
   { key: 'documents', label: tr('Documents') }
-]
-const tab = computed(() => (tabs.some((t) => t.key === route.query.tab) ? String(route.query.tab) : 'overview'))
+])
+const tab = computed(() => (tabs.value.some((t) => t.key === route.query.tab) ? String(route.query.tab) : 'overview'))
 const openTab = (key) => router.replace({ query: { ...route.query, tab: key === 'overview' ? undefined : key } })
 const budgetPanel = ref(null)
 
-// The statuses, types and roles the project's forms offer, from the server; read once.
+// The statuses, types and roles the project's forms offer, from the server.
 const choices = ref(null)
-// Without them the panels still show, with nothing to choose in their lists.
-projectWorkApi.choices(route.params.id).then((c) => (choices.value = c)).catch(() => (choices.value = {}))
+const choicesError = ref('')
+async function loadChoices() {
+  choicesError.value = ''
+  try {
+    choices.value = await projectWorkApi.choices(route.params.id)
+  } catch {
+    // The panels still show what the project holds; their lists are empty, and the reader is told.
+    choices.value = {}
+    choicesError.value = tr('The lists of statuses and types could not be loaded, so the forms have nothing to choose. Reload the page to try again.')
+  }
+}
 
-const loadProject = async () => {
-  loading.value = true
+/** `quiet`: read the phases again without the spinner, so the panel below keeps its place. */
+const loadProject = async ({ quiet = false } = {}) => {
+  if (!quiet) loading.value = true
   error.value = ''
   try {
     const response = await api.get(`/construction-projects/${route.params.id}`)
@@ -681,7 +695,15 @@ const phaseColumns = computed(() => [
   ...(authStore.hasRole('REALTOR') ? [{ key: 'actions', label: tr('Actions'), align: 'right', sortable: false, searchable: false }] : [])
 ])
 
-onMounted(() => {
-  loadProject()
-})
+// The page is reused when only the project in the address changes (a notification for another
+// project): everything read from the address is read again.
+watch(
+  () => route.params.id,
+  () => {
+    choices.value = null
+    loadProject()
+    loadChoices()
+  },
+  { immediate: true }
+)
 </script>
