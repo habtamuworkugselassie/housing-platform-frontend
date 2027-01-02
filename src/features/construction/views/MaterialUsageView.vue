@@ -206,6 +206,7 @@ import DataTable from '@/shared/components/DataTable.vue'
 import PopUp from '@/shared/components/PopUp.vue'
 import { tr } from '@/i18n/autoText'
 import { membershipReadOnly } from '@/features/workspace/pendingMembership'
+import { formatDate } from '@/features/construction/components/projectWork'
 
 // Waiting for the company admin's approval: shown, nothing can be changed.
 const readOnly = membershipReadOnly
@@ -368,11 +369,6 @@ const closeUsageModal = () => {
 
 const formatPrice = (price, currency = 'ETB') => {
   return formatCurrencyPrice(price, currency || 'ETB')
-}
-
-const formatDate = (dateString) => {
-  if (!dateString) return ''
-  return new Date(dateString).toLocaleDateString()
 }
 
 onMounted(loadUsage)

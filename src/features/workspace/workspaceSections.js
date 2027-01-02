@@ -96,6 +96,7 @@ export function workspaceGroups(auth, t, orgType = null) {
       items: [
         { key: 'construction', to: '/workspace/construction', icon: 'construction', label: t('nav.construction'), text: t('workspace.items.construction'), show: realtor },
         { key: 'projects', to: '/workspace/construction/projects', icon: 'foundation', label: t('construction.projects'), text: t('workspace.items.projects') },
+        { key: 'myTasks', to: '/workspace/construction/my-tasks', icon: 'task_alt', label: tr('My tasks'), text: tr('The tasks given to you in every project') },
         { key: 'materialOrders', to: '/workspace/construction/orders', icon: 'local_shipping', label: t('construction.materialOrders'), text: t('workspace.items.materialOrders'), show: realtor || supplier },
         { key: 'inventory', to: '/workspace/construction/inventory', icon: 'inventory_2', label: t('workspace.items.inventoryLabel'), text: t('workspace.items.inventory'), show: realtor || supplier }
       ]

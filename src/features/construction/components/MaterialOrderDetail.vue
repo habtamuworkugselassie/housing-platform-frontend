@@ -153,8 +153,8 @@ const deliver = () => run(() => api.put(`/material-orders/${props.orderId}/deliv
 
 /** Recorded from the row's pop-up, which shows a refusal and stays open on one. */
 async function receive(item, quantity) {
+  // The pop-up refuses a number it cannot read, below 0 or above what was ordered (its min and max).
   const qty = Number(quantity)
-  if (!(qty >= 0) || qty > Number(item.quantity)) throw new Error(tr('Enter how many arrived: no more than were ordered.'))
   take((await api.put(`/material-orders/${props.orderId}/items/${item.id}/receive`, null, { params: { receivedQuantity: qty } })).data)
   emit('changed', order.value)
 }

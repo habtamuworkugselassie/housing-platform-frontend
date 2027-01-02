@@ -183,6 +183,7 @@ import BalanceSellerTools from './BalanceSellerTools.vue'
 import PopUpForm from '@/shared/components/PopUpForm.vue'
 import DataTable from '@/shared/components/DataTable.vue'
 import { tr } from '@/i18n/autoText'
+import { day } from '@/shared/utils/deviceTime'
 
 /**
  * The balance of an order (price − deposit − loan), paid to the provider after the seller accepts:
@@ -263,11 +264,7 @@ function money(value: number | null | undefined) {
   return formatPrice(value ?? 0, balance.value?.currency ?? 'ETB')
 }
 function formatDay(value: string) {
-  try {
-    return new Date(value).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
-  } catch {
-    return value
-  }
+  return day(value)?.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) ?? value
 }
 
 type Instalment = PurchaseBalanceResponse['instalments'][number]

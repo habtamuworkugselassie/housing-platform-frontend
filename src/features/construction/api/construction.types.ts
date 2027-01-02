@@ -165,6 +165,8 @@ export interface MaterialUsageResponse {
 
 // Bills of quantities
 export interface BoQItemRequest {
+  /** A kept line's id when editing: it keeps its orders and links. */
+  id?: string | null
   itemName?: string
   description?: string
   unit?: string
@@ -175,6 +177,55 @@ export interface BoQItemRequest {
   listingId?: string | null
   categoryId?: string | null
   sequence?: number
+  section?: string | null
+  /** Blank: the server numbers the line in its section. */
+  itemNumber?: string | null
+  kind?: string | null
+  phaseId?: string | null
+  wastagePercent?: number | null
+  /** What one unit costs, part by part; when given, the server sets the unit price from it. */
+  components?: BoqRateComponent[]
+}
+
+export interface BoqRateComponent {
+  id?: string
+  kind: string
+  description: string
+  quantityPerUnit: number
+  unit?: string | null
+  rate: number
+  listingId?: string | null
+}
+
+export interface BoqCostPart {
+  key: string | null
+  label: string | null
+  amount: number
+}
+
+/** The server's figures for a bill: nothing here is added up by a screen. */
+export interface BoqCostSummary {
+  measured: number
+  provisionalSums: number
+  primeCost: number
+  daywork: number
+  lines: number
+  overhead: number
+  profit: number
+  contingency: number
+  total: number
+  bySection: BoqCostPart[]
+  byPhase: BoqCostPart[]
+  byCost: BoqCostPart[]
+}
+
+/** What approving a bill does, shown before the person agrees. */
+export interface BoqApprovalPreview {
+  phases: { phaseId: string; phaseName: string; currentBudget: number | null; newBudget: number | null }[]
+  replaces: string | null
+  replacesName: string | null
+  /** The amount of lines that name no phase: in no budget. */
+  unallocated: number
 }
 
 export interface BoQItemResponse {
@@ -197,6 +248,15 @@ export interface BoQItemResponse {
   listingAvailable?: boolean | null
   orderedQuantity?: number | null
   deliveredQuantity?: number | null
+  section?: string | null
+  itemNumber?: string | null
+  kind?: string | null
+  phaseId?: string | null
+  phaseName?: string | null
+  wastagePercent?: number | null
+  /** The quantity to order: the measured quantity with its wastage (the server's). */
+  orderQuantity?: number | null
+  components?: BoqRateComponent[]
 }
 
 export interface BillOfQuantitiesRequest {
@@ -204,6 +264,12 @@ export interface BillOfQuantitiesRequest {
   description?: string
   propertyId?: string | null
   projectId?: string | null
+  /** The plan, drawing or model (a version of it) the bill is measured from. */
+  designDocumentId?: string | null
+  markupMethod?: string | null
+  overheadPercent?: number | null
+  profitPercent?: number | null
+  contingencyPercent?: number | null
   items: BoQItemRequest[]
 }
 
@@ -216,6 +282,24 @@ export interface BillOfQuantitiesResponse {
   status: string
   totalEstimatedCost: number
   items: BoQItemResponse[]
+  overheadPercent?: number | null
+  profitPercent?: number | null
+  contingencyPercent?: number | null
+  designDocumentId?: string | null
+  designDocumentName?: string | null
+  designDocumentVersion?: number | null
+  /** False once a newer version of the design was uploaded after the bill was made from it. */
+  designDocumentLatest?: boolean | null
+  markupMethod?: string | null
+  replacedById?: string | null
+  preparedBy?: string | null
+  preparedByName?: string | null
+  approvedBy?: string | null
+  approvedByName?: string | null
+  approvedAt?: string | null
+  version?: number | null
+  canApprove?: boolean
+  summary?: BoqCostSummary
   createdAt?: string
   updatedAt?: string
 }

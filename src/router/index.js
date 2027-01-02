@@ -851,6 +851,12 @@ const routes = [
     meta: { requiresAuth: true, noindex: true, hideLayout: true }
   },
   {
+    path: '/workspace/construction/my-tasks',
+    name: 'ConstructionMyTasks',
+    component: () => import('@/features/construction/views/MyTasksView.vue'),
+    meta: { requiresAuth: true, noindex: true, hideLayout: true }
+  },
+  {
     path: '/workspace/construction/projects/:id',
     name: 'ConstructionProjectDetails',
     component: () => import('@/features/construction/views/ConstructionProjectDetailsView.vue'),
