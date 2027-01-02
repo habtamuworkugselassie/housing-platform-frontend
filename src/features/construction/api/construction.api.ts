@@ -77,6 +77,10 @@ export const boqApi = {
   },
   async remove(id: string): Promise<void> {
     await api.delete(`/bills-of-quantities/${id}`)
+  },
+  /** Someone other than who prepared it; the server says who may (`canApprove`). */
+  async approve(id: string): Promise<BillOfQuantitiesResponse> {
+    return (await api.post<BillOfQuantitiesResponse>(`/bills-of-quantities/${id}/approve`)).data
   }
 }
 
@@ -127,6 +131,8 @@ export interface WorkChoices {
   weatherConditions: string[]
   changeOrderStatuses: string[]
   changeOrderReasons: string[]
+  boqItemKinds: string[]
+  boqCostKinds: string[]
 }
 export interface DailyLog {
   id: string

@@ -175,6 +175,46 @@ export interface BoQItemRequest {
   listingId?: string | null
   categoryId?: string | null
   sequence?: number
+  section?: string | null
+  /** Blank: the server numbers the line in its section. */
+  itemNumber?: string | null
+  kind?: string | null
+  phaseId?: string | null
+  wastagePercent?: number | null
+  /** What one unit costs, part by part; when given, the server sets the unit price from it. */
+  components?: BoqRateComponent[]
+}
+
+export interface BoqRateComponent {
+  id?: string
+  kind: string
+  description: string
+  quantityPerUnit: number
+  unit?: string | null
+  rate: number
+  listingId?: string | null
+}
+
+export interface BoqCostPart {
+  key: string | null
+  label: string | null
+  amount: number
+}
+
+/** The server's figures for a bill: nothing here is added up by a screen. */
+export interface BoqCostSummary {
+  measured: number
+  provisionalSums: number
+  primeCost: number
+  daywork: number
+  lines: number
+  overhead: number
+  profit: number
+  contingency: number
+  total: number
+  bySection: BoqCostPart[]
+  byPhase: BoqCostPart[]
+  byCost: BoqCostPart[]
 }
 
 export interface BoQItemResponse {
@@ -197,6 +237,13 @@ export interface BoQItemResponse {
   listingAvailable?: boolean | null
   orderedQuantity?: number | null
   deliveredQuantity?: number | null
+  section?: string | null
+  itemNumber?: string | null
+  kind?: string | null
+  phaseId?: string | null
+  phaseName?: string | null
+  wastagePercent?: number | null
+  components?: BoqRateComponent[]
 }
 
 export interface BillOfQuantitiesRequest {
@@ -204,6 +251,9 @@ export interface BillOfQuantitiesRequest {
   description?: string
   propertyId?: string | null
   projectId?: string | null
+  overheadPercent?: number | null
+  profitPercent?: number | null
+  contingencyPercent?: number | null
   items: BoQItemRequest[]
 }
 
@@ -216,6 +266,14 @@ export interface BillOfQuantitiesResponse {
   status: string
   totalEstimatedCost: number
   items: BoQItemResponse[]
+  overheadPercent?: number | null
+  profitPercent?: number | null
+  contingencyPercent?: number | null
+  preparedBy?: string | null
+  approvedBy?: string | null
+  approvedAt?: string | null
+  canApprove?: boolean
+  summary?: BoqCostSummary
   createdAt?: string
   updatedAt?: string
 }
