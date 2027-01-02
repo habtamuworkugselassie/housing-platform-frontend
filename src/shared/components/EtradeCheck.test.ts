@@ -49,6 +49,8 @@ describe('EtradeCheck', () => {
     expect(w.find('[data-testid="etrade-license-YK/1"]').text()).toContain('Is active, needs to be renewed')
     expect(w.find('[data-testid="etrade-license-YK/1"]').text()).toContain('30/10/2019')
     expect(w.find('[data-testid="etrade-reg-date"]').text()).toContain('23/11/2010')
+    // The day eTrade gave, wherever the reader is (run with TZ west of UTC to see the old day-early bug).
+    expect(w.find('[data-testid="etrade-reg-date"]').text()).toContain(new Date(2018, 6, 30).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }))
     expect(w.find('[data-testid="etrade-address"]').text()).toBe('Addis Ababa, Bole, 04, 281')
   })
 

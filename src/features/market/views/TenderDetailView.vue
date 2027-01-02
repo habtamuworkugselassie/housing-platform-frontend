@@ -30,7 +30,7 @@
               <ol class="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-5" data-testid="timeline">
                 <li v-for="s in timeline" :key="s.key" class="rounded-xl border p-3 text-xs" :class="s.done ? 'border-primary-200 bg-primary-50' : 'border-gray-200'">
                   <p class="font-semibold">{{ s.label }}</p>
-                  <p class="text-gray-600">{{ s.date ? new Date(s.date).toLocaleString() : '—' }}</p>
+                  <p class="text-gray-600">{{ !s.date ? '—' : s.dayOnly ? day(s.date)?.toLocaleDateString() : new Date(s.date).toLocaleString() }}</p>
                 </li>
               </ol>
             </section>
@@ -124,6 +124,7 @@ import { useDynamicSeo } from '@/shared/composables/useDynamicSeo'
 import { getPublicSiteUrl } from '@/utils/seo'
 import { tenderApi, bidApi, budgetLabel, daysUntil } from '../api/tender.api'
 import TenderStatusBadge from '../components/TenderStatusBadge.vue'
+import { day } from '@/shared/utils/deviceTime'
 
 const route = useRoute()
 const { t, locale } = useI18n()
@@ -149,7 +150,7 @@ const timeline = computed(() => {
     { key: 'questions', label: t('tender.tl.questionsClose'), date: x.questionsDeadline, done: past(x.questionsDeadline) },
     { key: 'submission', label: t('tender.tl.submission'), date: x.submissionDeadline, done: past(x.submissionDeadline) },
     { key: 'opening', label: t('tender.tl.opening'), date: x.openingAt, done: !!x.openedAt },
-    { key: 'award', label: t('tender.tl.award'), date: x.awardedAt || x.expectedAwardAt, done: !!x.awardedAt }
+    { key: 'award', label: t('tender.tl.award'), date: x.awardedAt || x.expectedAwardAt, dayOnly: !x.awardedAt, done: !!x.awardedAt }
   ]
 })
 const checklist = computed(() => {

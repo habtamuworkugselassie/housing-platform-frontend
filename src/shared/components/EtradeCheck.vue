@@ -58,6 +58,7 @@ import { computed, ref, watch } from 'vue'
 import DataTable from './DataTable.vue'
 import { tr } from '@/i18n/autoText'
 import { etradeApi, etradeErrorMessage, normalizeTin, type EtradeAddress, type EtradeBusinessDetails, type EtradeLicensedBusiness, type EtradeVerificationChecks } from '@/shared/api/etrade'
+import { day as calendarDay } from '@/shared/utils/deviceTime'
 
 const props = withDefaults(
   defineProps<{
@@ -122,8 +123,8 @@ function statusLabel(status?: string | null) {
 // eTrade's Amharic page shows the Ethiopian date; a reader comparing the two finds it here beside ours.
 function day(iso?: string | null, raw?: string | null, ethiopian?: string | null) {
   if (iso) {
-    const d = new Date(iso)
-    if (!Number.isNaN(d.getTime())) {
+    const d = calendarDay(iso)
+    if (d && !Number.isNaN(d.getTime())) {
       const ours = d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
       return ethiopian ? `${ours} · ${ethiopian}` : ours
     }
