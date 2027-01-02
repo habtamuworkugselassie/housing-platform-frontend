@@ -4,6 +4,7 @@
  * Business logic for authentication.
  * Separated from the store to allow reuse and testing.
  */
+import { setMustChangePassword } from '../passwordChange'
 import { ref, computed, type Ref } from 'vue'
 import { defineStore } from 'pinia'
 import { sanitizeProfileImageUrl } from '@/shared/api/client'
@@ -87,6 +88,7 @@ export const useAuthStore = defineStore('auth', () => {
     try {
       const authData = await authApi.login(credentials)
       setAuth(authData)
+      setMustChangePassword(authData.passwordChangeRequired === true)
       await hydrateUser()
       return authData
     } catch (error: any) {
@@ -134,6 +136,7 @@ export const useAuthStore = defineStore('auth', () => {
       // Ignore logout errors
       console.error('Logout error:', error)
     } finally {
+      setMustChangePassword(false)
       token.value = null
       refreshTokenValue.value = null
       user.value = null

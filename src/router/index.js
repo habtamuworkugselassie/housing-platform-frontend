@@ -1,4 +1,6 @@
-import { accountHome, canSeeFinance } from '@/features/workspace/accountHome'
+import { watch } from 'vue'
+import { accountHome, accountProfile, canSeeFinance } from '@/features/workspace/accountHome'
+import { mustChangePassword } from '@/features/auth/passwordChange'
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/features/auth'
 import { closePortalDetail, detailFor, openPortalDetail } from './portalDetail'
@@ -1098,6 +1100,7 @@ router.beforeEach(async (to, from, next) => {
   // switch by any reasonable reading.
   // Where the guard sends someone else (sign in first, not your page), in the language they came in.
   const stay = (target) => (to.meta?.locale ? redirectInLanguage(target, to.meta.locale)(to) : target)
+  const stayPath = (path) => router.resolve(stay({ path })).path
   const fromLocale = localeFromPath(from.path)
   const toLocale = localeFromPath(to.path)
   if (
@@ -1134,6 +1137,9 @@ router.beforeEach(async (to, from, next) => {
 
   if (to.meta.requiresAuth && !authStore.isAuthenticated) {
     next(stay({ name: 'Login', query: { redirect: to.fullPath } }))
+  } else if (to.meta.requiresAuth && mustChangePassword.value && to.path !== stayPath(accountProfile(authStore))) {
+    // Signed in with the shared starting password: nothing else opens until it is changed.
+    next(stay({ path: accountProfile(authStore) }))
   } else if (to.meta.requiresRealtor && !authStore.hasRole('REALTOR')) {
     next(stay(to.meta.realtorElse ? { path: to.meta.realtorElse } : { name: 'Dashboard' }))
   } else if (to.meta.finance && !canSeeFinance(authStore)) {
@@ -1211,6 +1217,16 @@ router.afterEach((to) => {
   // the hit deterministic. Path only — query strings carry filter state that
   // would fragment the report.
   trackPageView(to.path, seo.title)
+})
+
+// The server can refuse an account already inside a portal (it was on the starting password before
+// this browser knew): leave the page it is on for its profile, where the password is changed.
+watch(mustChangePassword, (required) => {
+  const here = router.currentRoute.value
+  const auth = useAuthStore()
+  if (required && here.meta?.requiresAuth && auth.isAuthenticated) {
+    router.replace({ path: accountProfile(auth) }).catch(() => {})
+  }
 })
 
 export default router
