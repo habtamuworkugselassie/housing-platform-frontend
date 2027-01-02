@@ -33,6 +33,8 @@ export interface AuthResponse {
   organizationId?: string | null
   /** True only when this sign-in just created the account — the client shows the role-choice step. */
   newUser?: boolean
+  /** The account signed in with the shared starting password and must choose its own. */
+  passwordChangeRequired?: boolean
 }
 
 /** Picking a workspace role during onboarding (after a Google/Apple sign-in opened a buyer account). */
