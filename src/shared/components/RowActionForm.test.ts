@@ -69,4 +69,44 @@ describe('RowActionForm', () => {
     await flushPromises()
     expect(action).toHaveBeenCalledWith({ phaseId: 'p1', assignedTo: '', dueDate: '2027-02-01' })
   })
+
+  it('refuses a number the browser cannot read or one out of range, instead of sending it as blank', async () => {
+    const action = vi.fn().mockResolvedValue(undefined)
+    const w = mount(RowActionForm, {
+      props: { label: 'Edit task', testid: 'task', action, fields: [{ key: 'actualHours', label: 'Actual hours', type: 'number', min: 0, value: 8 }] },
+      global: { plugins: [i18n] }
+    })
+    await w.find('[data-testid="task-open"]').trigger('click')
+    const box = w.find('[data-testid="task-actualHours"]')
+    // "3,5h": the browser reports the box empty and its input unreadable.
+    Object.defineProperty(box.element, 'validity', { value: { badInput: true }, configurable: true })
+    await box.setValue('')
+    expect(w.find('[data-testid="task-actualHours-error"]').text()).toBe('Enter a number.')
+    expect(w.find('[data-testid="task-submit"]').attributes('disabled')).toBeDefined()
+    await w.find('[data-testid="task-form"]').trigger('submit')
+    await flushPromises()
+    expect(action).not.toHaveBeenCalled()
+
+    Object.defineProperty(box.element, 'validity', { value: { badInput: false }, configurable: true })
+    await box.setValue('-2')
+    expect(w.find('[data-testid="task-actualHours-error"]').text()).toBe('Enter 0 or more.')
+    await box.setValue('7.5')
+    expect(w.find('[data-testid="task-actualHours-error"]').exists()).toBe(false)
+    await w.find('[data-testid="task-form"]').trigger('submit')
+    await flushPromises()
+    expect(action).toHaveBeenCalledWith({ actualHours: 7.5 })
+  })
+
+  it('an empty number box is still allowed, to clear the value on purpose', async () => {
+    const action = vi.fn().mockResolvedValue(undefined)
+    const w = mount(RowActionForm, {
+      props: { label: 'Edit task', testid: 'task', action, fields: [{ key: 'actualHours', label: 'Actual hours', type: 'number', min: 0, value: 8 }] },
+      global: { plugins: [i18n] }
+    })
+    await w.find('[data-testid="task-open"]').trigger('click')
+    await w.find('[data-testid="task-actualHours"]').setValue('')
+    await w.find('[data-testid="task-form"]').trigger('submit')
+    await flushPromises()
+    expect(action).toHaveBeenCalledWith({ actualHours: '' })
+  })
 })

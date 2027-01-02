@@ -85,7 +85,8 @@ describe('MaterialOrderDetail', () => {
     await w.find('[data-testid="receive-i1-quantity"]').setValue(150)
     await w.find('[data-testid="receive-i1-form"]').trigger('submit')
     await flushPromises()
-    expect(w.find('[data-testid="receive-i1-error"]').text()).toContain('no more than were ordered')
+    expect(w.find('[data-testid="receive-i1-quantity-error"]').text()).toBe('Enter 100 or less.')
+    expect(api.put).not.toHaveBeenCalledWith('/material-orders/o1/items/i1/receive', expect.anything(), expect.anything())
 
     await w.find('[data-testid="receive-i1-quantity"]').setValue(80)
     await w.find('[data-testid="receive-i1-form"]').trigger('submit')

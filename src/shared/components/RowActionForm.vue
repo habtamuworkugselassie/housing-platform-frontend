@@ -9,7 +9,7 @@
         <template v-if="f.type !== 'checkbox'">{{ f.label }}</template>
         <textarea v-if="f.type === 'textarea'" v-model="values[f.key]" rows="3" :maxlength="f.maxlength" :class="box" :data-testid="`${testid}-${f.key}`" />
         <input v-else-if="f.type === 'checkbox'" v-model="values[f.key]" type="checkbox" :data-testid="`${testid}-${f.key}`" />
-        <input v-else-if="f.type === 'number'" v-model.number="values[f.key]" type="number" :min="f.min" :max="f.max" :step="f.step ?? 'any'" :class="box" :data-testid="`${testid}-${f.key}`" />
+        <input v-else-if="f.type === 'number'" v-model.number="values[f.key]" type="number" :min="f.min" :max="f.max" :step="f.step ?? 'any'" :class="box" :data-testid="`${testid}-${f.key}`" @input="unreadable[f.key] = ($event.target as HTMLInputElement).validity?.badInput === true" />
         <select v-else-if="f.type === 'select'" v-model="values[f.key]" :class="box" :data-testid="`${testid}-${f.key}`">
           <option v-if="!f.required" value="">—</option>
           <option v-for="o in f.options || []" :key="o.value" :value="o.value">{{ o.label }}</option>
@@ -18,10 +18,11 @@
         <input v-else-if="f.type === 'date'" v-model="values[f.key]" type="date" :class="box" :data-testid="`${testid}-${f.key}`" />
         <input v-else v-model="values[f.key]" type="text" :maxlength="f.maxlength" :class="box" :data-testid="`${testid}-${f.key}`" />
         <template v-if="f.type === 'checkbox'">{{ f.label }}</template>
+        <span v-if="numberError(f)" class="mt-1 block font-normal text-red-600" role="alert" :data-testid="`${testid}-${f.key}-error`">{{ numberError(f) }}</span>
       </label>
       <p v-if="error" class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert" :data-testid="`${testid}-error`">{{ error }}</p>
       <div class="flex justify-end">
-        <button type="submit" class="btn btn-sm" :class="look === 'danger' ? 'btn-danger' : 'btn-primary'" :disabled="busy || missing" :data-testid="`${testid}-submit`">{{ submitLabel || label }}</button>
+        <button type="submit" class="btn btn-sm" :class="look === 'danger' ? 'btn-danger' : 'btn-primary'" :disabled="busy || missing || invalid" :data-testid="`${testid}-submit`">{{ submitLabel || label }}</button>
       </div>
     </form>
   </PopUpForm>
@@ -30,7 +31,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue'
 import PopUpForm from './PopUpForm.vue'
-import { tr } from '@/i18n/autoText'
+import { tr, trf } from '@/i18n/autoText'
 
 interface Field {
   key: string
@@ -83,14 +84,28 @@ const box = computed(() =>
 )
 const empty = (v: unknown) => v === null || v === undefined || String(v).trim() === ''
 const missing = computed(() => props.fields.some((f) => f.required && empty(values[f.key])))
+// A number box holding what the browser cannot read reports itself empty: sending that would
+// clear the stored value, so it is refused here, as is a number outside the field's range.
+const unreadable = reactive<Record<string, boolean>>({})
+function numberError(f: Field): string {
+  if (f.type !== 'number') return ''
+  if (unreadable[f.key]) return tr('Enter a number.')
+  const v = values[f.key]
+  if (typeof v !== 'number') return ''
+  if (f.min != null && v < f.min) return trf('Enter {{min}} or more.', { min: f.min })
+  if (f.max != null && v > f.max) return trf('Enter {{max}} or less.', { max: f.max })
+  return ''
+}
+const invalid = computed(() => props.fields.some((f) => numberError(f) !== ''))
 
 function start() {
   error.value = ''
+  for (const k of Object.keys(unreadable)) delete unreadable[k]
   for (const f of props.fields) values[f.key] = f.value ?? (f.type === 'checkbox' ? false : f.type === 'number' || f.type === 'file' ? null : '')
 }
 
 async function submit() {
-  if (busy.value || missing.value) return
+  if (busy.value || missing.value || invalid.value) return
   busy.value = true
   error.value = ''
   try {
